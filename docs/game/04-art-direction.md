@@ -52,22 +52,24 @@ Tràng An, and stylized painterly landscape / water from free-license (Commons) 
 
 | Asset type | Tris (LOD0) | LODs | Texture size | Texel density | Format |
 |---|---|---|---|---|---|
-| Rowboat (player boat, user model) | LOD0 ≤ 5 k, LOD1 ≤ 1.5 k | 2 | none yet: vertex colour / gradient in a shared stylized shader (starting point) | — | physics + design size stay 3.0 × 0.85 m; the user narrows the model (now 3.2 × 1.41 m) to beam ≤ 0.9 m; auto-decimated now 4,849 / 1,454 tris |
+| Rowboat (player boat, user model `RowBoat_Quest3`) | LOD0 ≤ 7 k (delivered ~6.7 k), LOD1 ~3.3 k, LOD2 ~1.4 k | 3 | `RB_Atlas` 2048, PBR URP Lit (Albedo, Normal, MetallicSmoothness) | atlas | ASTC; physics + design size stay 3.0 × 0.85 m: the 3.3 × 1.4 × 0.72 m model is scaled non-uniformly, oars hidden; the modeler still owes a hull with beam ≤ 0.9 m |
 | Paddle | ≤ 1.5 k | 1 | 512² | ~512 px/m | ASTC |
 | Interactive props (gate, wheel, lantern, crate) | 1–3 k | 2 | 512² | ~256 px/m | ASTC |
 | Karst tower / cliff | 2–8 k | 3 + impostor beyond 200 m | 1024² tiling + trim | tiling | ASTC |
-| Lighthouse (beacon, user model) | LOD0 ≤ 8 k, LOD1 ≤ 3 k, LOD2 ≤ 1 k (+ impostor beyond 200 m, later) | 3 | none yet: vertex colour / gradient in the shared stylized shader (starting point) | — | auto-decimated now 7,759 / 2,910 / 969 tris |
-| Lamp Room + Fresnel lenses (beacon close-up) | Lamp Room ≤ 8 k; large lens ≤ 3 k, smaller lenses ≤ 1 k each | 1 | as above | — | active only within 30 m of the player; now 7,759 tris, lenses 2,910 / 970 / 970 |
+| Lighthouse (beacon, user model `LightHouse_Quest3`) | LOD0 ≤ 35 k (delivered ~33 k), LOD1 ≤ 16 k (~15 k), LOD2 ≤ 8 k (~7.5 k) (+ impostor beyond 200 m, later) | 3 | tiling 1024, rock 2048, 13 materials, PBR URP Lit; one transparent `LH_Glass` (24 tris) | tiling | ASTC; island ~31 × 20 m, ~20.4 m total; GPU ms unmeasured ([Quest] pass) |
+| Lamp Room (own scene `LampRoom`, incl. Fresnel lens) | ≤ 48 k (delivered ~46 k), only the interior on screen | 1 (no LODs) | 12 materials, tiling PBR URP Lit; `LR_Glass` + `LR_LensGlass` (starts opaque, high smoothness) | tiling | ASTC; Ø 3.6 m, lens 2.0 m tall Ø 1.5 m; GPU ms unmeasured ([Quest] pass) |
+| Radio (on the boat) | ~1.2 k (body LOD 860 / 430 / 214) | 3 | `RD_Atlas` 1024 + `RD_Screen` + `RD_LED` | atlas | ASTC; placed unscaled at `Radio_Socket` |
+| MusicBox (LampRoom prop) | LOD0 ≤ 10 k, LOD1 ≤ 5 k, LOD2 ≤ 2 k | 3 | `MB_Atlas` 2048 | atlas | ASTC; ~22 cm, `LidOpen` clip |
 | Plants / clutter | ≤ 500 | 1–2 | atlas 1024² | — | ASTC, alpha-tested sparingly |
 
 ### Hero assets (the user's own models)
 
-Decision log 2026-12-11 (`README.md`): Blender models by the user, no textures yet (materials by builder, palette above).
+Decision log 2026-12-11 and 2026-12-12 (`README.md`): the user's models are now the textured Quest3 packs (PBR atlases / tiling, URP Lit, no longer vertex colour; palette above stays the colour guide).
 
 | Model | Role | Rules |
 |---|---|---|
-| Rowboat | the player's boat hull visual (physics size 3.0 × 0.85 m, Asset specs); the single-blade two-hand paddle stays, no oarlocks or oars | hull physics proxy stays separate from the visual mesh; weathered wood `#7A5A3C` |
-| Lighthouse + Lamp Room + Fresnel lenses | the end-of-chapter beacon, relit at the chapter end; one Lighthouse model reused in every chapter (starting point; a variant per chapter only if the art pass wants it) | tower body limestone-neutral; the lamp glass (amber `#F2A541`) is the **warmest, most saturated point of the view** |
+| Rowboat | the player's boat hull visual (physics size 3.0 × 0.85 m, Asset specs); the single-blade two-hand paddle stays, oars hidden, no oarlocks; the Radio sits at `Radio_Socket`, unscaled | visual scaled non-uniformly to 3.0 × 0.85 m until the modeler delivers a beam ≤ 0.9 m hull; hull physics proxy stays separate from the visual mesh; weathered wood `#7A5A3C` |
+| Lighthouse (far) + LampRoom scene (interior, Fresnel lens, MusicBox) | the end-of-chapter beacon, relit at the chapter end; one Lighthouse model reused in every chapter (starting point; a variant per chapter only if the art pass wants it) | tower body limestone-neutral; the lamp glass (amber `#F2A541`) is the **warmest, most saturated point of the view** |
 
 Beacon visibility (acceptance, view V6): the beacon glow uses the fog factor `min(fog, 0.2)` (at most 20 % fog, fixed in
 the glow shader). At 300 m, in all four presets (Mood table), the lamp glass (or its glow halo) subtends ≥ 0.5° (≈ 2.6 m

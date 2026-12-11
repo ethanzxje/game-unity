@@ -11,7 +11,7 @@ namespace MyVrGame.EditorTools.Builders
     /// Imports the user's Blender models (Art/models/export/*_game.fbx, made by Art/blender/export_game.py and
     /// hull_proxy.py from the untouched originals in Art/models/): copies them into Assets/_Game/Art/Models, sets the
     /// import settings, remaps the source materials to URP Lit placeholder materials in the art-bible palette, and
-    /// builds Rowboat_Visual.prefab and Beacon_Lighthouse.prefab. Idempotent.
+    /// then builds the art prefabs from the modeler's Quest 3 packages (<see cref="Quest3ArtBuilder"/>). Idempotent.
     /// </summary>
     public static class ArtImportBuilder
     {
@@ -22,9 +22,6 @@ namespace MyVrGame.EditorTools.Builders
         public const string RowboatVisualPrefab = PrefabsDir + "/Rowboat_Visual.prefab";
         public const string BeaconPrefab = PrefabsDir + "/Beacon_Lighthouse.prefab";
         public const string HullProxyModel = ModelsDir + "/Rowboat_HullProxy.fbx";
-
-        // Local Y of the lamp deck of the Lighthouse (top of Gallery_Deck); the Lamp Room origin is its floor.
-        private const float LampDeckHeight = 11.57f;
 
         private struct ModelDef
         {
@@ -151,29 +148,11 @@ namespace MyVrGame.EditorTools.Builders
             }
             LogProxy(log);
 
-            // 4. prefabs
-            var rowboat = AssetDatabase.LoadAssetAtPath<GameObject>(ModelsDir + "/Rowboat.fbx");
-            var lighthouse = AssetDatabase.LoadAssetAtPath<GameObject>(ModelsDir + "/Lighthouse.fbx");
-            var lampRoom = AssetDatabase.LoadAssetAtPath<GameObject>(ModelsDir + "/LampRoom.fbx");
-            var lenses = AssetDatabase.LoadAssetAtPath<GameObject>(ModelsDir + "/FresnelLenses.fbx");
-
-            BuildPrefab(RowboatVisualPrefab, "Rowboat_Visual", new[]
-            {
-                new Part { Model = rowboat, Name = "Rowboat", Position = Vector3.zero, Active = true,
-                    LodHeights = new[] { 0.15f, 0.01f } },
-            });
-            BuildPrefab(BeaconPrefab, "Beacon_Lighthouse", new[]
-            {
-                new Part { Model = lighthouse, Name = "Lighthouse", Position = Vector3.zero, Active = true,
-                    LodHeights = new[] { 0.25f, 0.08f, 0.01f } },
-                // Detailed lamp room: its floor sits on the lighthouse gallery deck. Off by default because the
-                // Lighthouse model already has its own (simpler, smaller) lantern; the user picks one later.
-                new Part { Model = lampRoom, Name = "LampRoom", Position = new Vector3(0f, LampDeckHeight, 0f), Active = false },
-                new Part { Model = lenses, Name = "FresnelLenses", Position = new Vector3(0f, LampDeckHeight, 0f), Active = false },
-            });
-            AssetDatabase.SaveAssets();
+            // 4. prefabs: the modeler's Quest 3 packages replace the auto-decimated models above (which stay imported
+            // as sources; nothing references them from a prefab any more).
+            Quest3ArtBuilder.Build(log);
             AssetDatabase.Refresh();
-            log.AppendLine($"[ArtImport] prefabs: {RowboatVisualPrefab}, {BeaconPrefab}");
+            log.AppendLine($"[ArtImport] prefabs: {RowboatVisualPrefab}, {BeaconPrefab}, {Quest3ArtBuilder.RadioPrefab}, {Quest3ArtBuilder.MusicBoxPrefab}, {Quest3ArtBuilder.LampRoomPrefab}");
         }
 
         private static bool FilesEqual(string a, string b)
@@ -279,81 +258,6 @@ namespace MyVrGame.EditorTools.Builders
                 imp.materialImportMode = ModelImporterMaterialImportMode.None;
             }
             imp.SaveAndReimport();
-        }
-
-        private struct Part
-        {
-            public GameObject Model;
-            public string Name;
-            public Vector3 Position;
-            public bool Active;
-            // Screen-relative height at which each LOD stops being used (last = cull); null = no LODGroup.
-            public float[] LodHeights;
-        }
-
-        private static void BuildPrefab(string path, string rootName, Part[] parts)
-        {
-            var root = new GameObject(rootName);
-            try
-            {
-                foreach (Part p in parts)
-                {
-                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(p.Model);
-                    inst.name = p.Name;
-                    inst.transform.SetParent(root.transform, false);
-                    inst.transform.localPosition = p.Position;
-                    inst.SetActive(p.Active);
-                    if (p.LodHeights != null)
-                    {
-                        AddLodGroup(root, inst, p.Name, p.LodHeights);
-                    }
-                }
-                PrefabUtility.SaveAsPrefabAsset(root, path);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(root);
-            }
-        }
-
-        // LOD meshes are children named <Name>_L0.._Ln in the FBX; the LODGroup lives on the prefab root.
-        private static void AddLodGroup(GameObject root, GameObject inst, string baseName, float[] heights)
-        {
-            var group = root.GetComponent<LODGroup>();
-            if (group == null)
-            {
-                group = root.AddComponent<LODGroup>();
-            }
-            var lods = new LOD[heights.Length];
-            for (int i = 0; i < heights.Length; i++)
-            {
-                Transform t = FindDeep(inst.transform, $"{baseName}_L{i}");
-                if (t == null)
-                {
-                    throw new InvalidOperationException($"LOD mesh {baseName}_L{i} missing in model.");
-                }
-                lods[i] = new LOD(heights[i], t.GetComponentsInChildren<Renderer>(true));
-            }
-            group.SetLODs(lods);
-            group.fadeMode = LODFadeMode.None;
-            group.RecalculateBounds();
-        }
-
-        private static Transform FindDeep(Transform t, string name)
-        {
-            if (t.name == name)
-            {
-                return t;
-            }
-            for (int i = 0; i < t.childCount; i++)
-            {
-                Transform r = FindDeep(t.GetChild(i), name);
-                if (r != null)
-                {
-                    return r;
-                }
-            }
-            return null;
         }
 
         private static string Describe(GameObject go)

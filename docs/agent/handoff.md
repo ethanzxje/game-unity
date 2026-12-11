@@ -2,6 +2,21 @@
 
 Updated: 2026-12-12 · machine: linux (Ubuntu, no headset, no XR runtime in the Editor) · branch: feat/phase-1
 
+## WIP pause 2026-12-12 (user switching to code) — read first
+- Quest3 model packs (modeler, Drive "Bản sửa lại cho Quest 3": RowBoat, Radio, LightHouse, LampRoom, MusicBox)
+  imported to `Assets/_Game/Art/Models/Quest3/`, materials `Art/Materials/Quest3/`, builder
+  `Editor/Builders/Quest3ArtBuilder.cs` (+ ArtImportBuilder changes), prefabs Radio/MusicBox/LampRoom_Interior,
+  Rowboat_Visual (squeezed to 3.0 × 0.85 m, oars hidden) and Beacon_Lighthouse rebuilt, tests `Tests/EditMode/Art/`.
+  Agent stopped mid-run: **verify NOT passed yet** — run BuildAll + verify.sh --playmode first.
+- User decisions 2026-12-12 (decision log): squeeze boat + hide oars; raised budgets, measure on Quest; LampRoom = own
+  scene via fade (GameFlow). Docs updated (03, 04, 10, 11, 13, README).
+- Staged, NOT applied, never compiled (kept outside Assets): `docs/agent/staged/lamproom/` (LampRoom module, GameFlow
+  EnterLampRoom/ReturnToPrevious, spawn anchor, LampRoomSceneBuilder, ~41 tests; apply with `git apply CHANGES.diff`)
+  and `docs/agent/staged/water/` (fix for the glossy/plastic water: distance roughness, GGX glint, lit body + crest
+  scatter, macro normal, new normal maps; tests). Each has a README. Then recapture V1–V5 + art-reviewer.
+- LampRoom defaults proposed (not yet user-confirmed): lens/beacon dark until BeaconLit; 0.5 s chapter-end fade;
+  tracked eye height (seated); return point / exit / door direction → Story phase.
+
 ## Now
 - Phase: 1 — Foundation (gate: open), 6/17 items. Goal: Phase 1 to Gate 1 review, paddling + water first.
 - Done 2026-12-12 (VERIFY OK --playmode: 172 EditMode, 28 PlayMode, rowingpool-runtime 9/9): boat + paddle physics

@@ -1,0 +1,416 @@
+--- a/Assets/_Game/Art/Shaders/Water.shader
++++ b/Assets/_Game/Art/Shaders/Water.shader
+@@ -1,9 +1,12 @@
+ // Calm lagoon water (Foundation, level 1): Gerstner vertex waves shared with the CPU WaveSampler (WaterWaves.hlsl),
+-// depth tint from a baked bed-height texture (no depth / opaque texture), two flow-scrolled normal maps, Fresnel with the
+-// sky / reflection probe, clamped sun glint, shore foam from a baked shore distance, foam streaks in currents (the foam
+-// texture is anisotropic, u = along the flow, so the streaks stretch with the current).
+-// Mobile / Quest: one alpha-blended surface, one forward pass, vertex work = 4 Gerstner terms, 4 texture fetches on still
+-// water (lagoon data, normal A, normal B, sky probe) and 8 inside currents.
++// depth tint from a baked bed-height texture (no depth / opaque texture), two flow-scrolled normal maps + one large-scale
++// "macro" normal (wind patches, breaks the tiling), sun-lit body with back-light scatter on crests, roughness that grows
++// with distance (the detail normals fade out there, so their lost slope variance turns into roughness instead of a
++// mirror), roughness-aware Fresnel with the sky / reflection probe, GGX sun glint with a soft shoulder (no flat white
++// blobs), shore foam from a baked shore distance, foam streaks in currents (the foam texture is anisotropic, u = along
++// the flow, so the streaks stretch with the current).
++// Mobile / Quest: one alpha-blended surface, one forward pass, vertex work = 4 Gerstner terms, 5 texture fetches on still
++// water (lagoon data, macro normal, normal A, normal B, sky probe) and 9 inside currents.
+ // Keyword _WATER_OPAQUE = opaque fallback (alpha 1; the material also sets Blend One Zero, ZWrite On, Geometry queue).
+ //
+ // Lagoon data texture (T_WaterLagoon, RGBAHalf, bilinear): R = bed height (world Y, m), G = distance to the shore line
+@@ -25,11 +28,15 @@
+         _NormalAParams ("A: tiles per m, drift u, drift v (tiles/s, n/600), strength", Vector) = (0.45, 0.01, 0.005, 0.35)
+         _NormalBParams ("B: tiles per m, drift u, drift v (tiles/s, n/600), strength", Vector) = (1.1, -0.005, 0.01, 0.2)
+         _FlowPeriod ("Flow phase period (s, divides 600)", Float) = 3
++        _MacroParams ("Macro (normal A, large): tiles per m, strength, drift u, drift v (tiles/s, n/600)", Vector) = (0.06, 0.06, 0.0016667, -0.0033333)
+ 
+         [Header(Light)]
+         _FresnelF0 ("Fresnel F0", Range(0, 0.2)) = 0.02
+-        _ReflectionParams ("Reflection: probe weight, roughness", Vector) = (1, 0.1, 0, 0)
+-        _GlintParams ("Glint: shininess, strength, max", Vector) = (500, 6, 0.7, 0)
++        _ReflectionParams ("Reflection: probe weight", Vector) = (1, 0, 0, 0)
++        _RoughnessParams ("Roughness (perceptual): near, far, far start m, far end m", Vector) = (0.12, 0.36, 6, 40)
++        _RoughnessVar ("Roughness: wind-patch variation (+-), current lane add", Vector) = (0.35, 0.12, 0, 0)
++        _SunSpec ("Sun specular: intensity, soft max (LDR), 0, 0", Vector) = (1, 0.75, 0, 0)
++        _BodyLight ("Body light: wrap min, wrap max, crest scatter, back-light scatter", Vector) = (0.72, 1.18, 0.25, 0.6)
+ 
+         [Header(Foam)]
+         [NoScaleOffset] _FoamTex ("Foam noise (R)", 2D) = "gray" {}
+@@ -84,7 +91,11 @@
+                 float4 _NormalAParams;
+                 float4 _NormalBParams;
+                 float4 _ReflectionParams;
+-                float4 _GlintParams;
++                float4 _RoughnessParams;
++                float4 _RoughnessVar;
++                float4 _SunSpec;
++                float4 _BodyLight;
++                float4 _MacroParams;
+                 float4 _FoamParams;
+                 float4 _ShoreFoam;
+                 float4 _LagoonRect;
+@@ -105,6 +116,7 @@
+                 float3 positionWS : TEXCOORD0;
+                 half3 normalWS : TEXCOORD1;
+                 half fogFactor : TEXCOORD2;
++                half crest : TEXCOORD3; // wave height / local amplitude, 0 = trough, 1 = crest (shading only)
+                 UNITY_VERTEX_OUTPUT_STEREO
+             };
+ 
+@@ -119,13 +131,17 @@
+                 float2 disp;
+                 float height;
+                 float3 normal;
+-                WaterWaves(rest.xz, _WaterTime, WaterWaveFade(rest.xz), disp, height, normal);
++                float fade = WaterWaveFade(rest.xz);
++                WaterWaves(rest.xz, _WaterTime, fade, disp, height, normal);
+                 float3 positionWS = float3(rest.x + disp.x, _WaterLevel + height, rest.z + disp.y);
+ 
+                 output.positionCS = TransformWorldToHClip(positionWS);
+                 output.positionWS = positionWS;
+                 output.normalWS = half3(normal);
+                 output.fogFactor = half(ComputeFogFactor(output.positionCS.z));
++                // Shading-only crest factor: reads the displacement result, never changes it (C#/HLSL parity untouched).
++                float ampSum = (_WaveB0.x + _WaveB1.x + _WaveB2.x + _WaveB3.x) * fade;
++                output.crest = half(saturate(0.5 + 0.5 * height / max(ampSum, 1e-4)));
+                 return output;
+             }
+ 
+@@ -160,6 +176,13 @@
+                 // Still water (most of the lagoon): both phases are the same point, so one fetch is enough. The branch is
+                 // spatially coherent; derivatives are taken outside it so mip selection stays defined.
+                 float2 gA = ddx(uvA0), hA = ddy(uvA0), gB = ddx(uvB0), hB = ddy(uvB0);
++                // Macro normal: normal A again at a large, rotated scale (~17 m tile). Low frequency, so it never shimmers
++                // and is not faded: far water keeps broad undulation instead of a uniform sheet. Its slope also drives the
++                // wind patches (calm glassy vs rippled areas) below. Sampled in uniform control flow (implicit mips).
++                float2 pr = float2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
++                half2 macro = UnpackNormal(SAMPLE_TEXTURE2D(_NormalA, sampler_LinearRepeat, pr * _MacroParams.x + _MacroParams.zw * _WaterTime)).xy;
++                // 0 = calm patch, 1 = rippled patch (cat's-paws). Smooth, ~5-10 m wide.
++                half windPatch = saturate(0.5h + macro.x * 1.6h);
+                 bool still = dot(flow, flow) < 1e-4;
+                 half4 nA;
+                 half4 nB;
+@@ -175,37 +198,70 @@
+                 }
+                 half2 nAxy = UnpackNormal(nA).xy;
+                 half2 detail = nAxy * half(_NormalAParams.w) + UnpackNormal(nB).xy * half(_NormalBParams.w);
+-                // Far away the fine normals only shimmer: calm them with distance.
++                // Rippled patches carry more fine detail than calm ones (one surface reads as wind-touched, not stamped).
++                detail *= lerp(0.7h, 1.3h, windPatch);
++                // Far away the fine normals only shimmer: calm them with distance (their slope goes into roughness below).
+                 float dist = distance(GetCameraPositionWS(), positionWS);
+                 detail *= half(lerp(1.0, 0.1, saturate((dist - 10.0) / 20.0)));
++                detail += macro * half(_MacroParams.y);
+                 half3 n = normalize(half3(input.normalWS.x + detail.x, input.normalWS.y, input.normalWS.z + detail.y));
+ 
++                // Roughness: smooth near (crisp sky detail in the ripples), rougher far (the faded micro-slopes still
++                // exist, they are just sub-pixel: Toksvig / Crest "smoothness far"). Wind patches and currents vary it.
++                float speed = length(flow);
++                half laneMask = half(saturate(speed / _ShoreFoam.z));
++                half rough = half(lerp(_RoughnessParams.x, _RoughnessParams.y, smoothstep(_RoughnessParams.z, _RoughnessParams.w, dist)));
++                rough *= 1.0h + half(_RoughnessVar.x) * (2.0h * windPatch - 1.0h);
++                rough = saturate(rough + half(_RoughnessVar.y) * laneMask);
++
+                 // Color: depth tint (shallow -> deep) from the baked depth.
+                 half depthT = half(smoothstep(_DepthRange.x, _DepthRange.y, depth));
+                 half3 body = lerp(_ShallowColor.rgb, _DeepColor.rgb, depthT);
+                 Light mainLight = GetMainLight();
+-                body *= lerp(half(0.85), half(1.1), saturate(half(mainLight.direction.y) * 2.0h));
+-
+-                // Fresnel with the sky (probe, or the skybox outside every probe).
+-                half ndv = saturate(half(dot(n, viewDir)));
+-                half fresnel = half(_FresnelF0) + (1.0h - half(_FresnelF0)) * pow(1.0h - ndv, 5.0h);
+-                half3 reflDir = reflect(-half3(viewDir), n);
++                half3 L = half3(mainLight.direction);
++                half3 V = half3(viewDir);
++                // The water body is a lit medium, not a flat paint: wrapped sun term on the detailed normal (ripple faces
++                // turned to the sun are lighter, the others darker; a flat surface at 40 deg sun gives ~1.07, the old value).
++                half wrap = saturate((dot(n, L) + 0.5h) * (1.0h / 1.5h));
++                body *= lerp(half(_BodyLight.x), half(_BodyLight.y), wrap);
++                // Light scattered inside thin wave crests: a little lighter/greener on every crest, strongly when the sun
++                // is behind the wave (looking towards the sun). Tinted with the shallow colour (palette, no new colour).
++                half backLit = saturate(dot(V, -L) * 0.5h + 0.5h);
++                backLit *= backLit; backLit *= backLit; // ^4
++                half scatter = input.crest * input.crest * (half(_BodyLight.z) + half(_BodyLight.w) * backLit) * saturate(L.y * 4.0h);
++                body = lerp(body, _ShallowColor.rgb * 1.1h, saturate(scatter));
++
++                // Fresnel with the sky (probe, or the skybox outside every probe). Roughness-aware Schlick: a rough
++                // surface never becomes a full mirror at grazing angles (kills the lacquered sheen towards the horizon).
++                half ndv = saturate(dot(n, V));
++                half fr0 = half(_FresnelF0); // (f0 is the flow phase above)
++                half fresnel = fr0 + (max(1.0h - rough, fr0) - fr0) * pow(1.0h - ndv, 5.0h);
++                half3 reflDir = reflect(-V, n);
+                 // A tilted ripple must never reflect the ground half of the sky (dark / brown speckles): mirror it up.
+                 reflDir.y = abs(reflDir.y);
+-                half3 sky = GlossyEnvironmentReflection(reflDir, positionWS, half(_ReflectionParams.y), 1.0h) * half(_ReflectionParams.x);
++                half3 sky = GlossyEnvironmentReflection(reflDir, positionWS, rough, 1.0h) * half(_ReflectionParams.x);
+                 // Currents are rougher and less mirror-like: the lane stays readable at grazing angles, where the sky dominates.
+-                half laneMask = half(saturate(length(flow) / _ShoreFoam.z));
+                 fresnel *= 1.0h - 0.45h * laneMask;
+                 half3 color = lerp(body, sky, fresnel);
+ 
+-                // Sun glint, clamped so it never blinds.
+-                half3 halfVec = normalize(half3(mainLight.direction) + half3(viewDir));
+-                // Wider (softer) highlight near the camera, tighter far away: no tiny hard sparkle blobs close up.
+-                half shin = half(lerp(_GlintParams.x * 0.6, _GlintParams.x, saturate(dist / 25.0)));
+-                half glint = min(pow(saturate(dot(n, halfVec)), shin) * half(_GlintParams.y), half(_GlintParams.z));
++                // Sun glint: GGX with the same roughness as the reflection (URP minimalist Cook-Torrance), Fresnel at the
++                // half vector (weak with a high sun, strong with a low sun, 04-art-direction "Specular"), then a soft
++                // shoulder instead of min(): bright cores roll off smoothly, no flat-topped white blobs (V4).
++                // n.h in float: the GGX core of smooth water is narrower than fp16 resolution near 1.
++                float3 H = SafeNormalize(float3(L) + viewDir);
++                float nh = saturate(dot(float3(n), H));
++                half lh = half(saturate(dot(float3(L), H)));
++                // float, not half: a^2 and dd^2 underflow fp16 for smooth water (Adreno runs half as fp16).
++                float a = max(float(rough) * float(rough), 0.0064); // alpha >= 0.08^2: no single-pixel fireflies (VR shimmer)
++                float a2 = a * a;
++                float dd = nh * nh * (a2 - 1.0) + 1.00001;
++                float spec = a2 / (dd * dd * max(0.1, float(lh) * float(lh)) * (4.0 * a + 2.0));
++                half fh = fr0 + (1.0h - fr0) * pow(1.0h - lh, 5.0h);
++                half glintRaw = half(min(spec * float(fh) * saturate(dot(n, L)) * _SunSpec.x, 64.0));
++                half glintMax = half(_SunSpec.y);
++                half glint = glintMax * (1.0h - exp2(-glintRaw / glintMax));
+ 
+                 // Foam: shore band (solid up to _ShoreFoam.x, noisy fade to _ShoreFoam.y) + streaks inside currents.
+-                float speed = length(flow);
+                 float2 dir = flow / max(speed, 1e-4);
+                 float2 perp = float2(-dir.y, dir.x);
+                 float2 s0 = float2(dot(q0, dir) * _FoamParams.y, dot(q0, perp)) * _FoamParams.x;
+@@ -230,7 +286,10 @@
+                 // Flowing water reads a little lighter even where no streak crosses (the current is visible from afar).
+                 color = lerp(color, _ShallowColor.rgb, inCurrent * 0.3h);
+                 color = lerp(color, _FoamColor.rgb, foam);
+-                color += half3(0.965h, 0.788h, 0.659h) * glint * (1.0h - foam); // warm peach #F6C9A8
++                // Sun colour (per mood preset) slightly warmed towards sky peach #F6C9A8; never pure white.
++                half3 sunCol = half3(mainLight.color);
++                sunCol /= max(1.0h, max(sunCol.r, max(sunCol.g, sunCol.b))); // hue only, the intensity is in _SunSpec
++                color += lerp(sunCol, half3(0.965h, 0.788h, 0.659h), 0.35h) * glint * (1.0h - foam);
+ 
+                 // Alpha: see the bed in the shallows, opaque in the deep; the Fresnel and the foam cover the bed.
+                 half clarity = half(smoothstep(_ClarityRange.x, _ClarityRange.y, depth));
+--- a/Assets/_Game/Editor/Builders/WaterSurfaceBuilder.cs
++++ b/Assets/_Game/Editor/Builders/WaterSurfaceBuilder.cs
+@@ -50,6 +50,21 @@
+             new WaveComponent(130f, 0.7f, 0.005f, 1f, 0.17f),
+         };
+ 
++        /// <summary>Wind direction of the ripple normal maps (deg in texture space, close to the longest wave at 20 deg).</summary>
++        public const float WindDirectionDeg = 20f;
++
++        /// <summary>
++        /// Water look (anti "plastic" pass, 2026-12-12). Perceptual roughness near / far and the distance ramp: the fine
++        /// normals fade out beyond 10 m (anti-shimmer), so far water must get rougher, not become a mirror. Sun glint is a
++        /// GGX lobe with a soft LDR shoulder. Ranges are pinned by WaterMaterialTests.
++        /// </summary>
++        public static readonly Vector4 Roughness = new Vector4(0.12f, 0.36f, 6f, 40f);
++        public static readonly Vector4 RoughnessVariation = new Vector4(0.35f, 0.12f, 0f, 0f);
++        public static readonly Vector4 SunSpecular = new Vector4(1f, 0.75f, 0f, 0f);
++        public static readonly Vector4 BodyLight = new Vector4(0.72f, 1.18f, 0.25f, 0.6f);
++        public const float FresnelF0 = 0.02f; // water, IOR 1.33
++        public const float ReflectionWeight = 1f;
++
+         public static void Build(Scene scene, StringBuilder log)
+         {
+             BuilderUtil.EnsureFolder(DataDir);
+@@ -65,8 +80,9 @@
+             }
+ 
+             LagoonBed bed = CreateBed();
+-            Texture2D normalA = EnsureNormalMap("T_WaterNormalA", 11, 3, 14, 0.9f);
+-            Texture2D normalB = EnsureNormalMap("T_WaterNormalB", 27, 6, 22, 0.6f);
++            // Wind-driven ripple spectrum (see EnsureNormalMap): A = the larger ripples (also the macro normal), B = fine.
++            Texture2D normalA = EnsureNormalMap("T_WaterNormalA", 11, 2, 18, 0.9f, WindDirectionDeg);
++            Texture2D normalB = EnsureNormalMap("T_WaterNormalB", 27, 5, 40, 0.6f, WindDirectionDeg + 25f);
+             Texture2D foam = EnsureFoamNoise("T_WaterFoam");
+             Texture2D lagoon = BakeLagoonTexture(bed);
+             Material water = WaterMaterial("M_Water", false, normalA, normalB, foam, lagoon);
+@@ -301,31 +317,49 @@
+ 
+         // --- Procedural textures (no downloads): periodic sums of waves, so they tile exactly.
+ 
+-        /// <summary>Tileable normal map: sum of cosines with integer frequencies (periodic), analytic derivatives.</summary>
+-        private static Texture2D EnsureNormalMap(string name, int seed, int minFreq, int maxFreq, float strength)
++        /// <summary>
++        /// Tileable ripple normal map from a wind-wave spectrum: <c>Waves</c> cosines with integer frequencies (so the
++        /// tile is periodic), frequencies log-spread over [minFreq, maxFreq] per tile, directions within +-70 deg of the
++        /// wind (cos^2 spread; ~25 % of them opposite, as real capillary ripples) and height amplitude ~ f^-1.6, so
++        /// slopes fall off slowly with frequency (broad ripples with finer ones on top). The old map was 14 random
++        /// directions in a narrow band with equal slope per wave: uniform, cross-hatched bumps of one size = the
++        /// "textured plastic sheet" look. The slope RMS is normalised to the old map's (same material strengths).
++        /// </summary>
++        private static Texture2D EnsureNormalMap(string name, int seed, int minFreq, int maxFreq, float strength, float windDeg)
+         {
+             const int size = 256;
++            const int waves = 48;
++            const int legacyWaves = 14;
+             string path = TexturesDir + "/" + name + ".png";
+             var rng = new System.Random(seed);
+-            const int waves = 14;
+             var fx = new int[waves];
+             var fy = new int[waves];
+             var amp = new float[waves];
+             var ph = new float[waves];
++            double wind = windDeg * Math.PI / 180.0;
+             for (int k = 0; k < waves; k++)
+             {
+-                double angle = rng.NextDouble() * Math.PI * 2.0;
+-                double mag = minFreq + rng.NextDouble() * (maxFreq - minFreq);
++                // cos^2 directional spread by rejection, a quarter travel against the wind.
++                double spread;
++                do
++                {
++                    spread = (rng.NextDouble() * 2.0 - 1.0) * (70.0 * Math.PI / 180.0);
++                } while (rng.NextDouble() > Math.Cos(spread) * Math.Cos(spread));
++                double angle = wind + spread + (rng.NextDouble() < 0.25 ? Math.PI : 0.0);
++                double mag = minFreq * Math.Pow((double)maxFreq / minFreq, (k + rng.NextDouble()) / waves);
+                 fx[k] = (int)Math.Round(Math.Cos(angle) * mag);
+                 fy[k] = (int)Math.Round(Math.Sin(angle) * mag);
+                 if (fx[k] == 0 && fy[k] == 0)
+                 {
+                     fx[k] = minFreq;
+                 }
+-                amp[k] = 1f / Mathf.Sqrt(fx[k] * fx[k] + fy[k] * fy[k]);
++                float f = Mathf.Sqrt(fx[k] * fx[k] + fy[k] * fy[k]);
++                amp[k] = Mathf.Pow(f, -1.6f);
+                 ph[k] = (float)(rng.NextDouble() * Math.PI * 2.0);
+             }
+-            var pixels = new Color32[size * size];
++            var gx = new float[size * size];
++            var gy = new float[size * size];
++            double sumSq = 0.0;
+             for (int y = 0; y < size; y++)
+             {
+                 for (int x = 0; x < size; x++)
+@@ -341,11 +375,22 @@
+                         dx += d * fx[k];
+                         dy += d * fy[k];
+                     }
+-                    var n = new Vector3(-dx * strength * 0.12f, -dy * strength * 0.12f, 1f).normalized;
+-                    pixels[y * size + x] = new Color32((byte)((n.x * 0.5f + 0.5f) * 255f), (byte)((n.y * 0.5f + 0.5f) * 255f),
+-                        (byte)((n.z * 0.5f + 0.5f) * 255f), 255);
++                    gx[y * size + x] = dx;
++                    gy[y * size + x] = dy;
++                    sumSq += dx * dx + dy * dy;
+                 }
+             }
++            // Old map: legacyWaves unit-slope (2 pi) waves -> per-axis RMS 2 pi sqrt(n / 4), times strength * 0.12.
++            float rms = (float)Math.Sqrt(sumSq / (2.0 * size * size));
++            float target = 2f * Mathf.PI * Mathf.Sqrt(legacyWaves / 4f) * strength * 0.12f;
++            float scale = target / Mathf.Max(rms, 1e-6f);
++            var pixels = new Color32[size * size];
++            for (int i = 0; i < pixels.Length; i++)
++            {
++                var n = new Vector3(-gx[i] * scale, -gy[i] * scale, 1f).normalized;
++                pixels[i] = new Color32((byte)((n.x * 0.5f + 0.5f) * 255f), (byte)((n.y * 0.5f + 0.5f) * 255f),
++                    (byte)((n.z * 0.5f + 0.5f) * 255f), 255);
++            }
+             return WritePng(path, size, pixels, TextureImporterType.NormalMap);
+         }
+ 
+@@ -486,7 +531,9 @@
+             importer.mipmapEnabled = true;
+             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+             {
+-                name = "Android", overridden = true, maxTextureSize = size, format = TextureImporterFormat.ASTC_6x6,
++                // Normal maps get ASTC 4x4 (6x6 blocks show as faceted ripples and feed specular aliasing; 256^2 = 64 KB).
++                name = "Android", overridden = true, maxTextureSize = size,
++                format = type == TextureImporterType.NormalMap ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6,
+                 textureCompression = TextureImporterCompression.Compressed,
+             });
+             importer.SaveAndReimport();
+@@ -520,7 +567,13 @@
+             mat.SetVector("_ClarityRange", new Vector4(0.3f, 1.5f, 0f, 0f));
+             mat.SetFloat("_AlphaShallow", 0.35f);
+             mat.SetColor("_FoamColor", new Color32(0xF4, 0xEE, 0xDF, 0xFF)); // warm off-white, never pure white
+-            mat.SetVector("_GlintParams", new Vector4(500f, 6f, 0.7f, 0f));
++            // Look (anti "plastic"): every lighting value set here, none left to shader defaults.
++            mat.SetFloat("_FresnelF0", FresnelF0);
++            mat.SetVector("_ReflectionParams", new Vector4(ReflectionWeight, 0f, 0f, 0f));
++            mat.SetVector("_RoughnessParams", Roughness);
++            mat.SetVector("_RoughnessVar", RoughnessVariation);
++            mat.SetVector("_SunSpec", SunSpecular);
++            mat.SetVector("_BodyLight", BodyLight);
+             mat.SetVector("_ShoreFoam", new Vector4(0.2f, 0.5f, RowingPoolLayout.CurrentSpeed, 0f));
+             mat.SetTexture("_NormalA", normalA);
+             mat.SetTexture("_NormalB", normalB);
+@@ -530,6 +583,8 @@
+             mat.SetVector("_NormalAParams", new Vector4(0.45f, 6f / WaterTime.WrapSeconds, 3f / WaterTime.WrapSeconds, 0.12f));
+             mat.SetVector("_NormalBParams", new Vector4(1.1f, -3f / WaterTime.WrapSeconds, 6f / WaterTime.WrapSeconds, 0.08f));
+             mat.SetFloat("_FlowPeriod", 3f);
++            // Macro normal: normal A at 0.06 tiles/m (~17 m), slope x0.06, slow drift (n/600 tiles/s, 600 s wrap).
++            mat.SetVector("_MacroParams", new Vector4(0.06f, 0.06f, 1f / WaterTime.WrapSeconds, -2f / WaterTime.WrapSeconds));
+             float size = 2f * LagoonRange;
+             mat.SetVector("_LagoonRect", new Vector4(-LagoonRange, -LagoonRange, 1f / size, 1f / size));
+             mat.SetFloat("_Opaque", opaque ? 1f : 0f);
+--- a/Assets/_Game/Tests/EditMode/Water/WaterMaterialTests.cs
++++ b/Assets/_Game/Tests/EditMode/Water/WaterMaterialTests.cs
+@@ -60,6 +60,59 @@
+             StringAssert.DoesNotContain("SampleSceneDepth", src);
+         }
+ 
++        // Anti "plastic" look (2026-12-12): water must not be a mirror far away nor a lacquer near, and the sun glint is
++        // soft-clamped (04-art-direction "Specular": visible at low sun, never blinding).
++        [Test]
++        public void Roughness_StaysInTheWaterRange_AndGrowsWithDistance()
++        {
++            Vector4 r = Load("M_Water").GetVector("_RoughnessParams");
++            Assert.That(r.x, Is.InRange(0.08f, 0.2f), "near roughness: < 0.08 = mirror-sharp plastic sheen");
++            Assert.That(r.y, Is.InRange(0.25f, 0.5f), "far roughness: faded detail normals must turn into roughness");
++            Assert.Greater(r.y, r.x, "far water is rougher than near water");
++            Assert.That(r.z, Is.GreaterThanOrEqualTo(0f));
++            Assert.Greater(r.w, r.z, "far ramp end beyond its start");
++            Vector4 v = Load("M_Water").GetVector("_RoughnessVar");
++            Assert.That(v.x, Is.InRange(0f, 0.5f), "wind-patch variation keeps roughness positive");
++            Assert.That(r.x * (1f - v.x), Is.GreaterThanOrEqualTo(0.06f), "calm patches never become a perfect mirror");
++        }
++
++        [Test]
++        public void SunSpecularAndFresnel_AreSoftClampedAndPhysical()
++        {
++            Material m = Load("M_Water");
++            Assert.That(m.GetFloat("_FresnelF0"), Is.InRange(0.018f, 0.025f), "water F0 ~0.02 (IOR 1.33)");
++            Vector4 s = m.GetVector("_SunSpec");
++            Assert.That(s.y, Is.InRange(0.3f, 0.8f), "glint soft max (LDR): never a white blob");
++            Assert.That(s.x, Is.InRange(0.25f, 2f), "glint intensity");
++            Assert.That(m.GetVector("_ReflectionParams").x, Is.InRange(0.5f, 1f), "sky reflection weight");
++            Vector4 b = m.GetVector("_BodyLight");
++            Assert.Less(b.x, b.y, "the body is lit by the detailed normal (wrap min < max)");
++            Assert.That(b.x, Is.InRange(0.5f, 1f));
++            Assert.That(b.y, Is.InRange(1f, 1.3f));
++        }
++
++        [Test]
++        public void WaterNormalMaps_UseAstc4x4OnAndroid()
++        {
++            foreach (string n in new[] { "T_WaterNormalA", "T_WaterNormalB" })
++            {
++                var imp = (TextureImporter)AssetImporter.GetAtPath("Assets/_Game/Art/Textures/Water/" + n + ".png");
++                Assert.IsNotNull(imp, n);
++                Assert.AreEqual(TextureImporterType.NormalMap, imp.textureType, n);
++                Assert.IsTrue(imp.mipmapEnabled, n + " mips (VR shimmer)");
++                Assert.AreEqual(TextureImporterFormat.ASTC_4x4, imp.GetPlatformTextureSettings("Android").format, n);
++            }
++        }
++
++        [Test]
++        public void ShaderShading_DoesNotTouchTheWaveParityInclude()
++        {
++            // The look pass may read the wave result (crest factor) but the Gerstner math stays in WaterWaves.hlsl only.
++            string src = System.IO.File.ReadAllText("Assets/_Game/Art/Shaders/Water.shader");
++            StringAssert.Contains("#include \"WaterWaves.hlsl\"", src);
++            StringAssert.DoesNotContain("sincos(", src);
++        }
++
+         [Test]
+         public void NormalMapDrift_RepeatsAtTheWaterTimeWrap()
+         {
+@@ -69,6 +122,9 @@
+                 Assert.AreEqual(Mathf.Round(v.y * WaterTime.WrapSeconds), v.y * WaterTime.WrapSeconds, 1e-3f, n + " drift u");
+                 Assert.AreEqual(Mathf.Round(v.z * WaterTime.WrapSeconds), v.z * WaterTime.WrapSeconds, 1e-3f, n + " drift v");
+             }
++            Vector4 macro = Load("M_Water").GetVector("_MacroParams"); // drift in z, w
++            Assert.AreEqual(Mathf.Round(macro.z * WaterTime.WrapSeconds), macro.z * WaterTime.WrapSeconds, 1e-3f, "_MacroParams drift u");
++            Assert.AreEqual(Mathf.Round(macro.w * WaterTime.WrapSeconds), macro.w * WaterTime.WrapSeconds, 1e-3f, "_MacroParams drift v");
+             float period = Load("M_Water").GetFloat("_FlowPeriod");
+             Assert.AreEqual(0f, WaterTime.WrapSeconds % period, 1e-4f, "flow phase period divides the wrap");
+         }

@@ -9,7 +9,7 @@ Chapter end: each chapter ends by relighting a lighthouse beacon (user's Lightho
 starting point; `04-art-direction.md` Hero assets), visible at 300 m through mist. Chapter beats are written in the Story
 phase. Staging rules (comfort, `07-comfort.md`):
 
-- The lamp room is at a fixed world position, reached from a dock; the camera never moves for the cutscene (the player
+- The lamp room is its own scene `LampRoom`, entered from the lighthouse dock through a fade and loaded by GameFlow (decision 2026-12-12); the camera never moves for the cutscene (the player
   keeps control, no scripted boat or camera motion).
 - The light ramps up over ≥ 2 s; no light intensity change faster than 3 Hz; a rotating beam turns ≤ 10 °/s.
 - The next chapter's time-of-day preset starts only behind the 0.5 s fade.
