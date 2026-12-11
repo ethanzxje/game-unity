@@ -54,32 +54,42 @@ Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
   tracked eye height (seated); return point / exit / door direction → Story phase.
 
 ## Now
-- Phase: 1 — Foundation (gate: open), 6/17 items. Goal: Phase 1 to Gate 1 review, paddling + water first.
-- Done 2026-12-12 (VERIFY OK --playmode: 172 EditMode, 28 PlayMode, rowingpool-runtime 9/9): boat + paddle physics
-  (collision 2.40 m/s² after the BoatBumper physics-scene fix; Tuning table filled), RowingPool + StrokeScript,
-  paddle–water feedback (PaddleFeedback, WaterRipples pool 64, BoatWake, placeholder WAVs, DSP buffer 256,
-  latency ≤ 2 frames test). Calmer long waves (5/4 mm) + "at rest on waves" band (decision log 2026-12-11).
-- Water item (not ticked): code/tests pass (parity ≤ 5 mm, mesh 34.8 k tris, no depth texture); V3 got reed lines,
-  float rope, upstream post, flow-aligned foam streaks (track B). Needs: recapture V1–V5 with the calmer waves
-  (`ViewCapture.CaptureViews` / `CaptureViewsTier`, mono on Linux) and a fresh `art-reviewer` score (V3 failed before).
-- Linux fixes: ScreenFader fade step cap (hitch could skip the fade), InputGateway no OVR reads without XR,
-  `Editor/Machine/LinuxEditorXrGuard`, SceneBuilder load order (NewScene unloaded channels), kit verify.sh reads
-  TestResults.xml when `test status` fails. Editor lane: scratchpad `editor-lane.sh` / `build-all.sh` (session only).
+- Phase: 1 — Foundation (gate: open). Item: Water surface (roadmap, unticked) — REBUILD approved by the user
+  2026-12-12 after research; first version is in the main checkout (uncommitted), built and captured.
+- Landed: `Water.shader` (world cubemap `_WorldReflection` with box projection + 3-tap vertical stretch, Bruneton-style
+  rough Fresnel on the geometric+macro normal, per-channel absorption body lit by real irradiance, GGX sparkle glint,
+  no UV warp, no per-facet body light), `LagoonBed.shader` (caustics), looping spectrum ripple arrays
+  (`RippleSpectrum.cs`, baked in `WaterSurfaceBuilder`: A 96×128², B 48×256²), `KarstPlaceholderBuilder` (10 towers +
+  256² world cubemap), `WaterOptics.cs`, `WaterAbsorption.cs`, `KarstTowerMesh.cs`, tests. Palette one step lighter
+  (shallow `#71BCAC`, deep `#266B6D`); ripple rings/wake toned down ~40 % (`PaddleFeedbackBuilder`, `WaterRipple.shader`).
+- Captures: `docs/captures/water-rebuild/after1/` V1–V5 (before: `docs/captures/sky-tod/after2/`, `water-now-2026-12-12/`).
+  Gone: marble swirls, grid dots, stacked white glint blobs, candy gloss. NOT yet good: tower reflections not visible
+  (V1), body flat/dull and not brighter, bed + caustics not visible in the shallows (V5), towers look like loaves.
+- Last verify: VERIFY OK 2026-12-12 (256 EditMode, after `SceneBuilder.BuildAll`); PlayMode not run by this session.
+- User feedback 2026-12-12 to keep satisfying: no vertical columns of dots, no candy gloss, boat-pass effect less
+  strong, colour a bit brighter. User has not yet seen `after1`.
+- Other session "Phần còn lại của code" owns Sky + time of day (`TimeOfDayBuilder`, `Scripts/Environment/`, sky-only
+  per-preset cubemap in `RenderSettings.customReflectionTexture`). Message it before driving the Editor.
+- Worktree `.claude/worktrees/agent-a9bfe122c6061e5de` (branch `worktree-agent-…`) = source of the rebuild; everything
+  is copied to the main checkout, it can be removed when the user agrees.
 
 ## Next
-0. Goal PAUSED by the user 2026-12-12. V3 (current lane) failed art review a 5th time (docs/captures/water-l1/after3,
-   stop rule hit): options asked — fix per reviewer + judge V3 in XR/headset, or keep mono criteria, or PENDING.
-1. Water line stays unticked until V3 is decided.
-2. Sky + time of day, clouds/mist/horizon (vr-environment), Sandbox scene (level-design), base audio, quality tiers
-   (no runtime tier switch exists yet; `WaterLeaves.ApplyTier` is unused).
-3. Review NITs left: WaterMarker `clip` hard edge on Quest MSAA, one-shot AudioSource moved while playing.
+1. Reflection not visible — leads: towers are pale cream against a pale peach sky (low contrast; darker/mossier
+   towers), rough Fresnel factor ≈ 0.5 at grazing for σ ≈ 0.08, towers at 65–260 m vs capture box ±150 m. Check
+   `_ReflectionParams`, `_IrradianceRef`, the baked cubemap PNG itself, then recapture V1.
+2. Body: brighter (user), visible depth gradient; bed + caustics in shallows (check `_BedColor`, `_BedEstimate`,
+   alpha = 1 − mean transmittance, `_Absorption`); recapture V2/V5.
+3. Review items open: shortest ripples get 3.9 frames per period (flicker risk → ≥ 8), slice-order test for the
+   flipbook import, C#↔HLSL parity test (source-grep tests are interim), foam `noise2` / reflection taps as first
+   fetch cuts (9 fetches still water, 17 in lanes).
+4. `art-reviewer` on after1 vs before; update `04`/`09` if numbers change; then user headset check.
+5. Still staged, not applied: `docs/agent/staged/lamproom/`.
 
 ## Needs the other machine
-- Mac + Quest 3 (user decided 2026-12-12: [Quest] items on the Mac later): install APK, 72 Hz / 0 missed frames
-  60 s / 15-min soak, GPU ms per element (09), audio crackle at DSP 256, XR captures V1–V5 + XR scenario.
+- Mac + Quest 3: GPU ms of the new water (budget 2.0 ms; unmeasured), XR captures V1–V5 both eyes, 72 Hz check,
+  shimmer of the ripple arrays in the headset.
 
 ## Open decisions
-- Alternating-stroke yaw wording "mean |yaw| ≤ 3" vs test "net yaw" (11-open-questions) — waiting for the user.
-- Bumper on non-convex colliders — for the Sandbox level rule.
-- [User] paddling + water feel check — PENDING (after the Quest build on the Mac).
-- Final game name, Localization package — open.
+- V3 current-lane art review (failed 5 times, goal paused) — waiting for the user.
+- Remove the worktree; commit the rebuild — waiting for the user.
+- LampRoom defaults; alternating-stroke yaw wording; final game name; Localization — open.

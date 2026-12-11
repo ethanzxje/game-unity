@@ -24,6 +24,9 @@ namespace MyVrGame.EditorTools.Builders
         public static readonly Color SkyLavender = new Color32(0xB9, 0xA9, 0xD3, 0xFF);
         public static readonly Color WaterDeep = new Color32(0x1F, 0x5C, 0x5E, 0xFF);
 
+        /// <summary>Time-of-day preset of this scene.</summary>
+        public const string ScenePreset = TimeOfDayBuilder.Afternoon;
+
         public static void Build(StringBuilder log)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -31,29 +34,26 @@ namespace MyVrGame.EditorTools.Builders
             var sunGo = new GameObject("Sun");
             Light sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.93f, 0.82f);
-            sun.intensity = 1.2f;
             sun.shadows = LightShadows.Soft;
-            sunGo.transform.rotation = Quaternion.Euler(RowingPoolLayout.SunEuler);
-            RenderSettings.sun = sun;
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = SkyLavender;
-            RenderSettings.ambientEquatorColor = SkyPeach;
-            RenderSettings.ambientGroundColor = WaterDeep;
-            SkyBuilder.Build(sun, log);
+            // Sun, sky, fog, ambient and the environment reflection come from the scene's time-of-day preset
+            // (04-art-direction.md: RowingPool uses the golden Afternoon; its sun = RowingPoolLayout.SunEuler).
+            TimeOfDayBuilder.BuildPresets(log);
+            TimeOfDayBuilder.Install(sun, ScenePreset, log);
 
             BuildCaptureViews();
 
             WaterSurfaceBuilder.Build(scene, log);
             BoatBuilder.Build(scene, log);
             OarFeedbackBuilder.Build(scene, log);
+            KarstPlaceholderBuilder.Build(scene, log);
 
             BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
             {
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");
             }
-            SkyBuilder.BuildReflection(scene, log);
+            TimeOfDayBuilder.BakeReflections(scene, sun, ScenePreset, log);
+            KarstPlaceholderBuilder.BuildReflection(scene, log);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
             {
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");

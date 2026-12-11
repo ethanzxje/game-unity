@@ -49,7 +49,7 @@ Order (user, 2026-12-11): rowing and water first — the two highest risks (padd
 - [ ] [Quest] Development APK builds, installs over adb and runs `RowingPool` on the Quest 3
 - [ ] [Quest] Rowing pool holds 72 Hz on Quest 3; GPU ms of the water in the performance doc
 - [ ] [User] Rowing + water feel check in the headset: approved or changes listed
-- [ ] Sky, sun and time of day (skill `vr-environment`)
+- [ ] Sky, sun and time of day (skill `vr-environment`) — 2026-12-12: 4 presets (Dawn / Morning / Afternoon / Night, `TimeOfDayBuilder`, `Data/Environment/TOD_*`), `EnvironmentApplier` per content scene (sun, sky, fog = horizon, trilight ambient, per-preset sky-only reflection), sky shader with relit cloud mask (`tools/art/cloud_mask.py`), sun/moon disk, belt of Venus, stars, dither, still 1 cube sample; mono captures `docs/captures/sky-tod/after2/`; tests EnvironmentState/SunMath/TimeOfDayPreset/SkyMaterial (EditMode) + EnvironmentApplier (PlayMode, 0 B blend, inactive-scene, Configure-after-Awake). OPEN for the tick: [Quest] sky + clouds GPU ms vs 09 (0.4 + 0.4 ms), XR captures both eyes (Mac/Quest), star shimmer + ASTC cloud edges checked in the headset
 - [ ] Clouds, mist / height fog and the horizon (skill `vr-environment`)
 - [ ] Sandbox world scene: a karst lagoon + channel + cave mouth in base art, lit (skill `level-design`)
 - [ ] Base audio: ambience and the paddling sounds and haptics (skill `audio`)

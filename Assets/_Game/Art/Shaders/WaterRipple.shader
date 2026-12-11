@@ -2,13 +2,14 @@ Shader "MyVrGame/WaterRipple"
 {
     // Expanding ring ripples on the water (paddle entry / pull, boat wake, props): one dynamic mesh of world-space
     // quads (WaterRipples), one draw call. uv = quad coords -1..1, uv2.x = age 0..1, uv2.y = strength 0..1.
-    // Alpha-blended, unlit, a thin bright ring with a soft dark trough inside; fades out over the life (1.5 s).
+    // Alpha-blended, unlit, a thin light ring with a soft dark trough inside; fades out over the life (1.5 s).
+    // Defaults toned down ~40 % (user feedback 2026-12-12); PaddleFeedbackBuilder sets the same values on M_WaterRipple.
     // No depth or opaque texture (04-art-direction.md: ripple decals instead of intersection effects).
     Properties
     {
-        _Color ("Ring color", Color) = (0.86, 0.93, 0.88, 1)
+        _Color ("Ring color", Color) = (0.74, 0.83, 0.79, 1)
         _Trough ("Trough color", Color) = (0.07, 0.24, 0.25, 1)
-        _Shape ("x = ring width, y = max alpha, z = trough alpha", Vector) = (0.12, 0.55, 0.18, 0)
+        _Shape ("x = ring width, y = max alpha, z = trough alpha", Vector) = (0.075, 0.33, 0.11, 0)
     }
     SubShader
     {

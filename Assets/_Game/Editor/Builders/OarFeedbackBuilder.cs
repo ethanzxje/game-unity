@@ -22,6 +22,11 @@ namespace MyVrGame.EditorTools.Builders
         public const string AudioDir = SceneBuilder.CodeRoot + "/Audio/Placeholder";
         public const string RippleAnchorPath = SceneBuilder.CodeRoot + "/Data/Anchors/RippleAnchor.asset";
         public const string RippleMaterialPath = SceneBuilder.CodeRoot + "/Art/Materials/M_WaterRipple.mat";
+        /// <summary>Ring colour (was 0.86, 0.93, 0.88: a near-white ring), trough colour, and shape: ring width
+        /// (was 0.12), max alpha (was 0.55), trough alpha (was 0.18). User feedback 2026-12-12: -40 %.</summary>
+        public static readonly Color RippleRingColor = new Color(0.74f, 0.83f, 0.79f, 1f);
+        public static readonly Color RippleTroughColor = new Color(0.07f, 0.24f, 0.25f, 1f);
+        public static readonly Vector4 RippleShape = new Vector4(0.075f, 0.33f, 0.11f, 0f);
         public const string SplashMaterialPath = SceneBuilder.CodeRoot + "/Art/Materials/M_PaddleSplash.mat";
         public const string SoftDotPath = SceneBuilder.CodeRoot + "/Art/Textures/T_SoftDot.png";
         private const int SampleRate = 48000;
@@ -42,6 +47,12 @@ namespace MyVrGame.EditorTools.Builders
 
             RippleAnchor anchor = BuilderUtil.LoadOrCreate<RippleAnchor>(RippleAnchorPath);
             Material rippleMat = MaterialAt(RippleMaterialPath, "MyVrGame/WaterRipple");
+            // Ripple / wake look, set every run (the shader defaults only apply to a new material). Toned down ~40 %
+            // after user feedback 2026-12-12 ("the effect when the boat passes is over the top"); timing unchanged.
+            rippleMat.SetColor("_Color", RippleRingColor);
+            rippleMat.SetColor("_Trough", RippleTroughColor);
+            rippleMat.SetVector("_Shape", RippleShape);
+            EditorUtility.SetDirty(rippleMat);
             Material splashMat = SplashMaterial();
 
             BuildPrefab(anchor, splashMat, plunks, drip, rush);
