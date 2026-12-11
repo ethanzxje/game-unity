@@ -29,6 +29,12 @@ namespace MyVrGame.EditorTools.Builders
         public const string ModelsDir = SceneBuilder.CodeRoot + "/Art/Models/BoatPlaceholder";
         public const string HullProxyPath = ModelsDir + "/BoatHullProxy.asset";
         public const string HullVisualPath = ModelsDir + "/BoatHullVisual.asset";
+        public const string WaterMaskMeshPath = ModelsDir + "/BoatWaterMask.asset";
+        public const string WaterMaskShader = "MyVrGame/BoatWaterMask";
+
+        /// <summary>After the boat, paddle and hands (Geometry 2000), before the flow markers (AlphaTest 2450) and every
+        /// water material (opaque fallback 2490, M_Water 2990).</summary>
+        public const int WaterMaskQueue = 2440;
         public const string SeatAnchorPath = SceneBuilder.CodeRoot + "/Data/Anchors/BoatSeatAnchor.asset";
         public const string WaterAnchorPath = SceneBuilder.CodeRoot + "/Data/Anchors/WaterAnchor.asset";
 
@@ -170,6 +176,32 @@ namespace MyVrGame.EditorTools.Builders
             return MeshAsset(HullVisualPath, vertices, triangles);
         }
 
+        /// <summary>
+        /// Depth-only material of the water mask (<c>MyVrGame/BoatWaterMask</c>, queue <see cref="WaterMaskQueue"/>:
+        /// after the opaque scene, before the water), created when missing.
+        /// </summary>
+        private static Material WaterMaskMaterial()
+        {
+            string path = RowingPoolBuilder.MaterialsDir + "/M_BoatWaterMask.mat";
+            Shader shader = Shader.Find(WaterMaskShader);
+            if (shader == null)
+            {
+                throw new InvalidOperationException($"Shader '{WaterMaskShader}' not found.");
+            }
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                BuilderUtil.EnsureFolder(RowingPoolBuilder.MaterialsDir);
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = shader;
+            mat.renderQueue = WaterMaskQueue;
+            mat.enableInstancing = true;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         private static GameObject BuildRigPrefab(StringBuilder log)
         {
             var boatTuning = TuningAsset<BoatTuning>(BoatTuningPath);
@@ -234,6 +266,19 @@ namespace MyVrGame.EditorTools.Builders
             thwart.transform.localPosition = new Vector3(0f, 0.12f, StrokeGeometry.Default.SeatZ - 0.05f);
             thwart.transform.localScale = new Vector3(0.74f, 0.03f, 0.25f);
             thwart.GetComponent<MeshRenderer>().sharedMaterial = wood;
+
+            // Water mask: a depth-only lid at the gunwale, so the water surface does not show inside the open hull
+            // (over the floor and the paddle in its holder). Renderer only: no collider, no shadows.
+            HullMesh.CanoeDeckArrays(CanoeShape.Default, out Vector3[] lidVertices, out int[] lidTriangles);
+            var maskGo = new GameObject("WaterMask");
+            maskGo.transform.SetParent(boatGo.transform, false);
+            maskGo.AddComponent<MeshFilter>().sharedMesh = MeshAsset(WaterMaskMeshPath, lidVertices, lidTriangles);
+            MeshRenderer maskRenderer = maskGo.AddComponent<MeshRenderer>();
+            maskRenderer.sharedMaterial = WaterMaskMaterial();
+            maskRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            maskRenderer.receiveShadows = false;
+            maskRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            maskRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
 
             var seatGo = new GameObject("Seat");
             seatGo.transform.SetParent(boatGo.transform, false);
@@ -390,6 +435,20 @@ namespace MyVrGame.EditorTools.Builders
                         case "closed": PaddleScenarios.ClosedSystem(make(), log); break;
                         case "stability": PaddleScenarios.Stability(make(), log); break;
                         case "collision": PaddleScenarios.Collision(make(), log, 6f); break;
+                        case "waves":
+                        case "waves1":
+                        case "waves2":
+                        case "waves3":
+                        {
+                            var set = ScriptableObject.CreateInstance<WaveSet>();
+                            WaveComponent[] all = WaterSurfaceBuilder.LagoonWaves;
+                            int keep = name.Trim().Length > 5 ? name.Trim()[5] - '0' : all.Length;
+                            var used = new WaveComponent[keep];
+                            Array.Copy(all, used, keep);
+                            set.Configure(used);
+                            PaddleScenarios.RestOnWaves(make(), log, new WaterQuery(new WaveSampler(set), new ConstantWaterLevel(0f), null), 70f);
+                            break;
+                        }
                         case "current": PaddleScenarios.CurrentOnly(make(), log, new CurrentField(0f, 3f, 6f, 0.6f, -1000f, 1000f), -6f); break;
                         case "timestep":
                             PaddleScenarioRig coarse = make();

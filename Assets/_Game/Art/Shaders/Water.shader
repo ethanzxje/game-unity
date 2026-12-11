@@ -1,9 +1,11 @@
 // Calm lagoon water (Foundation, level 1): Gerstner vertex waves shared with the CPU WaveSampler (WaterWaves.hlsl),
 // depth tint from a baked bed-height texture (no depth / opaque texture), two flow-scrolled normal maps, Fresnel with the
-// sky / reflection probe, clamped sun glint, shore foam from a baked shore distance, foam streaks in currents.
+// sky / reflection probe, clamped sun glint, shore foam from a baked shore distance, foam streaks in currents (the foam
+// texture is anisotropic, u = along the flow, so the streaks stretch with the current).
 // Mobile / Quest: one alpha-blended surface, one forward pass, vertex work = 4 Gerstner terms, 4 texture fetches on still
 // water (lagoon data, normal A, normal B, sky probe) and 8 inside currents.
-// Keyword _WATER_OPAQUE = opaque fallback (alpha 1; the material also sets Blend One Zero, ZWrite On, Geometry queue).
+// Keyword _WATER_OPAQUE = opaque fallback (alpha 1; the material also sets Blend One Zero, ZWrite On, queue 2490 =
+// after the boat water mask, MyVrGame/BoatWaterMask).
 //
 // Lagoon data texture (T_WaterLagoon, RGBAHalf, bilinear): R = bed height (world Y, m), G = distance to the shore line
 // (m), B/A = current velocity (world X / Z, m/s) - baked by WaterSurfaceBuilder from LagoonBed and CurrentField.
@@ -33,7 +35,7 @@ Shader "MyVrGame/Water"
         [Header(Foam)]
         [NoScaleOffset] _FoamTex ("Foam noise (R)", 2D) = "gray" {}
         _FoamColor ("Foam color", Color) = (0.93, 0.95, 0.92, 1)
-        _FoamParams ("Foam: tiles per m, streak stretch, streak strength, shore noise", Vector) = (0.14, 0.15, 0.9, 0.25)
+        _FoamParams ("Foam: tiles per m across the flow, along/across tile ratio, streak strength, shore noise", Vector) = (0.14, 0.15, 0.9, 0.25)
         _ShoreFoam ("Shore foam band (m): solid until, gone at; z = current speed of full lane tint", Vector) = (0.25, 0.5, 0.6, 0)
 
         [Header(Lagoon data)]
@@ -223,7 +225,7 @@ Shader "MyVrGame/Water"
                     float2 t1 = s1 * 0.43 + float2(0.31, 0.17);
                     noise2 = SAMPLE_TEXTURE2D_GRAD(_FoamTex, sampler_LinearRepeat, t0, gF * 0.43, hF * 0.43).r * w0 + SAMPLE_TEXTURE2D_GRAD(_FoamTex, sampler_LinearRepeat, t1, gF * 0.43, hF * 0.43).r * w1;
                 }
-                half streak = saturate(half(smoothstep(0.42, 0.62, noise)) + 0.7h * half(smoothstep(0.48, 0.68, noise2))) * inCurrent * half(_FoamParams.z);
+                half streak = saturate(half(smoothstep(0.52, 0.68, noise)) + 0.5h * half(smoothstep(0.58, 0.74, noise2))) * inCurrent * half(_FoamParams.z);
                 half shore = 1.0h - half(smoothstep(_ShoreFoam.x, _ShoreFoam.y, shoreDist + nAxy.x * 0.4h * _FoamParams.w));
                 half foam = saturate(max(streak, shore));
                 // Flowing water reads a little lighter even where no streak crosses (the current is visible from afar).

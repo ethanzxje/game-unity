@@ -37,11 +37,15 @@ namespace MyVrGame.EditorTools.Builders
         public const float RubbleShelfWidth = 1.5f;
         public const float RubbleShelfDepth = 0.4f;
 
-        /// <summary>The wave set of the calm lagoon: 4 components, total amplitude 0.038 m, wavelengths 0.7–3 m.</summary>
+        /// <summary>
+        /// The wave set of the calm lagoon: 4 components, total amplitude 0.022 m, wavelengths 0.7–3 m. The long ones
+        /// (≥ 1.5 m) stay ≤ 5 mm: the boat at rest follows them and their yaw reaches the camera (decision log
+        /// 2026-12-11, 02-gameplay.md "At rest on the lagoon waves").
+        /// </summary>
         public static readonly WaveComponent[] LagoonWaves =
         {
-            new WaveComponent(20f, 3.0f, 0.014f, 1f, 0.00f),
-            new WaveComponent(-35f, 1.9f, 0.011f, 1f, 0.31f),
+            new WaveComponent(20f, 3.0f, 0.005f, 1f, 0.00f),
+            new WaveComponent(-35f, 1.9f, 0.004f, 1f, 0.31f),
             new WaveComponent(75f, 1.1f, 0.008f, 1f, 0.62f),
             new WaveComponent(130f, 0.7f, 0.005f, 1f, 0.17f),
         };
@@ -345,17 +349,21 @@ namespace MyVrGame.EditorTools.Builders
             return WritePng(path, size, pixels, TextureImporterType.NormalMap);
         }
 
-        /// <summary>Tileable foam noise: periodic Worley cells (two octaves), bright blobs, R channel.</summary>
+        /// <summary>
+        /// Tileable foam streaks: anisotropic periodic Worley cells (u = along the flow, cells 12-16x longer than wide),
+        /// two octaves, R channel. The water shader maps u onto the current direction, so the streaks stretch with the
+        /// flow (V3 / A1 review: round blobs read as cloud texture with no direction).
+        /// </summary>
         private static Texture2D EnsureFoamNoise(string name)
         {
             const int size = 256;
             string path = TexturesDir + "/" + name + ".png";
-            float[] low = Worley(size, 8, 7);
-            float[] high = Worley(size, 24, 19);
+            float[] low = Worley(size, 3, 12, 7);
+            float[] high = Worley(size, 5, 24, 19);
             var pixels = new Color32[size * size];
             for (int i = 0; i < pixels.Length; i++)
             {
-                byte v = (byte)(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.85f, 0.65f * low[i] + 0.35f * high[i])) * 255f);
+                byte v = (byte)(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.85f, 0.7f * low[i] + 0.3f * high[i])) * 255f);
                 pixels[i] = new Color32(v, v, v, 255);
             }
             return WritePng(path, size, pixels, TextureImporterType.Default);
@@ -419,10 +427,11 @@ namespace MyVrGame.EditorTools.Builders
             return WritePng(path, size, pixels, TextureImporterType.Default, true);
         }
 
-        private static float[] Worley(int size, int cells, int seed)
+        /// <summary>Periodic Worley F1 (1 at the feature point, 0 at 0.7 cell), <paramref name="cellsU"/> x <paramref name="cellsV"/> cells per tile.</summary>
+        private static float[] Worley(int size, int cellsU, int cellsV, int seed)
         {
             var rng = new System.Random(seed);
-            var points = new Vector2[cells * cells];
+            var points = new Vector2[cellsU * cellsV];
             for (int i = 0; i < points.Length; i++)
             {
                 points[i] = new Vector2((float)rng.NextDouble(), (float)rng.NextDouble());
@@ -432,8 +441,8 @@ namespace MyVrGame.EditorTools.Builders
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float u = (x + 0.5f) / size * cells;
-                    float v = (y + 0.5f) / size * cells;
+                    float u = (x + 0.5f) / size * cellsU;
+                    float v = (y + 0.5f) / size * cellsV;
                     int cx = Mathf.FloorToInt(u);
                     int cy = Mathf.FloorToInt(v);
                     float best = 10f;
@@ -443,7 +452,7 @@ namespace MyVrGame.EditorTools.Builders
                         {
                             int gx = cx + ox;
                             int gy = cy + oy;
-                            Vector2 pt = points[((gy % cells + cells) % cells) * cells + ((gx % cells + cells) % cells)];
+                            Vector2 pt = points[((gy % cellsV + cellsV) % cellsV) * cellsU + ((gx % cellsU + cellsU) % cellsU)];
                             float px = gx + pt.x - u;
                             float py = gy + pt.y - v;
                             best = Mathf.Min(best, Mathf.Sqrt(px * px + py * py));
@@ -504,7 +513,8 @@ namespace MyVrGame.EditorTools.Builders
             // 04-art-direction.md palette: shallow #5FB3A1 (<= 0.5 m), deep #1F5C5E (>= 3 m).
             mat.SetColor("_ShallowColor", new Color32(0x5F, 0xB3, 0xA1, 0xFF));
             mat.SetColor("_DeepColor", new Color32(0x1F, 0x5C, 0x5E, 0xFF));
-            mat.SetVector("_FoamParams", new Vector4(0.12f, 0.45f, 0.9f, 0.25f));
+            // Streak tile: 8 m across the flow, 24 m along it (the texture cells are ~12:1 already).
+            mat.SetVector("_FoamParams", new Vector4(0.125f, 0.333f, 0.8f, 0.25f));
             mat.SetVector("_ShoreFoam", new Vector4(0.25f, 0.5f, 0f, 0f));
             mat.SetVector("_DepthRange", new Vector4(0.5f, 3f, 0f, 0f));
             mat.SetVector("_ClarityRange", new Vector4(0.3f, 1.5f, 0f, 0f));
@@ -529,7 +539,8 @@ namespace MyVrGame.EditorTools.Builders
                 mat.SetFloat("_SrcBlend", 1f);
                 mat.SetFloat("_DstBlend", 0f);
                 mat.SetFloat("_ZWrite", 1f);
-                mat.renderQueue = 2000;
+                // Still opaque (< 2500) but after the boat's water mask (2440), which hides the water inside the hull.
+                mat.renderQueue = 2490;
             }
             else
             {

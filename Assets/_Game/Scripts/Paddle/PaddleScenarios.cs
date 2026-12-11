@@ -79,6 +79,65 @@ namespace MyVrGame.Paddle
             return ok;
         }
 
+        /// <summary>
+        /// At rest on the real waves (no strokes) for <paramref name="seconds"/>: the hull follows the orbital motion,
+        /// so speed and yaw rate oscillate; the scenario prints the peaks and the net drift (position and heading
+        /// change after the first 10 s / time). Diagnostic: INFO lines; the docs have no at-rest-on-waves band yet, so only
+        /// the comfort caps are checked.
+        /// </summary>
+        public static bool RestOnWaves(PaddleScenarioRig rig, StringBuilder log, WaterQuery water, float seconds)
+        {
+            rig.Water = water;
+            Rigidbody body = rig.Boat.Body;
+            int n = Mathf.RoundToInt(seconds / Dt);
+            Vector3 start = body.position;
+            float at5Speed = 0f, at5Yaw = 0f;
+            float lateSpeed = 0f, lateYaw = 0f, lateRoll = 0f, latePitch = 0f;
+            Vector3 lateStart = start;
+            float lateHeading = 0f;
+            int settle = Mathf.RoundToInt(10f / Dt);
+            for (int i = 0; i < n; i++)
+            {
+                rig.Step(Dt);
+                if (i == Mathf.RoundToInt(5f / Dt))
+                {
+                    at5Speed = rig.Boat.Speed;
+                    at5Yaw = rig.Boat.YawRate;
+                }
+                if (i == settle)
+                {
+                    lateStart = body.position;
+                    lateHeading = rig.HeadingChange;
+                }
+                if (i > settle)
+                {
+                    lateSpeed = Mathf.Max(lateSpeed, rig.Boat.Speed);
+                    lateYaw = Mathf.Max(lateYaw, Mathf.Abs(rig.Boat.YawRate));
+                    lateRoll = Mathf.Max(lateRoll, Mathf.Abs(rig.Boat.Roll));
+                    latePitch = Mathf.Max(latePitch, Mathf.Abs(rig.Boat.Pitch));
+                }
+            }
+            float lateSeconds = (n - settle) * Dt;
+            Vector3 d = body.position - lateStart;
+            float drift = Mathf.Sqrt(d.x * d.x + d.z * d.z) / lateSeconds;
+            float turn = (rig.HeadingChange - lateHeading) / lateSeconds;
+            CultureInfo c = CultureInfo.InvariantCulture;
+            log.Append("INFO rest_waves.at_5s speed=").Append(at5Speed.ToString("F4", c)).Append(" m/s yaw=")
+                .Append(at5Yaw.ToString("F3", c)).Append(" deg/s\n");
+            log.Append("INFO rest_waves.whole_run peak_speed=").Append(rig.MaxSpeed.ToString("F4", c)).Append(" m/s peak_yaw=")
+                .Append(rig.MaxAbsYawRate.ToString("F3", c)).Append(" deg/s\n");
+            log.Append("INFO rest_waves.after_10s peak_speed=").Append(lateSpeed.ToString("F4", c)).Append(" m/s peak_yaw=")
+                .Append(lateYaw.ToString("F3", c)).Append(" deg/s peak_roll=").Append(lateRoll.ToString("F3", c))
+                .Append(" deg peak_pitch=").Append(latePitch.ToString("F3", c)).Append(" deg\n");
+            log.Append("INFO rest_waves.net drift=").Append(drift.ToString("F4", c)).Append(" m/s turn=")
+                .Append(turn.ToString("F3", c)).Append(" deg/s over ").Append(lateSeconds.ToString("F0", c)).Append(" s\n");
+            // Only limits the docs already have (07-comfort.md): speed and yaw caps, no limiter clamp.
+            bool ok = AtMost(log, "rest_waves.comfort_speed", rig.MaxSpeed, MaxSpeed, "m/s");
+            ok &= AtMost(log, "rest_waves.comfort_yaw", rig.MaxAbsYawRate, MaxYawRate, "deg/s");
+            ok &= AtMost(log, "rest_waves.limiter_clamps", rig.Boat.LimitClampCount, 0f, "steps");
+            return ok;
+        }
+
         /// <summary>1 normal stroke from rest: +0.5–0.7 m/s.</summary>
         public static bool OneStroke(PaddleScenarioRig rig, StringBuilder log)
         {
@@ -304,15 +363,19 @@ namespace MyVrGame.Paddle
             rig.ResetStatistics();
             float peakStep = 0f;
             float previous = MaxSpeed;
+            float bumperPeak = 0f;
             for (int i = 0; i < 72 * 8; i++)
             {
                 rig.Step(Dt);
+                bumperPeak = Mathf.Max(bumperPeak, rig.Bumper != null ? rig.Bumper.LastDeceleration : 0f);
                 float v = rig.Boat.Speed;
                 peakStep = Mathf.Max(peakStep, (previous - v) / Dt);
                 previous = v;
             }
             bool ok = AtMost(log, "collision.deceleration_0.1s", rig.MaxDeceleration, 3f, "m/s2");
             ok &= AtMost(log, "collision.deceleration_single_step", peakStep, 3f, "m/s2");
+            // The soft bumper did the stopping (not the contact solver): it must have braked, and within the limit.
+            ok &= Check(log, "collision.bumper_deceleration", bumperPeak, 1f, 3f, "m/s2");
             ok &= AtMost(log, "collision.final_speed", rig.Boat.Speed, 0.1f, "m/s");
             ok &= AtMost(log, "collision.yaw", rig.MaxAbsYawRate, MaxYawRate, "deg/s");
             return ok;

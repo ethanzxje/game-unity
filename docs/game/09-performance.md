@@ -124,6 +124,10 @@ Rules:
 | Thermal soak: 15 min on the route | ≥ 71 fps average, no step down in CPU/GPU level | OVR Metrics Tool |
 | Water mesh | ≤ 40 k triangles (Low ≤ 25 k, Quality tiers) | Frame Debugger |
 
+- **Audio latency:** DSP buffer 256 samples (5.3 ms at 48 kHz, set by `PaddleFeedbackBuilder`) for the 28 ms paddle
+  feedback budget. [Quest] check on the first RowingPool run: 60 s of hard paddling with no crackle or dropouts; if
+  it crackles, 512 (10.7 ms) and re-measure the entry latency.
+
 ## Measurements
 
 Every row records the CPU/GPU level, the foveation level and the render scale (start 1.0, fallback 0.8).

@@ -15,6 +15,10 @@ namespace MyVrGame.Water
         public const float MinWavelength = 0.6f;
         public const float MaxWavelength = 3f;
         public const float MaxTotalAmplitude = 0.04f;
+        /// <summary>Components at least this long (m) move the boat at rest and their yaw reaches the camera ...</summary>
+        public const float LongWavelength = 1.5f;
+        /// <summary>... so each stays at or below this amplitude (m). 02-gameplay.md "At rest on the lagoon waves".</summary>
+        public const float MaxLongAmplitude = 0.005f;
 
         [SerializeField] private WaveComponent[] components = new WaveComponent[0];
 
@@ -68,6 +72,10 @@ namespace MyVrGame.Water
                 if (c.wavelength < MinWavelength || c.wavelength > MaxWavelength)
                 {
                     sb.Append("wavelength ").Append(i).Append(" outside 0.6-3 m; ");
+                }
+                if (c.wavelength >= LongWavelength && c.amplitude > MaxLongAmplitude + 1e-6f)
+                {
+                    sb.Append("component ").Append(i).Append(" >= 1.5 m long above 5 mm amplitude; ");
                 }
                 WaveTerm t = WaveTerm.From(c);
                 orbit += t.HorizAmp * t.K;

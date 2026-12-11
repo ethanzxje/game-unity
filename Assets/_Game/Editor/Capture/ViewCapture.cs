@@ -84,6 +84,31 @@ namespace MyVrGame.EditorTools.Capture
             }
         }
 
+        /// <summary>
+        /// Quality-tier variant of <see cref="CaptureViews"/> (09-performance.md "Quality tiers", V3 once per tier).
+        /// There is no runtime tier switch for the water yet; this approximates the tier rows that exist in code:
+        /// Low = the opaque fallback material (M_Water_Opaque) and no leaves (WaterLeaves.ApplyTier); Medium = M_Water with
+        /// leaves; High = Medium (no High-only water feature exists yet). With <paramref name="motionView"/> set, captures
+        /// only that view's motion pair (see <see cref="CaptureMotion"/>).
+        /// </summary>
+        public static string CaptureViewsTier(string scenePath, string outDir, string tier, string motionView = null, float dt = 1f)
+        {
+            if (!Enum.TryParse(tier, true, out MyVrGame.Core.Settings.QualityTier parsed) || parsed == MyVrGame.Core.Settings.QualityTier.Auto)
+            {
+                return "error: tier must be Low, Medium or High";
+            }
+            Tier = parsed;
+            try
+            {
+                return motionView != null ? CaptureMotion(scenePath, outDir, motionView, dt) : CaptureViews(scenePath, outDir);
+            }
+            finally
+            {
+                Tier = null;
+            }
+        }
+
+        private static MyVrGame.Core.Settings.QualityTier? Tier;
         private static string MotionView;
         private static float MotionDt;
         private static string ExtraName;
@@ -137,6 +162,23 @@ namespace MyVrGame.EditorTools.Capture
             }
 
             var leaves = UnityEngine.Object.FindFirstObjectByType<WaterLeaves>();
+            Material savedWater = null;
+            if (Tier.HasValue)
+            {
+                if (leaves != null)
+                {
+                    leaves.ApplyTier(Tier.Value);
+                }
+                if (Tier.Value == MyVrGame.Core.Settings.QualityTier.Low && water != null)
+                {
+                    var opaque = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Water_Opaque.mat");
+                    if (opaque != null)
+                    {
+                        savedWater = water.sharedMaterial;
+                        water.sharedMaterial = opaque;
+                    }
+                }
+            }
             var report = new StringBuilder();
             var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 2 };
             var camGo = new GameObject("ViewCaptureCamera") { hideFlags = HideFlags.HideAndDontSave };
@@ -234,6 +276,14 @@ namespace MyVrGame.EditorTools.Capture
                 if (extraView != null)
                 {
                     UnityEngine.Object.DestroyImmediate(extraView);
+                }
+                if (savedWater != null)
+                {
+                    water.sharedMaterial = savedWater;
+                }
+                if (leaves != null)
+                {
+                    leaves.ApplyTier(MyVrGame.Core.Settings.QualityTier.Medium);
                 }
             }
             return $"ok {views.Count} views -> {dir}\n{report}";

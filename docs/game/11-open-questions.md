@@ -13,6 +13,8 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
 - [ ] Water transparency on Quest — recommendation: one alpha-blended surface with baked depth tint, measured in `RowingPool`; fallback opaque water with a painted bed in the shallows if water > 2.0 ms — waiting for: spike
 - [x] Vignette default — decided Off 2026-12-11 (decision log); revisit after Gameplay playtest round 1
 - [ ] Hull model on Quest CPU — recommendation: per-triangle hull proxy (≤ 200 triangles) within the 1.0 ms physics budget; fallback 12 probe points — waiting for: spike
+- [ ] Yaw during alternating strokes — `02-gameplay.md` Numbers says "|yaw| ≤ 3 °/s average" and the scenario table "mean |yaw| ≤ 3 °/s", but the test checks the NET yaw rate (0.08 °/s measured); the mean |yaw| within the strokes is 9.7 °/s (the bow swings each stroke and comes back, a real canoe trait). Recommendation: reword both rows to "net yaw ≤ 3 °/s over 60 s" (straight line holdable) and judge the per-stroke swing in the [User] feel check — waiting for: user (2026-12-12)
+- [ ] Bumper on non-convex colliders — `BoatBumper` uses `bounds.ClosestPoint` for a non-convex MeshCollider, useless when the boat is inside its bounds (lagoon bed, cliffs): no soft braking there. Recommendation: convex/primitive colliders on every reachable obstacle (Sandbox level rule) or a raycast probe — waiting for: Sandbox scene
 
 ## Risks
 

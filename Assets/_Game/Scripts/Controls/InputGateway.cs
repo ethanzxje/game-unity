@@ -1,5 +1,6 @@
 using MyVrGame.Core.Events;
 using UnityEngine;
+using UnityEngine.XR;
 
 namespace MyVrGame.Controls
 {
@@ -13,6 +14,8 @@ namespace MyVrGame.Controls
     /// rig root) so the hand world pose is this frame's, not one frame of boat motion behind. Physics reads it in the
     /// next FixedUpdate; anything driven relative to the boat should use <see cref="HandState.RigLocalPosition"/>.
     /// While the app has no input focus the hands read untracked, the menu button and haptics are ignored.
+    /// Without an active XR device (Play mode on a machine with no XR runtime) the controllers are not read at all:
+    /// the OVR native plugin may be missing there, and hands read untracked (simulated hands still work).
     /// </summary>
     [DefaultExecutionOrder(200)]
     public sealed class InputGateway : MonoBehaviour
@@ -37,6 +40,7 @@ namespace MyVrGame.Controls
         private readonly float[] lastSentAmplitude = new float[2];
         private readonly InputFocusGate focus = new InputFocusGate();
         private OVRDisplay subscribedDisplay;
+        private bool lastXr;
 
         /// <summary>True while the app has input focus.</summary>
         public bool HasFocus => focus.HasFocus;
@@ -117,19 +121,31 @@ namespace MyVrGame.Controls
                 subscribedDisplay.RecenteredPose += OnRecentered;
             }
 
-            ReadHand(Hand.Left, leftAnchor, OVRInput.Controller.LTouch);
-            ReadHand(Hand.Right, rightAnchor, OVRInput.Controller.RTouch);
+            bool xr = XRSettings.isDeviceActive;
+            ReadHand(Hand.Left, leftAnchor, OVRInput.Controller.LTouch, xr);
+            ReadHand(Hand.Right, rightAnchor, OVRInput.Controller.RTouch, xr);
 
-            if (focus.AcceptsInput && OVRInput.GetDown(OVRInput.Button.Start) && menuPressed != null)
+            if (xr && focus.AcceptsInput && OVRInput.GetDown(OVRInput.Button.Start) && menuPressed != null)
             {
                 menuPressed.Raise();
             }
 
-            float now = Time.unscaledTime;
-            SendHaptics(haptics.AmplitudeAt(Hand.Left, now), haptics.AmplitudeAt(Hand.Right, now));
+            if (!xr && lastXr)
+            {
+                // The device went away mid-pulse: forget the pulse (the next send after it returns starts from 0).
+                haptics.Clear();
+                lastSentAmplitude[0] = 0f;
+                lastSentAmplitude[1] = 0f;
+            }
+            lastXr = xr;
+            if (xr)
+            {
+                float now = Time.unscaledTime;
+                SendHaptics(haptics.AmplitudeAt(Hand.Left, now), haptics.AmplitudeAt(Hand.Right, now));
+            }
         }
 
-        private void ReadHand(Hand hand, Transform anchor, OVRInput.Controller controller)
+        private void ReadHand(Hand hand, Transform anchor, OVRInput.Controller controller, bool xr)
         {
             int i = (int)hand;
             if (isSimulated[i])
@@ -140,11 +156,11 @@ namespace MyVrGame.Controls
             }
             Transform rig = transform;
             HandState s;
-            s.Tracked = anchor != null && OVRInput.GetControllerPositionTracked(controller);
+            s.Tracked = xr && anchor != null && OVRInput.GetControllerPositionTracked(controller);
             s.Position = anchor != null ? anchor.position : Vector3.zero;
             s.Rotation = anchor != null ? anchor.rotation : Quaternion.identity;
-            s.Grip = OVRInput.Get(OVRInput.Axis1D.PrimaryHandTrigger, controller);
-            s.Trigger = OVRInput.Get(OVRInput.Axis1D.PrimaryIndexTrigger, controller);
+            s.Grip = xr ? OVRInput.Get(OVRInput.Axis1D.PrimaryHandTrigger, controller) : 0f;
+            s.Trigger = xr ? OVRInput.Get(OVRInput.Axis1D.PrimaryIndexTrigger, controller) : 0f;
             s.RigLocalPosition = rig.InverseTransformPoint(s.Position);
             s.RigLocalRotation = Quaternion.Inverse(rig.rotation) * s.Rotation;
             s.GripHeld = false;

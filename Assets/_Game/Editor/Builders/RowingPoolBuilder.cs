@@ -41,6 +41,7 @@ namespace MyVrGame.EditorTools.Builders
             RenderSettings.ambientSkyColor = SkyLavender;
             RenderSettings.ambientEquatorColor = SkyPeach;
             RenderSettings.ambientGroundColor = WaterDeep;
+            SkyBuilder.Build(sun, log);
 
             var dressing = new GameObject("Dressing");
             dressing.isStatic = true;
@@ -68,9 +69,16 @@ namespace MyVrGame.EditorTools.Builders
             BuildCaptureViews();
 
             WaterSurfaceBuilder.Build(scene, log);
+            LaneDressingBuilder.Build(dressing.transform, log);
             BoatBuilder.Build(scene, log);
+            PaddleFeedbackBuilder.Build(scene, log);
 
             BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+            {
+                throw new System.InvalidOperationException($"Could not save {ScenePath}.");
+            }
+            SkyBuilder.BuildReflection(scene, log);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
             {
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");

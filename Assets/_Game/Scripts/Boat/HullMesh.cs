@@ -132,6 +132,32 @@ namespace MyVrGame.Boat
             return new HullMesh(vertices, triangles);
         }
 
+        /// <summary>
+        /// Lid over the open top of <see cref="Canoe"/>: the gunwale line of each station, port and starboard, joined by
+        /// upward-facing triangles ((stations − 1) × 2). The water mask under the boat's visual uses it: it writes depth
+        /// at the gunwale so the water surface, which runs on through the hull, is not drawn inside the boat.
+        /// </summary>
+        public static void CanoeDeckArrays(CanoeShape s, out Vector3[] vertices, out int[] triangles)
+        {
+            CanoeArrays(s, out Vector3[] hull, out _);
+            const int m = CanoeSectionPoints;
+            int stations = hull.Length / m;
+            vertices = new Vector3[stations * 2];
+            for (int i = 0; i < stations; i++)
+            {
+                vertices[i * 2] = hull[i * m];             // port gunwale
+                vertices[i * 2 + 1] = hull[i * m + m - 1]; // starboard gunwale
+            }
+            triangles = new int[(stations - 1) * 6];
+            int t = 0;
+            for (int i = 0; i < stations - 1; i++)
+            {
+                int p0 = i * 2, s0 = i * 2 + 1, p1 = (i + 1) * 2, s1 = (i + 1) * 2 + 1;
+                triangles[t++] = p0; triangles[t++] = s1; triangles[t++] = s0;
+                triangles[t++] = p0; triangles[t++] = p1; triangles[t++] = s1;
+            }
+        }
+
         /// <summary>Vertex and triangle arrays of <see cref="Canoe"/> (the builder makes the mesh asset from them).</summary>
         public static void CanoeArrays(CanoeShape s, out Vector3[] vertices, out int[] triangles)
         {
