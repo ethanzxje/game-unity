@@ -17,6 +17,8 @@ namespace MyVrGame.Art.Tests
         private const string Radio = PrefabsDir + "Radio.prefab";
         private const string LampRoom = PrefabsDir + "LampRoom_Interior.prefab";
         private const string Beacon = PrefabsDir + "Beacon_Lighthouse.prefab";
+        private const string WoodHouse = PrefabsDir + "WoodHouse.prefab";
+        private const string Ship = PrefabsDir + "Ship1.prefab";
         private const string TexturesRoot = "Assets/_Game/Art/Models/Quest3";
         private const string LensGlass = "Assets/_Game/Art/Materials/Quest3/LampRoom/LR_LensGlass.mat";
 
@@ -73,6 +75,11 @@ namespace MyVrGame.Art.Tests
         [TestCase("Assets/_Game/Prefabs/Art/LampRoom_Interior.prefab")]
         [TestCase("Assets/_Game/Prefabs/Art/Rowboat_Visual.prefab")]
         [TestCase("Assets/_Game/Prefabs/Art/Beacon_Lighthouse.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/WoodHouse.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/Ship1.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/FresnelLens_L.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/FresnelLens_M.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/FresnelLens_S.prefab")]
         public void ArtPrefab_ExistsAndRendersSomething(string path)
         {
             GameObject root = Open(path);
@@ -111,7 +118,12 @@ namespace MyVrGame.Art.Tests
                 {
                     continue; // hull only: the oars reach past it, the radio sits inside
                 }
-                Assert.AreEqual(Vector3.one, r.transform.lossyScale, "the hull is not scaled (decision log 2026-12-12)");
+                // Per axis with a tolerance: the FBX root's -90° X leaves ~1e-7 float noise in lossyScale.
+                Vector3 s = r.transform.lossyScale;
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    Assert.AreEqual(1f, s[axis], 1e-4f, "the hull is not scaled (decision log 2026-12-12)");
+                }
                 Mesh mesh = r.GetComponent<MeshFilter>().sharedMesh;
                 Matrix4x4 m = root.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
                 Vector3 c = mesh.bounds.center;
@@ -212,7 +224,95 @@ namespace MyVrGame.Art.Tests
                 Assert.LessOrEqual(a.maxTextureSize, 2048, path);
                 count++;
             }
-            Assert.AreEqual(66, count, "Albedo + Normal + MetallicSmoothness per material set");
+            // 66 (RowBoat, Radio, LightHouse, LampRoom, MusicBox) + WoodHouse 42 + Ship1 30 + FloorCrack 3 (FC_RawWood;
+            // its WH_Floor copy is not imported, WoodHouse's is reused).
+            Assert.AreEqual(141, count, "Albedo + Normal + MetallicSmoothness per material set");
+        }
+
+        [Test]
+        public void WoodHouse_ShowsOnlyTheIntactFloorStage_AndOldPanelsAreOff()
+        {
+            GameObject root = Open(WoodHouse);
+            string[] stages = { "FC_Floor_Normal", "FC_Floor_Crack1", "FC_Floor_Crack2", "FC_Floor_Crack3" };
+            Transform first = Find(root, stages[0]);
+            Assert.IsNotNull(first, "FloorCrack model missing");
+            for (int i = 0; i < stages.Length; i++)
+            {
+                Transform t = Find(root, stages[i]);
+                Assert.IsNotNull(t, stages[i]);
+                Assert.AreEqual(i == 0, t.gameObject.activeSelf, $"{stages[i]}: only stage 0 shows at start");
+                // README FloorCrack: every stage on the same pivot with the same collider, so the floor stays walkable.
+                Assert.AreEqual(0f, (t.position - first.position).magnitude, 1e-4f, stages[i]);
+                BoxCollider bc = t.GetComponent<BoxCollider>();
+                Assert.IsNotNull(bc, stages[i]);
+                Assert.AreEqual(first.GetComponent<BoxCollider>().size, bc.size, stages[i]);
+            }
+            Assert.IsFalse(Find(root, "WH_Floor_Panel_Normal").gameObject.activeSelf, "replaced by FC_Floor_Normal");
+            Assert.IsFalse(Find(root, "WH_Floor_Panel_Cracked").gameObject.activeSelf, "replaced by the FloorCrack stages");
+            // README WoodHouse: floor 1.90 m above the water; the panel's top sits there.
+            Bounds b = first.GetComponent<Renderer>().bounds;
+            Assert.AreEqual(1.90f, b.max.y, 0.03f, "floor panel top height");
+        }
+
+        [Test]
+        public void WoodHouse_HasWalkableCollidersLodsAndShadowlessLights()
+        {
+            GameObject root = Open(WoodHouse);
+            Assert.IsNotNull(Find(root, "WH_House_LOD0").GetComponent<MeshCollider>());
+            Assert.IsNotNull(Find(root, "WH_Dock_LOD0").GetComponent<MeshCollider>());
+            Assert.IsNotNull(Find(root, "WH_Door_Mesh").GetComponent<BoxCollider>());
+            Assert.AreEqual(3, Find(root, "WH_House").GetComponent<LODGroup>().lodCount);
+            Assert.AreEqual(3, Find(root, "WH_Dock").GetComponent<LODGroup>().lodCount);
+            Light[] lights = root.GetComponentsInChildren<Light>(true);
+            Assert.AreEqual(2, lights.Length);
+            foreach (Light l in lights)
+            {
+                Assert.AreEqual(LightShadows.None, l.shadows, $"{l.name}: point-light shadows are too expensive on Quest");
+            }
+        }
+
+        [Test]
+        public void Ship_IsUprightOnTheWaterline_WithLodsAndHullCollider()
+        {
+            GameObject root = Open(Ship);
+            foreach (string part in new[] { "SH_Ship", "SH_Boom", "SH_Jib" })
+            {
+                Assert.AreEqual(3, Find(root, part).GetComponent<LODGroup>().lodCount, part);
+            }
+            Assert.IsNotNull(Find(root, "SH_Ship_LOD0").GetComponent<MeshCollider>());
+            // README Ship1: origin = waterline amidships, mast top 13.7 m above it, draft 1.6 m, bow +Z.
+            Bounds b = Find(root, "SH_Ship_LOD0").GetComponent<Renderer>().bounds;
+            Assert.AreEqual(13.7f, b.max.y, 0.3f, "mast top");
+            Assert.AreEqual(-1.6f, b.min.y, 0.2f, "keel");
+            Assert.Greater(b.size.z, b.size.x, "length along Z");
+        }
+
+        [TestCase("FresnelLens_L", 0.40f)]
+        [TestCase("FresnelLens_M", 0.24f)]
+        [TestCase("FresnelLens_S", 0.13f)]
+        public void FresnelLens_PivotOnFlatBase_OnePieceWithConvexCollider(string name, float diameter)
+        {
+            GameObject root = Open(PrefabsDir + name + ".prefab");
+            Renderer lod0 = null;
+            int pieces = 0;
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name.EndsWith("_LOD0"))
+                {
+                    lod0 = r;
+                    pieces++;
+                }
+            }
+            Assert.AreEqual(1, pieces, "only one lens per prefab");
+            Bounds b = lod0.bounds;
+            // README FresnelLens: pivot = centre of the flat base, curved face +Y; diameters 40 / 24 / 13 cm.
+            Assert.AreEqual(0f, b.min.y, 0.005f, "base on the pivot");
+            Assert.AreEqual(0f, b.center.x, 0.005f);
+            Assert.AreEqual(0f, b.center.z, 0.005f);
+            Assert.AreEqual(diameter, b.size.x, 0.01f, "diameter");
+            MeshCollider mc = lod0.GetComponent<MeshCollider>();
+            Assert.IsNotNull(mc);
+            Assert.IsTrue(mc.convex);
         }
     }
 }

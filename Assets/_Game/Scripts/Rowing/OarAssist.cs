@@ -86,6 +86,16 @@ namespace MyVrGame.Rowing
             return Mathf.Clamp01((cap - backwardSpeed) / Mathf.Max(1e-3f, fade));
         }
 
+        /// <summary>
+        /// Water grip of a push at <paramref name="forwardSpeed"/> (m/s ahead): the full <paramref name="grip"/> up to
+        /// <paramref name="fade"/> under <paramref name="topSpeed"/>, none from the top speed on — near the comfort
+        /// cap the blades feel the real water again, so the boat's top speed is set by the water, not by a clamp.
+        /// </summary>
+        public static float GripAtSpeed(float grip, float forwardSpeed, float topSpeed, float fade)
+        {
+            return grip * Mathf.Clamp01((topSpeed - forwardSpeed) / Mathf.Max(1e-3f, fade));
+        }
+
         /// <summary>Forget the hand's motion (tracking lost, style changed): the blade is out until the next push.</summary>
         public static void Reset(ref OarAssistState state)
         {

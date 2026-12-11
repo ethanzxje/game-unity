@@ -9,9 +9,7 @@
         "MyVrGame.Core",
         "MyVrGame.Environment",
         "MyVrGame.Rowing",
-        "MyVrGame.Water",
-        "Unity.XR.Management",
-        "Unity.XR.Management.Editor"
+        "MyVrGame.Water"
     ],
     "includePlatforms": [
         "Editor"

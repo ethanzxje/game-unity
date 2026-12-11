@@ -2,7 +2,40 @@
 
 Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
 
-## Mac 2026-12-12 — CORE ACTION CHANGED to oarlock rowing (read first)
+## Mac 2026-12-12 — 4 more Quest3 model packs in the game; rowing tests (read first)
+- User asked: bring all models from `~/Desktop/drive-download-20261211T205341Z-1-001 2` (9 zips) into the game, arranged
+  sensibly, and fix errors. The 5 known packs were byte-identical (only Roughness/Metallic PNGs extra, not imported).
+  New: WoodHouse, FloorCrack, Ship1, FresnelLens → `Assets/_Game/Art/Models/Quest3/<Name>/{Models,Textures}` (Albedo/
+  Normal/MetallicSmoothness only; FloorCrack's WH_Floor copy skipped, reuses WoodHouse's material). `Quest3ArtBuilder`
+  builds `WoodHouse.prefab` (FloorCrack 4 stages inside, stage 0 shown; 2 realtime point lights, no shadows),
+  `Ship1.prefab`, `FresnelLens_L/M/S.prefab`. `RowingPoolBuilder.BuildLandmarks` places WoodHouse (-38,0,36) yaw 135 and
+  Ship1 (20,0,30) yaw -70 (`RowingPoolLayout`), batching-static except movable parts (door, floor stages, boom, rudder).
+  FresnelLens NOT swapped into LampRoom (budget: 46 k → ~59 k > 48 k) — open question. Docs: 13-assets-list (4 rows),
+  decision log, roadmap [Quest] landmark GPU line, 11-open-questions (2). vr-code-reviewer: 0 BLOCKING, 3 SHOULD FIX
+  (static on movable parts + builder leak on throw fixed; realtime house lights left for the Quest measurement).
+- Fixed on the way: duplicate refs in `MyVrGame.EditorTools.asmdef` (merge leftover, blocked compile); hull test exact
+  float compare → 1e-4. physics-engineer fixed the 4 EditMode rowing tests (OarMath test convention, RowingScript
+  145→144 steps per stroke carry fix, stroke-table note + decision-log row "Oar geometry as built" — pending user feel).
+- physics-engineer then tuned the 7 PlayMode failures by numbers (no band changed): blade normalCoefficient 1.0→1.25,
+  handSpring 20000→30000, yaw damping linear 320 / quadratic 0, yaw inertia 60→40, oar solver iterations 16→32, Easy
+  grip fades 1.9→2.4 m/s (`OarAssist.GripAtSpeed`), collision scenario launches the oars with the boat,
+  `InputGateway.StopSimulation` untracks at once; BoatTuning v3, OarTuning v6; 02-gameplay Tuning/Measured filled;
+  open: yaw feel (inertia 40 is a feel value), thin pivot margins, Easy has no design section (11-open-questions).
+- User then asked: remove every object not imported from the user's Blender files → `KarstPlaceholder` towers no longer
+  placed in RowingPool (code kept, unused); world reflection = sky only; water surface + lagoon bed kept (asked the user
+  whether to drop the bed too). Decision log row added.
+- **VERIFY OK 2026-12-12 with --playmode** (EditMode 295, PlayMode 45 + 1 inconclusive, xr-visibility, oars-in-hands)
+  after BuildAll; rowing vr-code-reviewer 0 BLOCKING, fixes applied (StopSimulation clears Grip/Trigger, new
+  `RowingTuningAssetTests` assist top speed < comfort cap), re-VERIFY OK (EditMode 296); solver-32 cost → [Quest] roadmap line. Nothing committed. PENDING
+  [User]/[Quest]: rowing feel on the headset, GPU ms of landmarks + house lights.
+
+## Mac 2026-12-12 — CORE ACTION CHANGED to oarlock rowing
+- 03:50 user asked to pull: WIP committed (42b3acd, NOT verified) + merged origin fdba6da (water rebuild, sky presets)
+  as 038f37a. Scenes/BoatRig.prefab kept from the rowing side → **run SceneBuilder.BuildAll first**, then compile,
+  verify. Lint 0 errors. Editor was hung (no answer since 03:30, after Simulator session exit) — user to restart it.
+  Rowing state: Easy reverse/brake/entry ramp/haptics done (checkpoint 4); 4 EditMode rowing tests fail (OarMath
+  LiftForBladeDepth, 3 RowingScript); Realistic cruise 1.13 m/s and hand separation 33 mm fail; oars-in-hands haptic
+  check not yet run; PlayMode suite, verify.sh and docs pending.
 - CHECKPOINT: playable rowing build (physics-engineer, stopped for the user's Simulator test): compiles, BuildAll OK,
   tools/scenarios/oars-in-hands.sh OK (pin drift ≤ 1.2 mm, 1 double stroke +0.545 m/s, closed system 0.012 m/s),
   fixed step now persisted 1/72. NOT verified: verify.sh + EditMode/PlayMode suites never run on the new code.

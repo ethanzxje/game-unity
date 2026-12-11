@@ -152,7 +152,7 @@ namespace MyVrGame.EditorTools.Builders
             // as sources; nothing references them from a prefab any more).
             Quest3ArtBuilder.Build(log);
             AssetDatabase.Refresh();
-            log.AppendLine($"[ArtImport] prefabs: {RowboatVisualPrefab}, {BeaconPrefab}, {Quest3ArtBuilder.RadioPrefab}, {Quest3ArtBuilder.MusicBoxPrefab}, {Quest3ArtBuilder.LampRoomPrefab}");
+            log.AppendLine($"[ArtImport] prefabs: {RowboatVisualPrefab}, {BeaconPrefab}, {Quest3ArtBuilder.RadioPrefab}, {Quest3ArtBuilder.MusicBoxPrefab}, {Quest3ArtBuilder.LampRoomPrefab}, {Quest3ArtBuilder.WoodHousePrefab}, {Quest3ArtBuilder.ShipPrefab}, FresnelLens_L/M/S");
         }
 
         private static bool FilesEqual(string a, string b)

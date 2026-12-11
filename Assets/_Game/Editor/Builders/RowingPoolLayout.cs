@@ -47,6 +47,17 @@ namespace MyVrGame.EditorTools.Builders
         public static readonly Vector3 RockWallCenter = new Vector3(RockWallFaceX + 4f, 0.5f, -22f);
         public static readonly Vector3 RockWallSize = new Vector3(8f, 10f, 16f);
 
+        /// <summary>
+        /// Landmarks (user's Quest3 models, 2026-12-12), clear of the boat start, the current lane (Z 1–19) and capture
+        /// views V3–V5. Stilt house in the north-west shallows (0.4 m bed; piles end at the water level, README), dock
+        /// and door (+Z of the model) turned toward the lagoon centre so the boat can row up to the dock. Sailboat
+        /// moored in deep water (4 m bed, draft 1.6 m) to the north-east, broadside to V1 (~70 m ahead of the start).
+        /// Origins of both models are on the water level.
+        /// </summary>
+        public static readonly Vector3 WoodHousePosition = new Vector3(-38f, WaterLevel, 36f);
+        public const float WoodHouseYaw = 135f;
+        public static readonly Vector3 ShipPosition = new Vector3(20f, WaterLevel, 30f);
+        public const float ShipYaw = -70f;
         /// <summary>Seated eye height above the water (07-comfort.md).</summary>
         public const float EyeHeight = 0.9f;
 

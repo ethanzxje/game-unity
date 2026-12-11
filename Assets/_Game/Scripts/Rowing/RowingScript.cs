@@ -35,6 +35,7 @@ namespace MyVrGame.Rowing
         private readonly float[] liftFrom = new float[2];
         private RowingStroke stroke;
         private float cycleTime;
+        private float cycleCarry;
         private float half;
         private bool stopRequested;
         private bool running;
@@ -95,6 +96,7 @@ namespace MyVrGame.Rowing
             StrokeIndex = 0;
             stopRequested = false;
             running = true;
+            cycleCarry = 0f;
             StartCycle();
         }
 
@@ -124,8 +126,14 @@ namespace MyVrGame.Rowing
             cycleTime += dt;
             AdvanceOar(0, dt, leftThrough);
             AdvanceOar(1, dt, rightThrough);
-            if (cycleTime >= stroke.Period && !IsWorking(0) && !IsWorking(1))
+            // The period ends on the step nearest to it: a sum of float steps lands just under the period
+            // (144 × 1/72 s = 1.9999965 s), which would cost one extra step per stroke (29.8 /min instead of 30).
+            if (cycleTime >= stroke.Period - 0.5f * dt && !IsWorking(0) && !IsWorking(1))
             {
+                // Carry the rounding remainder into the next cycle so the rate does not drift; a cycle that ran long
+                // because a blade was still in the water starts the next one from zero.
+                float remainder = cycleTime - stroke.Period;
+                cycleCarry = Mathf.Abs(remainder) < dt ? remainder : 0f;
                 StrokeIndex++;
                 if (stopRequested)
                 {
@@ -162,7 +170,8 @@ namespace MyVrGame.Rowing
 
         private void StartCycle()
         {
-            cycleTime = 0f;
+            cycleTime = cycleCarry;
+            cycleCarry = 0f;
             for (int i = 0; i < 2; i++)
             {
                 float direction = Direction(i);

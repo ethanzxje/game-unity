@@ -420,7 +420,7 @@ namespace MyVrGame.Rowing
                     if (!assist[i].Reverse && assist[i].Rate > 0f)
                     {
                         scale = tuning.AssistBladeScale;
-                        grip = forward > 0f ? tuning.AssistWaterGrip : 0f;
+                        grip = forward > 0f ? OarAssist.GripAtSpeed(tuning.AssistWaterGrip, forward, tuning.AssistTopSpeed, tuning.AssistTopSpeedFade) : 0f;
                     }
                     else if (assist[i].Reverse && forward > 0f)
                     {

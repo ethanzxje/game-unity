@@ -10,7 +10,7 @@ namespace MyVrGame.Boat
     public sealed class BoatTuning : ScriptableObject
     {
         /// <summary>Bump when a default changes so the builder refreshes the asset.</summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         [SerializeField] private int version = CurrentVersion;
 
@@ -19,7 +19,7 @@ namespace MyVrGame.Boat
         [Tooltip("Centre of mass in the hull frame (origin = design waterline, midship), m.")]
         [SerializeField] private Vector3 centerOfMass = new Vector3(0f, 0.05f, -0.38f);
         [Tooltip("Inertia about body x (pitch), y (yaw), z (roll), kg·m². Includes the water's added inertia.")]
-        [SerializeField] private Vector3 inertia = new Vector3(50f, 60f, 10f);
+        [SerializeField] private Vector3 inertia = new Vector3(50f, 40f, 10f);
 
         [Header("Water")]
         [SerializeField] private float waterDensity = 1000f;
@@ -29,9 +29,9 @@ namespace MyVrGame.Boat
         [Tooltip("Quadratic drag per wetted area: x, y, z, N·s²/m⁴.")]
         [SerializeField] private Vector3 dragQuadratic = new Vector3(0f, 0f, 0.4f);
         [Tooltip("Extra angular damping about x pitch, y yaw, z roll, N·m·s/rad.")]
-        [SerializeField] private Vector3 angularLinear = new Vector3(300f, 0f, 300f);
+        [SerializeField] private Vector3 angularLinear = new Vector3(300f, 320f, 300f);
         [Tooltip("Extra quadratic angular damping about x, y, z, N·m·s²/rad².")]
-        [SerializeField] private Vector3 angularQuadratic = new Vector3(0f, 450f, 0f);
+        [SerializeField] private Vector3 angularQuadratic = new Vector3(0f, 0f, 0f);
         [Tooltip("Wetted area at rest, m² (angular damping scales with wetted / this).")]
         [SerializeField] private float referenceWettedArea = 1.77f;
 
