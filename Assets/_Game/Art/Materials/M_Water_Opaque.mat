@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Water_Opaque
+  m_Shader: {fileID: 4800000, guid: 2770d975128224996a226d1a9a269a87, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _WATER_OPAQUE
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2000
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _FoamTex:
+        m_Texture: {fileID: 2800000, guid: 6438b778071b34c3b8a1d7e9b069d935, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LagoonTex:
+        m_Texture: {fileID: 2800000, guid: 40351d5ab518f4789908ae9b3214db86, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalA:
+        m_Texture: {fileID: 2800000, guid: 8388d7c370b0f41ad806fc5ae09d242c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalB:
+        m_Texture: {fileID: 2800000, guid: 5dda2016ecfcb45cf9dc9f93e04797ec, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaShallow: 0.35
+    - _DstBlend: 0
+    - _FlowPeriod: 3
+    - _FresnelF0: 0.02
+    - _Opaque: 1
+    - _SrcBlend: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _ClarityRange: {r: 0.3, g: 1.5, b: 0, a: 0}
+    - _DeepColor: {r: 0.12156863, g: 0.36078432, b: 0.36862746, a: 1}
+    - _DepthRange: {r: 0.5, g: 3, b: 0, a: 0}
+    - _FoamColor: {r: 0.95686275, g: 0.93333334, b: 0.8745098, a: 1}
+    - _FoamParams: {r: 0.12, g: 0.45, b: 0.9, a: 0.25}
+    - _GlintParams: {r: 500, g: 6, b: 0.7, a: 0}
+    - _LagoonRect: {r: -56, g: -56, b: 0.008928572, a: 0.008928572}
+    - _NormalAParams: {r: 0.45, g: 0.01, b: 0.005, a: 0.12}
+    - _NormalBParams: {r: 1.1, g: -0.005, b: 0.01, a: 0.08}
+    - _ReflectionParams: {r: 1, g: 0.1, b: 0, a: 0}
+    - _ShallowColor: {r: 0.37254903, g: 0.7019608, b: 0.6313726, a: 1}
+    - _ShoreFoam: {r: 0.2, g: 0.5, b: 0.6, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

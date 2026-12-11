@@ -1,0 +1,16 @@
+{
+    "name": "MyVrGame.Water",
+    "rootNamespace": "MyVrGame.Water",
+    "references": [
+        "MyVrGame.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
