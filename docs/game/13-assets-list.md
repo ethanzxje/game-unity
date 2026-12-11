@@ -18,3 +18,52 @@ every row `final` with a license.
 | `M_Sky` + `MyVrGame/SkyGradient` | material + shader | skybox of every content scene: gradient, belt of Venus, relit cloud mask, sun/moon disk + glow + halo, stars (`_STARS`), dither; 1 cube sample | started as the RowingGame port; time-of-day rewrite `SkyBuilder` + `TimeOfDayBuilder` | own (user) | wip |
 | `SkyReflection_<Preset>` (Dawn, Morning, Afternoon, Night) | texture (cubemap, generated, `Art/Textures/Sky/`) | environment reflection (water sky reflection) of the preset, 128² LDR, sky only so one per preset for every scene | baked from `M_Sky` by `TimeOfDayBuilder.BakeReflections` | own (generated) | wip |
 | `TOD_Dawn` / `TOD_Morning` / `TOD_Afternoon` / `TOD_Night` | data (`TimeOfDayPreset`, `Data/Environment/`) | one look per chapter; `RowingPool` uses Afternoon | `TimeOfDayBuilder` (values from 04-art-direction "Mood per time of day") | own | wip |
+
+## 360° videos
+
+Assets for the two pre-rendered 360° videos described in `15-video-360.md`. Rows marked **render only** are used to
+render the videos in Unity and never ship in the build; only the two `.mp4` files and the playback assets do.
+
+### Video assets: shared
+
+| Asset | Type | Used in | Source | License | Status |
+|---|---|---|---|---|---|
+| `Video_Intro360` | video (`Assets/StreamingAssets/Video/intro_360.mp4`) | intro, 48 s, 3840 × 1920, 30 fps, H.265 ~20 Mbit/s, no audio track, ~120 MB | rendered from the `Render_Intro360` scene with Unity Recorder (360 View), encoded to H.265 | own | todo |
+| `Video_Memory360` | video (`Assets/StreamingAssets/Video/memory_360.mp4`) | the father's memory, 25 s, same format, ~65 MB | rendered from the `Render_Memory360` scene with Unity Recorder (360 View), encoded to H.265 | own | todo |
+| `RT_Video360` | render texture | `VideoPlayer` target in `Intro360` and `Memory360`, 3840 × 1920 | own (builder) | own | todo |
+| `M_Skybox360` | material (Skybox/Panoramic, equirectangular, 360°, mono) | shows `RT_Video360` as the skybox while a video plays | own (builder) | own | todo |
+| `TOD_Afternoon`, `TOD_Night` | data (existing presets) | sunset light of the intro render scene; night light of the memory render scene | existing rows above | own | wip |
+
+### Video assets: intro
+
+| Asset | Type | Used in | Source | License | Status |
+|---|---|---|---|---|---|
+| `House_Exterior` | model, render only | shot 1: the father's house porch, facade and the home jetty seen from the porch | modelled by the team (Rose), low-poly, art style of `04-art-direction.md` | own (user) | todo |
+| `FatherRoom` | model, render only | shots 2–3: the father's room (desk, chair, window with a sea view, wooden floorboards) | modelled by the team (Rose) | own (user) | todo |
+| `FloorCrack` | model + animation, render only, optional | shot 3: a crack running across the floorboards | modelled by the team (Rose) | own (user) | todo |
+| `Hands_Child` | model + animation, render only | shot 2: the child's hands picking up the radio and pressing a button, first person | modelled by the team (Rose) | own (user) | todo |
+| `Lighthouse` ×7 | model (existing) | shot 1: the 7 dark lighthouses on the horizon; shot 2: seen through the window | existing row above | own (user) | wip |
+| `Rowboat` | model (existing) | shot 1: the boat at the home jetty | existing row above | own (user) | wip |
+| `Radio` | model (existing) | shot 2: on the desk, picked up by the child's hands | existing row above | own (user) | wip |
+| `Music_Intro` | music | intro, 48 s, continues into scene 2 | <https://opengameart.org/content/fouler-lhorizon> | CC0 | todo |
+| `SFX_Waves` | sound (loop) | intro ambience | <https://freesound.org/people/SamsterBirdies/sounds/578524/> | CC0 | todo |
+| `SFX_Wind` | sound (loop) | intro ambience, soft sunset wind | <https://opengameart.org/content/wind> | CC0 | todo |
+| `SFX_RadioClick` | sound | 0:13, the radio button | <https://kenney.nl/assets/ui-audio> (one file of the pack) | CC0 | todo |
+| `SFX_RadioStatic` | sound (loop) | 0:13–0:15, before the father's lines | <https://opengameart.org/node/140843> | CC0 | todo |
+| `VO_Intro_01`–`VO_Intro_03` | voice | the father's 3 lines, 0:15–0:38, 3D at the radio | Vietnamese text-to-speech, older male voice | per the TTS provider's terms | todo |
+| `SFX_WoodCrack` | sound, optional | 0:40–0:44, the floor crack | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> (one file of the pack) | CC0 | todo |
+| `SFX_JumpThud`, `SFX_WoodCreak` | sound | 0:44.5–0:48, the jump into the boat | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> (files of the pack) | CC0 | todo |
+
+### Video assets: father memory
+
+| Asset | Type | Used in | Source | License | Status |
+|---|---|---|---|---|---|
+| `Lamp Room` (night dressing) | model (existing), render only copy | the lamp room at night, lit warm; camera at the present stool position | existing row above | own (user) | wip |
+| `Father_Figure` | model, posed, render only | the father on a low bench 0.8 m to the right of the camera | modelled by the team (Rose), low-poly, posed and still | own (user) | todo |
+| `Child_Figure` | model, posed, render only | the five-year-old child on the father's lap | modelled by the team (Rose), low-poly, posed and still | own (user) | todo |
+| `Bench_Low` | model, render only | the father's low bench | modelled by the team (Rose) | own (user) | todo |
+| `MusicBox` | model (existing) | on the bench beside the father | existing row above | own (user) | wip |
+| `Lighthouse` ×7 (lit) | model (existing) | the 7 lighthouses burning on the horizon through the sea-facing window | existing row above | own (user) | wip |
+| `Music_MusicBox` | music (loop) | the music box tune under the whole memory, continuing from scene 7 | <https://opengameart.org/node/136996> (one file of the pack) | CC0 | todo |
+| `SFX_Waves` | sound (loop) | a quiet, distant night sea | intro row above | CC0 | todo |
+| `VO_Memory_01` | voice | the father's narration, 0:01–0:24, 3D at the father figure | Vietnamese text-to-speech, older male voice | per the TTS provider's terms | todo |
