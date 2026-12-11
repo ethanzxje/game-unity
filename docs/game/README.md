@@ -21,6 +21,7 @@ decision log wins over older text it supersedes. English; conclusion first; numb
 | Sources for figures and third-party code/assets | `12-references.md` |
 | Every asset, its source, license and status | `13-assets-list.md` |
 | Known bugs and their severity | `14-bugs.md` |
+| The 360° videos (intro, the father's memory): shots, timings, specs, how they are made and played | `15-video-360.md` |
 | Playtest sessions and findings | `../playtests/` |
 | Release checklist, QA plan, store submission | `../release/` |
 
