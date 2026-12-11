@@ -52,6 +52,18 @@ namespace MyVrGame.Water.Tests
         }
 
         [Test]
+        public void WaterMaterials_DrawAfterTheBoatWaterMask()
+        {
+            // Bug: the water showed inside the open hull. The depth-only mask must be in the depth buffer before any
+            // water material draws, and after the opaque boat and paddle (Geometry).
+            var mask = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_BoatWaterMask.mat");
+            Assert.IsNotNull(mask, "M_BoatWaterMask (BoatBuilder)");
+            Assert.Greater(mask.renderQueue, 2000, "after the opaque boat, paddle and hands");
+            Assert.Less(mask.renderQueue, Load("M_Water_Opaque").renderQueue);
+            Assert.Less(mask.renderQueue, Load("M_Water").renderQueue);
+        }
+
+        [Test]
         public void Materials_UseNoDepthOrOpaqueTexture()
         {
             string src = System.IO.File.ReadAllText("Assets/_Game/Art/Shaders/Water.shader");

@@ -3,6 +3,10 @@
 Updated: 2026-12-12 · machine: linux (Ubuntu, no headset, no XR runtime in the Editor) · branch: feat/phase-1
 
 ## WIP pause 2026-12-12 (user switching to code) — read first
+- Merged origin/feat/phase-1 (`519e243`: sky port, BoatWaterMask, water/builder changes). Conflicts: scenes
+  RowingPool/Persistent + BoatRig.prefab taken from remote → **run SceneBuilder.BuildAll** to regenerate with the
+  Quest3 art; Water.shader / WaterSurfaceBuilder auto-merged, never compiled. The staged water fix was written
+  against the pre-merge Water.shader: re-check its diff before applying.
 - Quest3 model packs (modeler, Drive "Bản sửa lại cho Quest 3": RowBoat, Radio, LightHouse, LampRoom, MusicBox)
   imported to `Assets/_Game/Art/Models/Quest3/`, materials `Art/Materials/Quest3/`, builder
   `Editor/Builders/Quest3ArtBuilder.cs` (+ ArtImportBuilder changes), prefabs Radio/MusicBox/LampRoom_Interior,

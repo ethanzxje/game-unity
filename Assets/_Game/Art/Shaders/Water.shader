@@ -4,7 +4,8 @@
 // texture is anisotropic, u = along the flow, so the streaks stretch with the current).
 // Mobile / Quest: one alpha-blended surface, one forward pass, vertex work = 4 Gerstner terms, 4 texture fetches on still
 // water (lagoon data, normal A, normal B, sky probe) and 8 inside currents.
-// Keyword _WATER_OPAQUE = opaque fallback (alpha 1; the material also sets Blend One Zero, ZWrite On, Geometry queue).
+// Keyword _WATER_OPAQUE = opaque fallback (alpha 1; the material also sets Blend One Zero, ZWrite On, queue 2490 =
+// after the boat water mask, MyVrGame/BoatWaterMask).
 //
 // Lagoon data texture (T_WaterLagoon, RGBAHalf, bilinear): R = bed height (world Y, m), G = distance to the shore line
 // (m), B/A = current velocity (world X / Z, m/s) - baked by WaterSurfaceBuilder from LagoonBed and CurrentField.

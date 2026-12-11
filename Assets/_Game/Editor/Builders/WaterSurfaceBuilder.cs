@@ -539,7 +539,8 @@ namespace MyVrGame.EditorTools.Builders
                 mat.SetFloat("_SrcBlend", 1f);
                 mat.SetFloat("_DstBlend", 0f);
                 mat.SetFloat("_ZWrite", 1f);
-                mat.renderQueue = 2000;
+                // Still opaque (< 2500) but after the boat's water mask (2440), which hides the water inside the hull.
+                mat.renderQueue = 2490;
             }
             else
             {
