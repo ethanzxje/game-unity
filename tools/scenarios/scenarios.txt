@@ -1,3 +1,4 @@
 # Fast scenario set run by verify.sh --playmode (SCENARIOS in .claude/project.env). One line: script [args], scripts
 # live next to this file and end with SCENARIO OK / SCENARIO FAILED.
 xr-visibility.sh
+oars-in-hands.sh

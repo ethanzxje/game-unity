@@ -1,8 +1,40 @@
 # Handoff
 
-Updated: 2026-12-12 · machine: linux (Ubuntu, no headset, no XR runtime in the Editor) · branch: feat/phase-1
+Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
 
-## WIP pause 2026-12-12 (user switching to code) — read first
+## Mac 2026-12-12 — CORE ACTION CHANGED to oarlock rowing (read first)
+- CHECKPOINT: playable rowing build (physics-engineer, stopped for the user's Simulator test): compiles, BuildAll OK,
+  tools/scenarios/oars-in-hands.sh OK (pin drift ≤ 1.2 mm, 1 double stroke +0.545 m/s, closed system 0.012 m/s),
+  fixed step now persisted 1/72. NOT verified: verify.sh + EditMode/PlayMode suites never run on the new code.
+  Left: OarMathTests/RowingScriptTests + NaN test, full suites, tune all bands (cruise, hard, turn, pivot, coast,
+  stability, collision, waves; hull drag still canoe values), docs tables + geometry deviation (grip 0.40 m from the
+  pin, oar mesh slid 0.37 m outboard, lift −32…+12°), lint, unused assets.
+- User decision: two oars pinned in oarlocks (model Oar_L/Oar_R, pivots ±0.66 m), facing the bow, PUSH rowing,
+  left hand = left oar / right = right, always held, boat unscaled 3.3 × 1.4 m, single paddle removed. Design written:
+  02-gameplay "Rowing (core action)" (numbers + stroke + scenario bands), 01-concept, 04, 13, 10 roadmap line, 11
+  (2 questions closed), decision log. docs_check OK.
+- Implementation delegated to `physics-engineer` (background, drives the Editor; don't touch the Editor meanwhile):
+  OarRig + RowingScript + OarTuning, builders (unscaled visual, oars follow physics, new water lid, seat 0.35 m aft
+  of pins), retarget tests + tools/scenarios/paddle-in-hands.sh, fill Tuning/Measured tables. Then: vr-code-reviewer,
+  verify, user feel test (Quest controllers via Simulator data forwarding recommended — keyboard can't row).
+- Simulator note: the user's Simulator had the right controller parked above the head (tracking space y 2.04 vs
+  head 1.70) — that, not a bug, made the old paddle point at the sky.
+
+## Mac 2026-12-12 — paddle always in hands (superseded by the row above)
+- Bug: `PaddleGrip` never reached `InputGateway` (persistent scene) → controllers could not paddle. Fix: runtime
+  anchor `Controls/InputGatewayAnchor` (Data/Anchors/InputGatewayAnchor.asset), wired by RigBuilder + BoatBuilder.
+- User request: paddle always held. `PaddleTuning.alwaysHeld` (default on): tracked hands hold, no grip button; snap
+  into hands (top = higher hand), free hand auto-closes ≤ 0.12 m, regrip after 0.5 s, snap cooldown 0.25 s, holder only
+  when untracked. Docs: 02-gameplay, decision log, open question "switch sides" (11).
+- BuildAll run on Mac (post-merge regen done). VERIFY OK (198 EditMode); PlayMode 33 pass + 1 inconclusive (NoXr test,
+  expected with Simulator); scenarios paddle-in-hands (new) + xr-visibility OK. Kit verify.sh --playmode reports
+  "could not read results" on Mac (`test status` without `--id`) — kit bug, results read directly.
+- Boat visual = nested `Prefabs/Art/Rowboat_Visual.prefab` in BoatRig (BoatBuilder); placeholder hull mesh +
+  M_BoatPlaceholder deleted. VERIFY OK, PlayMode 33/34, paddle-in-hands + xr-visibility OK. Simulator note: the
+  default right controller sits 0.34 m above the eyes, so the held paddle points over the head (no hand visuals yet).
+- Not committed. Staged lamproom/water packs below still not applied.
+
+## WIP pause 2026-12-12 (user switching to code)
 - Merged origin/feat/phase-1 (`519e243`: sky port, BoatWaterMask, water/builder changes). Conflicts: scenes
   RowingPool/Persistent + BoatRig.prefab taken from remote → **run SceneBuilder.BuildAll** to regenerate with the
   Quest3 art; Water.shader / WaterSurfaceBuilder auto-merged, never compiled. The staged water fix was written

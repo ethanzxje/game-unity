@@ -10,14 +10,14 @@ namespace MyVrGame.Boat
     public sealed class BoatTuning : ScriptableObject
     {
         /// <summary>Bump when a default changes so the builder refreshes the asset.</summary>
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         [SerializeField] private int version = CurrentVersion;
 
-        [Header("Body (02-gameplay.md: hull 40 kg + player 75 kg)")]
-        [SerializeField] private float mass = 115f;
+        [Header("Body (02-gameplay.md: hull 80 kg + player 75 kg)")]
+        [SerializeField] private float mass = 155f;
         [Tooltip("Centre of mass in the hull frame (origin = design waterline, midship), m.")]
-        [SerializeField] private Vector3 centerOfMass = new Vector3(0f, 0.05f, 0f);
+        [SerializeField] private Vector3 centerOfMass = new Vector3(0f, 0.05f, -0.38f);
         [Tooltip("Inertia about body x (pitch), y (yaw), z (roll), kg·m². Includes the water's added inertia.")]
         [SerializeField] private Vector3 inertia = new Vector3(50f, 60f, 10f);
 

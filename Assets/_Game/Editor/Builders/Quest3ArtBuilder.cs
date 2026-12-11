@@ -27,6 +27,7 @@ namespace MyVrGame.EditorTools.Builders
         public const string MaterialsRoot = "Assets/_Game/Art/Materials/Quest3";
         public const string PrefabsDir = "Assets/_Game/Prefabs/Art";
         public const string RadioPrefab = PrefabsDir + "/Radio.prefab";
+        public const string RowBoatModelPath = ModelsRoot + "/RowBoat/Models/RowBoat_Quest3.fbx";
         public const string MusicBoxPrefab = PrefabsDir + "/MusicBox.prefab";
         public const string LampRoomPrefab = PrefabsDir + "/LampRoom_Interior.prefab";
 
@@ -517,60 +518,54 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>
-        /// Rowboat_Visual: root = the BoatBody frame (origin on the design waterline, bow +Z). The model sits under
-        /// HullFit, scaled non-uniformly so its hull matches the physics/design hull <see cref="CanoeShape.Default"/>
-        /// (beam and length from the measured hull bounds, keel at −KeelDepth, midship gunwale at GunwaleHeight). Oars
-        /// are hidden (single paddle). The radio hangs under the unscaled Radio_Mount at the socket's pose, its collider
-        /// off so the boat's compound collider is unchanged.
+        /// Rowboat_Visual: root = the BoatBody frame (origin on the design waterline, bow +Z). The model is unscaled
+        /// (3.3 × 1.4 m), its keel <see cref="BoatBuilder.DesignDraft"/> under the origin. Its oar nodes are put in
+        /// the oar frame of <see cref="MyVrGame.Rowing.OarMath"/> (origin at the oarlock pin, +Y along the shaft to
+        /// the handle, +Z the blade normal) at the rest pose, the meshes slid along the shaft so the handle ends where
+        /// <see cref="MyVrGame.Rowing.OarTuning"/> has it; at runtime <c>OarVisual</c> moves the nodes with the
+        /// physics oars. The radio hangs under Radio_Mount at the socket's pose, its collider off so the boat's
+        /// compound collider is unchanged.
         /// </summary>
         private static void BuildRowboatVisual(StringBuilder log)
         {
             var radio = AssetDatabase.LoadAssetAtPath<GameObject>(RadioPrefab);
             var root = new GameObject("Rowboat_Visual");
-            var fit = new GameObject("HullFit");
-            fit.transform.SetParent(root.transform, false);
-            GameObject inst = Place(Model(RowBoat), fit.transform, "RowBoat_Quest3");
-            Find(inst, "Oar_L").gameObject.SetActive(false);
-            Find(inst, "Oar_R").gameObject.SetActive(false);
+            GameObject inst = Place(Model(RowBoat), root.transform, "RowBoat_Quest3");
+            inst.transform.localPosition = new Vector3(0f, -BoatBuilder.DesignDraft, 0f);
             Animator animator = inst.GetComponent<Animator>();
             if (animator != null)
             {
-                animator.enabled = false; // the Row clip only moves the hidden oars
+                animator.enabled = false; // the Row clip would fight the physics oars
             }
             AddLods(inst, Find(inst, "Boat"), BoatLods);
 
-            // Measure the hull (root and HullFit at identity here, so world = boat frame).
-            Transform hull = Find(inst, "Boat_Static_LOD0");
-            Vector3[] verts = hull.GetComponent<MeshFilter>().sharedMesh.vertices;
-            Matrix4x4 toBoat = hull.localToWorldMatrix;
-            var b = new Bounds(toBoat.MultiplyPoint3x4(verts[0]), Vector3.zero);
-            for (int i = 1; i < verts.Length; i++)
+            var oarTuning = ScriptableObject.CreateInstance<MyVrGame.Rowing.OarTuning>();
+            try
             {
-                b.Encapsulate(toBoat.MultiplyPoint3x4(verts[i]));
-            }
-            float gunwale = float.MinValue;
-            for (int i = 0; i < verts.Length; i++)
-            {
-                Vector3 v = toBoat.MultiplyPoint3x4(verts[i]);
-                if (Mathf.Abs(v.z - b.center.z) < 0.15f)
+                foreach (string oarName in new[] { "Oar_L", "Oar_R" })
                 {
-                    gunwale = Mathf.Max(gunwale, v.y);
+                    Transform oar = Find(inst, oarName);
+                    MyVrGame.Rowing.OarGeometry g = oarTuning.Geometry(oarName == "Oar_R" ? 1f : -1f);
+                    // Mesh frame: +X along the shaft to the handle, Y across the blade, Z the blade normal; the mesh
+                    // origin is the modeler's pivot, HandleEndInMesh from the handle end.
+                    Bounds mesh = Find(inst, oarName + "_LOD0").GetComponent<MeshFilter>().sharedMesh.bounds;
+                    float slide = mesh.max.x - oarTuning.HandleEnd;
+                    foreach (Transform lod in oar)
+                    {
+                        lod.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.right);
+                        lod.localPosition = new Vector3(0f, -slide, 0f);
+                    }
+                    oar.SetPositionAndRotation(root.transform.TransformPoint(g.Pin),
+                        root.transform.rotation * MyVrGame.Rowing.OarMath.Rotation(g.Side, oarTuning.RestSweep, oarTuning.RestLift));
+                    LODGroup group = oar.gameObject.AddComponent<LODGroup>();
+                    AddLods(oar.gameObject, oar, BoatLods);
+                    log.AppendLine($"[Quest3Art] {oarName}: pin {g.Pin.ToString("F3")} (boat frame), mesh {mesh.size.x:F2} m slid {slide:F2} m outboard (handle end {oarTuning.HandleEnd:F2} m, blade tip {mesh.size.x - oarTuning.HandleEnd:F2} m from the pin), LODs {group.lodCount}");
                 }
             }
-            CanoeShape design = CanoeShape.Default;
-            var scale = new Vector3(
-                design.Beam / b.size.x,
-                (design.GunwaleHeight + design.KeelDepth) / (gunwale - b.min.y),
-                design.Length / b.size.z);
-            fit.transform.localScale = scale;
-            fit.transform.localPosition = new Vector3(
-                -b.center.x * scale.x,
-                -design.KeelDepth - b.min.y * scale.y,
-                -b.center.z * scale.z);
-            Vector3 after = Vector3.Scale(b.size, scale);
-            log.AppendLine($"[Quest3Art] boat hull before: size=({b.size.x:F3},{b.size.y:F3},{b.size.z:F3}) min=({b.min.x:F3},{b.min.y:F3},{b.min.z:F3}) midship gunwale={gunwale:F3}; " +
-                $"HullFit scale=({scale.x:F4},{scale.y:F4},{scale.z:F4}) offset={fit.transform.localPosition.ToString("F4")}; after: size=({after.x:F3},{after.y:F3},{after.z:F3}) " +
-                $"keel={-design.KeelDepth:F3} gunwale={design.GunwaleHeight:F3}");
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(oarTuning);
+            }
 
             Transform socket = Find(inst, "Radio_Socket");
             var mount = new GameObject("Radio_Mount");

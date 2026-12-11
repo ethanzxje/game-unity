@@ -27,6 +27,8 @@ namespace MyVrGame.Core.Settings
         public VignetteLevel vignette = VignetteLevel.Off;
         public BoatMotionLevel boatMotion = BoatMotionLevel.None;
         public PaddlingMode paddling = PaddlingMode.Physical;
+        // 02-gameplay.md "Rowing": Easy (blades dip themselves, course assist) is the default; Realistic is the option.
+        public RowingStyle rowing = RowingStyle.Easy;
         public bool seatedMode;
         public float heightOffsetMeters;
         public Handedness dominantHand = Handedness.Auto;
@@ -77,6 +79,10 @@ namespace MyVrGame.Core.Settings
             if (!Enum.IsDefined(typeof(PaddlingMode), paddling))
             {
                 paddling = PaddlingMode.Physical;
+            }
+            if (!Enum.IsDefined(typeof(RowingStyle), rowing))
+            {
+                rowing = RowingStyle.Easy;
             }
             if (!Enum.IsDefined(typeof(QualityTier), qualityTier))
             {

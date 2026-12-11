@@ -16,7 +16,8 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
 - [ ] Yaw during alternating strokes — `02-gameplay.md` Numbers says "|yaw| ≤ 3 °/s average" and the scenario table "mean |yaw| ≤ 3 °/s", but the test checks the NET yaw rate (0.08 °/s measured); the mean |yaw| within the strokes is 9.7 °/s (the bow swings each stroke and comes back, a real canoe trait). Recommendation: reword both rows to "net yaw ≤ 3 °/s over 60 s" (straight line holdable) and judge the per-stroke swing in the [User] feel check — waiting for: user (2026-12-12)
 - [ ] Bumper on non-convex colliders — `BoatBumper` uses `bounds.ClosestPoint` for a non-convex MeshCollider, useless when the boat is inside its bounds (lagoon bed, cliffs): no soft braking there. Recommendation: convex/primitive colliders on every reachable obstacle (Sandbox level rule) or a raycast probe — waiting for: Sandbox scene
 - [ ] MusicBox in the story — what is the MusicBox (LampRoom prop) for? (puzzle key, story beat, collectible)
-- [ ] Modeler to deliver a Rowboat hull with beam ≤ 0.9 m and no oars (until then the Quest3 hull is scaled non-uniformly to 3.0 × 0.85 m)
+- [x] Modeler to deliver a Rowboat hull with beam ≤ 0.9 m and no oars — answered 2026-12-12: not needed, the boat is rowed with its own oars at 3.3 × 1.4 m (decision log)
+- [x] Switching paddle sides with the always-held paddle — answered 2026-12-12: moot, the single paddle is replaced by two oars (decision log)
 
 ## Risks
 

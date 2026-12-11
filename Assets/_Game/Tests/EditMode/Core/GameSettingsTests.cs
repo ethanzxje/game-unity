@@ -33,6 +33,7 @@ namespace MyVrGame.Core.Tests
             Assert.AreEqual(VignetteLevel.Off, s.vignette);
             Assert.AreEqual(BoatMotionLevel.None, s.boatMotion);
             Assert.AreEqual(PaddlingMode.Physical, s.paddling);
+            Assert.AreEqual(RowingStyle.Easy, s.rowing, "02-gameplay.md Rowing: Easy is the default, Realistic the option");
             Assert.AreEqual(Handedness.Auto, s.dominantHand);
             Assert.AreEqual(QualityTier.Auto, s.qualityTier, "first launch: resolved to the device default once");
             Assert.AreEqual(GameSettings.CurrentVersion, s.version);

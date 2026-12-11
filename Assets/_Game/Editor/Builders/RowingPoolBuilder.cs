@@ -8,8 +8,7 @@ using UnityEngine.SceneManagement;
 namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
-    /// Builds the <c>RowingPool</c> content scene (08-architecture.md "Scenes"): sun, static dressing (rock wall,
-    /// buoys), capture views V1–V5 (04-art-direction.md), then the water (<see cref="WaterSurfaceBuilder"/>, track B)
+    /// Builds the <c>RowingPool</c> content scene (08-architecture.md "Scenes"): sun, capture views V1–V5 (04-art-direction.md), then the water (<see cref="WaterSurfaceBuilder"/>, track B)
     /// and the boat (<see cref="BoatBuilder"/>, track A). Idempotent: recreated from scratch each run.
     /// Content scene: no camera, no rig (those live in the persistent scene).
     /// </summary>
@@ -43,35 +42,11 @@ namespace MyVrGame.EditorTools.Builders
             RenderSettings.ambientGroundColor = WaterDeep;
             SkyBuilder.Build(sun, log);
 
-            var dressing = new GameObject("Dressing");
-            dressing.isStatic = true;
-            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            wall.name = "RockWall";
-            wall.transform.SetParent(dressing.transform, false);
-            wall.transform.position = RowingPoolLayout.RockWallCenter;
-            wall.transform.localScale = RowingPoolLayout.RockWallSize;
-            wall.GetComponent<MeshRenderer>().sharedMaterial = LitMaterial("M_Limestone", Limestone, 0.8f);
-            wall.isStatic = true;
-
-            Material buoyMat = LitMaterial("M_BuoyAmber", Amber, 0.6f);
-            for (int i = 0; i < RowingPoolLayout.Buoys.Length; i++)
-            {
-                Vector2 b = RowingPoolLayout.Buoys[i];
-                GameObject buoy = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                buoy.name = "Buoy_" + i;
-                buoy.transform.SetParent(dressing.transform, false);
-                buoy.transform.position = new Vector3(b.x, RowingPoolLayout.WaterLevel + 0.15f, b.y);
-                buoy.transform.localScale = new Vector3(0.4f, 0.35f, 0.4f);
-                buoy.GetComponent<MeshRenderer>().sharedMaterial = buoyMat;
-                buoy.isStatic = true;
-            }
-
             BuildCaptureViews();
 
             WaterSurfaceBuilder.Build(scene, log);
-            LaneDressingBuilder.Build(dressing.transform, log);
             BoatBuilder.Build(scene, log);
-            PaddleFeedbackBuilder.Build(scene, log);
+            OarFeedbackBuilder.Build(scene, log);
 
             BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -83,7 +58,7 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");
             }
-            log.AppendLine($"scene {ScenePath}: sun, rock wall, {RowingPoolLayout.Buoys.Length} buoys, views V1-V5");
+            log.AppendLine($"scene {ScenePath}: sun, views V1-V5 (no dressing: cleared for the redraw)");
         }
 
         private static void BuildCaptureViews()

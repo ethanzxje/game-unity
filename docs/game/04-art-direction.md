@@ -52,7 +52,7 @@ Tràng An, and stylized painterly landscape / water from free-license (Commons) 
 
 | Asset type | Tris (LOD0) | LODs | Texture size | Texel density | Format |
 |---|---|---|---|---|---|
-| Rowboat (player boat, user model `RowBoat_Quest3`) | LOD0 ≤ 7 k (delivered ~6.7 k), LOD1 ~3.3 k, LOD2 ~1.4 k | 3 | `RB_Atlas` 2048, PBR URP Lit (Albedo, Normal, MetallicSmoothness) | atlas | ASTC; physics + design size stay 3.0 × 0.85 m: the 3.3 × 1.4 × 0.72 m model is scaled non-uniformly, oars hidden; the modeler still owes a hull with beam ≤ 0.9 m |
+| Rowboat (player boat, user model `RowBoat_Quest3`) | LOD0 ≤ 7 k (delivered ~6.7 k), LOD1 ~3.3 k, LOD2 ~1.4 k | 3 | `RB_Atlas` 2048, PBR URP Lit (Albedo, Normal, MetallicSmoothness) | atlas | ASTC; used unscaled (3.3 × 1.4 × 0.72 m), oars visible and driven by the oar physics (decision log 2026-12-12) |
 | Paddle | ≤ 1.5 k | 1 | 512² | ~512 px/m | ASTC |
 | Interactive props (gate, wheel, lantern, crate) | 1–3 k | 2 | 512² | ~256 px/m | ASTC |
 | Karst tower / cliff | 2–8 k | 3 + impostor beyond 200 m | 1024² tiling + trim | tiling | ASTC |
@@ -68,7 +68,7 @@ Decision log 2026-12-11 and 2026-12-12 (`README.md`): the user's models are now 
 
 | Model | Role | Rules |
 |---|---|---|
-| Rowboat | the player's boat hull visual (physics size 3.0 × 0.85 m, Asset specs); the single-blade two-hand paddle stays, oars hidden, no oarlocks; the Radio sits at `Radio_Socket`, unscaled | visual scaled non-uniformly to 3.0 × 0.85 m until the modeler delivers a beam ≤ 0.9 m hull; hull physics proxy stays separate from the visual mesh; weathered wood `#7A5A3C` |
+| Rowboat | the player's boat, unscaled 3.3 × 1.4 m (decision log 2026-12-12); its two oars `Oar_L`/`Oar_R` are the player's oars, visible and driven by the oar physics, pinned at their oarlocks; the Radio sits at `Radio_Socket`, unscaled | hull physics proxy stays separate from the visual mesh; weathered wood `#7A5A3C` |
 | Lighthouse (far) + LampRoom scene (interior, Fresnel lens, MusicBox) | the end-of-chapter beacon, relit at the chapter end; one Lighthouse model reused in every chapter (starting point; a variant per chapter only if the art pass wants it) | tower body limestone-neutral; the lamp glass (amber `#F2A541`) is the **warmest, most saturated point of the view** |
 
 Beacon visibility (acceptance, view V6): the beacon glow uses the fog factor `min(fog, 0.2)` (at most 20 % fog, fixed in

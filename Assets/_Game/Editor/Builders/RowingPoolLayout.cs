@@ -41,23 +41,11 @@ namespace MyVrGame.EditorTools.Builders
         public const float CurrentRampWidth = 6f;
         public const float CurrentSpeed = 0.6f;
 
-        /// <summary>Rock wall: a limestone block whose west face is at X = <see cref="RockWallFaceX"/>.</summary>
+        /// <summary>Former rock wall spot (object removed 2026-12-12 for the redraw); still aims capture view V5.</summary>
         public const float RockWallFaceX = 25f;
         // Bottom at -4.5 m (below the 4 m deep bed), top 5.5 m above the water.
         public static readonly Vector3 RockWallCenter = new Vector3(RockWallFaceX + 4f, 0.5f, -22f);
         public static readonly Vector3 RockWallSize = new Vector3(8f, 10f, 16f);
-
-        /// <summary>Buoy slalom along the route north of the start (x, z).</summary>
-        public static readonly Vector2[] Buoys =
-        {
-            new Vector2(-4f, -25f), new Vector2(4f, -18f), new Vector2(-4f, -11f), new Vector2(4f, -4f),
-        };
-
-        /// <summary>Floating crate spawn points near the start (physics props, BoatBuilder).</summary>
-        public static readonly Vector3[] Crates =
-        {
-            new Vector3(5f, WaterLevel, -30f), new Vector3(-6f, WaterLevel, -28f), new Vector3(8f, WaterLevel, -22f),
-        };
 
         /// <summary>Seated eye height above the water (07-comfort.md).</summary>
         public const float EyeHeight = 0.9f;

@@ -168,14 +168,12 @@ namespace MyVrGame.EditorTools.Builders
             };
         }
 
-        /// <summary>The bed model of the RowingPool: layout numbers + a bank around the lagoon + the rock wall footprint.</summary>
+        /// <summary>The bed model of the RowingPool: layout numbers + a bank around the lagoon.</summary>
         public static LagoonBed CreateBed()
         {
-            Vector3 c = RowingPoolLayout.RockWallCenter;
-            Vector3 size = RowingPoolLayout.RockWallSize;
-            var footprint = new Vector4(c.x - size.x * 0.5f, c.z - size.z * 0.5f, c.x + size.x * 0.5f, c.z + size.z * 0.5f);
+            // No rock footprints: the scene dressing was cleared for the redraw (2026-12-12).
             return new LagoonBed(RowingPoolLayout.WaterLevel, RowingPoolLayout.HalfSize, RowingPoolLayout.DeepBedDepth,
-                RowingPoolLayout.ShallowBedDepth, RowingPoolLayout.ShallowsWidth, BankWidth, BankHeight, new[] { footprint },
+                RowingPoolLayout.ShallowBedDepth, RowingPoolLayout.ShallowsWidth, BankWidth, BankHeight, new Vector4[0],
                 RubbleShelfWidth, RubbleShelfDepth);
         }
 
@@ -231,16 +229,6 @@ namespace MyVrGame.EditorTools.Builders
             {
                 axis.Add(v);
                 axis.Add(-v);
-            }
-            // Finer lines around the rubble shelf of the rock wall footprint.
-            Vector3 wc = RowingPoolLayout.RockWallCenter;
-            Vector3 ws = RowingPoolLayout.RockWallSize;
-            for (float d = 0f; d <= RubbleShelfWidth + 0.01f; d += 0.5f)
-            {
-                axis.Add(wc.x - ws.x * 0.5f - d);
-                axis.Add(wc.x + ws.x * 0.5f + d);
-                axis.Add(wc.z - ws.z * 0.5f - d);
-                axis.Add(wc.z + ws.z * 0.5f + d);
             }
             foreach (float v in new[] { 56f, 60f, 64f, 80f, 100f })
             {

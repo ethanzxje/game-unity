@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05bb4b47ca1ae43dfab518852d32ed44, type: 3}
+  m_Name: OarTuning
+  m_EditorClassIdentifier: MyVrGame.Rowing::MyVrGame.Rowing.OarTuning
+  version: 5
+  pin: {x: 0.66, y: 0.497, z: -0.45}
+  inboard: 0.4
+  outboard: 1.73
+  bladeLength: 0.45
+  bladeWidth: 0.155
+  sweepLimitDegrees: 60
+  liftMinDegrees: -32
+  liftMaxDegrees: 12
+  mass: 2
+  centerOfMassY: -0.3
+  inertia: {x: 0.8, y: 0.05, z: 0.8}
+  waterDensity: 1000
+  normalCoefficient: 1
+  tangentCoefficient: 0.02
+  bladeForceCap: 115
+  implicitBladeDrive: 1
+  handSpring: 20000
+  handDamper: 400
+  handMaxForce: 600
+  maxHandleSpeed: 2
+  limitMarginDegrees: 1
+  ghostSeparation: 0.03
+  ghostHideSeparation: 0.02
+  ghostFadeSeconds: 0.12
+  ghostAlpha: 0.4
+  restSweepDegrees: 0
+  restLiftDegrees: -8
+  assistDipSpeed: 0.05
+  assistLiftSpeed: 0.015
+  assistDepth: 0.15
+  assistClearance: 0.15
+  assistSmoothing: 0.05
+  straightAssistDamping: 1500
+  straightAssistTolerance: 0.5
+  straightAssistGlide: 0.5
+  assistWaterGrip: 0.85
+  assistBladeScale: 0.9
+  assistGlideDrag: 0.65
+  assistEntryRamp: 0.1
+  assistReverseGrip: 0.85
+  assistReverseSpeed: 1
+  assistBrakeScale: 8
+  solverIterations: 16
+  solverVelocityIterations: 4

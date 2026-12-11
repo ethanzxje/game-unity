@@ -7,7 +7,7 @@ namespace MyVrGame.Boat
     /// <summary>
     /// Rigidbody bridge of the boat (08-architecture.md): every fixed step it samples the shared water, asks
     /// <see cref="HullForces"/> for buoyancy and drag on the hull proxy and applies them with gravity. Nothing else
-    /// pushes the boat (closed system): the paddle's reaction arrives through the hand joints of <c>PaddleGrip</c>.
+    /// pushes the boat (closed system): the oars' reaction arrives through the oarlock and hand joints of <c>OarRig</c>.
     /// Test seams: <see cref="Speed"/>, <see cref="YawRate"/>, <see cref="Pose"/>; <see cref="ManualStepping"/> +
     /// <see cref="Step"/> let scripted scenarios advance the physics themselves.
     /// </summary>
@@ -86,6 +86,19 @@ namespace MyVrGame.Boat
         /// <summary>Steps in which the <see cref="BoatLimits"/> safety net had to clamp (0 when tuning holds the limits).</summary>
         public int LimitClampCount => limits != null ? limits.ClampCount : 0;
 
+        /// <summary>
+        /// Extra yaw damping of the hull for the next step, N·m·s/rad (0 = none): the course assist of easy rowing
+        /// (02-gameplay.md "Rowing"), set every step by the oar rig while both oars push together. It only resists
+        /// turning, like a deeper keel; it never drives the boat.
+        /// </summary>
+        public float AssistYawDamping { get; set; }
+
+        /// <summary>
+        /// Easy rowing: multiplier 0..1 on the hull's surge (forward) water drag, so the boat glides further between
+        /// relaxed pushes. 1 = the real hull. Set every step by the oar rig.
+        /// </summary>
+        public float SurgeDragScale { get; set; } = 1f;
+
         /// <summary>Use another tuning asset (tuning runs); re-applies mass, inertia and coefficients.</summary>
         public void SetTuning(BoatTuning value)
         {
@@ -138,10 +151,21 @@ namespace MyVrGame.Boat
                 return;
             }
             HullMarker.Begin();
+            HullDrag stepDrag = drag;
+            float glide = Mathf.Clamp(SurgeDragScale, 0.1f, 1f);
+            stepDrag.Linear.z *= glide;
+            stepDrag.Quadratic.z *= glide;
             hull.Compute(body.position, body.rotation, body.worldCenterOfMass, body.linearVelocity,
-                body.angularVelocity, water, waterTime, drag, out last);
+                body.angularVelocity, water, waterTime, stepDrag, out last);
             body.AddForce(last.Force + new Vector3(0f, -tuning.Gravity * body.mass, 0f));
             body.AddTorque(last.Torque);
+            if (AssistYawDamping > 0f)
+            {
+                // Implicit form (stable for any damping at this step): torque that removes the share c·dt/(I + c·dt).
+                float inertia = body.inertiaTensor.y;
+                float yawRate = body.angularVelocity.y;
+                body.AddTorque(new Vector3(0f, -AssistYawDamping * yawRate * inertia / (inertia + AssistYawDamping * dt), 0f));
+            }
 
             Vector3 v = body.linearVelocity;
             Vector3 w = body.angularVelocity;

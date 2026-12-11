@@ -42,7 +42,7 @@ flowchart LR
 | Scene | Built by | Contents | Loaded when |
 |---|---|---|---|
 | `Persistent` | SceneBuilder | XR rig, fader, audio listener, game flow, settings | always (first in the build list) |
-| `RowingPool` | SceneBuilder | flat-water test lagoon 100 × 100 m, a current lane, buoys, a rock wall, a few floating crates; fixed capture cameras | Foundation spike (paddle + water) |
+| `RowingPool` | SceneBuilder | flat-water test lagoon 100 × 100 m, a current lane; no dressing (cleared 2026-12-12 for the user's redraw); fixed capture cameras | Foundation spike (paddle + water) |
 | `Sandbox` | SceneBuilder | karst lagoon + channel + cave mouth in base art | after the rowing check |
 
 ## Save data

@@ -5,7 +5,7 @@
         "MyVrGame.Boat",
         "MyVrGame.Controls",
         "MyVrGame.Core",
-        "MyVrGame.Paddle",
+        "MyVrGame.Rowing",
         "MyVrGame.Water",
         "Unity.XR.Management",
         "Unity.XR.Management.Editor"

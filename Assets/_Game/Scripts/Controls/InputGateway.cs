@@ -9,6 +9,7 @@ namespace MyVrGame.Controls
     /// persistent scene. Gameplay reads <see cref="GetHand"/> (world pose from the OVRCameraRig controller anchors,
     /// analog grip/trigger, latched grip) and sends haptics through the <c>hapticRequested</c> channel. It turns Meta
     /// system events into channels: recenter (system long-press), menu button, input focus.
+    /// Registers itself in an <see cref="InputGatewayAnchor"/> (the paddle grip in the content scene reads it there).
     /// Test seam: <see cref="SimulateHand"/> overrides one hand (scripted scenarios without a headset).
     /// Order: runs after OVRManager (-100, OVRInput.Update), OVRCameraRig (-50, anchor poses) and RigFollower (100,
     /// rig root) so the hand world pose is this frame's, not one frame of boat motion behind. Physics reads it in the
@@ -31,6 +32,8 @@ namespace MyVrGame.Controls
         [SerializeField] private VoidEventChannel menuPressed;
         [Tooltip("Raised with true/false when the app gains/loses input focus (system menu, headset removed).")]
         [SerializeField] private BoolEventChannel inputFocusChanged;
+        [Tooltip("Runtime anchor this gateway registers in, so gameplay in the content scene can read the hands.")]
+        [SerializeField] private InputGatewayAnchor gatewayAnchor;
 
         private readonly HandState[] hands = new HandState[2];
         private readonly HandState[] simulated = new HandState[2];
@@ -38,6 +41,7 @@ namespace MyVrGame.Controls
         private readonly GripLatch[] latches = { new GripLatch(), new GripLatch() };
         private readonly HapticScheduler haptics = new HapticScheduler();
         private readonly float[] lastSentAmplitude = new float[2];
+        private readonly float[] peakAmplitude = new float[2];
         private readonly InputFocusGate focus = new InputFocusGate();
         private OVRDisplay subscribedDisplay;
         private bool lastXr;
@@ -55,6 +59,18 @@ namespace MyVrGame.Controls
         public float HapticAmplitude(Hand hand)
         {
             return lastSentAmplitude[(int)hand];
+        }
+
+        /// <summary>Strongest amplitude sent to <paramref name="hand"/> since <see cref="ResetHapticPeak"/> (scripted checks).</summary>
+        public float HapticPeak(Hand hand)
+        {
+            return peakAmplitude[(int)hand];
+        }
+
+        public void ResetHapticPeak()
+        {
+            peakAmplitude[0] = 0f;
+            peakAmplitude[1] = 0f;
         }
 
         /// <summary>
@@ -85,6 +101,10 @@ namespace MyVrGame.Controls
 
         private void OnEnable()
         {
+            if (gatewayAnchor != null)
+            {
+                gatewayAnchor.Set(this);
+            }
             if (hapticRequested != null)
             {
                 hapticRequested.Raised += OnHapticRequested;
@@ -97,6 +117,10 @@ namespace MyVrGame.Controls
 
         private void OnDisable()
         {
+            if (gatewayAnchor != null)
+            {
+                gatewayAnchor.Clear(this);
+            }
             if (hapticRequested != null)
             {
                 hapticRequested.Raised -= OnHapticRequested;
@@ -171,6 +195,8 @@ namespace MyVrGame.Controls
 
         private void SendHaptics(float left, float right)
         {
+            peakAmplitude[0] = Mathf.Max(peakAmplitude[0], left);
+            peakAmplitude[1] = Mathf.Max(peakAmplitude[1], right);
             if (left != lastSentAmplitude[0])
             {
                 OVRInput.SetControllerVibration(left > 0f ? 1f : 0f, left, OVRInput.Controller.LTouch);

@@ -7,7 +7,7 @@
         "MyVrGame.Boat",
         "MyVrGame.Controls",
         "MyVrGame.Core",
-        "MyVrGame.Paddle",
+        "MyVrGame.Rowing",
         "MyVrGame.Water"
     ],
     "includePlatforms": [

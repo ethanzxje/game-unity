@@ -61,13 +61,13 @@ is redesigned).
 
 ## Core action
 
-**Paddling a small boat, seated, with a two-hand single-blade paddle** (canoe-style, facing forward; chosen by the
-user 2026-12-11).
+**Rowing a small boat, seated, facing the bow, with two oars pinned in oarlocks** (push rowing; changed by the
+user 2026-12-12 from the 2026-12-11 single-blade paddle — decision log).
 
-- **How:** both controllers grip the paddle shaft wherever the hands close on it (top hand / bottom hand). Dipping
-  the blade on one side and pulling back pushes the boat forward and turns it away from that side; pushing forward
-  brakes / reverses; holding the blade still in the water brakes and pivots; a sweep stroke turns on the spot.
-  Physics comes from blade velocity through the water, not from a canned animation.
+- **How:** left hand = left oar handle, right hand = right oar handle, always held (no button); the oars cannot leave
+  their oarlocks. Pushing the handles toward the bow with the blades in the water drives the boat forward; one oar
+  turns it away from that side; push one / pull the other pivots; pulling both brakes. Physics comes from blade
+  velocity through the water, not from a canned animation.
 - **What makes it satisfying:** immediate, proportional response (a strong stroke clearly surges the boat), haptic
   "bite" when the blade enters the water and resistance while it pulls, drip and swirl visuals, a gentle glide after
   the stroke.
@@ -121,7 +121,7 @@ Input: controllers (hand tracking later — gripping a paddle without controller
 
 | Must (v1 blockers) | Should | Later (cut first) |
 |---|---|---|
-| Physics boat + two-hand paddle with tuned feel and haptics | Rope ferry and push-off-the-wall movement | Hand tracking |
+| Physics boat + two oars in oarlocks with tuned feel and haptics | Rope ferry and push-off-the-wall movement | Hand tracking |
 | Water rendering: calm surface, shallows, visible currents, paddle ripples | Time of day changing per chapter | More chapters / puzzle editor |
 | Puzzle mechanics: currents, water level between basins via sluice gates, floating objects (push / hook), lanterns (light) | Dark cave chapter lit by lanterns | Photo mode, collectibles |
 | Tutorial cove + 3 chapters, 15 puzzles | Soft hint system (environmental: a lantern glows toward the next goal after a while) | PC VR build |
@@ -146,7 +146,7 @@ environment only (worked out in the Story and content phase).
 ## User decisions (2026-12-11)
 
 1. World: the misty flooded karst valley with lanterns.
-2. Paddle: two-hand single-blade canoe paddle, seated, facing forward.
+2. Paddle: two-hand single-blade canoe paddle, seated, facing forward (2026-12-12: replaced by two oars in oarlocks, push rowing facing the bow).
 3. Target: Quest standalone, 72 Hz (`.claude/project.env`).
 4. Scope: small, ~2 h — tutorial cove + 3 chapters, 15 puzzles.
 

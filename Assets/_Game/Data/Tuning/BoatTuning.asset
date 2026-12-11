@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17c51f68a145f433d91c3ba3e8eec359, type: 3}
   m_Name: BoatTuning
   m_EditorClassIdentifier: MyVrGame.Boat::MyVrGame.Boat.BoatTuning
-  version: 1
-  mass: 115
-  centerOfMass: {x: 0, y: 0.05, z: 0}
+  version: 2
+  mass: 155
+  centerOfMass: {x: 0, y: 0.05, z: -0.38}
   inertia: {x: 50, y: 60, z: 10}
   waterDensity: 1000
   gravity: 9.81

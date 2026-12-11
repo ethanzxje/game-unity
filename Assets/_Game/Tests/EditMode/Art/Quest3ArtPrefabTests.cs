@@ -20,9 +20,9 @@ namespace MyVrGame.Art.Tests
         private const string TexturesRoot = "Assets/_Game/Art/Models/Quest3";
         private const string LensGlass = "Assets/_Game/Art/Materials/Quest3/LampRoom/LR_LensGlass.mat";
 
-        // Design hull (CanoeShape.Default): length 3.0 m along Z, beam 0.85 m along X; tolerance 5 cm.
-        private const float HalfLength = 1.5f;
-        private const float HalfBeam = 0.425f;
+        // The model unscaled (02-gameplay.md Numbers: 3.3 × 1.4 m), length along Z, beam along X; tolerance 5 cm.
+        private const float HalfLength = 1.66f;
+        private const float HalfBeam = 0.70f;
         private const float Tolerance = 0.05f;
 
         private readonly List<GameObject> opened = new List<GameObject>();
@@ -80,24 +80,38 @@ namespace MyVrGame.Art.Tests
         }
 
         [Test]
-        public void RowboatVisual_HasNoActiveOarRenderers()
+        public void RowboatVisual_ShowsBothOars_UnscaledInTheOarFrame()
         {
             GameObject root = Open(RowboatVisual);
-            Assert.IsNotNull(Find(root, "Oar_L"), "model hierarchy changed: Oar_L missing");
-            foreach (Renderer r in Visible(root))
+            foreach (string name in new[] { "Oar_L", "Oar_R" })
             {
-                StringAssert.DoesNotStartWith("Oar_", r.name, "oars must stay hidden (single two-hand paddle)");
+                Transform oar = Find(root, name);
+                Assert.IsNotNull(oar, $"model hierarchy changed: {name} missing");
+                Assert.IsNotNull(oar.GetComponent<LODGroup>(), $"{name}: the 3 LOD meshes need a LODGroup or all draw at once");
+                Renderer lod0 = Find(root, name + "_LOD0").GetComponent<Renderer>();
+                Assert.IsTrue(lod0.enabled && lod0.gameObject.activeInHierarchy, $"{name} must be visible (02-gameplay.md rule 4)");
+                Assert.AreEqual(1f, lod0.transform.lossyScale.x, 1e-4f);
+                // Oar frame (OarMath): +Y along the shaft to the handle → the mesh's long axis (its X) lies on the node's Y.
+                Vector3 shaft = oar.InverseTransformDirection(lod0.transform.right);
+                Assert.AreEqual(1f, shaft.y, 1e-3f, $"{name}: mesh shaft axis not on the oar frame's +Y");
             }
+            Assert.Less(Find(root, "Oar_L").position.x, 0f, "Oar_L is the port oar");
+            Assert.Greater(Find(root, "Oar_R").position.x, 0f, "Oar_R is the starboard oar");
         }
 
         [Test]
-        public void RowboatVisual_BoundsFitDesignHullFootprint()
+        public void RowboatVisual_HullIsTheModelUnscaled()
         {
             GameObject root = Open(RowboatVisual);
             bool any = false;
             Bounds b = default;
             foreach (Renderer r in Visible(root))
             {
+                if (!r.name.StartsWith("Boat_", System.StringComparison.Ordinal))
+                {
+                    continue; // hull only: the oars reach past it, the radio sits inside
+                }
+                Assert.AreEqual(Vector3.one, r.transform.lossyScale, "the hull is not scaled (decision log 2026-12-12)");
                 Mesh mesh = r.GetComponent<MeshFilter>().sharedMesh;
                 Matrix4x4 m = root.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
                 Vector3 c = mesh.bounds.center;

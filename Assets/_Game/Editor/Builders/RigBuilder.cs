@@ -21,6 +21,7 @@ namespace MyVrGame.EditorTools.Builders
         public const string OvrCameraRigPrefab = "Packages/com.meta.xr.sdk.core/Prefabs/OVRCameraRig.prefab";
         public const string AnchorsDir = SceneBuilder.CodeRoot + "/Data/Anchors";
         public const string SeatAnchorPath = AnchorsDir + "/BoatSeatAnchor.asset";
+        public const string InputAnchorPath = AnchorsDir + "/InputGatewayAnchor.asset";
 
         /// <summary>Camera near clip (m): the paddle shaft passes close to the face.</summary>
         public const float NearClip = 0.05f;
@@ -48,6 +49,7 @@ namespace MyVrGame.EditorTools.Builders
             var focus = BuilderUtil.LoadOrCreate<BoolEventChannel>(Channel("InputFocusChanged"));
             var pause = BuilderUtil.LoadOrCreate<BoolEventChannel>(Channel("PauseChanged"));
             var seatAnchor = BuilderUtil.LoadOrCreate<BoatSeatAnchor>(SeatAnchorPath);
+            var inputAnchor = BuilderUtil.LoadOrCreate<InputGatewayAnchor>(InputAnchorPath);
 
             Scene preview = EditorSceneManager.NewPreviewScene();
             try
@@ -104,6 +106,7 @@ namespace MyVrGame.EditorTools.Builders
                 BuilderUtil.SetRef(gateway, "recenterRequested", recenter);
                 BuilderUtil.SetRef(gateway, "menuPressed", menu);
                 BuilderUtil.SetRef(gateway, "inputFocusChanged", focus);
+                BuilderUtil.SetRef(gateway, "gatewayAnchor", inputAnchor);
 
                 RigFollower follower = root.AddComponent<RigFollower>();
                 BuilderUtil.SetRef(follower, "seatAnchor", seatAnchor);
