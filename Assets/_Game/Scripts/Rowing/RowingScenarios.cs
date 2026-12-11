@@ -397,7 +397,11 @@ namespace MyVrGame.Rowing
             BoxCollider box = wall.AddComponent<BoxCollider>();
             box.size = new Vector3(12f, 6f, 1f);
             Physics.SyncTransforms();
+            // The whole rig runs at the max speed: a boat launched alone would first be braked by its own resting
+            // oars (2 × 2 kg picked up through the oarlocks in one step), which is not a collision.
             body.linearVelocity = forward * MaxSpeed;
+            rig.Left.Body.linearVelocity = forward * MaxSpeed;
+            rig.Right.Body.linearVelocity = forward * MaxSpeed;
             rig.ResetStatistics();
             float peakStep = 0f;
             float previous = MaxSpeed;

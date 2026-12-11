@@ -1,0 +1,38 @@
+using MyVrGame.Controls;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace MyVrGame.Controls.Tests
+{
+    /// <summary>
+    /// Test seam of the gateway (<c>SimulateHand</c> / <c>StopSimulation</c>): a scripted hand ends when the
+    /// simulation stops. 02-gameplay.md "Rowing": an untracked hand lets its oar rest — physics that steps before the
+    /// next controller read must not keep following the last scripted pose.
+    /// </summary>
+    public sealed class InputGatewaySimulationTests
+    {
+        private GameObject go;
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(go);
+        }
+
+        [Test]
+        public void StopSimulation_ScriptedHandReadsUntrackedAtOnce_OtherHandUntouched()
+        {
+            go = new GameObject("Gateway");
+            InputGateway gateway = go.AddComponent<InputGateway>();
+            gateway.SimulateHand(Hand.Right, new Vector3(0.2f, 1f, 0.3f), Quaternion.identity, 1f);
+            Assert.IsTrue(gateway.GetHand(Hand.Right).Tracked, "setup: scripted hand is tracked");
+            Assert.IsTrue(gateway.GetHand(Hand.Right).GripHeld, "setup: scripted grip is held");
+
+            gateway.StopSimulation();
+
+            Assert.IsFalse(gateway.GetHand(Hand.Right).Tracked, "no stale scripted pose before the next controller read");
+            Assert.IsFalse(gateway.GetHand(Hand.Right).GripHeld);
+            Assert.IsFalse(gateway.GetHand(Hand.Left).Tracked, "a hand that was never scripted stays as it was");
+        }
+    }
+}

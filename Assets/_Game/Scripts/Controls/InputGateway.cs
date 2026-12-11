@@ -95,8 +95,19 @@ namespace MyVrGame.Controls
         /// <summary>Hand control goes back to the real controllers.</summary>
         public void StopSimulation()
         {
-            isSimulated[0] = false;
-            isSimulated[1] = false;
+            for (int i = 0; i < 2; i++)
+            {
+                if (isSimulated[i])
+                {
+                    // The scripted pose ends now: until the next read of the real controller (LateUpdate) the hand
+                    // is untracked, so physics in the same frame does not keep following a pose nobody holds.
+                    hands[i].Tracked = false;
+                    hands[i].Grip = 0f; // readers of the analog values must not see the scripted press either
+                    hands[i].Trigger = 0f;
+                    hands[i].GripHeld = latches[i].Update(0f);
+                }
+                isSimulated[i] = false;
+            }
         }
 
         private void OnEnable()

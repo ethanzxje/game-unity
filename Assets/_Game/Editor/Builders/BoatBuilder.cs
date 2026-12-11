@@ -590,16 +590,17 @@ namespace MyVrGame.EditorTools.Builders
             Scene scene = EditorSceneManager.NewPreviewScene();
             try
             {
-                PhysicsScene physics = scene.GetPhysicsScene();
-                Func<RowingScenarioRig> make = () =>
+                Func<Scene, RowingScenarioRig> makeIn = (Scene target) =>
                 {
-                    foreach (GameObject old in scene.GetRootGameObjects())
+                    foreach (GameObject old in target.GetRootGameObjects())
                     {
                         UnityEngine.Object.DestroyImmediate(old);
                     }
-                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, target);
                     // Off the origin and turned: nothing may depend on the world axes.
                     instance.transform.SetPositionAndRotation(new Vector3(7f, 0f, -3f), Quaternion.Euler(0f, 25f, 0f));
+                    // The rigidbodies must be where the transforms are before the first measured step.
+                    Physics.SyncTransforms();
                     instance.GetComponentInChildren<BoatBody>().SetTuning(boatTuning);
                     BuilderUtil.SetRef(instance.GetComponentInChildren<BoatBumper>(), "tuning", boatTuning);
                     BuilderUtil.SetRef(instance.GetComponentInChildren<OarRig>(), "tuning", oarTuning);
@@ -607,8 +608,9 @@ namespace MyVrGame.EditorTools.Builders
                     {
                         BuilderUtil.SetRef(oar, "tuning", oarTuning);
                     }
-                    return RowingScenarioRig.Create(instance, physics, 0f);
+                    return RowingScenarioRig.Create(instance, target.GetPhysicsScene(), 0f);
                 };
+                Func<RowingScenarioRig> make = () => makeIn(scene);
                 foreach (string name in run.Split(','))
                 {
                     switch (name.Trim())
@@ -632,7 +634,20 @@ namespace MyVrGame.EditorTools.Builders
                             break;
                         }
                         case "current": RowingScenarios.CurrentOnly(make(), log, new CurrentField(0f, 3f, 6f, 0.6f, -1000f, 1000f), -6f); break;
-                        case "timestep": RowingScenarios.Timestep(make(), make2(make), log); break;
+                        case "timestep":
+                        {
+                            // Two rigs alive at once: the second gets its own preview scene (own physics scene).
+                            Scene second = EditorSceneManager.NewPreviewScene();
+                            try
+                            {
+                                RowingScenarios.Timestep(make(), makeIn(second), log);
+                            }
+                            finally
+                            {
+                                EditorSceneManager.ClosePreviewScene(second);
+                            }
+                            break;
+                        }
                         case "cost": RowingScenarios.Cost(make(), log); break;
                         case "easyone": RowingScenarios.EasyOnePush(make(), log); break;
                         case "easycruise": RowingScenarios.EasyCruise(make(), log); break;
@@ -694,10 +709,6 @@ namespace MyVrGame.EditorTools.Builders
             }
         }
 
-        private static RowingScenarioRig make2(Func<RowingScenarioRig> make)
-        {
-            return make();
-        }
 
         private static void SetSerialized(UnityEngine.Object target, string path, string value)
         {

@@ -172,9 +172,11 @@ namespace MyVrGame.Rowing.Tests
             float inLift = OarMath.LiftForBladeDepth(g, 0.5f, 0.2f);
             float outLift = OarMath.LiftForTipClearance(g, 0.5f, 0.15f);
 
-            // Heights relative to the water: pin 0.5 m above it.
-            Assert.AreEqual(-0.2f, OarMath.OutboardPoint(g, g.BladeCenter, 0f, inLift).y - 0.5f, 1e-4f);
-            Assert.AreEqual(0.15f, OarMath.OutboardPoint(g, g.Outboard, 0f, outLift).y - 0.5f, 1e-4f);
+            // The boat frame's origin is on the waterline (OarTuning.pin) and the fixture's pin is 0.5 m above it, so a
+            // point's y IS its height above the water (same convention as RowingScriptTests' depth test).
+            Assert.AreEqual(0.5f, g.Pin.y, "fixture: pin height above the water = the pinHeight passed in");
+            Assert.AreEqual(-0.2f, OarMath.OutboardPoint(g, g.BladeCenter, 0f, inLift).y, 1e-4f);
+            Assert.AreEqual(0.15f, OarMath.OutboardPoint(g, g.Outboard, 0f, outLift).y, 1e-4f);
         }
 
         [Test]

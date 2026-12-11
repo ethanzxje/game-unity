@@ -11,10 +11,12 @@ using UnityEngine.Rendering;
 namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
-    /// The modeler's Quest 3 packages (Radio, RowBoat, LightHouse, LampRoom, MusicBox) under
+    /// The modeler's Quest 3 packages (Radio, RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1,
+    /// FresnelLens) under
     /// <see cref="ModelsRoot"/>/&lt;Name&gt;/{Models,Textures}: texture and model import settings, URP Lit materials
     /// remapped onto the FBX, LODGroups from the _LOD0/_LOD1/_LOD2 names, colliders as the vendor READMEs describe and
-    /// the art prefabs (Radio, MusicBox, LampRoom_Interior, Rowboat_Visual, Beacon_Lighthouse). Reimplements the vendor
+    /// the art prefabs (Radio, MusicBox, LampRoom_Interior, Rowboat_Visual, Beacon_Lighthouse, WoodHouse with the
+    /// FloorCrack stages, Ship1, FresnelLens_L/M/S). Reimplements the vendor
     /// AssetPostprocessors (not imported) as an idempotent builder; called from <see cref="ArtImportBuilder.Build"/>.
     /// Axis conversion is NOT baked (baking turns the boat 180° against the README's socket poses): every FBX root
     /// carries Blender's −90° X, so vendor transforms (sockets, Spawn_Point, pivots) are Z-up frames. A Y-up prefab
@@ -30,6 +32,14 @@ namespace MyVrGame.EditorTools.Builders
         public const string RowBoatModelPath = ModelsRoot + "/RowBoat/Models/RowBoat_Quest3.fbx";
         public const string MusicBoxPrefab = PrefabsDir + "/MusicBox.prefab";
         public const string LampRoomPrefab = PrefabsDir + "/LampRoom_Interior.prefab";
+        public const string WoodHousePrefab = PrefabsDir + "/WoodHouse.prefab";
+        public const string ShipPrefab = PrefabsDir + "/Ship1.prefab";
+        public static readonly string[] FresnelLensPieces = { "FL_Lens_L", "FL_Lens_M", "FL_Lens_S" };
+
+        /// <summary>FloorCrack stages in order (0 = intact). Only stage 0 is active in the prefab.</summary>
+        public static readonly string[] FloorCrackStages = { "FC_Floor_Normal", "FC_Floor_Crack1", "FC_Floor_Crack2", "FC_Floor_Crack3" };
+
+        public static string FresnelLensPrefab(string piece) => $"{PrefabsDir}/{piece.Replace("FL_Lens", "FresnelLens")}.prefab";
 
         /// <summary>Material that starts opaque with high smoothness (user decision; measure GPU on Quest later).</summary>
         public const string LensGlassMaterial = MaterialsRoot + "/LampRoom/LR_LensGlass.mat";
@@ -55,7 +65,18 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly Package LightHouse = new Package { Name = "LightHouse", Fbx = "LightHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.9f };
         private static readonly Package LampRoom = new Package { Name = "LampRoom", Fbx = "LampRoom_Quest3.fbx", Readable = true, DefaultSmoothness = 0.3f };
         private static readonly Package MusicBox = new Package { Name = "MusicBox", Fbx = "Music_Box_Quest3.fbx", Clip = "LidOpen", ClipLoop = false, DefaultSmoothness = 0.5f };
-        private static readonly Package[] Packages = { Radio, RowBoat, LightHouse, LampRoom, MusicBox };
+        private static readonly Package WoodHouse = new Package { Name = "WoodHouse", Fbx = "WoodHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f };
+        private static readonly Package FloorCrack = new Package { Name = "FloorCrack", Fbx = "FloorCrack_Quest3.fbx", DefaultSmoothness = 0.5f };
+        private static readonly Package Ship1 = new Package { Name = "Ship1", Fbx = "Ship1_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f };
+        private static readonly Package FresnelLens = new Package { Name = "FresnelLens", Fbx = "FresnelLens_Quest3.fbx", Readable = true, DefaultSmoothness = 0.96f };
+        // WoodHouse before FloorCrack: FloorCrack reuses WoodHouse's WH_Floor material (SharedMaterials).
+        private static readonly Package[] Packages = { Radio, RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1, FresnelLens };
+
+        // Materials one package takes from another (same textures in both vendor packs; the copy is not imported).
+        private static readonly Dictionary<string, Package> SharedMaterials = new Dictionary<string, Package> { { "WH_Floor", WoodHouse } };
+
+        // Seen from both sides (sails).
+        private static readonly HashSet<string> DoubleSided = new HashSet<string> { "SH_Sail" };
 
         private struct Untextured
         {
@@ -63,6 +84,7 @@ namespace MyVrGame.EditorTools.Builders
             public float Smoothness;
             public float Metallic;
             public bool Transparent;
+            public Color Emission; // black = none
         }
 
         // Materials without an albedo texture (vendor values). Window glass may blend (tiny tri count); the LampRoom
@@ -76,6 +98,12 @@ namespace MyVrGame.EditorTools.Builders
             { "LR_Wick", new Untextured { Color = new Color(0.55f, 0.5f, 0.42f), Smoothness = 0.05f } },
             { "LH_Glass", new Untextured { Color = new Color(0.85f, 0.92f, 0.92f, 0.18f), Smoothness = 0.95f, Transparent = true } },
             { "LH_Lens", new Untextured { Color = new Color(0.88f, 0.9f, 0.9f), Smoothness = 0.92f, Metallic = 0.6f } },
+            { "WH_Glass", new Untextured { Color = new Color(0.75f, 0.85f, 0.88f, 0.2f), Smoothness = 0.95f, Transparent = true } },
+            { "WH_LampGlow", new Untextured { Color = new Color(1f, 0.75f, 0.42f), Smoothness = 0.4f, Emission = new Color(1f, 0.62f, 0.25f) * 3f } },
+            { "FC_CrackDark", new Untextured { Color = new Color(0.02f, 0.012f, 0.008f), Smoothness = 0.05f } },
+            { "SH_GlassDark", new Untextured { Color = new Color(0.03f, 0.04f, 0.045f), Smoothness = 0.93f } },
+            // Fresnel lens props start OPAQUE like LR_LensGlass (vendor's transparent option = heavy overdraw on Quest).
+            { "FL_Glass", new Untextured { Color = new Color(0.55f, 0.72f, 0.67f), Smoothness = 0.96f, Metallic = 0.15f } },
         };
 
         // FBX material names that reuse another package material (the LampRoom collider mesh carries a stray "Lit";
@@ -87,6 +115,15 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly float[] BoatLods = { 0.3f, 0.1f, 0.01f };
         private static readonly float[] TowerLods = { 0.25f, 0.08f, 0.01f };
         private static readonly float[] IslandLods = { 0.2f, 0.06f, 0.01f };
+        private static readonly float[] HouseLods = { 0.25f, 0.08f, 0.01f };
+        private static readonly float[] ShipLods = { 0.25f, 0.08f, 0.01f };
+
+        /// <summary>Warm point lights of the house (vendor values: range m, intensity), no shadows.</summary>
+        private static readonly (string Node, float Range, float Intensity)[] HouseLights =
+        {
+            ("WH_Lantern_Light", 4.5f, 1.6f),
+            ("WH_Desk_Lamp_Light", 4.0f, 1.2f),
+        };
 
         public static void Build(StringBuilder log)
         {
@@ -110,6 +147,9 @@ namespace MyVrGame.EditorTools.Builders
             BuildLampRoom(log);
             BuildRowboatVisual(log);
             BuildBeacon(log);
+            BuildWoodHouse(log);
+            BuildShip(log);
+            BuildFresnelLenses(log);
             AssetDatabase.SaveAssets();
         }
 
@@ -271,7 +311,10 @@ namespace MyVrGame.EditorTools.Builders
                 string target = Aliases.TryGetValue(name, out string alias) ? alias : name;
                 if (!built.TryGetValue(target, out Material mat))
                 {
-                    mat = SetupMaterial(p, matDir, target, lit);
+                    Package owner = SharedMaterials.TryGetValue(target, out Package o) ? o : p;
+                    string ownerDir = $"{MaterialsRoot}/{owner.Name}";
+                    BuilderUtil.EnsureFolder(ownerDir);
+                    mat = SetupMaterial(owner, ownerDir, target, lit);
                     built[target] = mat;
                 }
                 var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), name);
@@ -329,6 +372,13 @@ namespace MyVrGame.EditorTools.Builders
             mat.SetFloat("_Smoothness", mask != null ? 1f : look.Smoothness);
             mat.SetFloat("_Metallic", mask != null ? 0f : look.Metallic);
             SetSurface(mat, look.Transparent);
+            bool emissive = look.Emission.maxColorComponent > 0f;
+            mat.SetColor("_EmissionColor", emissive ? look.Emission : Color.black);
+            SetKeyword(mat, "_EMISSION", emissive);
+            mat.globalIlluminationFlags = emissive ? MaterialGlobalIlluminationFlags.RealtimeEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            bool twoSided = DoubleSided.Contains(name);
+            mat.SetFloat("_Cull", twoSided ? (float)CullMode.Off : (float)CullMode.Back);
+            mat.doubleSidedGI = twoSided;
             mat.enableInstancing = true;
             EditorUtility.SetDirty(mat);
             return mat;
@@ -590,6 +640,128 @@ namespace MyVrGame.EditorTools.Builders
             AddLods(inst, Find(inst, "Lighthouse"), TowerLods);
             AddLods(Find(inst, "Island").gameObject, Find(inst, "Island"), IslandLods);
             Save(root, ArtImportBuilder.BeaconPrefab, log);
+        }
+
+        /// <summary>
+        /// WoodHouse: stilt house + dock, origin on the water under the house, door/stairs/dock toward +Z (README).
+        /// The FloorCrack model (same frame) replaces the house's two floor panels: its 4 stages sit on the same pivot,
+        /// stage 0 active, each with the same BoxCollider so the floor stays walkable whichever stage shows. The door is
+        /// a closed static box for now (no vendor runtime scripts; door/crack behavior is gameplay work).
+        /// </summary>
+        private static void BuildWoodHouse(StringBuilder log)
+        {
+            var root = new GameObject("WoodHouse");
+            try
+            {
+                GameObject inst = Place(Model(WoodHouse), root.transform, "WoodHouse_Quest3");
+                AddMeshCollider(inst, "WH_House_LOD0", "WH_House_LOD2");
+                AddMeshCollider(inst, "WH_Dock_LOD0", "WH_Dock_LOD2");
+                AddBox(Find(inst, "WH_Door_Mesh"));
+                AddLods(Find(inst, "WH_House").gameObject, Find(inst, "WH_House"), HouseLods);
+                AddLods(Find(inst, "WH_Dock").gameObject, Find(inst, "WH_Dock"), HouseLods);
+                Find(inst, "WH_Floor_Panel_Normal").gameObject.SetActive(false);
+                Find(inst, "WH_Floor_Panel_Cracked").gameObject.SetActive(false);
+                foreach ((string node, float range, float intensity) in HouseLights)
+                {
+                    Light l = Find(inst, node).gameObject.AddComponent<Light>();
+                    l.type = LightType.Point;
+                    l.color = new Color(1f, 0.72f, 0.42f);
+                    l.range = range;
+                    l.intensity = intensity;
+                    l.shadows = LightShadows.None;
+                }
+
+                GameObject floor = Place(Model(FloorCrack), root.transform, "FloorCrack");
+                for (int i = 0; i < FloorCrackStages.Length; i++)
+                {
+                    Transform stage = Find(floor, FloorCrackStages[i]);
+                    AddBox(stage);
+                    // Same collider for every stage (README): the intact panel's bounds, not the sunken crack's.
+                    if (i > 0)
+                    {
+                        BoxCollider first = Find(floor, FloorCrackStages[0]).GetComponent<BoxCollider>();
+                        BoxCollider bc = stage.GetComponent<BoxCollider>();
+                        bc.center = first.center;
+                        bc.size = first.size;
+                    }
+                    stage.gameObject.SetActive(i == 0);
+                }
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(root); // Save destroys it on success; a throw before Save must not leave it in the scene
+                throw;
+            }
+            Save(root, WoodHousePrefab, log);
+        }
+
+        /// <summary>
+        /// Ship1: ~12 m wooden sailboat, origin on the waterline amidships, bow +Z (README); static (moored). Same LOD
+        /// heights for hull, boom and jib; the rudder (176 tris) draws at every distance; MeshCollider of the LOD2 hull.
+        /// </summary>
+        private static void BuildShip(StringBuilder log)
+        {
+            var root = new GameObject("Ship1");
+            try
+            {
+                GameObject inst = Place(Model(Ship1), root.transform, "Ship1_Quest3");
+                AddMeshCollider(inst, "SH_Ship_LOD0", "SH_Ship_LOD2");
+                foreach (string part in new[] { "SH_Ship", "SH_Boom", "SH_Jib" })
+                {
+                    Transform t = Find(inst, part); // the importer's LODGroup sits on each part node
+                    AddLods(t.gameObject, t, ShipLods);
+                }
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(root); // a throw before Save must not leave it in the scene
+                throw;
+            }
+            Save(root, ShipPrefab, log);
+        }
+
+        /// <summary>
+        /// FresnelLens_L/M/S: one prefab per lens, pivot at the centre of its flat base, curved face +Y (README). The
+        /// model instance is unpacked so the other two lenses can be removed. Convex MeshCollider from LOD2; no
+        /// Rigidbody yet (grabbing is gameplay work: masses 8 / 2 / 0.6 kg in the README).
+        /// </summary>
+        private static void BuildFresnelLenses(StringBuilder log)
+        {
+            foreach (string piece in FresnelLensPieces)
+            {
+                var root = new GameObject(piece.Replace("FL_Lens", "FresnelLens"));
+                try
+                {
+                    GameObject inst = Place(Model(FresnelLens), root.transform, "FresnelLens_Quest3");
+                    PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    foreach (string other in FresnelLensPieces)
+                    {
+                        if (other != piece)
+                        {
+                            UnityEngine.Object.DestroyImmediate(Find(inst, other).gameObject);
+                        }
+                    }
+                    Transform lens = Find(inst, piece);
+                    foreach (LODGroup g in inst.GetComponentsInChildren<LODGroup>(true))
+                    {
+                        if (g.gameObject != lens.gameObject)
+                        {
+                            UnityEngine.Object.DestroyImmediate(g); // would still list the removed lenses' renderers
+                        }
+                    }
+                    inst.transform.localPosition -= root.transform.InverseTransformPoint(lens.position); // lens pivot onto the prefab root
+                    MeshCollider mc = Find(inst, piece + "_LOD0").gameObject.AddComponent<MeshCollider>();
+                    mc.sharedMesh = Find(inst, piece + "_LOD2").GetComponent<MeshFilter>().sharedMesh;
+                    mc.convex = true;
+                    AddLods(lens.gameObject, lens, PropLods);
+                }
+                catch
+                {
+                    UnityEngine.Object.DestroyImmediate(root); // a throw before Save must not leave it in the scene
+                    throw;
+                }
+                Save(root, FresnelLensPrefab(piece), log);
+            }
         }
 
         // ---------------------------------------------------------------- report

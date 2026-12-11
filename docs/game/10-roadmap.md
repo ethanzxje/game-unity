@@ -56,6 +56,8 @@ Order (user, 2026-12-11): rowing and water first — the two highest risks (padd
 - [ ] Graphics quality tiers for the world (skill `vr-graphics-settings`)
 - [ ] [Quest] Sandbox holds 72 Hz on Quest 3; GPU ms per element in the performance doc
 - [ ] [Quest] GPU ms + draw calls for Lighthouse_Quest3 view and LampRoom scene (lens opaque vs transparent)
+- [ ] [Quest] Physics.Simulate ms while rowing hard with oar solver iterations 32 (Mac Editor 0.14 ms/step; try 24 or oars-only if over budget) and fixed step exactly 1/72
+- [ ] [Quest] GPU ms + draw calls for the RowingPool landmarks (WoodHouse 6.0 k tris / 21 draws + 2 point lights, Ship1 18.0 k / 17 draws at LOD0) from V1 and up close at the dock
 - [ ] [User] Feel check: the user plays the sandbox; look and core action approved or changes listed
 
 **Gate 1 (Foundation):** world looks as the art direction says, core action feels right to the user, budget met · checks: items, verify, perf-measured · open

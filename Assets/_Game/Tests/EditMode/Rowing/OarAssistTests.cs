@@ -179,6 +179,18 @@ namespace MyVrGame.Rowing.Tests
         }
 
         [Test]
+        public void GripAtSpeed_FullUnderTheFadeBand_GoneAtTheTopSpeed()
+        {
+            // 07-comfort.md: max boat speed 2.5 m/s, reached by the water and not by the limiter — the easy-rowing
+            // water grip fades out under the top speed (OarTuning.assistTopSpeed 2.4, fade 0.5).
+            Assert.AreEqual(0.85f, OarAssist.GripAtSpeed(0.85f, 1.5f, 2.4f, 0.5f), 1e-6f, "cruise: full grip");
+            Assert.AreEqual(0.425f, OarAssist.GripAtSpeed(0.85f, 2.15f, 2.4f, 0.5f), 1e-5f, "half way through the band");
+            Assert.AreEqual(0f, OarAssist.GripAtSpeed(0.85f, 2.4f, 2.4f, 0.5f), 1e-6f, "top speed: real water");
+            Assert.AreEqual(0f, OarAssist.GripAtSpeed(0.85f, 3f, 2.4f, 0.5f), 1e-6f);
+            Assert.AreEqual(0f, OarAssist.GripAtSpeed(0.85f, 2.5f, 2.4f, 0f), 1e-6f, "no NaN with a zero band");
+        }
+
+        [Test]
         public void StraightFactor_BothPullInReverse_CourseHeld()
         {
             var pulling = new OarAssistState { BladeIn = true, Rate = -1f, Reverse = true };

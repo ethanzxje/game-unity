@@ -44,8 +44,32 @@ namespace MyVrGame.Rowing.Tests
                 maxZ = Mathf.Max(maxZ, script.HandPoint(Hand.Right).z);
             }
 
-            Assert.LessOrEqual(maxTravel, 0.55f + 0.01f, "stroke table: 0.55 m handle travel");
-            Assert.Greater(maxZ, start.z + 0.3f, "push stroke: the handle goes toward the bow");
+            Assert.LessOrEqual(maxTravel, 0.55f + 0.01f, "stroke table: 0.55 m handle travel at most");
+            // 02-gameplay.md "Rowing", note under the stroke table: from rest the drive is time-limited. The blade
+            // goes 1.3 m/s × (1.0 s − one 0.15 s ramp) = 1.1 m through still water; at the oar's gearing (grip 0.40 m,
+            // blade centre 1.505 m from the pin) that is 0.29–0.32 m of handle travel toward the bow.
+            Assert.AreEqual(0.30f, maxZ - start.z, 0.02f, "push stroke from rest: the handle goes ~0.30 m toward the bow");
+            Assert.AreEqual(0.31f, maxTravel, 0.02f, "time-limited drive from rest: ~0.31 m of handle travel");
+        }
+
+        [Test]
+        public void Normal_BoatAtCruise_HandleUsesTheFullStrokeTravel()
+        {
+            RowingScript script = Script();
+            script.Begin(RowingStroke.Normal());
+            Vector3 start = script.HandPoint(Hand.Right);
+            float maxTravel = 0f;
+            var through = new Vector3(0f, 0f, 1.5f);
+
+            while (script.StrokeIndex < 1)
+            {
+                script.Advance(Dt, through, through);
+                maxTravel = Mathf.Max(maxTravel, Vector3.Distance(start, script.HandPoint(Hand.Right)));
+            }
+
+            // Stroke table: on a moving boat the drive is travel-limited — the handle uses the 0.55 m and no more.
+            Assert.LessOrEqual(maxTravel, 0.55f + 0.01f);
+            Assert.GreaterOrEqual(maxTravel, 0.55f - 0.03f);
         }
 
         [Test]
@@ -92,23 +116,37 @@ namespace MyVrGame.Rowing.Tests
         {
             RowingScript script = Script();
             script.Begin(RowingStroke.Normal());
-            float peak = 0f;
+            float peak = 0f, peakAfterPlunge = 0f, time = 0f;
             Vector3 last = script.BladePoint(Hand.Right);
+            float lastSweep = script.Sweep(Hand.Right);
 
             while (script.StrokeIndex < 1)
             {
                 script.Advance(Dt, Vector3.zero, Vector3.zero);
+                time += Dt;
                 Vector3 now = script.BladePoint(Hand.Right);
+                float sweep = script.Sweep(Hand.Right);
                 if (script.CurrentPhase(Hand.Right) == RowingScript.Phase.Drive)
                 {
                     Vector3 d = now - last;
                     d.y = 0f;
-                    peak = Mathf.Max(peak, d.magnitude / Dt);
+                    // 02-gameplay.md stroke table: "peak blade speed" = the blade centre's speed across its face (the
+                    // sweep direction, what BladeForces turns into thrust). The catch also slides the blade edge-on
+                    // along the shaft while it drops in (lift change, up to ~1.4 m/s for 0.15 s); that is not stroke speed.
+                    Vector3 push = OarMath.BladePushDirection(1f, 0.5f * (sweep + lastSweep));
+                    peak = Mathf.Max(peak, Vector3.Dot(d, push) / Dt);
+                    if (time > 0.2f)
+                    {
+                        // Once the blade is at its depth (catch = first 0.15 s) it moves across its face only.
+                        peakAfterPlunge = Mathf.Max(peakAfterPlunge, d.magnitude / Dt);
+                    }
                 }
                 last = now;
+                lastSweep = sweep;
             }
 
             Assert.AreEqual(1.3f, peak, 0.05f, "stroke table: 1.3 m/s");
+            Assert.AreEqual(1.3f, peakAfterPlunge, 0.05f, "after the catch the whole blade motion is the 1.3 m/s sweep");
         }
 
         [Test]
@@ -132,6 +170,24 @@ namespace MyVrGame.Rowing.Tests
 
             Assert.Less(movingSteps, restSteps, "the planted blade is passed sooner by a moving boat");
             Assert.AreEqual(1, moving.StrokeIndex, "the rate stays 30 /min");
+            Assert.AreEqual(1, rest.StrokeIndex, "30 /min at rest too: 144 steps of 1/72 s are one stroke");
+        }
+
+        [Test]
+        public void Rate_TenStrokes_TakeExactly1440Steps_NoDriftFromFloatSteps()
+        {
+            RowingScript script = Script();
+            script.Begin(RowingStroke.Normal());
+            int steps = 0;
+
+            while (script.StrokeIndex < 10 && steps < 3000)
+            {
+                script.Advance(Dt, Vector3.zero, Vector3.zero);
+                steps++;
+            }
+
+            // Bug 2026-12-12: 144 float steps of 1/72 s sum to 1.9999965 s < the 2 s period → 145 steps per stroke.
+            Assert.AreEqual(1440, steps, "30 /min at 72 Hz = 144 steps per stroke, every stroke");
         }
 
         [Test]
