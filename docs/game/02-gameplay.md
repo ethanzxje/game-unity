@@ -36,18 +36,38 @@ To be written in the Gameplay phase (sketch in `01-concept.md`).
 | Speed gain per full stroke (from rest, normal effort) | 0.5–0.7 | m/s | concept feel target |
 | Cruise speed at 40 strokes/min alternating sides | 1.2–1.8 | m/s | concept, plateaued after ≤ 8 strokes |
 | Terminal speed, hardest strokes | ≤ 2.5 | m/s | comfort limit |
-| Coast-down: cruise → 50 % speed | 2.5–4 | s | concept "glide to rest ~6 s" |
+| Coast-down: 1.5 m/s → 0.75 m/s | 2.5–4 | s | concept glide |
+| Coast-down: 1.5 m/s → 0.1 m/s | 8–12 | s | concept glide (one definition, decision log 2026-12-11) |
 | Turn per one-side stroke at cruise | 15–25 | ° | concept |
 | Yaw rate, alternating strokes | \|yaw\| ≤ 3 | °/s average | straight line holdable |
 | Pivot turn (sweep strokes) | 20–30 | °/s | ≤ comfort cap 30 °/s |
-| Stability | upright after a 10° roll within 3 s; no capsize from any paddling | s | comfort + calm water; capsizing is not a v1 feature |
+| Boat roll from paddling (reaction on the seat + blade) | ≤ 2 | ° | concept / comfort; physical roll, the camera gets none by default |
+| Stability (recovery test, external 10° impulse only) | upright within 3 s; no capsize from any paddling | s | capsizing is not a v1 feature |
+| Feedback latency: blade crosses the surface → ripple, haptic and sound start | ≤ 2 frames (28 ms) | ms | "immediate response"; measured by frame index in the scenario log |
+| Involuntary paddle releases on the 60 s hard-stroke route | 0 | count | grip release at 300 mm (`07-comfort.md`) must not trigger from blade load |
 | Closed-system check | blade out of water, hands pushing | Δspeed ≈ 0 (< 0.02 m/s) | kit `boat-physics` |
 
 - **Feedback:** see the feedback matrix.
 - **Fail states and recovery:** none — the boat cannot capsize; if the paddle is lost it returns to the holder after
   5 s out of reach; collisions are soft (≤ 3 m/s² deceleration).
-- **Test seam:** `PaddleGrip.DriveHands(left, right)` fed by `StrokeScript` (side, rate, depth, power) — scripted
-  Play mode scenarios print speed, yaw rate, coast-down time (`08-architecture.md`).
+- **Test seam:** `PaddleGrip.DriveHands(left, right)` fed by `StrokeScript` — scripted Play mode scenarios print speed,
+  yaw rate, roll, coast-down time (`08-architecture.md`). Stroke definitions (starting point, inference):
+
+| Stroke | Hand travel (lower hand) | Peak blade speed | Duration (catch → exit) | Blade depth | Recovery |
+|---|---|---|---|---|---|
+| Normal | 0.7 m | 1.2 m/s | 1.0 s | 0.25 m | 0.5 s (→ 40 strokes/min) |
+| Hard | 0.9 m | 2.5 m/s | 0.7 s | 0.30 m | 0.3 s (→ 60 strokes/min) |
+| Sweep | 1.2 m arc | 1.2 m/s | 1.2 s | 0.20 m | 0.5 s |
+
+| Scenario | Pass band |
+|---|---|
+| 1 normal stroke from rest | +0.5–0.7 m/s |
+| Normal, alternating sides, 60 s | speed in 1.2–1.8 m/s after ≤ 8 strokes; mean \|yaw\| ≤ 3 °/s |
+| Hard, alternating sides, 60 s | terminal ≤ 2.5 m/s; 0 involuntary releases; roll ≤ 2° |
+| Normal, one side only, 10 strokes | 15–25° per stroke |
+| Sweep, one side | 20–30 °/s |
+| Stop at 1.5 m/s | 50 % in 2.5–4 s; 0.1 m/s in 8–12 s |
+| Blade out of water, hands pushing | Δspeed < 0.02 m/s |
 
 ## Controls and interactions
 
@@ -56,9 +76,9 @@ To be written in the Gameplay phase (sketch in `01-concept.md`).
 | Grip paddle | grip button on each controller near the shaft | later (v1: controllers only) | either hand on top; swaps naturally when switching sides |
 | Paddle | move the paddle physically | — | no button |
 | Release paddle to holder | release both grips near the gunwale | — | snaps within 0.3 m |
-| Recenter | system / menu button long press | — | |
+| Recenter | Meta system recenter (long press, handled through the OVR recenter event) or the menu item "Recenter" | — | behind a 0.2 s fade (`07-comfort.md`) |
 | Pause / menu | menu button | — | |
-| Assisted paddling (option) | trigger = stroke on that controller's side | — | Should item, accessibility |
+| Assisted paddling (option, one arm) | one controller: trigger = stroke on the side the controller points to (left/right of the boat axis) | — | Should item, accessibility |
 
 ## Progression and economy
 

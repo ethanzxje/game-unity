@@ -29,7 +29,7 @@ gameplay come later. Skill `game-concept`.
 - [x] Scope of the first complete version (v1): rough content size and what is left for later — `01-concept.md` "Scope of v1", user answer 2026-12-11
 - [x] [User] Concept approved by the user (decision log row) — `01-concept.md` Status approved 2026-12-11
 
-**Gate 0:** concept approved; world, core action, target and v1 scope written · checks: items, concept-approved, target-set · passed 2026-12-11 — `docs/game/01-concept.md`, `.claude/project.env`, status.py --gate GATE READY
+**Gate 0:** concept approved; world, core action, target and v1 scope written · checks: items, concept-approved, target-set · passed 2026-12-11 — `docs/agent/gates/gate-0.md` (`docs/game/01-concept.md`, status.py --gate GATE READY)
 
 ## Phase 1 — Foundation (world and core feel)
 
@@ -39,12 +39,14 @@ direction, the core action feels right, and it holds the frame rate. No story or
 
 Order (user, 2026-12-11): rowing and water first — the two highest risks (paddle feel, water at 72 Hz on Quest).
 
-- [ ] Foundation docs: comfort limits (boat speeds, yaw, currents), architecture, performance budgets per element; art direction for water first
-- [ ] Unity project set up (skill `project-setup`): packages, XR, render pipeline, core framework, scene builder, `VERIFY OK`
-- [ ] Player rig (seated, boat-mounted), comfort basics (fade, recenter, pause on focus loss); locomotion = paddling only
-- [ ] Boat + two-hand single-blade paddle physics, feel tuned to the concept numbers (stroke +0.5–0.7 m/s, cruise 1.2–1.8 m/s, cap 2.5 m/s, glide ~6 s, 15–25°/stroke, yaw cap 30°/s) — `physics-engineer`, kit extra `boat-physics`
+- [x] Foundation docs: comfort limits (boat speeds, yaw, currents), architecture, performance budgets per element; art direction for water first — `07`, `08`, `09`, `04`, `12`, `03` reviewed twice by `design-reviewer` (2026-12-11: BLOCKING/SHOULD FIX applied incl. quality tiers with per-tier GPU table summing to 12.5 ms, current cue in every tier, settings/save migration rules, beacon 300 m acceptance + V6, hero asset LOD caps, references with licenses), docs_check 0 errors
+- [x] Unity project set up (skill `project-setup`): packages, XR, render pipeline, core framework, scene builder, `VERIFY OK` — Unity 6000.3.29f1 URP, OpenXR 1.16.1 (Android, Meta Quest, multiview), Meta XR Core/Interaction 210.0.0, `XRRig.prefab` by `RigBuilder` (OVRCameraRig + InputGateway + RigFollower + ScreenFader), first XR capture through the Meta XR Simulator `docs/captures/setup-first-xr/xr/` (6 views, both eyes, 0 console errors), first Android development APK `Builds/android/MyVrGame.apk` (70 MB, profiler on), VERIFY OK 2026-12-11 (44 EditMode tests)
+- [x] Player rig (seated, boat-mounted), comfort basics (fade, recenter, pause on focus loss); locomotion = paddling only — `RigFollower` (rigid LateUpdate copy of the interpolated boat position + yaw, no smoothing, pitch/roll/heave only via the Boat motion setting), recenter/height only at start / recenter / resume behind the 0.2 s fade, `PauseController` on focus loss, `InputFocusGate`; tests `RigFollowerTests` (7 PlayMode: yaw delta = boat yaw delta, offset constant, no tilt, recenter occasions, queued recenter, no fade fight, disable mid-fade, Subtle ≤ 2°), `RigPoseMathTests`, `InputFocusGateTests`, `PauseStateTests`; `vr-code-reviewer` 0 BLOCKING (8 SHOULD FIX applied); VERIFY OK 2026-12-11 (99 EditMode)
+- [ ] Boat + two-hand single-blade paddle physics, feel tuned to the concept numbers (stroke +0.5–0.7 m/s, cruise 1.2–1.8 m/s, cap 2.5 m/s, glide 1.5 → 0.75 m/s in 2.5–4 s and → 0.1 m/s in 8–12 s, 15–25°/stroke, yaw cap 30°/s) — `physics-engineer`, kit extra `boat-physics`
+- [ ] `RowingPool` scene by builder + `StrokeScript` scripted paddling scenarios (stroke table in `02-gameplay.md`)
 - [ ] Water surface: calm ripples, shallows tint and depth, currents visible (skill `vr-environment`), physics parity with the boat
-- [ ] Paddle–water feedback: blade ripples, drips, wake, haptic bite and drag
+- [ ] Paddle–water feedback: blade ripples, drips, wake, haptic bite and drag, placeholder paddle sounds (≤ 28 ms latency)
+- [ ] [Quest] Development APK builds, installs over adb and runs `RowingPool` on the Quest 3
 - [ ] [Quest] Rowing pool holds 72 Hz on Quest 3; GPU ms of the water in the performance doc
 - [ ] [User] Rowing + water feel check in the headset: approved or changes listed
 - [ ] Sky, sun and time of day (skill `vr-environment`)

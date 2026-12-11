@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05bb4b47ca1ae43dfab518852d32ed44, type: 3}
+  m_Name: PaddleTuning
+  m_EditorClassIdentifier: MyVrGame.Paddle::MyVrGame.Paddle.PaddleTuning
+  version: 1
+  length: 1.45
+  bladeLength: 0.45
+  bladeWidth: 0.18
+  mass: 0.5
+  centerOfMassY: 0.62
+  inertia: {x: 0.09, y: 0.02, z: 0.09}
+  gripMinY: 0.5
+  waterDensity: 1000
+  normalCoefficient: 1.85
+  tangentCoefficient: 0.02
+  bladeForceCap: 115
+  implicitBladeDrive: 1
+  handSpring: 20000
+  handDamper: 100
+  handMaxForce: 1500
+  rollFrequency: 100
+  rollMaxTorque: 15
+  rollDampingRatio: 1
+  ghostSeparation: 0.03
+  releaseSeparation: 0.3
+  grabRadius: 0.12
+  solverIterations: 12
+  solverVelocityIterations: 4

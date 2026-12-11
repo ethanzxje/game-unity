@@ -1,0 +1,68 @@
+using UnityEngine;
+
+namespace MyVrGame.EditorTools.Builders
+{
+    /// <summary>
+    /// Layout of the <c>RowingPool</c> test lagoon (08-architecture.md "Scenes": flat-water lagoon 100 × 100 m, a
+    /// current lane, buoys, a rock wall, floating crates, fixed capture cameras; 04-art-direction.md "Visual eval
+    /// views" V1–V5). World units m, Y up, +Z forward; still water level at <see cref="WaterLevel"/>.
+    /// Shared by the scene builder and the track builders (water: <see cref="WaterSurfaceBuilder"/>, boat:
+    /// <see cref="BoatBuilder"/>) so every part agrees on where things are.
+    /// </summary>
+    public static class RowingPoolLayout
+    {
+        public const string SceneName = "RowingPool";
+
+        /// <summary>Still water level, world Y (m).</summary>
+        public const float WaterLevel = 0f;
+
+        /// <summary>Lagoon half size (m): water and bed cover [-HalfSize, HalfSize] on X and Z.</summary>
+        public const float HalfSize = 50f;
+
+        /// <summary>Bed depth below the level in the open lagoon (m) and in the shallows ring near the edges (m).</summary>
+        public const float DeepBedDepth = 4f;
+        public const float ShallowBedDepth = 0.4f;
+
+        /// <summary>Width of the shallows ring along the lagoon edges (m), sloping from deep to shallow.</summary>
+        public const float ShallowsWidth = 10f;
+
+        /// <summary>Boat start: position on the water and heading (yaw, degrees). Facing +Z down the lagoon.</summary>
+        public static readonly Vector3 BoatStart = new Vector3(0f, WaterLevel, -35f);
+        public const float BoatStartYaw = 0f;
+
+        /// <summary>
+        /// Current lane: flows along +X, centred on Z = <see cref="CurrentLaneZ"/>, full speed within ± CoreHalfWidth,
+        /// ramping to 0 over <see cref="CurrentRampWidth"/> on each side. 07-comfort.md: speed ≤ 0.8 m/s, gradient
+        /// ≤ 0.15 (m/s)/m → ramp ≥ 0.6 / 0.15 = 4 m; edge ramp ≥ 5 m → 6 m keeps both (0.1 (m/s)/m).
+        /// Entry along the flow ramps over <see cref="CurrentRampWidth"/> from the lagoon edge.
+        /// </summary>
+        public const float CurrentLaneZ = 10f;
+        public const float CurrentCoreHalfWidth = 3f;
+        public const float CurrentRampWidth = 6f;
+        public const float CurrentSpeed = 0.6f;
+
+        /// <summary>Rock wall: a limestone block whose west face is at X = <see cref="RockWallFaceX"/>.</summary>
+        public const float RockWallFaceX = 25f;
+        // Bottom at -4.5 m (below the 4 m deep bed), top 5.5 m above the water.
+        public static readonly Vector3 RockWallCenter = new Vector3(RockWallFaceX + 4f, 0.5f, -22f);
+        public static readonly Vector3 RockWallSize = new Vector3(8f, 10f, 16f);
+
+        /// <summary>Buoy slalom along the route north of the start (x, z).</summary>
+        public static readonly Vector2[] Buoys =
+        {
+            new Vector2(-4f, -25f), new Vector2(4f, -18f), new Vector2(-4f, -11f), new Vector2(4f, -4f),
+        };
+
+        /// <summary>Floating crate spawn points near the start (physics props, BoatBuilder).</summary>
+        public static readonly Vector3[] Crates =
+        {
+            new Vector3(5f, WaterLevel, -30f), new Vector3(-6f, WaterLevel, -28f), new Vector3(8f, WaterLevel, -22f),
+        };
+
+        /// <summary>Seated eye height above the water (07-comfort.md).</summary>
+        public const float EyeHeight = 0.9f;
+
+        /// <summary>Sun: low (20° elevation) from the west so V4 (looking west) faces it; light points east (+X).</summary>
+        public static readonly Vector3 SunEuler = new Vector3(20f, 90f, 0f);
+    }
+}

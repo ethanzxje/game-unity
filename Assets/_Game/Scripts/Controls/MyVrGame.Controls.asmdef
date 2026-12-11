@@ -1,0 +1,17 @@
+{
+    "name": "MyVrGame.Controls",
+    "rootNamespace": "MyVrGame.Controls",
+    "references": [
+        "MyVrGame.Core",
+        "Oculus.VR"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -73,7 +73,7 @@ user 2026-12-11).
   the stroke.
 - **Feel targets (starting point, tuned in Foundation):**
   - one full stroke: +0.5–0.7 m/s; cruising speed 1.2–1.8 m/s; hard cap 2.5 m/s
-  - glide from cruise to rest: ~6 s with no input
+  - glide with no input: 1.5 m/s → 50 % in 2.5–4 s, → 0.1 m/s in 8–12 s (decision log 2026-12-11)
   - turn: 15–25° per one-side stroke; yaw rate cap 30°/s
   - currents: up to 0.8 m/s, straight or gently curved, never spinning the boat faster than 10°/s
   - boat pitch/roll from water: ≤ 2° (comfort); no camera bob

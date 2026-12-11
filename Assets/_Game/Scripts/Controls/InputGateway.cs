@@ -1,0 +1,207 @@
+using MyVrGame.Core.Events;
+using UnityEngine;
+
+namespace MyVrGame.Controls
+{
+    /// <summary>
+    /// The only class that reads the controllers (lint CS070, INPUT_GATEWAY in the profile). Lives on the XR rig in the
+    /// persistent scene. Gameplay reads <see cref="GetHand"/> (world pose from the OVRCameraRig controller anchors,
+    /// analog grip/trigger, latched grip) and sends haptics through the <c>hapticRequested</c> channel. It turns Meta
+    /// system events into channels: recenter (system long-press), menu button, input focus.
+    /// Test seam: <see cref="SimulateHand"/> overrides one hand (scripted scenarios without a headset).
+    /// Order: runs after OVRManager (-100, OVRInput.Update), OVRCameraRig (-50, anchor poses) and RigFollower (100,
+    /// rig root) so the hand world pose is this frame's, not one frame of boat motion behind. Physics reads it in the
+    /// next FixedUpdate; anything driven relative to the boat should use <see cref="HandState.RigLocalPosition"/>.
+    /// While the app has no input focus the hands read untracked, the menu button and haptics are ignored.
+    /// </summary>
+    [DefaultExecutionOrder(200)]
+    public sealed class InputGateway : MonoBehaviour
+    {
+        [Tooltip("OVRCameraRig LeftControllerAnchor (tracking-space child, world pose follows the rig).")]
+        [SerializeField] private Transform leftAnchor;
+        [Tooltip("OVRCameraRig RightControllerAnchor.")]
+        [SerializeField] private Transform rightAnchor;
+        [SerializeField] private HapticRequestEventChannel hapticRequested;
+        [Tooltip("Raised when the Meta system recenter happened (long-press Meta button).")]
+        [SerializeField] private VoidEventChannel recenterRequested;
+        [Tooltip("Raised when the menu button is pressed.")]
+        [SerializeField] private VoidEventChannel menuPressed;
+        [Tooltip("Raised with true/false when the app gains/loses input focus (system menu, headset removed).")]
+        [SerializeField] private BoolEventChannel inputFocusChanged;
+
+        private readonly HandState[] hands = new HandState[2];
+        private readonly HandState[] simulated = new HandState[2];
+        private readonly bool[] isSimulated = new bool[2];
+        private readonly GripLatch[] latches = { new GripLatch(), new GripLatch() };
+        private readonly HapticScheduler haptics = new HapticScheduler();
+        private readonly float[] lastSentAmplitude = new float[2];
+        private readonly InputFocusGate focus = new InputFocusGate();
+        private OVRDisplay subscribedDisplay;
+
+        /// <summary>True while the app has input focus.</summary>
+        public bool HasFocus => focus.HasFocus;
+
+        /// <summary>Current state of one hand (by value; no allocation).</summary>
+        public HandState GetHand(Hand hand)
+        {
+            return hands[(int)hand];
+        }
+
+        /// <summary>Current haptic amplitude sent to <paramref name="hand"/> (tests, latency checks).</summary>
+        public float HapticAmplitude(Hand hand)
+        {
+            return lastSentAmplitude[(int)hand];
+        }
+
+        /// <summary>
+        /// Test seam: drive <paramref name="hand"/> from a script instead of the controller (world pose, analog grip).
+        /// Gameplay never calls this.
+        /// </summary>
+        public void SimulateHand(Hand hand, Vector3 position, Quaternion rotation, float grip)
+        {
+            int i = (int)hand;
+            isSimulated[i] = true;
+            simulated[i].Position = position;
+            simulated[i].Rotation = rotation;
+            simulated[i].Grip = grip;
+            simulated[i].Tracked = true;
+            simulated[i].RigLocalPosition = transform.InverseTransformPoint(position);
+            simulated[i].RigLocalRotation = Quaternion.Inverse(transform.rotation) * rotation;
+            // Apply at once so physics in the same frame sees the scripted pose.
+            hands[i] = simulated[i];
+            hands[i].GripHeld = latches[i].Update(grip);
+        }
+
+        /// <summary>Hand control goes back to the real controllers.</summary>
+        public void StopSimulation()
+        {
+            isSimulated[0] = false;
+            isSimulated[1] = false;
+        }
+
+        private void OnEnable()
+        {
+            if (hapticRequested != null)
+            {
+                hapticRequested.Raised += OnHapticRequested;
+            }
+            OVRManager.InputFocusLost += OnInputFocusLost;
+            OVRManager.InputFocusAcquired += OnInputFocusAcquired;
+            // No event fires when the app starts without focus: seed the gate from the current state.
+            focus.HasFocus = OVRManager.instance == null || !OVRManager.isHmdPresent || OVRManager.hasInputFocus;
+        }
+
+        private void OnDisable()
+        {
+            if (hapticRequested != null)
+            {
+                hapticRequested.Raised -= OnHapticRequested;
+            }
+            OVRManager.InputFocusLost -= OnInputFocusLost;
+            OVRManager.InputFocusAcquired -= OnInputFocusAcquired;
+            if (subscribedDisplay != null)
+            {
+                subscribedDisplay.RecenteredPose -= OnRecentered;
+                subscribedDisplay = null;
+            }
+            haptics.Clear();
+            SendHaptics(0f, 0f);
+        }
+
+        private void LateUpdate()
+        {
+            // OVRManager.display exists only once OVRManager has initialised (after its Awake).
+            if (subscribedDisplay == null && OVRManager.display != null)
+            {
+                subscribedDisplay = OVRManager.display;
+                subscribedDisplay.RecenteredPose += OnRecentered;
+            }
+
+            ReadHand(Hand.Left, leftAnchor, OVRInput.Controller.LTouch);
+            ReadHand(Hand.Right, rightAnchor, OVRInput.Controller.RTouch);
+
+            if (focus.AcceptsInput && OVRInput.GetDown(OVRInput.Button.Start) && menuPressed != null)
+            {
+                menuPressed.Raise();
+            }
+
+            float now = Time.unscaledTime;
+            SendHaptics(haptics.AmplitudeAt(Hand.Left, now), haptics.AmplitudeAt(Hand.Right, now));
+        }
+
+        private void ReadHand(Hand hand, Transform anchor, OVRInput.Controller controller)
+        {
+            int i = (int)hand;
+            if (isSimulated[i])
+            {
+                hands[i] = simulated[i];
+                hands[i].GripHeld = latches[i].Update(simulated[i].Grip);
+                return;
+            }
+            Transform rig = transform;
+            HandState s;
+            s.Tracked = anchor != null && OVRInput.GetControllerPositionTracked(controller);
+            s.Position = anchor != null ? anchor.position : Vector3.zero;
+            s.Rotation = anchor != null ? anchor.rotation : Quaternion.identity;
+            s.Grip = OVRInput.Get(OVRInput.Axis1D.PrimaryHandTrigger, controller);
+            s.Trigger = OVRInput.Get(OVRInput.Axis1D.PrimaryIndexTrigger, controller);
+            s.RigLocalPosition = rig.InverseTransformPoint(s.Position);
+            s.RigLocalRotation = Quaternion.Inverse(rig.rotation) * s.Rotation;
+            s.GripHeld = false;
+            focus.Apply(ref s);
+            s.GripHeld = latches[i].Update(s.Tracked ? s.Grip : 0f);
+            hands[i] = s;
+        }
+
+        private void SendHaptics(float left, float right)
+        {
+            if (left != lastSentAmplitude[0])
+            {
+                OVRInput.SetControllerVibration(left > 0f ? 1f : 0f, left, OVRInput.Controller.LTouch);
+                lastSentAmplitude[0] = left;
+            }
+            if (right != lastSentAmplitude[1])
+            {
+                OVRInput.SetControllerVibration(right > 0f ? 1f : 0f, right, OVRInput.Controller.RTouch);
+                lastSentAmplitude[1] = right;
+            }
+        }
+
+        private void OnHapticRequested(HapticRequest request)
+        {
+            if (!focus.AcceptsInput)
+            {
+                return;
+            }
+            haptics.Request(request.Hand, request.Amplitude, request.DurationSeconds, Time.unscaledTime);
+        }
+
+        private void OnRecentered()
+        {
+            if (recenterRequested != null)
+            {
+                recenterRequested.Raise();
+            }
+        }
+
+        private void OnInputFocusLost()
+        {
+            focus.HasFocus = false;
+            haptics.Clear();
+            SendHaptics(0f, 0f);
+            if (inputFocusChanged != null)
+            {
+                inputFocusChanged.Raise(false);
+            }
+        }
+
+        private void OnInputFocusAcquired()
+        {
+            focus.HasFocus = true;
+            if (inputFocusChanged != null)
+            {
+                inputFocusChanged.Raise(true);
+            }
+        }
+    }
+}

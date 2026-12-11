@@ -1,0 +1,19 @@
+{
+    "name": "MyVrGame.Paddle",
+    "rootNamespace": "MyVrGame.Paddle",
+    "references": [
+        "MyVrGame.Core",
+        "MyVrGame.Controls",
+        "MyVrGame.Water",
+        "MyVrGame.Boat"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

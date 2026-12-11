@@ -11,7 +11,7 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
 - [x] Unity version — answered: Unity 6 LTS (latest patch, pinned at project setup) 2026-12-11
 - [x] Headset for [Quest] items — answered: the user has a Quest 3 on USB to the Mac 2026-12-11
 - [ ] Water transparency on Quest — recommendation: one alpha-blended surface with baked depth tint, measured in `RowingPool`; fallback opaque water with a painted bed in the shallows if water > 2.0 ms — waiting for: spike
-- [ ] Vignette default — recommendation: Off, offered in the first-launch comfort panel (self-driven boat motion is mild) — waiting for: playtest
+- [x] Vignette default — decided Off 2026-12-11 (decision log); revisit after Gameplay playtest round 1
 - [ ] Hull model on Quest CPU — recommendation: per-triangle hull proxy (≤ 200 triangles) within the 1.0 ms physics budget; fallback 12 probe points — waiting for: spike
 
 ## Risks
@@ -20,7 +20,7 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
 |---|---|---|---|---|---|
 | Two-hand physics paddle feels floaty, unresponsive or tiring | medium | high | Foundation spike: paddle + boat in a flat pool, tune to the feel targets in `01-concept.md`, user feel check | Foundation | open |
 | Transparent water + mist/fog + caves miss 72 Hz on Quest 3 | medium | high | Foundation spike: water shader + fog in the sandbox on device, GPU ms per element in `09-performance.md`; fallback: opaque water with fake depth, height fog only | Foundation | open |
-| Boat motion and currents cause discomfort | low–medium | high | Foundation spike: speed / yaw / current caps from the concept, no camera pitch-roll, optional vignette; comfort check by the user and 3+ testers | Foundation | open |
+| Boat motion and currents cause discomfort | low–medium | high | Foundation spike: speed / yaw / current caps from the concept, no camera pitch-roll, optional vignette; comfort check by the user (Foundation) and ≥ 3 fresh testers in Gameplay playtest round 1 | Foundation | open |
 | Paddle as both movement and tool confuses players or knocks objects by accident | medium | medium | Gameplay prototype: 3 greybox puzzles that need hooking / pushing; observe accidental hits and confusion in playtest | Gameplay | open |
 | Water mechanics (current, level, floating, light) too thin for 15 varied puzzles | medium | high | Gameplay prototype: paper + greybox 8 puzzle ideas, keep the 5 best, check variety before content production | Gameplay | open |
 | Water levels and flow between basins hard to simulate deterministically | low | medium | Gameplay: basin/flow model in plain C# with EditMode tests (levels as numbers, not fluid sim); visuals follow the model | Gameplay | open |
