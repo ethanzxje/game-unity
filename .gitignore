@@ -1,0 +1,6 @@
+
+# unity-vr-kit: local agent state, player builds, signing keys
+.claude/state/
+/Builds/
+*.keystore
+*.jks

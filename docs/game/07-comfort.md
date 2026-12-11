@@ -1,0 +1,55 @@
+# Comfort (always on — blocking rules)
+
+Comfort rating aimed for: **Comfortable** (worst case Moderate in the cave chapter). Any change that crosses a limit
+below needs a decision log row and a playtest comfort survey. Numbers marked "starting point" are tuned in the
+Foundation feel check and playtests; they only get stricter without a decision row.
+
+## Hard rules
+
+- The game never moves or rotates the camera rig against the player's intent (no cutscene pulls, bobbing, shake,
+  roll/pitch of the view).
+- The player sits in the boat; the rig follows the boat's **position and yaw only**. The boat's physical pitch, roll
+  and heave reach the camera only as far as the "Boat motion" setting allows (default: none).
+- The boat moves only from the player's own strokes, hand actions (push off a wall, pull a rope) and **currents**.
+  A current is visible before the boat enters it (flow lines, foam streaks, drifting leaves) and stays under the
+  current limits below. No scripted force ever moves the boat.
+- Scene changes, chapter transitions and loads happen behind a fade (durations below).
+- Horizon stays level; acceleration is short (one stroke) or absent.
+- The player can always pause, recenter and open comfort settings.
+
+## Limits
+
+| Parameter | Value | Unit | Why / source |
+|---|---|---|---|
+| Max boat speed (terminal, hardest paddling) | 2.5 | m/s | starting point; recreational canoe/kayak cruise ~1–2 m/s (kit `boat-physics` reference, inference); reached by drag tuning, enforced by a soft limiter only as a safety net |
+| Cruise speed (steady normal paddling) | 1.2–1.8 | m/s | concept feel target |
+| Max forward acceleration | 1.5 | m/s² | starting point: one strong stroke adds ≤ 0.7 m/s over ≥ 0.5 s; self-driven |
+| Max yaw rate (boat) | 30 | °/s | starting point; self-driven turning; above this a vignette is offered |
+| Current speed | ≤ 0.8 | m/s | starting point; slower than cruise so the player can always paddle out |
+| Yaw rate caused by current alone | ≤ 10 | °/s | starting point; passive rotation is the most likely trigger of discomfort |
+| Collision deceleration (boat vs rock / wall at max speed) | ≤ 3 | m/s² | starting point; hull and walls have soft contact (bumper collider + damping), no instant stop |
+| Camera pitch / roll from the boat | 0 (setting: 0 % / 25 %) | ° share | horizon locked by default; "subtle" passes 25 % of the boat's pitch/roll, never > 2° |
+| Camera heave from the boat | 0 (setting: ≤ 0.03) | m | same setting as above |
+| Snap turn / smooth turn | not offered in v1 | — | the boat turns by paddling; recenter covers body rotation in the chair |
+| Fade duration (out / in), in-chapter | 0.2 / 0.2 | s | kit default |
+| Fade duration (out / in), chapter change | 0.5 / 0.5 | s | time-of-day change happens while black |
+| Vignette start | yaw > 20 °/s or speed > 2.0 m/s | °/s, m/s | setting Off / Low / High, default **Off**; offered in the first-launch comfort panel |
+| Paddle grip: ghost hand shown when separation > | 30 | mm | starting point (skill `vr-hands`) |
+| Paddle grip: release when separation > | 300 | mm | starting point; prevents the paddle yanking the hand |
+| Min distance of UI / text | 1.0 | m | world-space panels at 1.0–1.5 m, no text closer |
+| Seated eye height above water | 0.9 | m | concept; the rig recenters the head to it, standing players are lowered |
+
+## Settings (Foundation scope)
+
+| Setting | Options | Default |
+|---|---|---|
+| Boat motion in view | None / Subtle | None |
+| Vignette | Off / Low / High | Off |
+| Paddling | Physical (two hands) / Assisted (trigger = stroke, one arm) | Physical — Assisted is a Should item (concept) |
+| Handedness | auto (from the first grip) | auto |
+
+## Comfort survey
+
+Every playtest round asks the comfort questions from skill `playtest` and records the results in the session notes.
+Foundation feel check: the user paddles 10 min incl. currents and collisions; any report above "mild" → limits
+tightened before Gate 1.

@@ -1,0 +1,26 @@
+# Open questions and risks
+
+Unresolved items. Answered → `- [x]` with the answer, a decision log row, and the affected docs updated.
+
+## Questions
+
+- [x] World / theme — recommendation: misty flooded karst valley with lanterns (strong scale + water + light for puzzles) — answered: user chose the recommendation 2026-12-11
+- [x] Paddle style — recommendation: two-hand single-blade canoe paddle, seated, facing forward (steering by side is itself a skill; facing forward keeps puzzles in view) — answered: user chose the recommendation 2026-12-11
+- [x] TARGET / REFRESH_HZ — recommendation: `quest`, 72 Hz (Mac can build and measure over adb; stylized look fits mobile GPU) — answered: user chose the recommendation 2026-12-11
+- [x] v1 scope — recommendation: small, ~2 h, tutorial + 3 chapters, 15 puzzles — answered: user chose the recommendation 2026-12-11
+- [x] Unity version — answered: Unity 6 LTS (latest patch, pinned at project setup) 2026-12-11
+- [x] Headset for [Quest] items — answered: the user has a Quest 3 on USB to the Mac 2026-12-11
+- [ ] Water transparency on Quest — recommendation: one alpha-blended surface with baked depth tint, measured in `RowingPool`; fallback opaque water with a painted bed in the shallows if water > 2.0 ms — waiting for: spike
+- [ ] Vignette default — recommendation: Off, offered in the first-launch comfort panel (self-driven boat motion is mild) — waiting for: playtest
+- [ ] Hull model on Quest CPU — recommendation: per-triangle hull proxy (≤ 200 triangles) within the 1.0 ms physics budget; fallback 12 probe points — waiting for: spike
+
+## Risks
+
+| Risk | Likelihood | Impact | Spike / mitigation | Phase | Status |
+|---|---|---|---|---|---|
+| Two-hand physics paddle feels floaty, unresponsive or tiring | medium | high | Foundation spike: paddle + boat in a flat pool, tune to the feel targets in `01-concept.md`, user feel check | Foundation | open |
+| Transparent water + mist/fog + caves miss 72 Hz on Quest 3 | medium | high | Foundation spike: water shader + fog in the sandbox on device, GPU ms per element in `09-performance.md`; fallback: opaque water with fake depth, height fog only | Foundation | open |
+| Boat motion and currents cause discomfort | low–medium | high | Foundation spike: speed / yaw / current caps from the concept, no camera pitch-roll, optional vignette; comfort check by the user and 3+ testers | Foundation | open |
+| Paddle as both movement and tool confuses players or knocks objects by accident | medium | medium | Gameplay prototype: 3 greybox puzzles that need hooking / pushing; observe accidental hits and confusion in playtest | Gameplay | open |
+| Water mechanics (current, level, floating, light) too thin for 15 varied puzzles | medium | high | Gameplay prototype: paper + greybox 8 puzzle ideas, keep the 5 best, check variety before content production | Gameplay | open |
+| Water levels and flow between basins hard to simulate deterministically | low | medium | Gameplay: basin/flow model in plain C# with EditMode tests (levels as numbers, not fluid sim); visuals follow the model | Gameplay | open |
