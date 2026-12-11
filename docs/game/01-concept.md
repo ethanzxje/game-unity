@@ -1,7 +1,5 @@
 # Concept
 
-Status: approved 2026-12-12 02:44
-
 Title: **The Seven Lights: A Keeper's Story**
 Genre: VR narrative puzzle-adventure / role-playing (seated, calm, healing).
 
@@ -173,7 +171,7 @@ light of the seven lit lighthouses converges and lights up the whole sea.
   intent has several variants, rotated so the same line never plays twice in a row (about 90–110 recorded lines
   in total).
 - **Intent priority:** I22 (dizzy/tired) → I04 or I02 for the current step → others → I17 (unclear).
-- **Hint rule (decided 2026-12-11):** hints play **only when the player asks**. Each ask moves one level up for the
+- **Hint rule:** hints play **only when the player asks**. Each ask moves one level up for the
   current step (level 1 → 2 → 3, then level 3 again in different words). A new step resets to level 1. There is no
   skip: asking for the answer or a skip gets encouragement plus the next level. "Do it for me" gets "I can't touch
   things any more, only your hands can". The music-box search gives level 3 directly.
@@ -231,7 +229,7 @@ herring.
 the seven lights with mirrors, hints that thin out across lighthouses.
 
 **Cut plan (checkpoints in the 24-hour build):** rowing → left-stick fallback at 02:30; puzzle → 1 ring at 09:00, then
-no lens turning; AI radio → pre-recorded lines only at 12:00; 360° memory → still image at 14:00; Phase 6 extras
+no lens turning; AI radio → pre-recorded lines only at 12:00; 360° memory → still image at 14:00; Extras
 (reefs, notebook) only if Phases 1–5 are done before 15:30.
 
 ## Comfort
