@@ -1,0 +1,227 @@
+using System.IO;
+using MyVrGame.Core.Settings;
+using NUnit.Framework;
+
+namespace MyVrGame.Core.Tests
+{
+    public sealed class GameSettingsTests
+    {
+        private string dir;
+
+        [SetUp]
+        public void SetUp()
+        {
+            dir = Path.Combine(Path.GetTempPath(), "settings-tests-" + System.Guid.NewGuid().ToString("N"));
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Test]
+        public void Load_NoFile_ReturnsDefaults()
+        {
+            var store = new GameSettingsStore(dir);
+            GameSettings s = store.Load();
+            // 07-comfort.md "Settings (Foundation scope)" defaults.
+            Assert.AreEqual(TurnMode.None, s.turnMode, "no stick turning in v1");
+            Assert.AreEqual(VignetteLevel.Off, s.vignette);
+            Assert.AreEqual(BoatMotionLevel.None, s.boatMotion);
+            Assert.AreEqual(PaddlingMode.Physical, s.paddling);
+            Assert.AreEqual(RowingStyle.Easy, s.rowing, "02-gameplay.md Rowing: Easy is the default, Realistic the option");
+            Assert.AreEqual(Handedness.Auto, s.dominantHand);
+            Assert.AreEqual(QualityTier.Auto, s.qualityTier, "first launch: resolved to the device default once");
+            Assert.AreEqual(GameSettings.CurrentVersion, s.version);
+            Assert.IsFalse(store.LastLoadWasReset);
+        }
+
+        [Test]
+        public void SaveThenLoad_RoundTrips()
+        {
+            var store = new GameSettingsStore(dir);
+            GameSettings s = GameSettings.CreateDefault();
+            s.vignette = VignetteLevel.High;
+            s.dominantHand = Handedness.Left;
+            s.musicVolume = 0.25f;
+            s.language = "vi";
+            store.Save(s);
+
+            GameSettings loaded = store.Load();
+            Assert.AreEqual(VignetteLevel.High, loaded.vignette);
+            Assert.AreEqual(Handedness.Left, loaded.dominantHand);
+            Assert.AreEqual(0.25f, loaded.musicVolume, 1e-4f);
+            Assert.AreEqual("vi", loaded.language);
+        }
+
+        [Test]
+        public void Sanitize_OutOfRangeValues_AreClamped()
+        {
+            GameSettings s = GameSettings.CreateDefault();
+            s.masterVolume = 3f;
+            s.snapTurnDegrees = 500f;
+            s.turnMode = (TurnMode)99;
+            s.boatMotion = (BoatMotionLevel)7;
+            s.qualityTier = (QualityTier)9;
+            s.Sanitize();
+            Assert.AreEqual(1f, s.masterVolume, 1e-6f);
+            Assert.LessOrEqual(s.snapTurnDegrees, 90f);
+            Assert.AreEqual(TurnMode.None, s.turnMode);
+            Assert.AreEqual(BoatMotionLevel.None, s.boatMotion, "invalid → the comfort default");
+            Assert.AreEqual(QualityTier.Medium, s.qualityTier);
+        }
+
+        [Test]
+        public void Load_CorruptFile_ResetsAndReports()
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "settings.json"), "{ broken");
+            var store = new GameSettingsStore(dir);
+            GameSettings s = store.Load();
+            Assert.IsTrue(store.LastLoadWasReset);
+            Assert.AreEqual(TurnMode.None, s.turnMode);
+        }
+
+        [Test]
+        public void ForDevice_Quest3S_ReturnsMedium()
+        {
+            Assert.AreEqual(QualityTier.Medium, QualityTierDefaults.ForDevice("Meta Quest 3S"));
+            Assert.AreEqual(QualityTier.Medium, QualityTierDefaults.ForDevice("quest 3s"));
+            Assert.AreEqual(QualityTier.Medium, QualityTierDefaults.ForDevice("Meta Quest 3"));
+        }
+
+        [Test]
+        public void ForDevice_Unknown_ReturnsMedium()
+        {
+            Assert.AreEqual(QualityTier.Medium, QualityTierDefaults.ForDevice(null));
+            Assert.AreEqual(QualityTier.Medium, QualityTierDefaults.ForDevice(""));
+            Assert.AreEqual(QualityTier.Medium, QualityTierDefaults.ForDevice("Some Headset"));
+        }
+
+        [Test]
+        public void Resolve_Auto_ChangesOnceThenNoOp()
+        {
+            GameSettings s = GameSettings.CreateDefault();
+            Assert.IsTrue(QualityTierDefaults.Resolve(s, "Meta Quest 3"));
+            Assert.AreEqual(QualityTier.Medium, s.qualityTier);
+            Assert.IsFalse(QualityTierDefaults.Resolve(s, "Meta Quest 3"));
+        }
+
+        [Test]
+        public void Load_TierAuto_AppliesDeviceDefaultOnce()
+        {
+            var store = new GameSettingsStore(dir);
+            GameSettings s = store.Load();
+            Assert.AreEqual(QualityTier.Auto, s.qualityTier);
+            Assert.IsTrue(QualityTierDefaults.Resolve(s, "Meta Quest 3S"));
+            store.Save(s);
+
+            GameSettings again = store.Load();
+            Assert.AreEqual(QualityTier.Medium, again.qualityTier);
+            Assert.IsFalse(QualityTierDefaults.Resolve(again, "Meta Quest 3S"));
+        }
+
+        [Test]
+        public void Sanitize_HighOn3S_CapsToMedium()
+        {
+            GameSettings s = GameSettings.CreateDefault();
+            s.qualityTier = QualityTier.High;
+            s.Sanitize("Meta Quest 3S");
+            Assert.AreEqual(QualityTier.Medium, s.qualityTier);
+
+            s.qualityTier = QualityTier.High;
+            s.Sanitize("Meta Quest 3");
+            Assert.AreEqual(QualityTier.High, s.qualityTier);
+        }
+
+        [Test]
+        public void Sanitize_V1_ForcesTurnModeNone()
+        {
+            GameSettings s = GameSettings.CreateDefault();
+            s.turnMode = TurnMode.Smooth;
+            s.Sanitize();
+            Assert.AreEqual(TurnMode.None, s.turnMode);
+        }
+
+        [Test]
+        public void Sanitize_NaNVolume_ResetsToDefault()
+        {
+            GameSettings s = GameSettings.CreateDefault();
+            s.masterVolume = float.NaN;
+            s.musicVolume = float.PositiveInfinity;
+            s.snapTurnDegrees = float.NaN;
+            s.heightOffsetMeters = float.NegativeInfinity;
+            s.Sanitize();
+            Assert.AreEqual(1f, s.masterVolume, 1e-6f);
+            Assert.AreEqual(0.8f, s.musicVolume, 1e-6f);
+            Assert.AreEqual(45f, s.snapTurnDegrees, 1e-6f);
+            Assert.AreEqual(0f, s.heightOffsetMeters, 1e-6f);
+        }
+
+        [Test]
+        public void Load_CorruptSettings_UsesBackup()
+        {
+            var store = new GameSettingsStore(dir);
+            GameSettings a = GameSettings.CreateDefault();
+            a.language = "vi";
+            store.Save(a);
+            GameSettings b = GameSettings.CreateDefault();
+            b.language = "en";
+            store.Save(b);
+            File.WriteAllText(store.FilePath, "{ broken");
+
+            GameSettings loaded = store.Load();
+            Assert.AreEqual("vi", loaded.language);
+            Assert.IsFalse(store.LastLoadWasReset);
+        }
+
+        [Test]
+        public void Load_CorruptSettings_RenamedToCorruptBeforeNextSave()
+        {
+            var store = new GameSettingsStore(dir);
+            GameSettings a = GameSettings.CreateDefault();
+            a.language = "vi";
+            store.Save(a);
+            a.language = "en";
+            store.Save(a);
+            File.WriteAllText(store.FilePath, "{ broken");
+
+            GameSettings loaded = store.Load();
+            Assert.IsFalse(File.Exists(store.FilePath));
+            Assert.AreEqual("{ broken", File.ReadAllText(store.FilePath + ".corrupt"));
+
+            store.Save(loaded);
+            Assert.AreEqual("vi", store.Load().language, "good backup survived the next save");
+        }
+
+        [Test]
+        public void Load_CorruptSettingsAndNoBackup_ResetsAndReports()
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "settings.json"), "{ broken");
+            var store = new GameSettingsStore(dir);
+            store.Load();
+            Assert.IsTrue(store.LastLoadWasReset);
+        }
+
+        [Test]
+        public void Load_NewerSettingsVersion_KeepsNewerCopy()
+        {
+            Directory.CreateDirectory(dir);
+            string newer = "{\"version\":" + (GameSettings.CurrentVersion + 1) + ",\"language\":\"fr\"}";
+            File.WriteAllText(Path.Combine(dir, "settings.json"), newer);
+            var store = new GameSettingsStore(dir);
+
+            GameSettings s = store.Load();
+            Assert.AreEqual("", s.language, "defaults, not the newer file");
+            Assert.AreEqual(newer, File.ReadAllText(store.FilePath + ".newer"));
+
+            store.Save(s);
+            Assert.AreEqual(newer, File.ReadAllText(store.FilePath + ".newer"));
+        }
+    }
+}

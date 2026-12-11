@@ -11,8 +11,15 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
 - [x] Unity version — answered: Unity 6 LTS (latest patch, pinned at project setup) 2026-12-11
 - [x] Headset for [Quest] items — answered: the user has a Quest 3 on USB to the Mac 2026-12-11
 - [ ] Water transparency on Quest — recommendation: one alpha-blended surface with baked depth tint, measured in `RowingPool`; fallback opaque water with a painted bed in the shallows if water > 2.0 ms — waiting for: spike
-- [ ] Vignette default — recommendation: Off, offered in the first-launch comfort panel (self-driven boat motion is mild) — waiting for: playtest
+- [x] Vignette default — decided Off 2026-12-11 (decision log); revisit after Gameplay playtest round 1
 - [ ] Hull model on Quest CPU — recommendation: per-triangle hull proxy (≤ 200 triangles) within the 1.0 ms physics budget; fallback 12 probe points — waiting for: spike
+- [ ] Yaw during alternating strokes — `02-gameplay.md` Numbers says "|yaw| ≤ 3 °/s average" and the scenario table "mean |yaw| ≤ 3 °/s", but the test checks the NET yaw rate (0.08 °/s measured); the mean |yaw| within the strokes is 9.7 °/s (the bow swings each stroke and comes back, a real canoe trait). Recommendation: reword both rows to "net yaw ≤ 3 °/s over 60 s" (straight line holdable) and judge the per-stroke swing in the [User] feel check — waiting for: user (2026-12-12)
+- [ ] Bumper on non-convex colliders — `BoatBumper` uses `bounds.ClosestPoint` for a non-convex MeshCollider, useless when the boat is inside its bounds (lagoon bed, cliffs): no soft braking there. Recommendation: convex/primitive colliders on every reachable obstacle (Sandbox level rule) or a raycast probe — waiting for: Sandbox scene
+- [ ] MusicBox in the story — what is the MusicBox (LampRoom prop) for? (puzzle key, story beat, collectible)
+- [x] Modeler to deliver a Rowboat hull with beam ≤ 0.9 m and no oars — answered 2026-12-12: not needed, the boat is rowed with its own oars at 3.3 × 1.4 m (decision log)
+- [x] Switching paddle sides with the always-held paddle — answered 2026-12-12: moot, the single paddle is replaced by two oars (decision log)
+- [ ] Rowing build vs the merged design (main, 2026-12-11 edits) — `02-gameplay.md` "Rowing with two hands" says Grip to hold, oar 2.0 m, oarlocks 0.4 m from the seat centre, lift 0–25°, no rowing backwards; the phase 1 build has the oars always held, oar 2.2 m, oarlocks ±0.66 m (model pivots), lift −25…+35°, brake / reverse by pulling both oars. Recommendation: keep the model geometry (2.2 m, ±0.66 m — it is the delivered boat), keep pull-both = brake (slowing down is needed for docking), decide Grip vs always held after the feel test — waiting for: user + Trịnh Khánh Linh (2026-12-12)
+- [ ] Concept change not yet carried into the other docs — after the merge to main, `01-concept.md` / `02-gameplay.md` describe the lighthouse game (seven lighthouses, the father's AI radio, 24-hour demo), while `03-content.md`, `04-art-direction.md`, `10-roadmap.md` and the README decision log still describe the karst valley with lanterns. Recommendation: log the concept change in the decision log and update 03 / 04 / 10 with `game-design-docs` — waiting for: user (2026-12-12)
 
 ## Risks
 
@@ -20,7 +27,7 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
 |---|---|---|---|---|---|
 | Two-hand physics paddle feels floaty, unresponsive or tiring | medium | high | Foundation spike: paddle + boat in a flat pool, tune to the feel targets in `01-concept.md`, user feel check | Foundation | open |
 | Transparent water + mist/fog + caves miss 72 Hz on Quest 3 | medium | high | Foundation spike: water shader + fog in the sandbox on device, GPU ms per element in `09-performance.md`; fallback: opaque water with fake depth, height fog only | Foundation | open |
-| Boat motion and currents cause discomfort | low–medium | high | Foundation spike: speed / yaw / current caps from the concept, no camera pitch-roll, optional vignette; comfort check by the user and 3+ testers | Foundation | open |
+| Boat motion and currents cause discomfort | low–medium | high | Foundation spike: speed / yaw / current caps from the concept, no camera pitch-roll, optional vignette; comfort check by the user (Foundation) and ≥ 3 fresh testers in Gameplay playtest round 1 | Foundation | open |
 | Paddle as both movement and tool confuses players or knocks objects by accident | medium | medium | Gameplay prototype: 3 greybox puzzles that need hooking / pushing; observe accidental hits and confusion in playtest | Gameplay | open |
 | Water mechanics (current, level, floating, light) too thin for 15 varied puzzles | medium | high | Gameplay prototype: paper + greybox 8 puzzle ideas, keep the 5 best, check variety before content production | Gameplay | open |
 | Water levels and flow between basins hard to simulate deterministically | low | medium | Gameplay: basin/flow model in plain C# with EditMode tests (levels as numbers, not fluid sim); visuals follow the model | Gameplay | open |

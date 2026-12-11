@@ -1,0 +1,2433 @@
+--- /dev/null
++++ b/Assets/_Game/Editor/Builders/LampRoomSceneBuilder.cs
+@@ -0,0 +1,371 @@
++using System.Collections.Generic;
++using System.Text;
++using MyVrGame.Core.Events;
++using MyVrGame.Core.Flow;
++using MyVrGame.LampRoom;
++using UnityEditor;
++using UnityEditor.SceneManagement;
++using UnityEngine;
++using UnityEngine.Rendering;
++using UnityEngine.SceneManagement;
++
++namespace MyVrGame.EditorTools.Builders
++{
++    /// <summary>
++    /// Builds the <c>LampRoom</c> content scene (lighthouse lamp room interior, entered from the dock through
++    /// <see cref="GameFlow.EnterLampRoom"/>) from the art prefab <see cref="PrefabPath"/>: room at the origin (room
++    /// centre on the floor, door +Z), <see cref="LampRoomLens"/> on Lens_Pivot (+ Crank_Pivot), <see cref="LampRoomDoor"/>
++    /// on Door_Pivot, a <see cref="PlayerSpawnPoint"/> on Spawn_Point facing the lens, a realtime beacon light under
++    /// Beacon (turns with the lens), and a bake-ready Quest lighting setup (static room, Baked Indirect, light probes,
++    /// one baked reflection probe; the bake itself is <see cref="Bake"/>, run on demand). Idempotent: recreated from
++    /// scratch every run. Missing prefab: logs and skips (no throw). Content scene: no camera, no rig.
++    /// Called from <see cref="SceneBuilder.BuildAll"/>.
++    /// </summary>
++    public static class LampRoomSceneBuilder
++    {
++        public const string PrefabPath = SceneBuilder.CodeRoot + "/Prefabs/Art/LampRoom_Interior.prefab";
++        public static readonly string ScenePath = SceneBuilder.ScenesDir + "/" + GameFlow.LampRoomScene + ".uni" + "ty";
++        public const string LightingDir = SceneBuilder.CodeRoot + "/Data/Lighting";
++        public const string LightingSettingsPath = LightingDir + "/LampRoom.lighting";
++        public const string BeaconLitChannel = "BeaconLit";
++
++        // Child names in the art prefab (modeler's README).
++        public const string SpawnName = "Spawn_Point";
++        public const string LensName = "Lens_Pivot";
++        public const string DoorName = "Door_Pivot";
++        public const string CrankName = "Crank_Pivot";
++        public const string BeaconName = "Beacon";
++        public const string MusicBoxSocketName = "MusicBox_Socket";
++        public const string RoomStaticName = "Room_Static";
++        public const string WindowGlassName = "Window_Glass";
++
++        /// <summary>Inner room radius (m): 3.6 m diameter.</summary>
++        public const float RoomRadius = 1.8f;
++
++        /// <summary>Fallback spawn when the prefab has none: inside the door (+Z), facing the lens.</summary>
++        public static readonly Vector3 FallbackSpawn = new Vector3(0f, 0f, 1.25f);
++
++        /// <summary>Virtual eye height above Spawn_Point (m); open question in the README (seated game).</summary>
++        public const float SpawnEyeHeight = 1.6f;
++
++        /// <summary>Lamp glass amber (04-art-direction.md).</summary>
++        public static readonly Color Amber = new Color32(0xF2, 0xA5, 0x41, 0xFF);
++
++        /// <summary>Beacon light range (m): reaches the wall and dome of the 3.6 m room, not much further.</summary>
++        public const float BeaconRange = 4.5f;
++
++        /// <summary>Beacon light intensity when fully lit.</summary>
++        public const float BeaconIntensity = 2f;
++
++        /// <summary>Build the scene; appends one summary line (or a SKIP / WARNING line) to <paramref name="log"/>.</summary>
++        public static void Build(StringBuilder log)
++        {
++            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
++            if (prefab == null)
++            {
++                string msg = $"SKIP scene {GameFlow.LampRoomScene}: {PrefabPath} not found (art import not done yet).";
++                Debug.LogWarning("LampRoomSceneBuilder: " + msg);
++                log.AppendLine(msg);
++                return;
++            }
++
++            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
++            // Loaded after NewScene: a Single NewScene unloads unreferenced assets (see SceneBuilder.BuildPersistent).
++            var beaconLit = BuilderUtil.LoadOrCreate<BoolEventChannel>(RigBuilder.Channel(BeaconLitChannel));
++            var spawnAnchor = BuilderUtil.LoadOrCreate<PlayerSpawnAnchor>(RigBuilder.SpawnAnchorPath);
++            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
++
++            var room = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
++            room.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
++            var warnings = new List<string>();
++
++            Transform lens = Find(room.transform, LensName, warnings);
++            Transform crank = Find(room.transform, CrankName, warnings);
++            Transform door = Find(room.transform, DoorName, warnings);
++            Transform beacon = Find(room.transform, BeaconName, warnings);
++            Find(room.transform, MusicBoxSocketName, warnings);
++
++            // Moving parts must not be static (static batching would freeze them in place).
++            ClearStatic(lens);
++            ClearStatic(crank);
++            ClearStatic(door);
++            if (lens != null)
++            {
++                LampRoomLens lensDriver = lens.gameObject.AddComponent<LampRoomLens>();
++                if (crank != null)
++                {
++                    BuilderUtil.SetRef(lensDriver, "crank", crank);
++                }
++                BuilderUtil.SetRef(lensDriver, "beaconLit", beaconLit);
++                MakeKinematicIfColliders(lens.gameObject);
++            }
++            if (door != null)
++            {
++                door.gameObject.AddComponent<LampRoomDoor>();
++                MakeKinematicIfColliders(door.gameObject);
++            }
++            BuildSpawn(room.transform, lens, spawnAnchor, warnings, out Transform spawn);
++            if (beacon != null)
++            {
++                BuildBeaconLight(beacon, beaconLit);
++            }
++
++            MarkStatic(room.transform, RoomStaticName, true, warnings);
++            MarkStatic(room.transform, WindowGlassName, false, warnings);
++            BuildLighting();
++            BuildCaptureView(spawn, lens);
++
++            BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
++            if (!EditorSceneManager.SaveScene(scene, ScenePath))
++            {
++                throw new System.InvalidOperationException($"Could not save {ScenePath}.");
++            }
++            EnsureInBuildList(ScenePath);
++            log.AppendLine($"scene {ScenePath}: {PrefabPath}, lens/crank, door, spawn, beacon light, Quest lighting " +
++                           "(bake: LampRoomSceneBuilder.Bake), CaptureView_LampRoom");
++            foreach (string w in warnings)
++            {
++                Debug.LogWarning("LampRoomSceneBuilder: " + w);
++                log.AppendLine("WARNING " + w);
++            }
++        }
++
++        /// <summary>
++        /// Bake the lamp room lightmaps, light probes and reflection probe (slow; on demand, not part of BuildAll):
++        /// <c>unity command script eval --code 'return MyVrGame.EditorTools.Builders.LampRoomSceneBuilder.Bake();'</c>.
++        /// </summary>
++        public static string Bake()
++        {
++            BuilderUtil.RefuseDirtyScenes();
++            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
++            {
++                return $"SKIP bake: {ScenePath} not built yet.";
++            }
++            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
++            bool ok = Lightmapping.Bake();
++            EditorSceneManager.SaveScene(scene);
++            return ok ? $"baked {ScenePath}" : $"bake of {ScenePath} failed or was cancelled (see the console).";
++        }
++
++        private static void BuildSpawn(Transform room, Transform lens, PlayerSpawnAnchor anchor, List<string> warnings,
++            out Transform spawn)
++        {
++            spawn = Find(room, SpawnName, warnings);
++            if (spawn == null)
++            {
++                var go = new GameObject(SpawnName + "_Fallback");
++                go.transform.SetPositionAndRotation(FallbackSpawn, Quaternion.Euler(0f, 180f, 0f));
++                spawn = go.transform;
++                warnings.Add($"{SpawnName} missing: fallback spawn at {FallbackSpawn} (inside the door).");
++            }
++            PlayerSpawnPoint point = spawn.gameObject.AddComponent<PlayerSpawnPoint>();
++            BuilderUtil.SetRef(point, "anchor", anchor);
++            SetFloat(point, "eyeHeight", SpawnEyeHeight);
++            if (lens != null)
++            {
++                // Face the lens whatever the modeler's spawn rotation is.
++                BuilderUtil.SetRef(point, "lookAt", lens);
++            }
++        }
++
++        private static void BuildBeaconLight(Transform beacon, BoolEventChannel beaconLit)
++        {
++            // Reuse a light the modeler may have put under Beacon; otherwise add one at its centre.
++            Light light = beacon.GetComponentInChildren<Light>(true);
++            if (light == null)
++            {
++                var lightGo = new GameObject("BeaconLight");
++                lightGo.transform.SetParent(beacon, false);
++                light = lightGo.AddComponent<Light>();
++            }
++            GameObject go = light.gameObject;
++            light.type = LightType.Point;
++            light.color = Amber;
++            light.range = BeaconRange;
++            light.intensity = BeaconIntensity;
++            // Realtime: it turns with the lens and ramps; no shadows (Quest budget, 09-performance.md).
++            light.lightmapBakeType = LightmapBakeType.Realtime;
++            light.shadows = LightShadows.None;
++            BeaconLight driver = go.AddComponent<BeaconLight>();
++            BuilderUtil.SetRef(driver, "beaconLit", beaconLit);
++            SetFloat(driver, "litIntensity", BeaconIntensity);
++        }
++
++        private static void SetFloat(Object target, string property, float value)
++        {
++            var so = new SerializedObject(target);
++            SerializedProperty p = so.FindProperty(property);
++            if (p == null)
++            {
++                throw new System.InvalidOperationException($"{target.GetType().Name} has no serialized field '{property}'.");
++            }
++            p.floatValue = value;
++            so.ApplyModifiedPropertiesWithoutUndo();
++        }
++
++        private static void ClearStatic(Transform pivot)
++        {
++            if (pivot == null)
++            {
++                return;
++            }
++            foreach (Transform c in pivot.GetComponentsInChildren<Transform>(true))
++            {
++                GameObjectUtility.SetStaticEditorFlags(c.gameObject, 0);
++            }
++        }
++
++        /// <summary>
++        /// Quest-friendly, bake-ready lighting: one Mixed sun (Baked Indirect, no shadows), trilight ambient, light
++        /// probes for the moving lens / door / props, one baked box-projected reflection probe for the glass and brass.
++        /// </summary>
++        private static void BuildLighting()
++        {
++            var sunGo = new GameObject("Sun");
++            Light sun = sunGo.AddComponent<Light>();
++            sun.type = LightType.Directional;
++            sun.color = new Color(1f, 0.93f, 0.82f);
++            sun.intensity = 1f;
++            sun.shadows = LightShadows.None;
++            sun.lightmapBakeType = LightmapBakeType.Mixed;
++            sunGo.transform.rotation = Quaternion.Euler(35f, -30f, 0f);
++            RenderSettings.sun = sun;
++            RenderSettings.ambientMode = AmbientMode.Trilight;
++            RenderSettings.ambientSkyColor = RowingPoolBuilder.SkyLavender;
++            RenderSettings.ambientEquatorColor = RowingPoolBuilder.SkyPeach;
++            RenderSettings.ambientGroundColor = RowingPoolBuilder.Limestone * 0.5f;
++
++            Lightmapping.lightingSettings = LoadOrCreateLightingSettings();
++
++            var probesGo = new GameObject("LightProbes");
++            LightProbeGroup probes = probesGo.AddComponent<LightProbeGroup>();
++            var positions = new List<Vector3>();
++            float[] heights = { 0.3f, 1.5f, 2.8f };
++            const int ring = 8;
++            float r = RoomRadius - 0.35f;
++            foreach (float h in heights)
++            {
++                for (int i = 0; i < ring; i++)
++                {
++                    float a = i * Mathf.PI * 2f / ring;
++                    positions.Add(new Vector3(Mathf.Sin(a) * r, h, Mathf.Cos(a) * r));
++                }
++            }
++            positions.Add(new Vector3(0f, 3.3f, 0f));
++            probes.probePositions = positions.ToArray();
++
++            var reflGo = new GameObject("ReflectionProbe");
++            reflGo.transform.position = new Vector3(0f, 1.6f, 0f);
++            ReflectionProbe refl = reflGo.AddComponent<ReflectionProbe>();
++            refl.mode = ReflectionProbeMode.Baked;
++            refl.size = new Vector3(RoomRadius * 2f + 0.2f, 3.7f, RoomRadius * 2f + 0.2f);
++            refl.center = new Vector3(0f, 0.25f, 0f);
++            refl.boxProjection = true;
++            refl.resolution = 128;
++            refl.hdr = false;
++        }
++
++        private static LightingSettings LoadOrCreateLightingSettings()
++        {
++            var settings = AssetDatabase.LoadAssetAtPath<LightingSettings>(LightingSettingsPath);
++            if (settings == null)
++            {
++                BuilderUtil.EnsureFolder(LightingDir);
++                settings = new LightingSettings { name = "LampRoom" };
++                AssetDatabase.CreateAsset(settings, LightingSettingsPath);
++            }
++            settings.bakedGI = true;
++            settings.realtimeGI = false;
++            settings.mixedBakeMode = MixedLightingMode.IndirectOnly;
++            settings.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
++            settings.lightmapResolution = 12f;
++            settings.lightmapMaxSize = 1024;
++            settings.directionalityMode = LightmapsMode.NonDirectional;
++            settings.lightmapCompression = LightmapCompression.NormalQuality;
++            settings.autoGenerate = false;
++            EditorUtility.SetDirty(settings);
++            return settings;
++        }
++
++        private static void BuildCaptureView(Transform spawn, Transform lens)
++        {
++            var views = new GameObject("CaptureViews");
++            var view = new GameObject("CaptureView_LampRoom");
++            view.transform.SetParent(views.transform, false);
++            Vector3 eye = spawn.position + Vector3.up * SpawnEyeHeight;
++            Vector3 target = lens != null ? lens.position + Vector3.up * 1.5f : Vector3.up * 1.6f;
++            Vector3 dir = target - eye;
++            view.transform.SetPositionAndRotation(eye,
++                dir.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(dir, Vector3.up) : Quaternion.identity);
++        }
++
++        /// <summary>
++        /// Static flags on <paramref name="name"/> and its children: lightmapped (ContributeGI), batched, in the
++        /// reflection probe; opaque geometry also occludes.
++        /// </summary>
++        private static void MarkStatic(Transform room, string name, bool opaque, List<string> warnings)
++        {
++            Transform t = Find(room, name, warnings);
++            if (t == null)
++            {
++                return;
++            }
++            StaticEditorFlags flags = StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic |
++                                      StaticEditorFlags.ReflectionProbeStatic | StaticEditorFlags.OccludeeStatic;
++            if (opaque)
++            {
++                flags |= StaticEditorFlags.OccluderStatic;
++            }
++            foreach (Transform c in t.GetComponentsInChildren<Transform>(true))
++            {
++                GameObjectUtility.SetStaticEditorFlags(c.gameObject, flags);
++            }
++        }
++
++        /// <summary>A moving pivot with colliders below it gets a kinematic body (moving static colliders is costly).</summary>
++        private static void MakeKinematicIfColliders(GameObject pivot)
++        {
++            if (pivot.GetComponentInChildren<Collider>(true) == null || pivot.GetComponent<Rigidbody>() != null)
++            {
++                return;
++            }
++            Rigidbody body = pivot.AddComponent<Rigidbody>();
++            body.isKinematic = true;
++            body.useGravity = false;
++            body.interpolation = RigidbodyInterpolation.None;
++        }
++
++        private static Transform Find(Transform root, string name, List<string> warnings)
++        {
++            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
++            {
++                if (t.name == name)
++                {
++                    return t;
++                }
++            }
++            warnings.Add($"{PrefabPath} has no child '{name}'.");
++            return null;
++        }
++
++        /// <summary>Add <paramref name="path"/> to the build list (enabled) when missing; SceneBuilder rewrites the list after.</summary>
++        private static void EnsureInBuildList(string path)
++        {
++            EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
++            for (int i = 0; i < scenes.Length; i++)
++            {
++                if (scenes[i].path == path)
++                {
++                    if (!scenes[i].enabled)
++                    {
++                        scenes[i].enabled = true;
++                        EditorBuildSettings.scenes = scenes;
++                    }
++                    return;
++                }
++            }
++            var list = new List<EditorBuildSettingsScene>(scenes) { new EditorBuildSettingsScene(path, true) };
++            EditorBuildSettings.scenes = list.ToArray();
++        }
++    }
++}
+--- a/Assets/_Game/Editor/Builders/RigBuilder.cs
++++ b/Assets/_Game/Editor/Builders/RigBuilder.cs
+@@ -21,6 +21,7 @@
+         public const string OvrCameraRigPrefab = "Packages/com.meta.xr.sdk.core/Prefabs/OVRCameraRig.prefab";
+         public const string AnchorsDir = SceneBuilder.CodeRoot + "/Data/Anchors";
+         public const string SeatAnchorPath = AnchorsDir + "/BoatSeatAnchor.asset";
++        public const string SpawnAnchorPath = AnchorsDir + "/PlayerSpawnAnchor.asset";
+ 
+         /// <summary>Camera near clip (m): the paddle shaft passes close to the face.</summary>
+         public const float NearClip = 0.05f;
+@@ -48,6 +49,7 @@
+             var focus = BuilderUtil.LoadOrCreate<BoolEventChannel>(Channel("InputFocusChanged"));
+             var pause = BuilderUtil.LoadOrCreate<BoolEventChannel>(Channel("PauseChanged"));
+             var seatAnchor = BuilderUtil.LoadOrCreate<BoatSeatAnchor>(SeatAnchorPath);
++            var spawnAnchor = BuilderUtil.LoadOrCreate<PlayerSpawnAnchor>(SpawnAnchorPath);
+ 
+             Scene preview = EditorSceneManager.NewPreviewScene();
+             try
+@@ -107,6 +109,7 @@
+ 
+                 RigFollower follower = root.AddComponent<RigFollower>();
+                 BuilderUtil.SetRef(follower, "seatAnchor", seatAnchor);
++                BuilderUtil.SetRef(follower, "spawnAnchor", spawnAnchor);
+                 BuilderUtil.SetRef(follower, "recenterOffset", offset.transform);
+                 BuilderUtil.SetRef(follower, "head", center);
+                 BuilderUtil.SetRef(follower, "fader", fader);
+--- a/Assets/_Game/Editor/Builders/SceneBuilder.cs
++++ b/Assets/_Game/Editor/Builders/SceneBuilder.cs
+@@ -36,6 +36,7 @@
+             RigBuilder.Build(log);
+             ArtImportBuilder.Build(log);
+             RowingPoolBuilder.Build(log);
++            LampRoomSceneBuilder.Build(log);
+             BuildPersistent(log);
+             UpdateBuildList(log);
+             AssetDatabase.SaveAssets();
+@@ -50,6 +51,7 @@
+             // references loaded before it destroyed (seen as "value is missing" in SetRef).
+             var loadRequested = BuilderUtil.LoadOrCreate<StringEventChannel>(EventsDir + "/LoadSceneRequested.asset");
+             var sceneLoaded = BuilderUtil.LoadOrCreate<StringEventChannel>(EventsDir + "/SceneLoaded.asset");
++            var returnRequested = BuilderUtil.LoadOrCreate<VoidEventChannel>(EventsDir + "/ReturnSceneRequested.asset");
+             var telemetry = BuilderUtil.LoadOrCreate<TelemetryEventChannel>(EventsDir + "/Telemetry.asset");
+             ScreenFader fader = eye.GetComponentInChildren<ScreenFader>(true);
+             if (fader == null)
+@@ -67,6 +69,7 @@
+             GameFlow flow = flowGo.AddComponent<GameFlow>();
+             BuilderUtil.SetRef(flow, "fader", fader);
+             BuilderUtil.SetRef(flow, "loadSceneRequested", loadRequested);
++            BuilderUtil.SetRef(flow, "returnSceneRequested", returnRequested);
+             BuilderUtil.SetRef(flow, "sceneLoaded", sceneLoaded);
+             // Foundation: the rowing pool is the first content scene (10-roadmap.md Phase 1 order).
+             BuilderUtil.SetString(flow, "firstScene", RowingPoolLayout.SceneName);
+--- a/Assets/_Game/Editor/MyVrGame.EditorTools.asmdef
++++ b/Assets/_Game/Editor/MyVrGame.EditorTools.asmdef
+@@ -2,13 +2,14 @@
+     "name": "MyVrGame.EditorTools",
+     "rootNamespace": "MyVrGame.EditorTools",
+     "references": [
++        "Unity.XR.Management",
++        "Unity.XR.Management.Editor",
+         "MyVrGame.Boat",
+         "MyVrGame.Controls",
+         "MyVrGame.Core",
++        "MyVrGame.LampRoom",
+         "MyVrGame.Paddle",
+-        "MyVrGame.Water",
+-        "Unity.XR.Management",
+-        "Unity.XR.Management.Editor"
++        "MyVrGame.Water"
+     ],
+     "includePlatforms": [
+         "Editor"
+--- a/Assets/_Game/Scripts/Boat/RigFollower.cs
++++ b/Assets/_Game/Scripts/Boat/RigFollower.cs
+@@ -11,12 +11,17 @@
+     /// smoothing, no lag); boat pitch, roll and heave reach the view only through the "Boat motion" setting (default
+     /// None). The head recenter / height offset is applied only at start, on an explicit recenter and on resume from
+     /// pause, each behind the 0.2 s fade (07-comfort.md, "Recenter and height").
++    /// Without a boat seat, a <see cref="PlayerSpawnPoint"/> registered in <c>spawnAnchor</c> (e.g. the lamp room) holds
++    /// the rig at the spot's eye point, yaw only; a new spot is taken over only while the view is black (a scene fade,
++    /// or a fade started here) and comes with a recenter, so the player is never moved in view.
+     /// Hierarchy: rig root (this) → <c>recenterOffset</c> → OVRCameraRig → TrackingSpace → CenterEyeAnchor (head).
+     /// </summary>
+     [DefaultExecutionOrder(100)]
+     public sealed class RigFollower : MonoBehaviour
+     {
+         [SerializeField] private BoatSeatAnchor seatAnchor;
++        [Tooltip("Optional: standing spot of a scene without a boat (lamp room). The boat seat has priority.")]
++        [SerializeField] private PlayerSpawnAnchor spawnAnchor;
+         [Tooltip("Child of the rig root, parent of the OVRCameraRig: holds the recenter offset.")]
+         [SerializeField] private Transform recenterOffset;
+         [Tooltip("The tracked head (OVRCameraRig CenterEyeAnchor).")]
+@@ -41,6 +46,7 @@
+         private Vector3 seatLocalOffset;
+         private float boatMeanY;
+         private Vector2 cameraPitchRoll;
++        private PlayerSpawnPoint placedSpawn;
+ 
+         /// <summary>Pitch (x) and roll (y) passed from the boat to the view, degrees. 0 with setting None.</summary>
+         public Vector2 CameraPitchRoll => cameraPitchRoll;
+@@ -51,6 +57,9 @@
+         /// <summary>Number of recenters applied since enable (tests: recenter only on the listed occasions).</summary>
+         public int RecenterCount { get; private set; }
+ 
++        /// <summary>The spawn point the rig currently stands at (null = none / following the boat).</summary>
++        public PlayerSpawnPoint PlacedSpawn => placedSpawn;
++
+         /// <summary>The "Boat motion in view" setting.</summary>
+         public BoatMotionInView BoatMotion
+         {
+@@ -95,7 +104,12 @@
+             {
+                 pauseChanged.Raised += OnPauseChanged;
+             }
++            if (spawnAnchor != null)
++            {
++                spawnAnchor.Changed += OnSpawnChanged;
++            }
+             OnSeatChanged();
++            OnSpawnChanged();
+         }
+ 
+         private void OnDisable()
+@@ -120,6 +134,10 @@
+             {
+                 pauseChanged.Raised -= OnPauseChanged;
+             }
++            if (spawnAnchor != null)
++            {
++                spawnAnchor.Changed -= OnSpawnChanged;
++            }
+         }
+ 
+         private void OnSeatChanged()
+@@ -132,6 +150,42 @@
+             }
+         }
+ 
++        private PlayerSpawnPoint RegisteredSpawn()
++        {
++            return spawnAnchor != null ? spawnAnchor.Spawn : null;
++        }
++
++        /// <summary>
++        /// A spawn point was registered or cleared (scene change). Under the black (scene fade) or before the first
++        /// recenter: take it over at once, with a recenter so the head lands on the spot's eye point. In view: move
++        /// only behind a fade (the recenter fade takes the spot over while black).
++        /// </summary>
++        private void OnSpawnChanged()
++        {
++            PlayerSpawnPoint spawn = RegisteredSpawn();
++            if (spawn == placedSpawn)
++            {
++                return;
++            }
++            if (!initialRecenterDone || fader == null || fader.Alpha >= 0.5f)
++            {
++                placedSpawn = spawn;
++                if (initialRecenterDone)
++                {
++                    if (recentering)
++                    {
++                        pendingRecenter = true;
++                    }
++                    else
++                    {
++                        ApplyRecenter();
++                    }
++                }
++                return;
++            }
++            RequestRecenter();
++        }
++
+         private void OnPauseChanged(bool paused)
+         {
+             if (!paused)
+@@ -165,6 +219,13 @@
+             if (seat == null || seat.Boat == null)
+             {
+                 cameraPitchRoll = Vector2.zero;
++                if (placedSpawn != null)
++                {
++                    RigPoseMath.SpawnPose(placedSpawn.transform.position, placedSpawn.Facing, placedSpawn.EyeHeight,
++                        out Vector3 spawnPosition, out Quaternion spawnRotation);
++                    transform.SetPositionAndRotation(spawnPosition, spawnRotation);
++                    return;
++                }
+                 Vector3 p = transform.position;
+                 p.y = noSeatEyeY;
+                 transform.SetPositionAndRotation(p, transform.rotation);
+@@ -223,6 +284,13 @@
+ 
+         private void ApplyRecenter()
+         {
++            // Every recenter happens while the view is black: the moment to take over a new spawn point.
++            PlayerSpawnPoint spawn = RegisteredSpawn();
++            if (spawn != placedSpawn)
++            {
++                placedSpawn = spawn;
++                Follow();
++            }
+             if (recenterOffset == null || head == null)
+             {
+                 return;
+--- a/Assets/_Game/Scripts/Boat/RigPoseMath.cs
++++ b/Assets/_Game/Scripts/Boat/RigPoseMath.cs
+@@ -45,6 +45,19 @@
+         }
+ 
+         /// <summary>
++        /// Rig root pose for a standing spot without a boat (<c>PlayerSpawnPoint</c>): position = spawn point raised by
++        /// <paramref name="eyeHeight"/> (the recenter puts the head at the rig origin), rotation = yaw of
++        /// <paramref name="facing"/> only (never pitch/roll on the rig).
++        /// </summary>
++        public static void SpawnPose(Vector3 spawnPosition, Quaternion facing, float eyeHeight,
++            out Vector3 rigPosition, out Quaternion rigRotation)
++        {
++            rigRotation = Quaternion.Euler(0f, Yaw(facing), 0f);
++            rigPosition = spawnPosition;
++            rigPosition.y += eyeHeight;
++        }
++
++        /// <summary>
+         /// Offset (child of the rig root, parent of the tracking space) that moves the tracked head from
+         /// <paramref name="headInTracking"/> (head pose in tracking space) to the rig root's origin, facing its +Z.
+         /// </summary>
+--- a/Assets/_Game/Scripts/Core/Flow/GameFlow.cs
++++ b/Assets/_Game/Scripts/Core/Flow/GameFlow.cs
+@@ -8,25 +8,35 @@
+     /// <summary>
+     /// The only owner of scene changes (lint CS011). Lives in the persistent scene; loads one content scene at a time
+     /// additively, always behind the <see cref="ScreenFader"/>. Other systems request a scene by raising
+-    /// <c>loadSceneRequested</c> with the scene name; <c>sceneLoaded</c> is raised once the new scene is active and
+-    /// the view is clear again.
++    /// <c>loadSceneRequested</c> with the scene name, or a return to the previous content scene by raising
++    /// <c>returnSceneRequested</c>; <c>sceneLoaded</c> is raised once the new scene is active and the view is clear
++    /// again. The player is placed in the new scene by the rig (boat seat or <see cref="PlayerSpawnPoint"/>) while the
++    /// view is black; this class never touches the rig.
+     /// </summary>
+     public sealed class GameFlow : MonoBehaviour
+     {
++        /// <summary>The lighthouse lamp room interior, entered from the lighthouse dock (own scene).</summary>
++        public const string LampRoomScene = "LampRoom";
++
+         [SerializeField] private ScreenFader fader;
+         [SerializeField] private StringEventChannel loadSceneRequested;
++        [Tooltip("Optional: go back to the previous content scene (e.g. leaving the lamp room).")]
++        [SerializeField] private VoidEventChannel returnSceneRequested;
+         [SerializeField] private StringEventChannel sceneLoaded;
+         [Tooltip("Scene loaded at start when no content scene is open yet (empty = stay in the persistent scene).")]
+         [SerializeField] private string firstScene = "";
+ 
+-        private string currentScene = "";
++        private readonly SceneHistory history = new SceneHistory();
+         private bool busy;
+ 
+         /// <summary>True while a scene change (fade, unload, load) is running.</summary>
+         public bool IsBusy => busy;
+ 
+         /// <summary>Name of the active content scene, empty when none.</summary>
+-        public string CurrentScene => currentScene;
++        public string CurrentScene => history.Current;
++
++        /// <summary>Scene <see cref="ReturnToPrevious"/> goes back to, empty when none.</summary>
++        public string PreviousScene => history.Previous;
+ 
+         private void OnEnable()
+         {
+@@ -34,6 +44,10 @@
+             {
+                 loadSceneRequested.Raised += Load;
+             }
++            if (returnSceneRequested != null)
++            {
++                returnSceneRequested.Raised += ReturnToPrevious;
++            }
+         }
+ 
+         private void OnDisable()
+@@ -42,6 +56,10 @@
+             {
+                 loadSceneRequested.Raised -= Load;
+             }
++            if (returnSceneRequested != null)
++            {
++                returnSceneRequested.Raised -= ReturnToPrevious;
++            }
+         }
+ 
+         private void Start()
+@@ -52,12 +70,12 @@
+                 Scene s = SceneManager.GetSceneAt(i);
+                 if (s != gameObject.scene && s.isLoaded)
+                 {
+-                    currentScene = s.name;
++                    history.Adopt(s.name);
+                     SceneManager.SetActiveScene(s);
+                     break;
+                 }
+             }
+-            if (currentScene.Length > 0 || string.IsNullOrEmpty(firstScene))
++            if (history.Current.Length > 0 || string.IsNullOrEmpty(firstScene))
+             {
+                 StartCoroutine(fader.FadeTo(0f));
+                 return;
+@@ -73,10 +91,35 @@
+                 Debug.LogWarning($"GameFlow: '{sceneName}' requested while a scene change is running; ignored.");
+                 return;
+             }
+-            StartCoroutine(LoadRoutine(sceneName));
++            StartCoroutine(LoadRoutine(sceneName, false));
+         }
+ 
+-        private IEnumerator LoadRoutine(string sceneName)
++        /// <summary>Enter the lighthouse lamp room behind a fade; <see cref="ReturnToPrevious"/> comes back.</summary>
++        public void EnterLampRoom()
++        {
++            Load(LampRoomScene);
++        }
++
++        /// <summary>
++        /// Go back to the content scene that was active before the current one, behind a fade. Ignored (with a
++        /// warning) while busy or when there is nothing to return to.
++        /// </summary>
++        public void ReturnToPrevious()
++        {
++            if (busy)
++            {
++                Debug.LogWarning("GameFlow: return requested while a scene change is running; ignored.");
++                return;
++            }
++            if (!history.TryGetReturnTarget(out string target))
++            {
++                Debug.LogWarning("GameFlow: return requested but there is no previous scene; ignored.");
++                return;
++            }
++            StartCoroutine(LoadRoutine(target, true));
++        }
++
++        private IEnumerator LoadRoutine(string sceneName, bool isReturn)
+         {
+             busy = true;
+             yield return fader.FadeTo(1f);
+@@ -88,9 +131,10 @@
+                 busy = false;
+                 yield break;
+             }
+-            if (currentScene.Length > 0)
++            string current = history.Current;
++            if (current.Length > 0)
+             {
+-                AsyncOperation unload = SceneManager.UnloadSceneAsync(currentScene);
++                AsyncOperation unload = SceneManager.UnloadSceneAsync(current);
+                 while (unload != null && !unload.isDone)
+                 {
+                     yield return null;
+@@ -102,7 +146,16 @@
+                 yield return null;
+             }
+             SceneManager.SetActiveScene(SceneManager.GetSceneByName(sceneName));
+-            currentScene = sceneName;
++            if (isReturn)
++            {
++                history.Returned(sceneName);
++            }
++            else
++            {
++                history.Entered(sceneName);
++            }
++            // One frame under the black: the rig places the player at the new seat / spawn point (LateUpdate).
++            yield return null;
+             yield return fader.FadeTo(0f);
+             busy = false;
+             if (sceneLoaded != null)
+--- /dev/null
++++ b/Assets/_Game/Scripts/Core/Flow/PlayerSpawnAnchor.cs
+@@ -0,0 +1,44 @@
++using System;
++using UnityEngine;
++
++namespace MyVrGame.Core.Flow
++{
++    /// <summary>
++    /// Runtime anchor asset: a content scene without a boat (e.g. the lamp room) registers its
++    /// <see cref="PlayerSpawnPoint"/> here; the rig in the persistent scene (RigFollower, the only rig writer) reads it
++    /// and places the player there behind a fade. Same pattern as the boat seat anchor. <see cref="Changed"/> fires
++    /// on set/clear.
++    /// </summary>
++    [CreateAssetMenu(menuName = "MyVrGame/Anchors/Player Spawn Anchor", fileName = "PlayerSpawnAnchor")]
++    public sealed class PlayerSpawnAnchor : ScriptableObject
++    {
++        [NonSerialized] private PlayerSpawnPoint spawn;
++
++        /// <summary>Raised when the spawn point is set or cleared.</summary>
++        public event Action Changed;
++
++        /// <summary>The current spawn point, or null.</summary>
++        public PlayerSpawnPoint Spawn => spawn;
++
++        /// <summary>Register <paramref name="value"/> as the current spawn point.</summary>
++        public void Set(PlayerSpawnPoint value)
++        {
++            if (spawn == value)
++            {
++                return;
++            }
++            spawn = value;
++            Changed?.Invoke();
++        }
++
++        /// <summary>Clear the spawn point if it is still <paramref name="value"/>.</summary>
++        public void Clear(PlayerSpawnPoint value)
++        {
++            if (spawn == value && value != null)
++            {
++                spawn = null;
++                Changed?.Invoke();
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/Core/Flow/PlayerSpawnPoint.cs
+@@ -0,0 +1,60 @@
++using UnityEngine;
++
++namespace MyVrGame.Core.Flow
++{
++    /// <summary>
++    /// Where the player stands in a content scene without a boat. Publishes itself in a <see cref="PlayerSpawnAnchor"/>
++    /// while enabled; the rig places the head at <see cref="EyeHeight"/> above this point, facing <see cref="Facing"/>
++    /// (yaw only), always behind a fade (07-comfort.md). This component never moves the rig itself.
++    /// </summary>
++    public sealed class PlayerSpawnPoint : MonoBehaviour
++    {
++        [SerializeField] private PlayerSpawnAnchor anchor;
++        [Tooltip("Eye height above this point after the recenter (m). The game is played seated; this is the virtual " +
++                 "eye height in the room (standing adult eye ≈ 1.6 m).")]
++        [Min(0.3f)]
++        [SerializeField] private float eyeHeight = 1.6f;
++        [Tooltip("Optional: face this point (yaw only) instead of this transform's forward.")]
++        [SerializeField] private Transform lookAt;
++
++        /// <summary>The anchor this point registers in.</summary>
++        public PlayerSpawnAnchor Anchor => anchor;
++
++        /// <summary>Virtual eye height above the spawn point, m.</summary>
++        public float EyeHeight => eyeHeight;
++
++        /// <summary>Facing of the player: towards <c>lookAt</c> on the horizontal plane, else this transform's rotation.</summary>
++        public Quaternion Facing
++        {
++            get
++            {
++                if (lookAt != null)
++                {
++                    Vector3 d = lookAt.position - transform.position;
++                    d.y = 0f;
++                    if (d.sqrMagnitude > 1e-6f)
++                    {
++                        return Quaternion.LookRotation(d, Vector3.up);
++                    }
++                }
++                return transform.rotation;
++            }
++        }
++
++        private void OnEnable()
++        {
++            if (anchor != null)
++            {
++                anchor.Set(this);
++            }
++        }
++
++        private void OnDisable()
++        {
++            if (anchor != null)
++            {
++                anchor.Clear(this);
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/Core/Flow/SceneHistory.cs
+@@ -0,0 +1,55 @@
++namespace MyVrGame.Core.Flow
++{
++    /// <summary>
++    /// Plain C# record of the current content scene and the one to return to (one level deep: a visit such as the
++    /// lamp room returns to where the player came from, and the return itself is not remembered). Used by
++    /// <see cref="GameFlow"/>; updated only after a scene change succeeded. Empty string = none.
++    /// </summary>
++    public sealed class SceneHistory
++    {
++        /// <summary>The active content scene, empty when none.</summary>
++        public string Current { get; private set; } = "";
++
++        /// <summary>The scene <see cref="TryGetReturnTarget"/> goes back to, empty when none.</summary>
++        public string Previous { get; private set; } = "";
++
++        /// <summary>True when there is a scene to return to.</summary>
++        public bool HasPrevious => Previous.Length > 0;
++
++        /// <summary>A scene that was already open at start (editor iteration): current, nothing to return to.</summary>
++        public void Adopt(string scene)
++        {
++            Current = scene ?? "";
++            Previous = "";
++        }
++
++        /// <summary>
++        /// A forward change to <paramref name="scene"/> succeeded: the old current becomes the return target.
++        /// Reloading the current scene keeps the return target.
++        /// </summary>
++        public void Entered(string scene)
++        {
++            scene = scene ?? "";
++            if (scene == Current)
++            {
++                return;
++            }
++            Previous = Current;
++            Current = scene;
++        }
++
++        /// <summary>A return to <paramref name="scene"/> succeeded: it is current, nothing left to return to.</summary>
++        public void Returned(string scene)
++        {
++            Current = scene ?? "";
++            Previous = "";
++        }
++
++        /// <summary>The scene to return to, if any.</summary>
++        public bool TryGetReturnTarget(out string scene)
++        {
++            scene = Previous;
++            return HasPrevious;
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/LampRoom/BeaconLight.cs
+@@ -0,0 +1,77 @@
++using MyVrGame.Core.Events;
++using UnityEngine;
++
++namespace MyVrGame.LampRoom
++{
++    /// <summary>
++    /// Thin bridge on the beacon's light (child of <c>Beacon</c>, so it turns with the lens): steps
++    /// <see cref="BeaconRamp"/> on <c>beaconLit</c> and sets the intensity; the light is disabled while dark so it
++    /// costs nothing. Ramp ≥ 2 s (03-content.md).
++    /// </summary>
++    [RequireComponent(typeof(Light))]
++    [DisallowMultipleComponent]
++    public sealed class BeaconLight : MonoBehaviour
++    {
++        [Tooltip("Optional: true = ramp up, false = ramp down.")]
++        [SerializeField] private BoolEventChannel beaconLit;
++        [Tooltip("Seconds from dark to full (03-content.md: ≥ 2 s).")]
++        [Min(BeaconRamp.MinRampSeconds)]
++        [SerializeField] private float rampSeconds = BeaconRamp.MinRampSeconds;
++        [Tooltip("Light intensity at full level.")]
++        [Min(0f)]
++        [SerializeField] private float litIntensity = 2f;
++        [Tooltip("Lit from the first frame (no ramp) when the scene opens.")]
++        [SerializeField] private bool startLit = true;
++
++        private Light beacon;
++        private BeaconRamp ramp;
++
++        /// <summary>The ramp state (test seam).</summary>
++        public BeaconRamp Ramp => ramp;
++
++        /// <summary>Ramp up (true) or down (false).</summary>
++        public void SetLit(bool lit)
++        {
++            ramp.SetLit(lit);
++        }
++
++        private void Awake()
++        {
++            beacon = GetComponent<Light>();
++            ramp = new BeaconRamp(rampSeconds, startLit);
++            Apply();
++        }
++
++        private void OnEnable()
++        {
++            if (beaconLit != null)
++            {
++                beaconLit.Raised += SetLit;
++            }
++        }
++
++        private void OnDisable()
++        {
++            if (beaconLit != null)
++            {
++                beaconLit.Raised -= SetLit;
++            }
++        }
++
++        private void Update()
++        {
++            if (ramp.IsSettled)
++            {
++                return;
++            }
++            ramp.Step(Time.deltaTime);
++            Apply();
++        }
++
++        private void Apply()
++        {
++            beacon.intensity = litIntensity * ramp.Level;
++            beacon.enabled = ramp.Level > 0f;
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/LampRoom/BeaconRamp.cs
+@@ -0,0 +1,52 @@
++namespace MyVrGame.LampRoom
++{
++    /// <summary>
++    /// Plain C# light level of the beacon (0 = dark, 1 = full). Changes linearly over <see cref="RampSeconds"/>, never
++    /// faster than <see cref="MinRampSeconds"/> (03-content.md: the light ramps up over ≥ 2 s, no intensity change
++    /// faster than 3 Hz — a single linear ramp never flickers). No allocations.
++    /// </summary>
++    public sealed class BeaconRamp
++    {
++        /// <summary>Shortest allowed ramp from dark to full, seconds (03-content.md).</summary>
++        public const float MinRampSeconds = 2f;
++
++        /// <summary>Create a ramp; <paramref name="rampSeconds"/> below 2 s is raised to 2 s.</summary>
++        public BeaconRamp(float rampSeconds = MinRampSeconds, bool startLit = false)
++        {
++            RampSeconds = rampSeconds > MinRampSeconds ? rampSeconds : MinRampSeconds;
++            Lit = startLit;
++            Level = startLit ? 1f : 0f;
++        }
++
++        /// <summary>Seconds from dark to full (and back).</summary>
++        public float RampSeconds { get; }
++
++        /// <summary>Target state.</summary>
++        public bool Lit { get; private set; }
++
++        /// <summary>Current level, 0..1.</summary>
++        public float Level { get; private set; }
++
++        /// <summary>True once the level has reached the target.</summary>
++        public bool IsSettled => Level == (Lit ? 1f : 0f);
++
++        /// <summary>Set the target state; the level follows in <see cref="Step"/>.</summary>
++        public void SetLit(bool lit)
++        {
++            Lit = lit;
++        }
++
++        /// <summary>Advance by <paramref name="deltaTime"/> seconds; returns the new level.</summary>
++        public float Step(float deltaTime)
++        {
++            if (deltaTime <= 0f)
++            {
++                return Level;
++            }
++            float d = deltaTime / RampSeconds;
++            float l = Lit ? Level + d : Level - d;
++            Level = l < 0f ? 0f : (l > 1f ? 1f : l);
++            return Level;
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/LampRoom/DoorHinge.cs
+@@ -0,0 +1,81 @@
++namespace MyVrGame.LampRoom
++{
++    /// <summary>
++    /// Plain C# state of a hinged door: swings from closed (0°) towards <see cref="OpenAngle"/> or back at no more
++    /// than <see cref="MaxDegreesPerSecond"/>. Open / close / toggle only change the target; <see cref="Step"/> moves
++    /// the angle. No allocations.
++    /// </summary>
++    public sealed class DoorHinge
++    {
++        /// <summary>Default open angle (°); the lamp room door opens outwards onto the balcony (sign per model).</summary>
++        public const float DefaultOpenAngle = -100f;
++
++        /// <summary>Default max swing speed, °/s.</summary>
++        public const float DefaultDegreesPerSecond = 120f;
++
++        /// <summary>Create a hinge; the open angle is clamped to [-180, 180], speed ≤ 0 means instant.</summary>
++        public DoorHinge(float openAngle = DefaultOpenAngle, float maxDegreesPerSecond = DefaultDegreesPerSecond,
++            bool startOpen = false)
++        {
++            OpenAngle = openAngle < -180f ? -180f : (openAngle > 180f ? 180f : openAngle);
++            MaxDegreesPerSecond = maxDegreesPerSecond > 0f ? maxDegreesPerSecond : 0f;
++            IsOpen = startOpen;
++            Angle = startOpen ? OpenAngle : 0f;
++        }
++
++        /// <summary>Angle of the fully open door, degrees from closed.</summary>
++        public float OpenAngle { get; }
++
++        /// <summary>Max swing speed, °/s; 0 = jump to the target.</summary>
++        public float MaxDegreesPerSecond { get; }
++
++        /// <summary>Target state: true = opening / open.</summary>
++        public bool IsOpen { get; private set; }
++
++        /// <summary>Current angle from closed, degrees.</summary>
++        public float Angle { get; private set; }
++
++        /// <summary>Angle the door is moving to.</summary>
++        public float TargetAngle => IsOpen ? OpenAngle : 0f;
++
++        /// <summary>True while the door has not reached its target.</summary>
++        public bool IsMoving => Angle != TargetAngle;
++
++        /// <summary>Open the door.</summary>
++        public void Open()
++        {
++            IsOpen = true;
++        }
++
++        /// <summary>Close the door.</summary>
++        public void Close()
++        {
++            IsOpen = false;
++        }
++
++        /// <summary>Reverse the target (also mid-swing).</summary>
++        public void Toggle()
++        {
++            IsOpen = !IsOpen;
++        }
++
++        /// <summary>Advance by <paramref name="deltaTime"/> seconds; returns the new angle.</summary>
++        public float Step(float deltaTime)
++        {
++            float target = TargetAngle;
++            if (MaxDegreesPerSecond <= 0f)
++            {
++                Angle = target;
++                return Angle;
++            }
++            if (deltaTime <= 0f)
++            {
++                return Angle;
++            }
++            float maxDelta = MaxDegreesPerSecond * deltaTime;
++            float diff = target - Angle;
++            Angle = diff > maxDelta ? Angle + maxDelta : (diff < -maxDelta ? Angle - maxDelta : target);
++            return Angle;
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/LampRoom/LampRoomDoor.cs
+@@ -0,0 +1,70 @@
++using UnityEngine;
++
++namespace MyVrGame.LampRoom
++{
++    /// <summary>
++    /// Thin bridge on <c>Door_Pivot</c> (pivot on the hinge): steps <see cref="DoorHinge"/> and rotates the pivot
++    /// about the world vertical, from its closed pose. <see cref="Open"/>, <see cref="Close"/> and
++    /// <see cref="Toggle"/> are for the interaction layer (Meta Interaction SDK, later). Flip the sign of
++    /// <c>openAngle</c> if the door swings into the room.
++    /// </summary>
++    [DisallowMultipleComponent]
++    public sealed class LampRoomDoor : MonoBehaviour
++    {
++        [Tooltip("Open angle from closed, degrees (sign per model: the door opens outwards onto the balcony).")]
++        [Range(-180f, 180f)]
++        [SerializeField] private float openAngle = DoorHinge.DefaultOpenAngle;
++        [Tooltip("Max swing speed, °/s.")]
++        [Min(0f)]
++        [SerializeField] private float degreesPerSecond = DoorHinge.DefaultDegreesPerSecond;
++        [SerializeField] private bool startOpen;
++
++        private DoorHinge hinge;
++        private Quaternion closedRotation;
++        private Vector3 hingeAxis;
++
++        /// <summary>The hinge state (test seam).</summary>
++        public DoorHinge Hinge => hinge;
++
++        /// <summary>Open the door.</summary>
++        public void Open()
++        {
++            hinge.Open();
++        }
++
++        /// <summary>Close the door.</summary>
++        public void Close()
++        {
++            hinge.Close();
++        }
++
++        /// <summary>Open a closed door, close an open one (also mid-swing).</summary>
++        public void Toggle()
++        {
++            hinge.Toggle();
++        }
++
++        private void Awake()
++        {
++            closedRotation = transform.localRotation;
++            hingeAxis = transform.parent != null ? transform.parent.InverseTransformDirection(Vector3.up) : Vector3.up;
++            hinge = new DoorHinge(openAngle, degreesPerSecond, startOpen);
++            Apply();
++        }
++
++        private void Update()
++        {
++            if (!hinge.IsMoving)
++            {
++                return;
++            }
++            hinge.Step(Time.deltaTime);
++            Apply();
++        }
++
++        private void Apply()
++        {
++            transform.localRotation = Quaternion.AngleAxis(hinge.Angle, hingeAxis) * closedRotation;
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/LampRoom/LampRoomLens.cs
+@@ -0,0 +1,95 @@
++using MyVrGame.Core.Events;
++using UnityEngine;
++
++namespace MyVrGame.LampRoom
++{
++    /// <summary>
++    /// Thin bridge on <c>Lens_Pivot</c>: steps <see cref="LensRotation"/> and writes the lens rotation (about the
++    /// parent's up axis) and the crank rotation (about the horizontal line from the lens axis to the crank, the
++    /// crank's rest pose kept). Starts / stops on <c>beaconLit</c> (true = spin). The camera rig is never touched.
++    /// </summary>
++    [DisallowMultipleComponent]
++    public sealed class LampRoomLens : MonoBehaviour
++    {
++        [Tooltip("Full lens speed, °/s (03-content.md: ≤ 10 °/s; a real lens turns once every 30–60 s).")]
++        [Range(0f, LensRotation.MaxDegreesPerSecond)]
++        [SerializeField] private float degreesPerSecond = LensRotation.DefaultDegreesPerSecond;
++        [Tooltip("Seconds from standstill to full speed and back (0 = instant).")]
++        [Min(0f)]
++        [SerializeField] private float easeSeconds = 2f;
++        [Tooltip("Brass crank (Crank_Pivot); optional.")]
++        [SerializeField] private Transform crank;
++        [Tooltip("Crank angle per lens angle.")]
++        [Min(0f)]
++        [SerializeField] private float crankRatio = LensRotation.DefaultCrankRatio;
++        [Tooltip("Spin from the first frame (no ease) when the scene opens.")]
++        [SerializeField] private bool spinOnStart = true;
++        [Tooltip("Optional: true = spin up, false = slow to a stop (the beacon relighting, Story phase).")]
++        [SerializeField] private BoolEventChannel beaconLit;
++
++        private LensRotation rotation;
++        private Quaternion lensRest;
++        private Quaternion crankRest;
++        private Vector3 crankAxis;
++
++        /// <summary>The lens state (test seam).</summary>
++        public LensRotation Rotation => rotation;
++
++        /// <summary>Start (true) or stop (false) the lens, eased.</summary>
++        public void SetSpinning(bool on)
++        {
++            rotation.SetSpinning(on);
++        }
++
++        private void Awake()
++        {
++            lensRest = transform.localRotation;
++            rotation = new LensRotation(degreesPerSecond, easeSeconds, crankRatio, spinOnStart);
++            if (crank != null)
++            {
++                crankRest = crank.localRotation;
++                // Horizontal line from the lens axis to the crank, in the crank parent's frame (fixed: the crank is
++                // not a child of the lens).
++                Vector3 radial = crank.position - transform.position;
++                radial.y = 0f;
++                Vector3 world = radial.sqrMagnitude > 1e-6f ? radial.normalized : crank.right;
++                crankAxis = crank.parent != null ? crank.parent.InverseTransformDirection(world) : world;
++            }
++        }
++
++        private void OnEnable()
++        {
++            if (beaconLit != null)
++            {
++                beaconLit.Raised += SetSpinning;
++            }
++        }
++
++        private void OnDisable()
++        {
++            if (beaconLit != null)
++            {
++                beaconLit.Raised -= SetSpinning;
++            }
++        }
++
++        private void Update()
++        {
++            if (!rotation.IsActive)
++            {
++                return;
++            }
++            rotation.Step(Time.deltaTime);
++            Apply();
++        }
++
++        private void Apply()
++        {
++            transform.localRotation = Quaternion.AngleAxis(rotation.Angle, Vector3.up) * lensRest;
++            if (crank != null)
++            {
++                crank.localRotation = Quaternion.AngleAxis(rotation.CrankAngle, crankAxis) * crankRest;
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/LampRoom/LensRotation.cs
+@@ -0,0 +1,127 @@
++namespace MyVrGame.LampRoom
++{
++    /// <summary>
++    /// Plain C# state of the lamp room's Fresnel lens: turns about the vertical axis at
++    /// <see cref="DegreesPerSecond"/>, starts and stops with an optional linear ease, and drives the brass crank at
++    /// <see cref="CrankRatio"/> times the lens angle. The beam turns with the lens, so the speed is capped at
++    /// <see cref="MaxDegreesPerSecond"/> (03-content.md: a rotating beam turns ≤ 10 °/s). No allocations in
++    /// <see cref="Step"/>; angles are kept in [0, 360) so long sessions do not lose float precision.
++    /// </summary>
++    public sealed class LensRotation
++    {
++        /// <summary>Default lens speed (°/s): a real lighthouse lens turns once every 30–60 s.</summary>
++        public const float DefaultDegreesPerSecond = 8f;
++
++        /// <summary>Comfort cap on the lens (and beam) speed, °/s (03-content.md staging rules).</summary>
++        public const float MaxDegreesPerSecond = 10f;
++
++        /// <summary>Default crank turns per lens turn.</summary>
++        public const float DefaultCrankRatio = 12f;
++
++        /// <summary>Create a lens; values out of range are clamped (speed to [0, 10] °/s, ease and ratio ≥ 0).</summary>
++        public LensRotation(float degreesPerSecond = DefaultDegreesPerSecond, float easeSeconds = 0f,
++            float crankRatio = DefaultCrankRatio, bool spinning = false)
++        {
++            DegreesPerSecond = Clamp(degreesPerSecond, 0f, MaxDegreesPerSecond);
++            EaseSeconds = easeSeconds > 0f ? easeSeconds : 0f;
++            CrankRatio = crankRatio > 0f ? crankRatio : 0f;
++            Spinning = spinning;
++            Speed = spinning ? DegreesPerSecond : 0f;
++        }
++
++        /// <summary>Full lens speed, °/s (clamped to <see cref="MaxDegreesPerSecond"/>).</summary>
++        public float DegreesPerSecond { get; }
++
++        /// <summary>Time from standstill to full speed and back (s); 0 = instant start/stop.</summary>
++        public float EaseSeconds { get; }
++
++        /// <summary>Crank angle per lens angle.</summary>
++        public float CrankRatio { get; }
++
++        /// <summary>Target state: true = spinning up to / at full speed, false = slowing down / stopped.</summary>
++        public bool Spinning { get; private set; }
++
++        /// <summary>Current lens speed, °/s (0..<see cref="DegreesPerSecond"/>).</summary>
++        public float Speed { get; private set; }
++
++        /// <summary>Lens angle about its vertical axis, degrees in [0, 360).</summary>
++        public float Angle { get; private set; }
++
++        /// <summary>Crank angle about its own axis, degrees in [0, 360).</summary>
++        public float CrankAngle { get; private set; }
++
++        /// <summary>True while the lens is turning or still has to change speed.</summary>
++        public bool IsActive => Speed > 0f || (Spinning && DegreesPerSecond > 0f);
++
++        /// <summary>Spin up (eased when <see cref="EaseSeconds"/> &gt; 0).</summary>
++        public void StartSpinning()
++        {
++            Spinning = true;
++        }
++
++        /// <summary>Slow down to a stop (eased when <see cref="EaseSeconds"/> &gt; 0).</summary>
++        public void StopSpinning()
++        {
++            Spinning = false;
++        }
++
++        /// <summary>Set the target state; <paramref name="immediate"/> skips the ease (scene start behind a fade).</summary>
++        public void SetSpinning(bool on, bool immediate = false)
++        {
++            Spinning = on;
++            if (immediate)
++            {
++                Speed = on ? DegreesPerSecond : 0f;
++            }
++        }
++
++        /// <summary>Advance by <paramref name="deltaTime"/> seconds; returns the lens angle turned this step (degrees).</summary>
++        public float Step(float deltaTime)
++        {
++            if (deltaTime <= 0f)
++            {
++                return 0f;
++            }
++            float target = Spinning ? DegreesPerSecond : 0f;
++            float v0 = Speed;
++            float delta;
++            if (EaseSeconds <= 0f || v0 == target)
++            {
++                Speed = target;
++                delta = target * deltaTime;
++            }
++            else
++            {
++                // Linear ease: constant acceleration until the target speed, then constant speed (exact distance).
++                float accel = DegreesPerSecond / EaseSeconds;
++                float dv = target - v0;
++                float tReach = (dv >= 0f ? dv : -dv) / accel;
++                if (tReach >= deltaTime)
++                {
++                    float v1 = v0 + (dv >= 0f ? accel : -accel) * deltaTime;
++                    Speed = v1;
++                    delta = 0.5f * (v0 + v1) * deltaTime;
++                }
++                else
++                {
++                    Speed = target;
++                    delta = 0.5f * (v0 + target) * tReach + target * (deltaTime - tReach);
++                }
++            }
++            Angle = Wrap(Angle + delta);
++            CrankAngle = Wrap(CrankAngle + delta * CrankRatio);
++            return delta;
++        }
++
++        private static float Wrap(float degrees)
++        {
++            float a = degrees % 360f;
++            return a < 0f ? a + 360f : a;
++        }
++
++        private static float Clamp(float v, float min, float max)
++        {
++            return v < min ? min : (v > max ? max : v);
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Scripts/LampRoom/MyVrGame.LampRoom.asmdef
+@@ -0,0 +1,16 @@
++{
++    "name": "MyVrGame.LampRoom",
++    "rootNamespace": "MyVrGame.LampRoom",
++    "references": [
++        "MyVrGame.Core"
++    ],
++    "includePlatforms": [],
++    "excludePlatforms": [],
++    "allowUnsafeCode": false,
++    "overrideReferences": false,
++    "precompiledReferences": [],
++    "autoReferenced": true,
++    "defineConstraints": [],
++    "versionDefines": [],
++    "noEngineReferences": false
++}
+--- /dev/null
++++ b/Assets/_Game/Tests/EditMode/Boat/RigPoseMathSpawnTests.cs
+@@ -0,0 +1,22 @@
++using MyVrGame.Boat;
++using NUnit.Framework;
++using UnityEngine;
++
++namespace MyVrGame.Boat.Tests
++{
++    // 07-comfort.md "Hard rules": never pitch/roll on the rig. Standing spot without a boat (lamp room).
++    public sealed class RigPoseMathSpawnTests
++    {
++        [Test]
++        public void SpawnPose_RaisesByEyeHeight_KeepsYawOnly()
++        {
++            RigPoseMath.SpawnPose(new Vector3(0.3f, 10f, 1.2f), Quaternion.Euler(12f, 170f, -6f), 1.6f,
++                out Vector3 pos, out Quaternion rot);
++            Assert.AreEqual(0.3f, pos.x, 1e-5f);
++            Assert.AreEqual(11.6f, pos.y, 1e-4f);
++            Assert.AreEqual(1.2f, pos.z, 1e-5f);
++            Assert.AreEqual(170f, RigPoseMath.Yaw(rot), 0.5f);
++            Assert.AreEqual(1f, (rot * Vector3.up).y, 1e-5f, "no pitch/roll");
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Tests/EditMode/Core/PlayerSpawnAnchorTests.cs
+@@ -0,0 +1,58 @@
++using MyVrGame.Core.Flow;
++using NUnit.Framework;
++using UnityEngine;
++
++namespace MyVrGame.Core.Tests
++{
++    public sealed class PlayerSpawnAnchorTests
++    {
++        private PlayerSpawnAnchor anchor;
++        private GameObject a;
++        private GameObject b;
++
++        [SetUp]
++        public void SetUp()
++        {
++            anchor = ScriptableObject.CreateInstance<PlayerSpawnAnchor>();
++            a = new GameObject("A");
++            b = new GameObject("B");
++        }
++
++        [TearDown]
++        public void TearDown()
++        {
++            Object.DestroyImmediate(anchor);
++            Object.DestroyImmediate(a);
++            Object.DestroyImmediate(b);
++        }
++
++        [Test]
++        public void SetAndClear_RaiseChanged_ClearOnlyByOwner()
++        {
++            PlayerSpawnPoint pa = a.AddComponent<PlayerSpawnPoint>();
++            PlayerSpawnPoint pb = b.AddComponent<PlayerSpawnPoint>();
++            int changes = 0;
++            anchor.Changed += () => changes++;
++
++            anchor.Set(pa);
++            Assert.AreSame(pa, anchor.Spawn);
++            anchor.Set(pa);
++            Assert.AreEqual(1, changes, "setting the same point again is not a change");
++
++            anchor.Clear(pb);
++            Assert.AreSame(pa, anchor.Spawn, "another point cannot clear it");
++            anchor.Clear(pa);
++            Assert.IsNull(anchor.Spawn);
++            Assert.AreEqual(2, changes);
++        }
++
++        [Test]
++        public void Facing_WithoutLookAt_IsOwnRotation()
++        {
++            a.transform.rotation = Quaternion.Euler(0f, 135f, 0f);
++            PlayerSpawnPoint p = a.AddComponent<PlayerSpawnPoint>();
++            Assert.AreEqual(135f, p.Facing.eulerAngles.y, 1e-3f);
++            Assert.AreEqual(1.6f, p.EyeHeight, 1e-6f, "default virtual eye height");
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Tests/EditMode/Core/SceneHistoryTests.cs
+@@ -0,0 +1,61 @@
++using MyVrGame.Core.Flow;
++using NUnit.Framework;
++
++namespace MyVrGame.Core.Tests
++{
++    public sealed class SceneHistoryTests
++    {
++        [Test]
++        public void New_HasNoCurrentNoPrevious()
++        {
++            var h = new SceneHistory();
++            Assert.AreEqual("", h.Current);
++            Assert.IsFalse(h.HasPrevious);
++            Assert.IsFalse(h.TryGetReturnTarget(out _));
++        }
++
++        [Test]
++        public void Entered_RemembersOldCurrentAsReturnTarget()
++        {
++            var h = new SceneHistory();
++            h.Entered("RowingPool");
++            Assert.IsFalse(h.HasPrevious, "first scene: nothing to return to");
++            h.Entered("LampRoom");
++            Assert.AreEqual("LampRoom", h.Current);
++            Assert.IsTrue(h.TryGetReturnTarget(out string target));
++            Assert.AreEqual("RowingPool", target);
++        }
++
++        [Test]
++        public void Returned_ClearsReturnTarget()
++        {
++            var h = new SceneHistory();
++            h.Entered("RowingPool");
++            h.Entered("LampRoom");
++            h.Returned("RowingPool");
++            Assert.AreEqual("RowingPool", h.Current);
++            Assert.IsFalse(h.HasPrevious, "a return is not itself remembered (no ping-pong)");
++        }
++
++        [Test]
++        public void ReloadingCurrent_KeepsReturnTarget()
++        {
++            var h = new SceneHistory();
++            h.Entered("RowingPool");
++            h.Entered("LampRoom");
++            h.Entered("LampRoom");
++            Assert.AreEqual("RowingPool", h.Previous);
++        }
++
++        [Test]
++        public void Adopt_SetsCurrentWithoutReturnTarget()
++        {
++            var h = new SceneHistory();
++            h.Entered("A");
++            h.Entered("B");
++            h.Adopt("LampRoom");
++            Assert.AreEqual("LampRoom", h.Current);
++            Assert.IsFalse(h.HasPrevious);
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Tests/EditMode/LampRoom/BeaconRampTests.cs
+@@ -0,0 +1,74 @@
++using System;
++using MyVrGame.LampRoom;
++using NUnit.Framework;
++
++namespace MyVrGame.LampRoom.Tests
++{
++    // 03-content.md: the light ramps up over >= 2 s; no intensity change faster than 3 Hz.
++    public sealed class BeaconRampTests
++    {
++        private const float Eps = 1e-4f;
++
++        [Test]
++        public void RampShorterThan2s_IsRaisedTo2s()
++        {
++            Assert.AreEqual(2f, new BeaconRamp(0.5f).RampSeconds, Eps);
++            Assert.AreEqual(3f, new BeaconRamp(3f).RampSeconds, Eps);
++        }
++
++        [Test]
++        public void LightUp_TakesRampSeconds_Monotonic()
++        {
++            var ramp = new BeaconRamp(2f);
++            ramp.SetLit(true);
++            float last = 0f;
++            float t = 0f;
++            while (ramp.Level < 1f)
++            {
++                ramp.Step(1f / 72f);
++                t += 1f / 72f;
++                Assert.GreaterOrEqual(ramp.Level, last, "a single rising ramp, never a flicker");
++                last = ramp.Level;
++                Assert.Less(t, 3f, "ramp must finish");
++            }
++            Assert.GreaterOrEqual(t, 2f - 1f / 72f, "full level no sooner than 2 s");
++            Assert.IsTrue(ramp.IsSettled);
++        }
++
++        [Test]
++        public void HitchFrame_CannotJumpToFull()
++        {
++            var ramp = new BeaconRamp(2f);
++            ramp.SetLit(true);
++            ramp.Step(0.5f);
++            Assert.AreEqual(0.25f, ramp.Level, Eps);
++        }
++
++        [Test]
++        public void StartLit_IsFullAndSettled_SetDark_RampsDown()
++        {
++            var ramp = new BeaconRamp(2f, startLit: true);
++            Assert.AreEqual(1f, ramp.Level, Eps);
++            Assert.IsTrue(ramp.IsSettled);
++            ramp.SetLit(false);
++            ramp.Step(1f);
++            Assert.AreEqual(0.5f, ramp.Level, Eps);
++            ramp.Step(5f);
++            Assert.AreEqual(0f, ramp.Level, Eps);
++        }
++
++        [Test]
++        public void Step_DoesNotAllocate()
++        {
++            var ramp = new BeaconRamp();
++            ramp.SetLit(true);
++            ramp.Step(0.01f);
++            long before = GC.GetAllocatedBytesForCurrentThread();
++            for (int i = 0; i < 1000; i++)
++            {
++                ramp.Step(1f / 72f);
++            }
++            Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before);
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Tests/EditMode/LampRoom/DoorHingeTests.cs
+@@ -0,0 +1,88 @@
++using System;
++using MyVrGame.LampRoom;
++using NUnit.Framework;
++
++namespace MyVrGame.LampRoom.Tests
++{
++    public sealed class DoorHingeTests
++    {
++        private const float Eps = 1e-3f;
++
++        [Test]
++        public void Defaults_ClosedAtZero_OpenAngleMinus100_120DegPerSecond()
++        {
++            var door = new DoorHinge();
++            Assert.AreEqual(0f, door.Angle, Eps);
++            Assert.AreEqual(-100f, door.OpenAngle, Eps);
++            Assert.AreEqual(120f, door.MaxDegreesPerSecond, Eps);
++            Assert.IsFalse(door.IsOpen);
++            Assert.IsFalse(door.IsMoving);
++        }
++
++        [Test]
++        public void Open_MovesAtMaxSpeed_StopsAtTarget()
++        {
++            var door = new DoorHinge(-100f, 120f);
++            door.Open();
++            Assert.IsTrue(door.IsMoving);
++            door.Step(0.5f);
++            Assert.AreEqual(-60f, door.Angle, Eps, "never faster than 120 deg/s");
++            door.Step(1f);
++            Assert.AreEqual(-100f, door.Angle, Eps, "no overshoot");
++            Assert.IsFalse(door.IsMoving);
++        }
++
++        [Test]
++        public void Close_ReturnsToZero()
++        {
++            var door = new DoorHinge(90f, 90f, startOpen: true);
++            Assert.AreEqual(90f, door.Angle, Eps);
++            door.Close();
++            door.Step(0.5f);
++            Assert.AreEqual(45f, door.Angle, Eps);
++            door.Step(10f);
++            Assert.AreEqual(0f, door.Angle, Eps);
++        }
++
++        [Test]
++        public void Toggle_MidSwing_ReversesFromCurrentAngle()
++        {
++            var door = new DoorHinge(-100f, 100f);
++            door.Toggle();
++            door.Step(0.3f);
++            Assert.AreEqual(-30f, door.Angle, Eps);
++            door.Toggle();
++            Assert.IsFalse(door.IsOpen);
++            door.Step(0.1f);
++            Assert.AreEqual(-20f, door.Angle, Eps);
++        }
++
++        [Test]
++        public void OpenAngle_IsClampedTo180_SpeedZeroIsInstant()
++        {
++            Assert.AreEqual(180f, new DoorHinge(270f).OpenAngle, Eps);
++            Assert.AreEqual(-180f, new DoorHinge(-500f).OpenAngle, Eps);
++            var door = new DoorHinge(-100f, 0f);
++            door.Open();
++            door.Step(0f);
++            Assert.AreEqual(-100f, door.Angle, Eps);
++        }
++
++        [Test]
++        public void Step_DoesNotAllocate()
++        {
++            var door = new DoorHinge();
++            door.Step(0.01f);
++            long before = GC.GetAllocatedBytesForCurrentThread();
++            for (int i = 0; i < 1000; i++)
++            {
++                if (i % 100 == 0)
++                {
++                    door.Toggle();
++                }
++                door.Step(1f / 72f);
++            }
++            Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before);
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Tests/EditMode/LampRoom/LensRotationTests.cs
+@@ -0,0 +1,130 @@
++using System;
++using MyVrGame.LampRoom;
++using NUnit.Framework;
++
++namespace MyVrGame.LampRoom.Tests
++{
++    // 03-content.md staging rules: a rotating beam turns <= 10 deg/s. Vendor default 8 deg/s, crank ratio 12.
++    public sealed class LensRotationTests
++    {
++        private const float Eps = 1e-3f;
++
++        [Test]
++        public void Defaults_8DegPerSecond_Crank12_Stopped()
++        {
++            var lens = new LensRotation();
++            Assert.AreEqual(8f, lens.DegreesPerSecond, Eps);
++            Assert.AreEqual(12f, lens.CrankRatio, Eps);
++            Assert.IsFalse(lens.Spinning);
++            Assert.AreEqual(0f, lens.Step(1f), Eps, "a stopped lens does not turn");
++        }
++
++        [Test]
++        public void Speed_IsCappedAtComfortLimit()
++        {
++            Assert.AreEqual(LensRotation.MaxDegreesPerSecond, new LensRotation(25f).DegreesPerSecond, Eps);
++            Assert.AreEqual(10f, LensRotation.MaxDegreesPerSecond, Eps);
++            Assert.AreEqual(0f, new LensRotation(-3f).DegreesPerSecond, Eps);
++        }
++
++        [Test]
++        public void Spinning_NoEase_TurnsAtFullSpeed_CrankFollowsWithRatio()
++        {
++            var lens = new LensRotation(8f, 0f, 12f, spinning: true);
++            for (int i = 0; i < 72; i++)
++            {
++                lens.Step(1f / 72f);
++            }
++            Assert.AreEqual(8f, lens.Angle, Eps);
++            Assert.AreEqual(96f, lens.CrankAngle, 0.01f);
++        }
++
++        [Test]
++        public void StartWithEase_ReachesFullSpeedAfterEaseTime_ExactDistance()
++        {
++            var lens = new LensRotation(8f, 2f);
++            lens.StartSpinning();
++            lens.Step(1f);
++            Assert.AreEqual(4f, lens.Speed, Eps, "half speed half-way through the ease");
++            Assert.AreEqual(2f, lens.Angle, Eps);
++            lens.Step(1f);
++            Assert.AreEqual(8f, lens.Speed, Eps);
++            Assert.AreEqual(8f, lens.Angle, Eps, "0 -> 8 deg/s over 2 s covers 8 deg");
++            lens.Step(1f);
++            Assert.AreEqual(16f, lens.Angle, Eps);
++        }
++
++        [Test]
++        public void StepPastEaseEnd_SplitsRampAndCruise()
++        {
++            var lens = new LensRotation(8f, 1f);
++            lens.StartSpinning();
++            lens.Step(2f);
++            Assert.AreEqual(8f, lens.Speed, Eps);
++            Assert.AreEqual(4f + 8f, lens.Angle, Eps, "1 s ramp (4 deg) + 1 s cruise (8 deg)");
++        }
++
++        [Test]
++        public void StopWithEase_SlowsToRest_ThenInactive()
++        {
++            var lens = new LensRotation(8f, 2f, spinning: true);
++            lens.StopSpinning();
++            lens.Step(1f);
++            Assert.AreEqual(4f, lens.Speed, Eps);
++            lens.Step(5f);
++            Assert.AreEqual(0f, lens.Speed, Eps);
++            Assert.IsFalse(lens.IsActive);
++            Assert.AreEqual(6f + 2f, lens.Angle, Eps, "8->4 over 1 s (6 deg) + 4->0 over 1 s (2 deg)");
++        }
++
++        [Test]
++        public void SetSpinningImmediate_SkipsEase()
++        {
++            var lens = new LensRotation(8f, 3f);
++            lens.SetSpinning(true, immediate: true);
++            Assert.AreEqual(8f, lens.Speed, Eps);
++            lens.SetSpinning(false, immediate: true);
++            Assert.AreEqual(0f, lens.Speed, Eps);
++        }
++
++        [Test]
++        public void Angles_StayWrappedIn0To360_OverLongSessions()
++        {
++            var lens = new LensRotation(10f, 0f, 12f, spinning: true);
++            for (int i = 0; i < 72 * 3600; i++)
++            {
++                lens.Step(1f / 72f);
++            }
++            Assert.GreaterOrEqual(lens.Angle, 0f);
++            Assert.Less(lens.Angle, 360f);
++            Assert.GreaterOrEqual(lens.CrankAngle, 0f);
++            Assert.Less(lens.CrankAngle, 360f);
++        }
++
++        [Test]
++        public void ZeroOrNegativeDelta_DoesNothing()
++        {
++            var lens = new LensRotation(8f, 0f, 12f, spinning: true);
++            Assert.AreEqual(0f, lens.Step(0f), Eps);
++            Assert.AreEqual(0f, lens.Step(-1f), Eps);
++            Assert.AreEqual(0f, lens.Angle, Eps);
++        }
++
++        [Test]
++        public void Step_DoesNotAllocate()
++        {
++            var lens = new LensRotation(8f, 1.5f, 12f, spinning: true);
++            lens.Step(1f / 72f);
++            long before = GC.GetAllocatedBytesForCurrentThread();
++            for (int i = 0; i < 1000; i++)
++            {
++                if (i == 500)
++                {
++                    lens.StopSpinning();
++                }
++                lens.Step(1f / 72f);
++            }
++            Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before);
++        }
++    }
++}
+--- a/Assets/_Game/Tests/EditMode/MyVrGame.Tests.EditMode.asmdef
++++ b/Assets/_Game/Tests/EditMode/MyVrGame.Tests.EditMode.asmdef
+@@ -7,6 +7,7 @@
+         "MyVrGame.Boat",
+         "MyVrGame.Controls",
+         "MyVrGame.Core",
++        "MyVrGame.LampRoom",
+         "MyVrGame.Paddle",
+         "MyVrGame.Water"
+     ],
+--- /dev/null
++++ b/Assets/_Game/Tests/PlayMode/Boat/RigFollowerSpawnTests.cs
+@@ -0,0 +1,185 @@
++using System.Collections;
++using System.Reflection;
++using MyVrGame.Boat;
++using MyVrGame.Core.Events;
++using MyVrGame.Core.Flow;
++using NUnit.Framework;
++using UnityEngine;
++using UnityEngine.TestTools;
++
++namespace MyVrGame.Boat.Tests
++{
++    // 07-comfort.md: the rig is never moved against the player's intent; scene changes and recenters behind a fade.
++    // Lamp room: without a boat seat the rig stands at the registered PlayerSpawnPoint (eye height, yaw only),
++    // taken over only while the view is black.
++    public sealed class RigFollowerSpawnTests
++    {
++        private GameObject rig;
++        private GameObject faderGo;
++        private GameObject spawnGo;
++        private GameObject lookGo;
++        private BoatSeatAnchor seatAnchor;
++        private PlayerSpawnAnchor spawnAnchor;
++        private VoidEventChannel recenter;
++        private BoolEventChannel pause;
++        private RigFollower follower;
++        private Transform head;
++        private ScreenFader fader;
++
++        private static void Set(object target, string field, object value)
++        {
++            FieldInfo f = target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic);
++            Assert.IsNotNull(f, "missing field " + field);
++            f.SetValue(target, value);
++        }
++
++        [SetUp]
++        public void SetUp()
++        {
++            seatAnchor = ScriptableObject.CreateInstance<BoatSeatAnchor>();
++            spawnAnchor = ScriptableObject.CreateInstance<PlayerSpawnAnchor>();
++            recenter = ScriptableObject.CreateInstance<VoidEventChannel>();
++            pause = ScriptableObject.CreateInstance<BoolEventChannel>();
++
++            rig = new GameObject("XRRig");
++            rig.SetActive(false);
++            rig.transform.position = new Vector3(5f, 0f, 5f);
++            var offset = new GameObject("RecenterOffset");
++            offset.transform.SetParent(rig.transform, false);
++            var headGo = new GameObject("CenterEyeAnchor");
++            headGo.transform.SetParent(offset.transform, false);
++            headGo.transform.SetLocalPositionAndRotation(new Vector3(0.2f, 1.2f, 0.1f), Quaternion.Euler(0f, 50f, 0f));
++            head = headGo.transform;
++
++            faderGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
++            fader = faderGo.AddComponent<ScreenFader>();
++            fader.SetAlpha(1f);
++
++            follower = rig.AddComponent<RigFollower>();
++            Set(follower, "seatAnchor", seatAnchor);
++            Set(follower, "spawnAnchor", spawnAnchor);
++            Set(follower, "recenterOffset", offset.transform);
++            Set(follower, "head", head);
++            Set(follower, "fader", fader);
++            Set(follower, "recenterRequested", recenter);
++            Set(follower, "pauseChanged", pause);
++            rig.SetActive(true);
++        }
++
++        [TearDown]
++        public void TearDown()
++        {
++            Object.Destroy(rig);
++            Object.Destroy(faderGo);
++            if (spawnGo != null)
++            {
++                Object.Destroy(spawnGo);
++            }
++            if (lookGo != null)
++            {
++                Object.Destroy(lookGo);
++            }
++            Object.Destroy(seatAnchor);
++            Object.Destroy(spawnAnchor);
++            Object.Destroy(recenter);
++            Object.Destroy(pause);
++        }
++
++        private PlayerSpawnPoint MakeSpawn(Vector3 position, Vector3 lookAtPosition)
++        {
++            lookGo = new GameObject("Lens");
++            lookGo.transform.position = lookAtPosition;
++            spawnGo = new GameObject("Spawn_Point");
++            spawnGo.SetActive(false);
++            spawnGo.transform.position = position;
++            PlayerSpawnPoint p = spawnGo.AddComponent<PlayerSpawnPoint>();
++            Set(p, "anchor", spawnAnchor);
++            Set(p, "lookAt", lookGo.transform);
++            return p;
++        }
++
++        private IEnumerator StartAndFadeIn()
++        {
++            yield return null;
++            yield return null;
++            Assert.AreEqual(1, follower.RecenterCount);
++            fader.SetAlpha(0f);
++        }
++
++        private void AssertHeadAtSpawnEyeFacingLens()
++        {
++            Vector3 eye = spawnGo.transform.position + Vector3.up * 1.6f;
++            Assert.AreEqual(eye.x, head.position.x, 1e-3f);
++            Assert.AreEqual(eye.y, head.position.y, 1e-3f);
++            Assert.AreEqual(eye.z, head.position.z, 1e-3f);
++            Vector3 toLens = lookGo.transform.position - spawnGo.transform.position;
++            float lensYaw = Mathf.Atan2(toLens.x, toLens.z) * Mathf.Rad2Deg;
++            Assert.AreEqual(0f, Mathf.DeltaAngle(lensYaw, RigPoseMath.Yaw(head.rotation)), 0.05f);
++            Assert.AreEqual(1f, (rig.transform.rotation * Vector3.up).y, 1e-5f, "no pitch/roll on the rig");
++        }
++
++        [UnityTest]
++        public IEnumerator SpawnRegisteredWhileBlack_PlacesAndRecentersAtOnce()
++        {
++            yield return StartAndFadeIn();
++            fader.SetAlpha(1f); // GameFlow holds the view black during the load
++            MakeSpawn(new Vector3(0f, 20f, 1.25f), new Vector3(0f, 20f, 0f));
++            spawnGo.SetActive(true);
++            Assert.AreEqual(2, follower.RecenterCount, "recenter applied under the black");
++            Assert.IsFalse(follower.IsRecentering, "no fade of its own: the scene fade owns the fader");
++            yield return null;
++            Assert.AreSame(spawnGo.GetComponent<PlayerSpawnPoint>(), follower.PlacedSpawn);
++            AssertHeadAtSpawnEyeFacingLens();
++            Assert.AreEqual(1f, fader.Alpha, 1e-6f);
++        }
++
++        [UnityTest]
++        public IEnumerator SpawnRegisteredInView_MovesOnlyBehindFade()
++        {
++            yield return StartAndFadeIn();
++            Vector3 before = rig.transform.position;
++            MakeSpawn(new Vector3(-3f, 0f, 2f), new Vector3(0f, 0f, 0f));
++            spawnGo.SetActive(true);
++            Assert.IsTrue(follower.IsRecentering, "placement runs behind a recenter fade");
++            yield return null;
++            Assert.Less(fader.Alpha, 1f);
++            Assert.AreEqual(before.x, rig.transform.position.x, 1e-4f, "no move while the view is visible");
++            Assert.AreEqual(before.z, rig.transform.position.z, 1e-4f);
++            yield return new WaitWhile(() => follower.IsRecentering);
++            yield return null;
++            AssertHeadAtSpawnEyeFacingLens();
++            Assert.AreEqual(0f, fader.Alpha, 1e-6f, "view restored after the move");
++        }
++
++        [UnityTest]
++        public IEnumerator SpawnHeldEveryFrame_NoFurtherRecenters()
++        {
++            yield return StartAndFadeIn();
++            fader.SetAlpha(1f);
++            MakeSpawn(new Vector3(1f, 0f, 1f), new Vector3(0f, 0f, 0f));
++            spawnGo.SetActive(true);
++            fader.SetAlpha(0f);
++            int count = follower.RecenterCount;
++            for (int i = 0; i < 20; i++)
++            {
++                yield return null;
++            }
++            Assert.AreEqual(count, follower.RecenterCount, "standing still never recenters");
++            AssertHeadAtSpawnEyeFacingLens();
++        }
++
++        [UnityTest]
++        public IEnumerator SpawnClearedWhileBlack_ReleasesSpot()
++        {
++            yield return StartAndFadeIn();
++            fader.SetAlpha(1f);
++            MakeSpawn(new Vector3(1f, 0f, 1f), new Vector3(0f, 0f, 0f));
++            spawnGo.SetActive(true);
++            yield return null;
++            spawnGo.SetActive(false); // scene unloaded under the black
++            Assert.IsNull(follower.PlacedSpawn);
++            yield return null;
++            Assert.AreEqual(0.9f, rig.transform.position.y, 1e-4f, "back to the no-seat eye height");
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Tests/PlayMode/Core/GameFlowTests.cs
+@@ -0,0 +1,199 @@
++using System.Collections;
++using System.Reflection;
++using System.Text.RegularExpressions;
++using MyVrGame.Core.Events;
++using MyVrGame.Core.Flow;
++using NUnit.Framework;
++using UnityEngine;
++using UnityEngine.SceneManagement;
++using UnityEngine.TestTools;
++
++namespace MyVrGame.Core.Tests
++{
++    // 08-architecture.md: only GameFlow changes scenes, always behind the ScreenFader (07-comfort.md).
++    // Lamp room (decision 2026-12-12): own scene, entered through a fade, return to the previous content scene.
++    public sealed class GameFlowTests
++    {
++        private const string RowingPool = "RowingPool";
++
++        private GameObject faderGo;
++        private GameObject flowGo;
++        private ScreenFader fader;
++        private GameFlow flow;
++        private StringEventChannel loadRequested;
++        private StringEventChannel sceneLoaded;
++        private VoidEventChannel returnRequested;
++        private string lastLoaded;
++        private float maxAlphaSeen = -1f;
++        private float minAlphaAtSceneChange = 2f;
++
++        private static void Set(object target, string field, object value)
++        {
++            FieldInfo f = target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic);
++            Assert.IsNotNull(f, "missing field " + field);
++            f.SetValue(target, value);
++        }
++
++        [UnitySetUp]
++        public IEnumerator SetUp()
++        {
++            loadRequested = ScriptableObject.CreateInstance<StringEventChannel>();
++            sceneLoaded = ScriptableObject.CreateInstance<StringEventChannel>();
++            returnRequested = ScriptableObject.CreateInstance<VoidEventChannel>();
++            sceneLoaded.Raised += OnSceneLoadedChannel;
++
++            faderGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
++            fader = faderGo.AddComponent<ScreenFader>();
++
++            flowGo = new GameObject("GameFlow");
++            flowGo.SetActive(false);
++            flow = flowGo.AddComponent<GameFlow>();
++            Set(flow, "fader", fader);
++            Set(flow, "loadSceneRequested", loadRequested);
++            Set(flow, "sceneLoaded", sceneLoaded);
++            Set(flow, "returnSceneRequested", returnRequested);
++            flowGo.SetActive(true);
++
++            SceneManager.sceneLoaded += OnUnitySceneLoaded;
++            SceneManager.sceneUnloaded += OnUnitySceneUnloaded;
++            // Start fades in (no first scene).
++            yield return new WaitUntil(() => fader.Alpha <= 0f);
++        }
++
++        [UnityTearDown]
++        public IEnumerator TearDown()
++        {
++            SceneManager.sceneLoaded -= OnUnitySceneLoaded;
++            SceneManager.sceneUnloaded -= OnUnitySceneUnloaded;
++            yield return WaitIdle();
++            string current = flow.CurrentScene;
++            Object.Destroy(flowGo);
++            Object.Destroy(faderGo);
++            if (current.Length > 0 && SceneManager.GetSceneByName(current).isLoaded)
++            {
++                yield return SceneManager.UnloadSceneAsync(current);
++            }
++            Object.Destroy(loadRequested);
++            Object.Destroy(sceneLoaded);
++            Object.Destroy(returnRequested);
++        }
++
++        private void OnSceneLoadedChannel(string scene)
++        {
++            lastLoaded = scene;
++        }
++
++        private void OnUnitySceneLoaded(Scene s, LoadSceneMode mode)
++        {
++            minAlphaAtSceneChange = Mathf.Min(minAlphaAtSceneChange, fader.Alpha);
++        }
++
++        private void OnUnitySceneUnloaded(Scene s)
++        {
++            minAlphaAtSceneChange = Mathf.Min(minAlphaAtSceneChange, fader.Alpha);
++        }
++
++        private IEnumerator WaitIdle()
++        {
++            float t0 = Time.realtimeSinceStartup;
++            while (flow != null && flow.IsBusy)
++            {
++                maxAlphaSeen = Mathf.Max(maxAlphaSeen, fader.Alpha);
++                Assert.Less(Time.realtimeSinceStartup - t0, 30f, "scene change did not finish");
++                yield return null;
++            }
++        }
++
++        private static void RequireInBuildList(params string[] scenes)
++        {
++            foreach (string s in scenes)
++            {
++                if (!Application.CanStreamedLevelBeLoaded(s))
++                {
++                    Assert.Ignore($"scene '{s}' is not in the build list: run SceneBuilder.BuildAll first.");
++                }
++            }
++        }
++
++        [UnityTest]
++        public IEnumerator Load_SceneNotInBuildList_StaysAndClearsView()
++        {
++            LogAssert.Expect(LogType.Error, new Regex("not in the build list"));
++            flow.Load("NoSuchScene_LampRoomTest");
++            Assert.IsTrue(flow.IsBusy);
++            yield return WaitIdle();
++            Assert.Greater(maxAlphaSeen, 0.5f, "went (almost) black first");
++            Assert.AreEqual(0f, fader.Alpha, 1e-6f, "view restored, player not left in black");
++            Assert.AreEqual("", flow.CurrentScene);
++            Assert.AreEqual("", flow.PreviousScene, "a failed load is not remembered");
++            Assert.IsNull(lastLoaded);
++        }
++
++        [UnityTest]
++        public IEnumerator ReturnToPrevious_WithoutPrevious_WarnsAndDoesNothing()
++        {
++            LogAssert.Expect(LogType.Warning, new Regex("no previous scene"));
++            returnRequested.Raise();
++            Assert.IsFalse(flow.IsBusy);
++            yield return null;
++            Assert.AreEqual(0f, fader.Alpha, 1e-6f, "no fade for an ignored request");
++        }
++
++        [UnityTest]
++        public IEnumerator EnterLampRoom_LoadsBehindFade_RegistersSpawn()
++        {
++            RequireInBuildList(GameFlow.LampRoomScene);
++            flow.EnterLampRoom();
++            yield return WaitIdle();
++            Assert.AreEqual(GameFlow.LampRoomScene, flow.CurrentScene);
++            Assert.AreEqual(GameFlow.LampRoomScene, SceneManager.GetActiveScene().name);
++            Assert.AreEqual(GameFlow.LampRoomScene, lastLoaded, "sceneLoaded raised after the fade-in");
++            Assert.AreEqual(1f, minAlphaAtSceneChange, 1e-6f, "scene loaded only while the view was black");
++            Assert.AreEqual(0f, fader.Alpha, 1e-6f);
++
++            PlayerSpawnPoint spawn = Object.FindAnyObjectByType<PlayerSpawnPoint>();
++            Assert.IsNotNull(spawn, "the lamp room has a PlayerSpawnPoint (on Spawn_Point)");
++            Assert.IsNotNull(spawn.Anchor, "spawn point wired to the anchor asset");
++            Assert.AreSame(spawn, spawn.Anchor.Spawn, "spawn registered for the rig");
++        }
++
++        [UnityTest]
++        public IEnumerator EnterLampRoomFromContentScene_ThenReturn_RestoresPreviousBehindFade()
++        {
++            RequireInBuildList(RowingPool, GameFlow.LampRoomScene);
++            loadRequested.Raise(RowingPool);
++            yield return WaitIdle();
++            Assert.AreEqual(RowingPool, flow.CurrentScene);
++
++            minAlphaAtSceneChange = 2f;
++            flow.EnterLampRoom();
++            yield return WaitIdle();
++            Assert.AreEqual(GameFlow.LampRoomScene, flow.CurrentScene);
++            Assert.AreEqual(RowingPool, flow.PreviousScene);
++            Assert.IsFalse(SceneManager.GetSceneByName(RowingPool).isLoaded, "one content scene at a time");
++            PlayerSpawnAnchor anchor = Object.FindAnyObjectByType<PlayerSpawnPoint>().Anchor;
++
++            returnRequested.Raise();
++            yield return WaitIdle();
++            Assert.AreEqual(RowingPool, flow.CurrentScene);
++            Assert.AreEqual("", flow.PreviousScene, "the return is not remembered");
++            Assert.AreEqual(RowingPool, lastLoaded);
++            Assert.IsFalse(SceneManager.GetSceneByName(GameFlow.LampRoomScene).isLoaded);
++            Assert.IsNull(anchor.Spawn, "lamp room spawn cleared on unload");
++            Assert.AreEqual(1f, minAlphaAtSceneChange, 1e-6f, "every load/unload happened while black");
++            Assert.AreEqual(0f, fader.Alpha, 1e-6f);
++        }
++
++        [UnityTest]
++        public IEnumerator RequestWhileBusy_IsIgnoredWithWarning()
++        {
++            // Logged in this order: the ignored request at once, the missing scene after the fade-out.
++            LogAssert.Expect(LogType.Warning, new Regex("while a scene change is running"));
++            LogAssert.Expect(LogType.Error, new Regex("not in the build list"));
++            flow.Load("NoSuchScene_LampRoomTest");
++            flow.EnterLampRoom();
++            yield return WaitIdle();
++            Assert.AreEqual("", flow.CurrentScene);
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Game/Tests/PlayMode/LampRoom/LampRoomDriversTests.cs
+@@ -0,0 +1,113 @@
++using System.Collections;
++using System.Reflection;
++using MyVrGame.Core.Events;
++using MyVrGame.LampRoom;
++using NUnit.Framework;
++using UnityEngine;
++using UnityEngine.TestTools;
++
++namespace MyVrGame.LampRoom.Tests
++{
++    public sealed class LampRoomDriversTests
++    {
++        private GameObject root;
++        private BoolEventChannel beaconLit;
++
++        private static void Set(object target, string field, object value)
++        {
++            FieldInfo f = target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic);
++            Assert.IsNotNull(f, "missing field " + field);
++            f.SetValue(target, value);
++        }
++
++        [SetUp]
++        public void SetUp()
++        {
++            root = new GameObject("LampRoom_Root");
++            beaconLit = ScriptableObject.CreateInstance<BoolEventChannel>();
++        }
++
++        [TearDown]
++        public void TearDown()
++        {
++            Object.Destroy(root);
++            Object.Destroy(beaconLit);
++        }
++
++        [UnityTest]
++        public IEnumerator Lens_TurnsAboutVertical_CrankFollows_StopsOnBeaconDark()
++        {
++            var lensGo = new GameObject("Lens_Pivot");
++            lensGo.SetActive(false);
++            lensGo.transform.SetParent(root.transform, false);
++            var crankGo = new GameObject("Crank_Pivot");
++            crankGo.transform.SetParent(root.transform, false);
++            crankGo.transform.localPosition = new Vector3(0.5f, 0.6f, 0f);
++            LampRoomLens lens = lensGo.AddComponent<LampRoomLens>();
++            Set(lens, "crank", crankGo.transform);
++            Set(lens, "beaconLit", beaconLit);
++            Set(lens, "easeSeconds", 0f);
++            lensGo.SetActive(true);
++
++            for (int i = 0; i < 10; i++)
++            {
++                yield return null;
++            }
++            float angle = lens.Rotation.Angle;
++            Assert.Greater(angle, 0f, "spins on start");
++            Assert.AreEqual(angle, lensGo.transform.localEulerAngles.y, 0.01f);
++            Assert.AreEqual(1f, (lensGo.transform.rotation * Vector3.up).y, 1e-5f, "vertical axis only");
++            Assert.AreEqual(0.5f, crankGo.transform.localPosition.x, 1e-6f, "the crank turns in place");
++            // Crank axis = radial line lens -> crank (+X): its own X stays on X.
++            Assert.AreEqual(1f, Vector3.Dot(crankGo.transform.right, Vector3.right), 1e-4f);
++            Assert.Greater(Quaternion.Angle(Quaternion.identity, crankGo.transform.localRotation), 0.01f);
++
++            beaconLit.Raise(false);
++            yield return null;
++            float stopped = lens.Rotation.Angle;
++            yield return null;
++            yield return null;
++            Assert.AreEqual(stopped, lens.Rotation.Angle, 1e-6f, "no ease: stopped at once");
++        }
++
++        [UnityTest]
++        public IEnumerator Door_ToggleSwingsToOpenAngle_AboutVertical()
++        {
++            var doorGo = new GameObject("Door_Pivot");
++            doorGo.SetActive(false);
++            doorGo.transform.SetParent(root.transform, false);
++            LampRoomDoor door = doorGo.AddComponent<LampRoomDoor>();
++            Set(door, "degreesPerSecond", 0f); // instant, for a frame-rate-independent check
++            doorGo.SetActive(true);
++            door.Toggle();
++            yield return null;
++            Assert.AreEqual(-100f, door.Hinge.Angle, 1e-4f);
++            Assert.AreEqual(0f, Mathf.DeltaAngle(-100f, doorGo.transform.localEulerAngles.y), 0.01f);
++            door.Close();
++            yield return null;
++            Assert.AreEqual(0f, Quaternion.Angle(Quaternion.identity, doorGo.transform.localRotation), 0.01f);
++        }
++
++        [UnityTest]
++        public IEnumerator BeaconLight_RampsOnChannel_DisabledWhenDark()
++        {
++            var lightGo = new GameObject("BeaconLight");
++            lightGo.SetActive(false);
++            lightGo.transform.SetParent(root.transform, false);
++            Light light = lightGo.AddComponent<Light>();
++            BeaconLight beacon = lightGo.AddComponent<BeaconLight>();
++            Set(beacon, "beaconLit", beaconLit);
++            Set(beacon, "startLit", false);
++            lightGo.SetActive(true);
++            yield return null;
++            Assert.IsFalse(light.enabled, "dark light costs nothing");
++
++            beaconLit.Raise(true);
++            yield return null;
++            yield return null;
++            Assert.IsTrue(light.enabled);
++            Assert.Less(beacon.Ramp.Level, 1f, "ramps, never pops on");
++            Assert.AreEqual(2f * beacon.Ramp.Level, light.intensity, 1e-4f);
++        }
++    }
++}
+--- a/Assets/_Game/Tests/PlayMode/MyVrGame.Tests.PlayMode.asmdef
++++ b/Assets/_Game/Tests/PlayMode/MyVrGame.Tests.PlayMode.asmdef
+@@ -7,6 +7,7 @@
+         "MyVrGame.Boat",
+         "MyVrGame.Controls",
+         "MyVrGame.Core",
++        "MyVrGame.LampRoom",
+         "MyVrGame.Paddle",
+         "MyVrGame.Water"
+     ],

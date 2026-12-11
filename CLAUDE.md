@@ -13,8 +13,8 @@ the design docs.>
 
 ## Stack
 
-Unity <version> · <render pipeline> · OpenXR + Meta XR SDK <version> · Input System · Test Framework ·
-Localization. Build targets: <Windows x64 (PC VR) / Android (Quest)>.
+Unity 6000.3.29f1 (6.3 LTS) · URP 17.3 · OpenXR 1.16.1 + Meta XR Core / Interaction SDK 210.0.0 · Input System
+1.20 · Test Framework 1.6 (Localization: not installed yet). Build target: Android (Quest 3/3S standalone, 72 Hz).
 
 ## Pipeline (skill `game-pipeline`)
 

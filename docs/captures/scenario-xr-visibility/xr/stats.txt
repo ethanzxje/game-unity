@@ -1,0 +1,10 @@
+# capture-xr 2026-12-12 01:46 — runtime 'Meta XR Simulator', scene RowingPool, XR Game view + mono camera
+# render: quality=Mobile rp=Mobile_RPAsset msaa=4 eyeMsaa=1 scale=0.8 eye=1344x1408
+# drawCalls/batches/tris: render profiler of the XR frame (includes Editor overhead); renderers/frustumTris: eye frustum
+view	drawCalls	batches	tris	renderers	frustumTris
+Start	11	11	126070	4	56009
+V1_Forward	27	27	145548	18	66709
+V2_OverSide	31	31	146798	16	68049
+V3_CurrentLane	13	13	126310	6	56089
+V4_LowSun	13	13	126310	5	56089
+V5_Shore	21	21	127990	5	56021

@@ -1,0 +1,27 @@
+{
+    "name": "MyVrGame.EditorTools",
+    "rootNamespace": "MyVrGame.EditorTools",
+    "references": [
+        "Unity.XR.Management",
+        "Unity.XR.Management.Editor",
+        "MyVrGame.Boat",
+        "MyVrGame.Controls",
+        "MyVrGame.Core",
+        "MyVrGame.Environment",
+        "MyVrGame.Rowing",
+        "MyVrGame.Water",
+        "Unity.XR.Management",
+        "Unity.XR.Management.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

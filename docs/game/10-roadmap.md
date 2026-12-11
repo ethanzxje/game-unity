@@ -29,7 +29,7 @@ gameplay come later. Skill `game-concept`.
 - [x] Scope of the first complete version (v1): rough content size and what is left for later — `01-concept.md` "Scope of v1", user answer 2026-12-11
 - [x] [User] Concept approved by the user (decision log row) — `01-concept.md` Status approved 2026-12-11
 
-**Gate 0:** concept approved; world, core action, target and v1 scope written · checks: items, concept-approved, target-set · passed 2026-12-11 — `docs/game/01-concept.md`, `.claude/project.env`, status.py --gate GATE READY
+**Gate 0:** concept approved; world, core action, target and v1 scope written · checks: items, concept-approved, target-set · passed 2026-12-11 — `docs/agent/gates/gate-0.md` (`docs/game/01-concept.md`, status.py --gate GATE READY)
 
 ## Phase 1 — Foundation (world and core feel)
 
@@ -39,20 +39,23 @@ direction, the core action feels right, and it holds the frame rate. No story or
 
 Order (user, 2026-12-11): rowing and water first — the two highest risks (paddle feel, water at 72 Hz on Quest).
 
-- [ ] Foundation docs: comfort limits (boat speeds, yaw, currents), architecture, performance budgets per element; art direction for water first
-- [ ] Unity project set up (skill `project-setup`): packages, XR, render pipeline, core framework, scene builder, `VERIFY OK`
-- [ ] Player rig (seated, boat-mounted), comfort basics (fade, recenter, pause on focus loss); locomotion = paddling only
-- [ ] Boat + two-hand single-blade paddle physics, feel tuned to the concept numbers (stroke +0.5–0.7 m/s, cruise 1.2–1.8 m/s, cap 2.5 m/s, glide ~6 s, 15–25°/stroke, yaw cap 30°/s) — `physics-engineer`, kit extra `boat-physics`
+- [x] Foundation docs: comfort limits (boat speeds, yaw, currents), architecture, performance budgets per element; art direction for water first — `07`, `08`, `09`, `04`, `12`, `03` reviewed twice by `design-reviewer` (2026-12-11: BLOCKING/SHOULD FIX applied incl. quality tiers with per-tier GPU table summing to 12.5 ms, current cue in every tier, settings/save migration rules, beacon 300 m acceptance + V6, hero asset LOD caps, references with licenses), docs_check 0 errors
+- [x] Unity project set up (skill `project-setup`): packages, XR, render pipeline, core framework, scene builder, `VERIFY OK` — Unity 6000.3.29f1 URP, OpenXR 1.16.1 (Android, Meta Quest, multiview), Meta XR Core/Interaction 210.0.0, `XRRig.prefab` by `RigBuilder` (OVRCameraRig + InputGateway + RigFollower + ScreenFader), first XR capture through the Meta XR Simulator `docs/captures/setup-first-xr/xr/` (6 views, both eyes, 0 console errors), first Android development APK `Builds/android/MyVrGame.apk` (70 MB, profiler on), VERIFY OK 2026-12-11 (44 EditMode tests)
+- [x] Player rig (seated, boat-mounted), comfort basics (fade, recenter, pause on focus loss); locomotion = paddling only — `RigFollower` (rigid LateUpdate copy of the interpolated boat position + yaw, no smoothing, pitch/roll/heave only via the Boat motion setting), recenter/height only at start / recenter / resume behind the 0.2 s fade, `PauseController` on focus loss, `InputFocusGate`; tests `RigFollowerTests` (7 PlayMode: yaw delta = boat yaw delta, offset constant, no tilt, recenter occasions, queued recenter, no fade fight, disable mid-fade, Subtle ≤ 2°), `RigPoseMathTests`, `InputFocusGateTests`, `PauseStateTests`; `vr-code-reviewer` 0 BLOCKING (8 SHOULD FIX applied); VERIFY OK 2026-12-11 (99 EditMode)
+- [ ] Boat + two oars in oarlocks (push rowing, facing the bow, always held; decision log 2026-12-12 — the single-paddle evidence below is superseded and must be re-measured with `RowingScenarioTests`) physics, feel tuned to the concept numbers (stroke +0.5–0.7 m/s, cruise 1.2–1.8 m/s, cap 2.5 m/s, glide 1.5 → 0.75 m/s in 2.5–4 s and → 0.1 m/s in 8–12 s, 15–25°/stroke, yaw cap 30°/s) — `physics-engineer`, kit extra `boat-physics` — 2026-12-12: `PaddlingScenarioTests` (PlayMode, shipped BoatRig prefab, 1/72 s) all bands PASS: 1 stroke +0.634 m/s, cruise 1.450–1.456, hard peak 1.82 (0 releases), 18.7°/stroke, sweep 21.9 °/s, glide 2.86 s / 11.33 s, rock wall 2.40 m/s² (≤ 3; bumper physics-scene bug fixed), current yaw 2.53 °/s, roll ≤ 1.5°, 0 limiter clamps, 0.08 ms/step, 0 B GC; at rest on lagoon waves 0.028 m/s / 1.54 °/s / drift 0.003 m/s after the calmer-long-waves decision; Tuning table filled (`02-gameplay.md`); `vr-code-reviewer` 0 BLOCKING; VERIFY OK 2026-12-12 (172 EditMode, 28 PlayMode). PENDING User (feel on the headset)
+- [x] `RowingPool` scene by builder + `StrokeScript` scripted paddling scenarios (stroke table in `02-gameplay.md`) — `RowingPoolBuilder` (lagoon, current lane + reed/rope/post cues, rock wall, buoys, crates, V1–V5), `StrokeScript` + `PaddleScenarioRig` print `SCENARIO <name> value band PASS|FAIL` for speed, yaw, roll, coast-down (`PaddlingScenarioTests`, `BoatBuilder.RunScenarios`); runtime scenario `tools/scenarios/rowingpool-runtime.sh` 9/9 PASS; VERIFY OK 2026-12-12
 - [ ] Water surface: calm ripples, shallows tint and depth, currents visible (skill `vr-environment`), physics parity with the boat
-- [ ] Paddle–water feedback: blade ripples, drips, wake, haptic bite and drag
+- [ ] Paddle–water feedback: blade ripples, drips, wake, haptic bite and drag, placeholder paddle sounds (≤ 28 ms latency) — `PaddleFeedback` + `PaddleFeedbackLogic` (entry haptic 0.4–0.8 / 40 ms, drag 0.1–0.4 ∝ force, exit 0.15 / 20 ms, splash + drips, 3 plunks + drip + rush loop placeholders), `WaterRipples` (one dynamic mesh, pool 64, 1.5 s), `BoatWake` (> 1 m/s), audio DSP buffer 256; `PaddleFeedbackLatencyTests` (real FixedUpdates): haptic, ripple and plunk ≤ 2 frames after the blade crosses; `PaddleFeedbackLogicTests`, `RippleFieldTests` (0 B GC), `BoatWakeLogicTests`; `vr-code-reviewer` 0 BLOCKING, 2 SHOULD FIX applied; VERIFY OK 2026-12-12. PENDING Quest (on-device latency, audio crackle)
+- [ ] [Quest] Development APK builds, installs over adb and runs `RowingPool` on the Quest 3
 - [ ] [Quest] Rowing pool holds 72 Hz on Quest 3; GPU ms of the water in the performance doc
 - [ ] [User] Rowing + water feel check in the headset: approved or changes listed
-- [ ] Sky, sun and time of day (skill `vr-environment`)
+- [ ] Sky, sun and time of day (skill `vr-environment`) — 2026-12-12: 4 presets (Dawn / Morning / Afternoon / Night, `TimeOfDayBuilder`, `Data/Environment/TOD_*`), `EnvironmentApplier` per content scene (sun, sky, fog = horizon, trilight ambient, per-preset sky-only reflection), sky shader with relit cloud mask (`tools/art/cloud_mask.py`), sun/moon disk, belt of Venus, stars, dither, still 1 cube sample; mono captures `docs/captures/sky-tod/after2/`; tests EnvironmentState/SunMath/TimeOfDayPreset/SkyMaterial (EditMode) + EnvironmentApplier (PlayMode, 0 B blend, inactive-scene, Configure-after-Awake). OPEN for the tick: [Quest] sky + clouds GPU ms vs 09 (0.4 + 0.4 ms), XR captures both eyes (Mac/Quest), star shimmer + ASTC cloud edges checked in the headset
 - [ ] Clouds, mist / height fog and the horizon (skill `vr-environment`)
 - [ ] Sandbox world scene: a karst lagoon + channel + cave mouth in base art, lit (skill `level-design`)
 - [ ] Base audio: ambience and the paddling sounds and haptics (skill `audio`)
 - [ ] Graphics quality tiers for the world (skill `vr-graphics-settings`)
 - [ ] [Quest] Sandbox holds 72 Hz on Quest 3; GPU ms per element in the performance doc
+- [ ] [Quest] GPU ms + draw calls for Lighthouse_Quest3 view and LampRoom scene (lens opaque vs transparent)
 - [ ] [User] Feel check: the user plays the sandbox; look and core action approved or changes listed
 
 **Gate 1 (Foundation):** world looks as the art direction says, core action feels right to the user, budget met · checks: items, verify, perf-measured · open
@@ -79,6 +82,7 @@ still be base art. Skills `game-design-docs` (content doc), `level-design`, `vr-
 
 - [ ] Content doc: story premise, characters, beats per chapter/level, how the story is told in VR
 - [ ] (one line per chapter / level / story beat, written when the content doc is done)
+- [ ] `LampRoom` scene: dock entry through a fade (GameFlow), lens relighting, logbook / oil can / matchbox / MusicBox interactions
 - [ ] Main menu, pause, settings (comfort, graphics, audio), save/load and checkpoints
 - [ ] Onboarding teaches the core action and the loop without text walls
 - [ ] Ending and credits

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c8095b368998f0d8e1dcb05f4599fb, type: 3}
+  m_Name: TOD_Dawn
+  m_EditorClassIdentifier: MyVrGame.Environment::MyVrGame.Environment.TimeOfDayPreset
+  values:
+    SunElevation: 6
+    SunAzimuth: 90
+    SunLightColor: {r: 1, g: 0.8627451, b: 0.79607844, a: 1}
+    SunIntensity: 0.6
+    ShadowStrength: 0.45
+    SkyTop: {r: 0.7058824, g: 0.67058825, b: 0.84705883, a: 1}
+    SkyHorizon: {r: 0.9529412, g: 0.8039216, b: 0.7137255, a: 1}
+    SkyBelowHorizon: {r: 0.54901963, g: 0.5372549, b: 0.65882355, a: 1}
+    HorizonSharpness: 2
+    SunGlowColor: {r: 1, g: 0.8392157, b: 0.72156864, a: 1}
+    SunGlow: 0.55
+    SunGlowSize: 10
+    SunHalo: 0.5
+    SunDiskColor: {r: 1, g: 0.8862745, b: 0.78431374, a: 1}
+    SunDisk: 0.85
+    SunDiskSize: 1.2
+    AntiSunColor: {r: 0.8666667, g: 0.7058824, b: 0.7764706, a: 1}
+    AntiSun: 0.45
+    CloudLit: {r: 0.972549, g: 0.85490197, b: 0.79607844, a: 1}
+    CloudShade: {r: 0.73333335, g: 0.6901961, b: 0.8, a: 1}
+    CloudCoverage: 0.55
+    CloudOpacity: 0.65
+    CloudFade: 0.16
+    CloudSilver: 0.6
+    CloudYaw: 60
+    Stars: 0
+    FogStart: 8
+    FogEnd: 60
+    AmbientSky: {r: 0.7019608, g: 0.6666667, b: 0.79607844, a: 1}
+    AmbientEquator: {r: 0.9098039, g: 0.78431374, b: 0.72156864, a: 1}
+    AmbientGround: {r: 0.24705882, g: 0.36862746, b: 0.3882353, a: 1}
+  reflection: {fileID: 8900000, guid: d1d6cb25baf10022db52757525f3251d, type: 3}
