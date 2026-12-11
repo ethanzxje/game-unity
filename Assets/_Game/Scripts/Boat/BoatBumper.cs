@@ -25,7 +25,6 @@ namespace MyVrGame.Boat
 
         private readonly Collider[] buffer = new Collider[MaxColliders];
         private Rigidbody body;
-        private PhysicsScene physicsScene;
         private bool engaged;
         [System.NonSerialized] private bool initialized;
 
@@ -45,7 +44,6 @@ namespace MyVrGame.Boat
                 return;
             }
             body = GetComponent<Rigidbody>();
-            physicsScene = gameObject.scene.GetPhysicsScene();
             initialized = true;
         }
 
@@ -63,6 +61,9 @@ namespace MyVrGame.Boat
             LastDeceleration = 0f;
             Vector3 origin = body.position;
             Quaternion rotation = body.rotation;
+            // The scene is read every step, never cached: an instance made in one scene and moved to another (additive
+            // content scenes, scenes with their own physics) must look for obstacles where it lives now.
+            PhysicsScene physicsScene = gameObject.scene.GetPhysicsScene();
             int count = physicsScene.OverlapSphere(origin, searchRadius, buffer, obstacles, QueryTriggerInteraction.Ignore);
             float worst = 0f;
             float worstClosing = 0f;

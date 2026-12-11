@@ -76,6 +76,9 @@ Shader "MyVrGame/WaterMarker"
                 float2 e = (IN.uv - 0.5) * 2.0;
                 half d = half(length(e));
                 half alpha = saturate((1.0h - d) / max(_Shape.x, 0.02h));
+                // Alpha-to-coverage needs MSAA; without it (PC / Editor renderer, MSAA off) the quad showed as a square.
+                // Cutting at 0.5 keeps a round shape there; with MSAA the 0.5-1 band still gets the soft coverage edge.
+                clip(alpha - 0.5h);
                 half shade = lerp(1.0h - _Shape.y, 1.0h, half(IN.uv.y));
                 half3 color = _Color.rgb * shade;
                 color = MixFog(color, IN.fogFactor);

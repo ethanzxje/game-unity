@@ -44,12 +44,13 @@ namespace MyVrGame.EditorTools.Builders
 
         private static void BuildPersistent(StringBuilder log)
         {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Camera eye = BuildRig(scene, log);
+            // Loaded after NewScene / BuildRig: a Single NewScene unloads unreferenced assets, which leaves
+            // references loaded before it destroyed (seen as "value is missing" in SetRef).
             var loadRequested = BuilderUtil.LoadOrCreate<StringEventChannel>(EventsDir + "/LoadSceneRequested.asset");
             var sceneLoaded = BuilderUtil.LoadOrCreate<StringEventChannel>(EventsDir + "/SceneLoaded.asset");
             var telemetry = BuilderUtil.LoadOrCreate<TelemetryEventChannel>(EventsDir + "/Telemetry.asset");
-
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Camera eye = BuildRig(scene, log);
             ScreenFader fader = eye.GetComponentInChildren<ScreenFader>(true);
             if (fader == null)
             {

@@ -10,8 +10,8 @@ namespace MyVrGame.Water.Tests
     {
         private static readonly WaveComponent[] Lagoon =
         {
-            new WaveComponent(20f, 3.0f, 0.014f, 1f, 0.00f),
-            new WaveComponent(-35f, 1.9f, 0.011f, 1f, 0.31f),
+            new WaveComponent(20f, 3.0f, 0.005f, 1f, 0.00f),
+            new WaveComponent(-35f, 1.9f, 0.004f, 1f, 0.31f),
             new WaveComponent(75f, 1.1f, 0.008f, 1f, 0.62f),
             new WaveComponent(130f, 0.7f, 0.005f, 1f, 0.17f),
         };

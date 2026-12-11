@@ -15,12 +15,12 @@ MonoBehaviour:
   components:
   - directionDegrees: 20
     wavelength: 3
-    amplitude: 0.014
+    amplitude: 0.005
     steepness: 1
     phase: 0
   - directionDegrees: -35
     wavelength: 1.9
-    amplitude: 0.011
+    amplitude: 0.004
     steepness: 1
     phase: 0.31
   - directionDegrees: 75

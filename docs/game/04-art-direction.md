@@ -27,7 +27,7 @@ Tràng An, and stylized painterly landscape / water from free-license (Commons) 
 
 | Aspect | Rule | Numbers (starting point) |
 |---|---|---|
-| Surface motion | calm lagoon: sum-of-waves (Gerstner) small chop + 2 scrolling normal maps; no swell | 3–4 components, amplitude ≤ 0.04 m, wavelength 0.6–3 m |
+| Surface motion | calm lagoon: sum-of-waves (Gerstner) small chop + 2 scrolling normal maps; no swell | 3–4 components, amplitude ≤ 0.04 m, wavelength 0.6–3 m; components ≥ 1.5 m long ≤ 0.005 m each (the boat at rest follows them: yaw in view, `02-gameplay.md`) |
 | Physics parity | the same `WaveSet` drives the shader and the CPU `WaveSampler` (kit `vr-environment`); shared time wrapped at 600 s (all periods divide it) | parity error ≤ 5 mm with 2 inverse (fixed-point) iterations |
 | Water mesh | camera-centred radial / clipmap mesh, vertex spacing within 10 m per tier (Low 0.22 m, Medium and High 0.15 m), coarser beyond, flat far rings | ≤ 40 k triangles (Low ≤ 25 k), `09-performance.md` Quality tiers |
 | Color | deep → shallow gradient from depth = `WaterLevel` − bed height; bed height baked (texture or vertex data), level is a per-basin uniform so sluices can change it (no depth texture on Quest) | shallow `#5FB3A1` at ≤ 0.5 m depth, deep `#1F5C5E` beyond 3 m |

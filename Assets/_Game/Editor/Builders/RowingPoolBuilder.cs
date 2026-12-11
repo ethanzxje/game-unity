@@ -68,7 +68,9 @@ namespace MyVrGame.EditorTools.Builders
             BuildCaptureViews();
 
             WaterSurfaceBuilder.Build(scene, log);
+            LaneDressingBuilder.Build(dressing.transform, log);
             BoatBuilder.Build(scene, log);
+            PaddleFeedbackBuilder.Build(scene, log);
 
             BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))

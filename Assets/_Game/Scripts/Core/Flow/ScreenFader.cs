@@ -15,6 +15,16 @@ namespace MyVrGame.Core.Flow
     {
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
+        /// <summary>
+        /// Longest time one frame may advance a fade (s). A hitch frame (resume after focus loss, a load) can report
+        /// an unscaled delta longer than the whole fade; without this cap the fade would jump to its end in one
+        /// frame and the recenter / scene change it hides would be seen (07-comfort.md: changes behind a fade).
+        /// </summary>
+        public const float MaxFadeStep = 1f / 30f;
+
+        /// <summary>Time one frame advances a fade: the frame delta, capped at <see cref="MaxFadeStep"/>.</summary>
+        public static float FadeStep(float unscaledDeltaTime) => Mathf.Clamp(unscaledDeltaTime, 0f, MaxFadeStep);
+
         [SerializeField] private Color color = Color.black;
         [Tooltip("Seconds to fade to opaque. Value from the comfort doc (fade duration).")]
         [SerializeField] private float fadeOutSeconds = 0.2f;
@@ -47,7 +57,7 @@ namespace MyVrGame.Core.Flow
             while (t < duration)
             {
                 // Unscaled time: fades must also work while the game is paused (timeScale 0).
-                t += Time.unscaledDeltaTime;
+                t += FadeStep(Time.unscaledDeltaTime);
                 SetAlpha(Mathf.Lerp(start, target, duration > 0f ? t / duration : 1f));
                 yield return null;
             }

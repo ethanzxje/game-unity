@@ -390,6 +390,20 @@ namespace MyVrGame.EditorTools.Builders
                         case "closed": PaddleScenarios.ClosedSystem(make(), log); break;
                         case "stability": PaddleScenarios.Stability(make(), log); break;
                         case "collision": PaddleScenarios.Collision(make(), log, 6f); break;
+                        case "waves":
+                        case "waves1":
+                        case "waves2":
+                        case "waves3":
+                        {
+                            var set = ScriptableObject.CreateInstance<WaveSet>();
+                            WaveComponent[] all = WaterSurfaceBuilder.LagoonWaves;
+                            int keep = name.Trim().Length > 5 ? name.Trim()[5] - '0' : all.Length;
+                            var used = new WaveComponent[keep];
+                            Array.Copy(all, used, keep);
+                            set.Configure(used);
+                            PaddleScenarios.RestOnWaves(make(), log, new WaterQuery(new WaveSampler(set), new ConstantWaterLevel(0f), null), 70f);
+                            break;
+                        }
                         case "current": PaddleScenarios.CurrentOnly(make(), log, new CurrentField(0f, 3f, 6f, 0.6f, -1000f, 1000f), -6f); break;
                         case "timestep":
                             PaddleScenarioRig coarse = make();

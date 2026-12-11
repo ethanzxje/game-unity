@@ -6,7 +6,9 @@
         "MyVrGame.Controls",
         "MyVrGame.Core",
         "MyVrGame.Paddle",
-        "MyVrGame.Water"
+        "MyVrGame.Water",
+        "Unity.XR.Management",
+        "Unity.XR.Management.Editor"
     ],
     "includePlatforms": [
         "Editor"
