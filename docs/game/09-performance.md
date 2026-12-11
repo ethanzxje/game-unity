@@ -22,7 +22,7 @@ Target app GPU time ≤ 12.5 ms (≈ 10 % headroom under 13.9 ms). Environment (
 
 | Element | GPU ms | Notes |
 |---|---|---|
-| Water surface (incl. currents, shallows tint) | 2.0 | one surface per view, vertex waves + 2 normal maps; transparency only where measured affordable (open question) |
+| Water surface (incl. currents, shallows tint) | 2.0 | one premultiplied-alpha surface per view, vertex waves; fragment fetches: still water 9 (lagoon data, macro, 2 ripple cascades × 2 frames, world cubemap × 3 taps), current lanes 17 (+ second flow phase 4, foam 4); Low: 1 reflection tap (7 / 15). Textures: ripple arrays 6.3 MB + world cubemap 0.5 MB (ASTC 4×4). Unmeasured on Quest: [Quest] pass before the tier numbers are trusted |
 | Paddle–water VFX (ripples, drips, wake) | 0.5 | ≤ 64 live ripple decals, ≤ 200 particles |
 | Sky + sun | 0.4 | sky shader, horizon haze band |
 | Clouds | 0.4 | 2D noise layer in the sky shader (no volumetrics on Quest) |
@@ -55,7 +55,7 @@ per tier replaces them. The tier changes only the rows below; design, physics an
 | Fixed foveated rendering | High | Medium | Low |
 | MSAA | 2x | 2x | 4x |
 | Shadow distance · cascades | 15 m · 1 | 25 m · 1 | 40 m · 2 |
-| Water normal maps | 1 | 2 (scrolling) | 2 + detail normal within 5 m |
+| Water ripples · reflection taps | 2 spectrum cascades · 1 tap (`_WATER_REFL_STRETCH` off) | 2 cascades · 3 taps | 2 cascades · 3 taps |
 | Water surface | opaque fallback (painted bed in shallows) | alpha-blended with baked depth tint if the spike keeps water ≤ 2.0 ms, else the opaque fallback (below) | alpha-blended, depth tint + sparkle |
 | Foam / flow (minimum current cue in every tier) | shore mask foam + flow-map scrolled normals + foam streaks, flow map and streak texture at half resolution | shore foam + flow-map normals + foam streaks + drifting leaves/petals | same as Medium at full resolution, denser streaks |
 | Fog / mist cards | height fog only, 0 mist cards | height fog + ≤ 6 mist cards | height fog + ≤ 12 mist cards |

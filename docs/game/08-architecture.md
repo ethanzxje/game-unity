@@ -25,6 +25,7 @@ version pinned at project setup), URP, OpenXR + Meta XR SDK, Input System, Test 
 | Water | `WaveSet` (SO), `WaveSampler` (height, normal, orbital velocity at x, z, t; 2 inverse iterations), `WaterLevel` (per-basin level at x, z — constant in Foundation, driven by sluices in Gameplay), `CurrentField` (velocity at x, z; gradient / ramp limits from `07-comfort.md`), `WaterSurfaceApplier` (pushes WaveSet + levels into the material) | Core | listens `WaterLevelChanged` (Gameplay) |
 | Boat | `HullForces` (plain C#: buoyancy + drag from the hull proxy), `BoatBody` (rigidbody bridge), `BoatLimits` (comfort safety net), `RigFollower` (rig follows boat position + yaw, motion setting) | Core, Water | raises `BoatCollided(impulse)`; listens `SettingsChanged` |
 | Paddle | `BladeForces` (plain C#: drag + lift per blade sample), `PaddleBody`, `PaddleGrip` (two-hand joints, reaction on the seat), `PaddleFeedback` (haptic bite/drag, ripple and drip spawns) | Core, Controls, Water, Boat | raises `BladeEnteredWater(side, speed)`, `StrokeCompleted(side, impulse)`, `HapticRequested` |
+| Environment | `TimeOfDayPreset` (SO: one look per chapter), `EnvironmentState` (plain values + `Lerp`, linear colors), `SunMath`, `EnvironmentWriter` (sky material, sun light, RenderSettings), `EnvironmentApplier` (one per content scene, the only runtime writer of sky / sun / fog / ambient / environment reflection; writes RenderSettings only while its scene is active; runtime copy of `M_Sky`) | Core | — (preset per scene; live blend through `EnvironmentApplier.SetBlend`) |
 | Comfort | vignette, recenter, first-launch comfort panel values | Core, Boat | listens `SettingsChanged` |
 
 ```mermaid
@@ -109,3 +110,4 @@ rules are built:
 | Boat state | `BoatBody.Speed`, `BoatBody.YawRate`, `BoatBody.Pose` |
 | Rig comfort | `RigFollower.CameraPitchRoll` (must be 0 with motion setting None); rig yaw delta = boat yaw delta, position offset constant |
 | Water level | `WaterLevel.LevelAt(x, z)` |
+| Time of day | `EnvironmentApplier.SetPreset` / `SetBlend(from, to, t)` + `ApplyNow()`; Editor captures: `ViewCapture.CaptureViewsPreset(scene, dir, preset)` |

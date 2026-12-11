@@ -1,0 +1,188 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace MyVrGame.Environment
+{
+    /// <summary>
+    /// The only runtime code that writes the sky, the sun light and the scene's lighting settings (vr-environment rule).
+    /// One per content scene, with that chapter's <see cref="TimeOfDayPreset"/>: the day moves forward only at the
+    /// chapter change behind the fade (04-art-direction.md "Lighting"), so a scene normally applies once. A live blend
+    /// (e.g. dusk into night inside chapter 3) goes through <see cref="SetBlend"/>; it only moves colors and the sun,
+    /// nothing that reallocates.
+    /// RenderSettings belong to the ACTIVE scene: values are written only while this scene is active, and again when it
+    /// becomes active (GameFlow activates a content scene after its objects woke up). The sky is drawn with a runtime
+    /// copy of the template material, so Play mode never changes the M_Sky asset. 0 B per frame; no work per frame
+    /// unless a preset / blend changed or the lighting settings still wait for this scene to become active.
+    /// </summary>
+    public sealed class EnvironmentApplier : MonoBehaviour
+    {
+        [SerializeField] private TimeOfDayPreset preset;
+        [SerializeField] private Light sun;
+        [Tooltip("M_Sky: copied at runtime, never written in Play mode.")]
+        [SerializeField] private Material skyTemplate;
+
+        private Material skyInstance;
+        private TimeOfDayPreset blendFrom;
+        private TimeOfDayPreset blendTo;
+        private float blendT;
+        private bool valuesDirty = true;
+        private bool settingsPending = true;
+        private EnvironmentState current;
+
+        /// <summary>The scene's preset.</summary>
+        public TimeOfDayPreset Preset => preset;
+
+        /// <summary>The values applied last (blended when a blend is set).</summary>
+        public ref readonly EnvironmentState Current => ref current;
+
+        /// <summary>The sky material in use. In Play mode always a runtime copy (made on first use), so Play mode never
+        /// writes the template asset, whatever order Awake and <see cref="Configure"/> ran in.</summary>
+        public Material Sky
+        {
+            get
+            {
+                if (!Application.isPlaying || skyTemplate == null)
+                {
+                    return skyTemplate;
+                }
+                if (skyInstance == null)
+                {
+                    skyInstance = new Material(skyTemplate) { name = skyTemplate.name + " (runtime)" };
+                }
+                return skyInstance;
+            }
+        }
+
+        /// <summary>Builder seam: wire the applier.</summary>
+        public void Configure(TimeOfDayPreset scenePreset, Light sunLight, Material sky)
+        {
+            preset = scenePreset;
+            sun = sunLight;
+            if (sky != skyTemplate)
+            {
+                DestroyInstance();
+                skyTemplate = sky;
+            }
+            MarkDirty();
+        }
+
+        /// <summary>Use another preset (applied on the next frame, or now with <see cref="ApplyNow"/>).</summary>
+        public void SetPreset(TimeOfDayPreset value)
+        {
+            preset = value;
+            blendFrom = null;
+            blendTo = null;
+            MarkDirty();
+        }
+
+        /// <summary>
+        /// Live blend from <paramref name="from"/> to <paramref name="to"/> at <paramref name="t"/> (0..1). The
+        /// environment reflection switches at t = 0.5 (a cubemap swap, no re-bake).
+        /// </summary>
+        public void SetBlend(TimeOfDayPreset from, TimeOfDayPreset to, float t)
+        {
+            blendFrom = from;
+            blendTo = to;
+            blendT = Mathf.Clamp01(t);
+            MarkDirty();
+        }
+
+        private void MarkDirty()
+        {
+            valuesDirty = true;
+            settingsPending = true;
+        }
+
+        private void DestroyInstance()
+        {
+            if (skyInstance != null)
+            {
+                Destroy(skyInstance);
+                skyInstance = null;
+            }
+        }
+
+        private void OnEnable()
+        {
+            SceneManager.activeSceneChanged += OnActiveSceneChanged;
+            MarkDirty();
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.activeSceneChanged -= OnActiveSceneChanged;
+        }
+
+        private void OnDestroy()
+        {
+            DestroyInstance();
+        }
+
+        private void OnActiveSceneChanged(Scene previous, Scene next)
+        {
+            if (next == gameObject.scene)
+            {
+                settingsPending = true;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            // Nothing to do on most frames: values change only on a preset / blend change, and the lighting settings
+            // wait (one cheap check per frame) until this scene is the active one.
+            if (valuesDirty || (settingsPending && gameObject.scene == SceneManager.GetActiveScene()))
+            {
+                ApplyNow();
+            }
+        }
+
+        /// <summary>
+        /// Write the preset (or blend) now. The sky material and the sun are always written; the RenderSettings only
+        /// while this scene is the active one (otherwise the next activation writes them). Returns whether the
+        /// RenderSettings were written.
+        /// </summary>
+        public bool ApplyNow()
+        {
+            if (!Resolve(out current, out Cubemap reflection))
+            {
+                return false;
+            }
+            Material sky = Sky;
+            if (sky != null)
+            {
+                EnvironmentWriter.WriteSky(sky, current);
+            }
+            if (sun != null)
+            {
+                EnvironmentWriter.WriteSun(sun, current);
+            }
+            valuesDirty = false;
+            if (gameObject.scene != SceneManager.GetActiveScene())
+            {
+                return false;
+            }
+            EnvironmentWriter.WriteRenderSettings(current, sky, sun, reflection);
+            settingsPending = false;
+            return true;
+        }
+
+        private bool Resolve(out EnvironmentState state, out Cubemap reflection)
+        {
+            if (blendFrom != null && blendTo != null)
+            {
+                state = EnvironmentState.Lerp(blendFrom.Values, blendTo.Values, blendT);
+                reflection = blendT < 0.5f ? blendFrom.Reflection : blendTo.Reflection;
+                return true;
+            }
+            if (preset != null)
+            {
+                state = preset.Values;
+                reflection = preset.Reflection;
+                return true;
+            }
+            state = default;
+            reflection = null;
+            return false;
+        }
+    }
+}

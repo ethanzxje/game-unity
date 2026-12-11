@@ -2,13 +2,14 @@
     "name": "MyVrGame.EditorTools",
     "rootNamespace": "MyVrGame.EditorTools",
     "references": [
+        "Unity.XR.Management",
+        "Unity.XR.Management.Editor",
         "MyVrGame.Boat",
         "MyVrGame.Controls",
         "MyVrGame.Core",
+        "MyVrGame.Environment",
         "MyVrGame.Paddle",
-        "MyVrGame.Water",
-        "Unity.XR.Management",
-        "Unity.XR.Management.Editor"
+        "MyVrGame.Water"
     ],
     "includePlatforms": [
         "Editor"

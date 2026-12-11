@@ -108,6 +108,24 @@ namespace MyVrGame.EditorTools.Capture
             }
         }
 
+        /// <summary>
+        /// Time-of-day variant of <see cref="CaptureViews"/>: shows <paramref name="preset"/> (Dawn, Morning, Afternoon,
+        /// Night; <c>TimeOfDayBuilder</c>) in the opened scene before rendering. The scene is not saved.
+        /// </summary>
+        public static string CaptureViewsPreset(string scenePath, string outDir, string preset)
+        {
+            Preset = preset;
+            try
+            {
+                return CaptureViews(scenePath, outDir);
+            }
+            finally
+            {
+                Preset = null;
+            }
+        }
+
+        private static string Preset;
         private static MyVrGame.Core.Settings.QualityTier? Tier;
         private static string MotionView;
         private static float MotionDt;
@@ -125,6 +143,14 @@ namespace MyVrGame.EditorTools.Capture
                 }
             }
             var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            if (Preset != null)
+            {
+                string shown = MyVrGame.EditorTools.Builders.TimeOfDayBuilder.Preview(Preset);
+                if (shown != "ok")
+                {
+                    return shown;
+                }
+            }
             string dir = Path.IsPathRooted(outDir) ? outDir : Path.Combine(Directory.GetCurrentDirectory(), outDir);
             Directory.CreateDirectory(dir);
 
