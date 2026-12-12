@@ -34,6 +34,12 @@ namespace MyVrGame.Story
         }
 
         public float Length { get; }
+
+        /// <summary>Number of cues.</summary>
+        public int Count => cues.Length;
+
+        /// <summary>Cue <paramref name="index"/> in time order.</summary>
+        public Cue CueAt(int index) => cues[index];
         public float Time => time;
         public bool Finished => time >= Length;
 

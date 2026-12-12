@@ -14,7 +14,12 @@ and structure are in English.
 - Cross-references inside the cells point to other tabs of the same sheet: **O4** technical design, **O5** Radio AI
   (intent list), **O6** lighting puzzle + hint rules (levels 1–3), **O9** map and sketches, tab **guide** (tutorial
   cards). Ethan and Rose are team members named in the notes.
-- Empty "Final lines" cell = the final wording is not written yet; only the key ideas exist.
+- Empty "Final lines" cell = the final wording is not written yet; only the key ideas exist. Scenes 1–3 carry a
+  **DRAFT** (2026-12-12) written from the key ideas, for Ngân / the user to approve; the same wording is in
+  `Assets/_Game/Data/Radio/father_lines.tsv` (columns `status`, `text_vi`: FINAL = this file, SHEET = team-sheet
+  O5/O6, DRAFT = to approve).
+- **Decided 2026-12-12 (user):** the intro is a Unity cut scene shown in **third person** (not a pre-rendered 360° first
+  person video); the memory (scene 8) lasts 15 s; the demo total is 6–8.5 min.
 
 ## Overview
 
@@ -44,7 +49,17 @@ and structure are in English.
   1. Chào mừng con về nhà.
   2. Bảy ngọn đèn ngoài kia đều đã tắt, tàu đi biển không còn ánh sáng dẫn đường; con hãy tiếp nối công việc của cha.
   3. Dặn con mang radio theo, cần gì thì hỏi cha.
-- **Final lines:** *(not written yet)*
+- **Final lines:** *(DRAFT 2026-12-12 — for Ngân / the user to approve)*
+
+  > **[Khi người con bấm nút radio, tiếng rè rồi giọng cha cất lên — ý 1]**
+  > Chào mừng con về nhà.
+  >
+  > **[Ý 2]**
+  > Bảy ngọn đèn ngoài khơi kia đều đã tắt, tàu bè đi biển không còn ánh sáng dẫn đường. Con hãy tiếp nối công việc của cha.
+  >
+  > **[Ý 3]**
+  > Con nhớ mang radio theo nhé. Cần gì thì cứ hỏi cha.
+
 - **Sound:** Sóng xa vọng vào nhà; gió hoàng hôn nhẹ; nhạc nền intro chậm, nhẹ (guitar hoặc piano); tiếng "tách" khi
   bấm nút radio, tiếng rè rồi giọng cha; tiếng gỗ nứt khi sàn nứt (tùy chọn); tiếng "thịch" và gỗ kẽo kẹt khi nhảy
   lên thuyền.
@@ -67,7 +82,23 @@ and structure are in English.
   5. Chỉ nói khi người chơi đi sai hướng quá xa hoặc hỏi: muốn quay đầu thì một tay đẩy, một tay kéo.
 
   Thời điểm phát và gợi ý mức 1–3 của từng bước: theo O6, khối "Hướng dẫn chèo thuyền" (cùng luật gợi ý của O6).
-- **Final lines:** *(not written yet)*
+- **Final lines:** *(DRAFT 2026-12-12 — for Ngân / the user to approve)*
+
+  > **[1. Khi vừa ngồi vào thuyền]**
+  > Hai tay con đang cầm sẵn hai mái chèo rồi đấy.
+  >
+  > **[2. Ngay sau câu 1]**
+  > Khi mái chèo đã chìm dưới nước, con đẩy đều hai tay về phía trước, thuyền sẽ đi thẳng.
+  >
+  > **[3. Sau khoảng 3 nhịp đi thẳng]**
+  > Muốn rẽ bên nào thì con đẩy mạnh tay bên kia.
+  >
+  > **[4. Sau khoảng 6 nhịp, khen]**
+  > Con chèo khá lắm. Hồi nhỏ con hay ngồi ở mũi thuyền, ngắm cha chèo như thế này đấy.
+  >
+  > **[5. Khi quay lưng về hải đăng khoảng 10 giây]**
+  > Muốn quay đầu thì một tay con đẩy, một tay con kéo.
+
 - **Sound:** Mái chèo khua nước theo lực; sóng vỗ mạn thuyền; nhiễu radio ngắn trước mỗi câu của cha; nhạc intro nhỏ
   dần.
 - **Length:** 30–45 giây
@@ -84,7 +115,23 @@ and structure are in English.
   3. Gần đá ngầm (nếu làm): chèo chậm, vòng qua.
   4. Giữa đường, một câu kỷ niệm: đêm nào cha cũng đi đúng đường này.
   5. Khi thấy rõ hải đăng: sắp tới rồi.
-- **Final lines:** *(not written yet)*
+- **Final lines:** *(DRAFT 2026-12-12 — for Ngân / the user to approve)*
+
+  > **[1. Mở đầu, khi tới biển]**
+  > Con nghe thấy tiếng chuông không? Hải đăng ở phía đó đấy.
+  >
+  > **[2. Đi lệch hướng lâu]**
+  > Đi theo tiếng chuông nhé con.
+  >
+  > **[3. Gần đá ngầm]**
+  > Phía trước có đá ngầm. Chèo chậm thôi, vòng qua nó nhé con.
+  >
+  > **[4. Giữa đường]**
+  > Đêm nào cha cũng chèo đúng con đường này.
+  >
+  > **[5. Khi thấy rõ hải đăng]**
+  > Sắp tới rồi con.
+
 - **Sound:** Sóng và gió (âm thanh không gian, gió theo hướng cố định); chuông xa phát từ hướng hải đăng, to dần khi
   lại gần; mái chèo khua nước; nhạc lúc chèo đặt nhỏ dưới tiếng sóng; va đá (nếu làm): tiếng gỗ va đá ngắn.
 - **Length:** 60–90 giây
@@ -244,8 +291,8 @@ Found while importing; nothing else was changed. Each needs a decision-log row o
 
 | Topic | This script (sheet O7) | Other doc |
 |---|---|---|
-| Intro format | cut scene assembled in Unity, fixed viewpoints joined by fades; the radio scene filmed from a **third-person** view | `15-video-360.md`: pre-rendered 360° video, shot 2 **first person** at the desk; `03-content.md` §1: first person, own hands |
-| Memory length | 15 s | `03-content.md` §4: 15 s; `15-video-360.md`: memory video 25 s |
-| Total demo length | ≈ 6–8.5 min (submission says 5–7 min) | `03-content.md` Checkpoints: one 6–7.5 min run |
-| Scene 6→7 transition (music box revealed by the beam, "look at keepsake" event) | defined here | not yet in `03-content.md` / `08-architecture.md` |
-| Final Vietnamese lines | written for scenes 4–9; scenes 1–3 have key ideas only | `03-content.md` holds English beat summaries only |
+| Intro format | cut scene assembled in Unity, fixed viewpoints joined by fades; the radio scene filmed from a **third-person** view. **Decided 2026-12-12 (user):** Unity cut scene, third person | `15-video-360.md`: pre-rendered 360° video, shot 2 **first person** at the desk; `03-content.md` §1: first person, own hands — **synced 2026-12-12** (03, 15, 08 now say Unity cut scene, third person) |
+| Memory length | 15 s (**decided 2026-12-12 (user)**) | `03-content.md` §4: 15 s; `15-video-360.md`: memory video 25 s — **synced 2026-12-12** (15 s) |
+| Total demo length | ≈ 6–8.5 min (**decided 2026-12-12 (user)**; submission says 5–7 min) | `03-content.md` Checkpoints: one 6–7.5 min run — **synced 2026-12-12** (6–8.5 min) |
+| Scene 6→7 transition (music box revealed by the beam, "look at keepsake" event) | defined here | **synced 2026-12-12**: `KeepsakeSeen` event in `03-content.md` §3 and `08-architecture.md` |
+| Final Vietnamese lines | written for scenes 4–9; scenes 1–3 are **DRAFT** (2026-12-12, written from the key ideas, waiting for Ngân / the user to approve) | `03-content.md` holds English beat summaries only |

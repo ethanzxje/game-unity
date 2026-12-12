@@ -6,7 +6,8 @@ namespace MyVrGame.Boat
     /// Soft contact of the hull against rocks, walls and props (07-comfort.md: collision deceleration ≤ 3 m/s²,
     /// "bumper collider + damping, no instant stop"): probe points on the hull look for the closest obstacle surface;
     /// once stopping in the remaining gap needs the engage deceleration, the boat is braked with that constant
-    /// deceleration (<see cref="BumperMath"/>), the obstacle gets the opposite force. Only ever opposes the closing
+    /// deceleration (<see cref="BumperMath"/>) down to the touch speed the contact may take in one step, the obstacle
+    /// gets the opposite force. Only ever opposes the closing
     /// speed; the force acts at the centre of mass so a bump does not spin the boat (yaw comfort).
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
@@ -79,6 +80,9 @@ namespace MyVrGame.Boat
             Vector3 worstPoint = Vector3.zero;
             Rigidbody worstOther = null;
             Vector3 velocity = body.linearVelocity;
+            // Under this closing speed the contact itself may finish the stop: one solver step of it stays inside the
+            // comfort limit (slow approaches still touch).
+            float touchSpeed = BumperMath.TouchSpeed(tuning.BumperTouchDeceleration, dt);
             for (int c = 0; c < count; c++)
             {
                 Collider col = buffer[c];
@@ -104,8 +108,8 @@ namespace MyVrGame.Boat
                     Vector3 direction = d / distance;
                     Vector3 relative = velocity - otherVelocity;
                     float closing = relative.x * direction.x + relative.z * direction.z;
-                    float required = BumperMath.RequiredDeceleration(closing, distance, tuning.BumperSkin);
-                    if (required > worst && closing > tuning.BumperMinClosingSpeed)
+                    float required = BumperMath.RequiredDeceleration(closing, distance, tuning.BumperSkin, touchSpeed);
+                    if (required > worst)
                     {
                         worst = required;
                         worstClosing = closing;
@@ -118,7 +122,7 @@ namespace MyVrGame.Boat
             }
 
             float brake = BumperMath.BrakeDeceleration(worst, worstClosing, tuning.BumperEngageDeceleration,
-                tuning.BumperMaxDeceleration, engaged, dt);
+                tuning.BumperMaxDeceleration, engaged, dt, touchSpeed);
             if (brake <= 0f)
             {
                 engaged = false;

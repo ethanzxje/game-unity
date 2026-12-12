@@ -20,6 +20,9 @@ namespace MyVrGame.EditorTools.Builders
         public const string RadioDir = SceneBuilder.CodeRoot + "/Data/Radio";
         public const string LinesTsv = RadioDir + "/father_lines.tsv";
         public const string LinesAsset = RadioDir + "/FatherLines.asset";
+        /// <summary>father_lines.tsv: id, step, level, variants, length, meaning, status, text_vi.</summary>
+        private const int LineColumns = 8;
+        private static readonly string[] TextSeparator = { " | " };
         public const string PuzzleTuningPath = SceneBuilder.CodeRoot + "/Data/Tuning/PuzzleTuning.asset";
         public const string SpeakerAnchorPath = RigBuilder.AnchorsDir + "/RadioSpeakerAnchor.asset";
 
@@ -48,7 +51,8 @@ namespace MyVrGame.EditorTools.Builders
         /// <summary>Music and long loops stream compressed; short effects and lines decompress on load.</summary>
         private static readonly HashSet<string> Long = new HashSet<string>
         {
-            "Music_Intro", "Music_LightOn", "Music_MusicBox", "Music_Ending", "SFX_WavesLoop", "SFX_NightSea", "VO_Memory_01",
+            "Music_Intro", "Music_LightOn", "Music_MusicBox", "Music_Ending", "Music_Rowing", "SFX_WavesLoop", "SFX_NightSea",
+            "SFX_IntroAmbience", "SFX_RadioStaticLoop", "VO_Memory_01",
         };
 
         public static void Build(StringBuilder log)
@@ -134,18 +138,23 @@ namespace MyVrGame.EditorTools.Builders
                     continue;
                 }
                 string[] c = rows[i].Split('\t');
-                if (c.Length < 6)
+                if (c.Length != LineColumns)
                 {
-                    throw new System.InvalidOperationException($"{LinesTsv}:{i + 1}: expected 6 tab-separated columns.");
+                    throw new System.InvalidOperationException($"{LinesTsv}:{i + 1}: expected {LineColumns} tab-separated columns, found {c.Length}.");
                 }
                 int variants = Mathf.Max(1, int.Parse(c[3]));
+                string[] wordings = c[7].Split(TextSeparator, System.StringSplitOptions.None);
+                if (wordings.Length != variants)
+                {
+                    throw new System.InvalidOperationException($"{LinesTsv}:{i + 1}: '{c[0]}' has {variants} variants but {wordings.Length} wordings in text_vi (separator \" | \").");
+                }
                 AudioClip clip = c[4] == "short" ? shortClip : c[4] == "long" ? longClip : mediumClip;
                 var clipsArr = new AudioClip[variants];
                 for (int v = 0; v < variants; v++)
                 {
                     clipsArr[v] = clip;
                 }
-                entries.Add(new RadioLineEntry { id = c[0], step = c[1], level = int.Parse(c[2]), clips = clipsArr, meaning = c[5] });
+                entries.Add(new RadioLineEntry { id = c[0], step = c[1], level = int.Parse(c[2]), clips = clipsArr, meaning = c[5], status = c[6], text = wordings });
             }
             RadioLineTable table = BuilderUtil.LoadOrCreate<RadioLineTable>(LinesAsset);
             table.Configure(entries.ToArray(), Clip("SFX_RadioStatic"), Clip("SFX_RadioClick"));

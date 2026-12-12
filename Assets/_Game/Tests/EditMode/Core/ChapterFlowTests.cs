@@ -34,7 +34,7 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
-        public void Start_FromNone_LoadsIntro360()
+        public void Start_FromNone_LoadsIntro()
         {
             ChapterTransition t = flow.Handle(ChapterSignal.Start);
             Assert.IsTrue(t.Changed);
@@ -242,6 +242,32 @@ namespace MyVrGame.Core.Tests
             ChapterState state = ChapterFlow.StartStateFor(ChapterScenes.LampRoom, out bool runs);
             Assert.IsTrue(runs);
             Assert.AreEqual(ChapterState.Puzzle, state);
+        }
+
+        [Test]
+        public void IsContentScene_TestRunnerInitSceneWithBuildIndex_IsNotContent()
+        {
+            // Regression: in the Editor the runner's InitTestScene gets a build index (6 here); adopting it as content
+            // stopped the chapter from starting (Chapter1ScenarioTests "state None").
+            Assert.IsFalse(ChapterFlow.IsContentScene("InitTestScene2d78898a-685d-453f-bb4a-cb2a0fc533fc", 6));
+        }
+
+        [Test]
+        public void IsContentScene_GameSceneInBuildList_IsContent()
+        {
+            Assert.IsTrue(ChapterFlow.IsContentScene("RowingPool", 4));
+        }
+
+        [Test]
+        public void IsContentScene_ChapterSceneWithoutBuildIndex_IsContent()
+        {
+            Assert.IsTrue(ChapterFlow.IsContentScene(ChapterScenes.LampRoom, -1));
+        }
+
+        [Test]
+        public void IsContentScene_UnknownSceneWithoutBuildIndex_IsNotContent()
+        {
+            Assert.IsFalse(ChapterFlow.IsContentScene("Untitled", -1));
         }
     }
 }

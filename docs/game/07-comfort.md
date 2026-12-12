@@ -48,7 +48,7 @@ Foundation feel check and playtests; they only get stricter without a decision r
 | Fade duration (out / in), chapter change | 0.5 / 0.5 | s | time-of-day change happens while black |
 | Fade duration (out / in), quality tier switch | 0.2 / 0.2 | s | tier change (render scale, shadows, water variant) never pops in view (`09-performance.md`) |
 | Vignette start (when enabled) | yaw > 20 °/s or speed > 2.0 m/s | °/s, m/s | setting Off / Low / High, default **Off** (decision log); pivots trigger it by design for players who enable it; eye-locked mesh ring, not post (0.2 ms in `09-performance.md`) |
-| Oar grip: ghost hand shown when the tracked hand is further from the handle than | 30 | mm | starting point (skill `vr-hands`); `OarTuning.ghostSeparation` (no hand visual yet) |
+| Oar grip: ghost hand shown when the tracked hand is further from the handle than | 30 | mm | starting point (skill `vr-hands`); `OarTuning.ghostSeparation`; hand visual = Meta OVRHandPrefab driven by Capsense "Natural" (RigBuilder, 2026-12-12), no ghost material yet |
 | Paddle grip: release when separation > | 300 | mm | starting point; prevents the paddle yanking the hand |
 | Min distance of UI / text | 1.0 | m | world-space panels at 1.0–1.5 m, no text closer |
 | Seated eye height above water | 0.9 | m | concept; see Recenter and height |

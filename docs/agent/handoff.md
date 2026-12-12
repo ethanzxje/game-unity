@@ -2,6 +2,50 @@
 
 Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
 
+## Mac 2026-12-12 — Chapter 1 /goal (session game-unity-b7; DONE — VERIFY OK --playmode 2026-12-12)
+
+### Now
+- Phase 1 (Foundation) + Chapter 1 slice. Goal "Chapter 1 plays intro → ending, every non-headset item done" — done.
+- Last verify: VERIFY OK --playmode 2026-12-12 12:29 — lint 0, docs 0, EditMode 595, PlayMode 62 + 1 old inconclusive,
+  xr-visibility 8, oars-in-hands 12. `Chapter1ScenarioTests`: intro 48.5 (2 cuts in black), boat 25.4, crossing 74.4,
+  dock 1.1, puzzle 145.8, light 18.0, keepsake 12.5, tune 5.6, memory 15.0, ending 30.0, total 371.8 s (360–510).
+- Ticked (10-roadmap): boat RowBoatEdit1 line, father's radio, intro + memory (cut scene, 15 s), LampRoom, full-chapter scenario.
+- User decisions: intro = Unity cut scene, third person; memory 15 s; total 6–8.5 min (decision log).
+- User decisions (end of goal): keep the puzzle player model (rings 2–3 without a wait); goal scope = Chapter 1 items only
+  (Foundation lines Water surface, Paddle–water feedback, Progression, On-foot walking stay open, outside this goal).
+- Done this goal: model delivery merged (Matchbox/Matchstick/Mirror over the greybox; mirror + hand prefabs turned 180° to
+  face +Z); `Intro` scene (IntroBuilder/IntroDirector/CutSceneMath, GameFlow `CutFadeRequested`); hands hidden in Intro/Memory;
+  father_lines.tsv 8 columns (98 lines, DRAFT scenes 1–3) + FatherLinesTableTests; logbook/oil can; RowBoatEdit1 swap +
+  re-tune (physics-engineer) + bumper touch speed; vr-code-reviewer rounds: 0 BLOCKING, SHOULD FIX fixed.
+### Next
+1. [User] approve DRAFT lines (16-scene-script.md, father_lines.tsv status DRAFT), record voice, render memory_360.mp4 (15 s).
+2. [Quest] Chapter 1 start → end at 72 Hz; headset feel of RowBoatEdit1 rowing; hand height (hands 0.13–0.24 m under the eye).
+3. Human playtest: puzzle with a check-in per ring = 184.5 s (11-open-questions); scene 2 lower bound.
+### Open decisions
+- Intro character model (greybox `Figure_Placeholder` now); narration fits 15 s?; ISDK grab vs HandGrabber; bumper double event.
+- Peer session "Bố cục hải đăng" wants to change OarRig (grip-to-hold, against the "always held" decision), IntroBuilder
+  lighthouses (3 random) and add SeaRocksBuilder: told to wait for this verify and merge, not overwrite.
+
+## Mac 2026-12-12 — second model delivery (drive-download-20261212T015528Z-1-001; session "Model thiếu"; IN PROGRESS)
+- Check: 8 packs already in `Assets/_Game/Art/Models/Quest3` are identical to the drive (only skipped `*_Roughness`,
+  `*_Metallic`, FloorCrack's `WH_Floor` copy). Missing = 7: Hands (Hand_L/R), OilLantern, Matchbox, Matchstick, Mirror,
+  Rock1, RowBoatEdit1. Extracted to `/private/tmp/claude-502/s/990971483651/scratchpad/dl/`.
+- User decisions 2026-12-12: (1) REPLACE the player boat with RowBoatEdit1 (re-tune rowing: physics-engineer);
+  (2) LampRoom: real Matchbox / Matchstick / Mirror over the greybox, puzzle logic unchanged; (3) OilLantern, Rock1:
+  prefabs only; Hands: prefabs only, rig wiring belongs to session "Bật tay ảo" (it edits only RigBuilder.cs).
+- NOTHING of this session is in Assets/ (moved out 2026-12-12 so other sessions' BuildAll / verify stay green).
+  Staged in `/private/tmp/claude-502/s/990971483651/scratchpad/`: `stage/Editor/Builders/Quest3ArtBuilder.cs` (8 new
+  packages + prefabs OilLantern, Matchbox, Matchstick, Mirror, Rock1, Hand_L, Hand_R, RowBoatEdit1; `AllClips` hand
+  poses, `ClampTextures` MS_Wood, skinned tris in Describe) and `stage/Tests/EditMode/Art/Quest3ArtPrefabTests.cs`:
+  whole-file copies over git HEAD (md5 of HEAD in `q3.orig.md5`: if Assets differs, merge, don't overwrite);
+  `stage/Scripts/Puzzle/MirrorStandPose.cs` + `MirrorStandVisual.cs`, `stage/Tests/EditMode/Puzzle/MirrorStandPoseTests.cs`
+  (new files); LampRoomBuilder = anchored patch `python3 -I reapply_lamproom.py <repo>/Assets/_Game/Editor/Builders/LampRoomBuilder.cs`
+  (the audio session edits that file too: never copy a whole LampRoomBuilder over it).
+- Next when no other session holds the Editor (hands + audio sessions send "done"): `copy_packs.sh` → staged files → BuildAll → verify → boat swap brief
+  to physics-engineer (BuildRowboatVisual: RB2_* nodes, oar mesh frame, Radio_Mount without a socket, hull proxy,
+  OarTuning pins at the model's oarlocks ±0.665 m, RowboatVisual tests' 3.3 m → 3.42 m) → docs (13-assets-list rows,
+  decision log) → vr-code-reviewer.
+
 ## Mac 2026-12-12 — RowingGame sky / fog / light port, all 7 looks (session sky-port; IN PROGRESS)
 - User asked: take RowingGame's sky, fog and light over as they are, every scene (day and night), no changes to the sky.
 - Plan: presets `Rain`, `Fog`, `Wind`, `Storm`, `ClearNight`, `StarryNight` = RowingGame `WeatherBuilder.Region02…07`

@@ -43,6 +43,7 @@ namespace MyVrGame.Story.Tests
         {
             CueTimeline tl = ChapterTimelines.Intro();
             Assert.AreEqual(48f, tl.Length, 1e-4f);
+            Assert.That(tl.Length, Is.InRange(45f, 50f), "16-scene-script scene 1: 45–50 s");
             Assert.AreEqual(13f, tl.TimeOf(ChapterTimelines.RadioClick), 1e-4f);
             Assert.AreEqual(15f, tl.TimeOf(ChapterTimelines.IntroLine1), 1e-4f);
             Assert.AreEqual(20f, tl.TimeOf(ChapterTimelines.IntroLine2), 1e-4f);
@@ -51,11 +52,92 @@ namespace MyVrGame.Story.Tests
         }
 
         [Test]
-        public void MemoryCues_TwentyFiveSecondsNarrationAtOne()
+        public void IntroCues_RadioPickedUpBeforeTheClick_InTheRoomShot()
+        {
+            CueTimeline tl = ChapterTimelines.Intro();
+            float room = tl.TimeOf(ChapterTimelines.ShotRoom);
+            float pickUp = tl.TimeOf(ChapterTimelines.RadioPickUp);
+            Assert.Less(room, pickUp);
+            Assert.Less(pickUp + 1.2f, tl.TimeOf(ChapterTimelines.RadioClick), "the lift ends before the click");
+            Assert.Less(tl.TimeOf(ChapterTimelines.IntroLine3), tl.TimeOf(ChapterTimelines.ShotCrack), "all 3 lines in the room shot");
+            Assert.Less(tl.TimeOf(ChapterTimelines.ShotCrack), tl.TimeOf(ChapterTimelines.WoodCrack));
+        }
+
+        [Test]
+        public void IntroCues_EveryViewpointCutHappensWhileBlack()
+        {
+            Assert.IsTrue(CutSceneMath.CutsHappenInBlack(ChapterTimelines.Intro(),
+                ChapterTimelines.CutFadeSeconds + ChapterTimelines.CutMarginSeconds));
+        }
+
+        [Test]
+        public void CutsHappenInBlack_FalseForACutInView()
+        {
+            var tl = new CueTimeline(new[] { new Cue(1f, ChapterTimelines.ShotRoom), new Cue(2f, ChapterTimelines.FadeIn) }, 5f);
+            Assert.IsFalse(CutSceneMath.CutsHappenInBlack(tl, 0.4f));
+        }
+
+        [Test]
+        public void CutsHappenInBlack_FalseWhenTheFadeHasNotFinished()
+        {
+            var tl = new CueTimeline(new[]
+            {
+                new Cue(1f, ChapterTimelines.FadeOut), new Cue(1.2f, ChapterTimelines.ShotRoom), new Cue(2f, ChapterTimelines.FadeIn),
+            }, 5f);
+            Assert.IsFalse(CutSceneMath.CutsHappenInBlack(tl, 0.4f));
+        }
+
+        [Test]
+        public void CutsHappenInBlack_CutExactlyAtTheFadeEnd_TrueDespiteFloatRounding()
+        {
+            // 10.65f - 10f = 0.6499996f < 0.65f: the cut sits exactly where the fade (0.4 s) + margin (0.25 s) ends.
+            var tl = new CueTimeline(new[]
+            {
+                new Cue(10f, ChapterTimelines.FadeOut), new Cue(10.65f, ChapterTimelines.ShotRoom), new Cue(10.75f, ChapterTimelines.FadeIn),
+            }, 20f);
+            Assert.IsTrue(CutSceneMath.CutsHappenInBlack(tl, 0.65f));
+        }
+
+        [Test]
+        public void CutsHappenInBlack_Cut10msBeforeTheFadeEnd_False()
+        {
+            var tl = new CueTimeline(new[]
+            {
+                new Cue(10f, ChapterTimelines.FadeOut), new Cue(10.64f, ChapterTimelines.ShotRoom), new Cue(10.75f, ChapterTimelines.FadeIn),
+            }, 20f);
+            Assert.IsFalse(CutSceneMath.CutsHappenInBlack(tl, 0.65f));
+        }
+
+        [Test]
+        public void CutsHappenInBlack_FalseWhenNoFadeInFollowsTheCut()
+        {
+            var tl = new CueTimeline(new[] { new Cue(1f, ChapterTimelines.FadeOut), new Cue(1.5f, ChapterTimelines.ShotCrack) }, 5f);
+            Assert.IsFalse(CutSceneMath.CutsHappenInBlack(tl, 0.4f));
+        }
+
+        [Test]
+        public void Ease_ClampedSmoothAndMonotonic()
+        {
+            Assert.AreEqual(0f, CutSceneMath.Ease(-1f, 1.2f), 1e-6f);
+            Assert.AreEqual(0.5f, CutSceneMath.Ease(0.6f, 1.2f), 1e-6f);
+            Assert.AreEqual(1f, CutSceneMath.Ease(5f, 1.2f), 1e-6f);
+            Assert.AreEqual(1f, CutSceneMath.Ease(0f, 0f), 1e-6f);
+            float last = 0f;
+            for (float t = 0f; t <= 1.2f; t += 0.05f)
+            {
+                float v = CutSceneMath.Ease(t, 1.2f);
+                Assert.GreaterOrEqual(v, last);
+                last = v;
+            }
+        }
+
+        [Test]
+        public void MemoryCues_FifteenSecondsNarrationAfterTheFadeIn()
         {
             CueTimeline tl = ChapterTimelines.Memory();
-            Assert.AreEqual(25f, tl.Length, 1e-4f);
-            Assert.AreEqual(1f, tl.TimeOf(ChapterTimelines.MemoryNarration), 1e-4f);
+            Assert.AreEqual(15f, tl.Length, 1e-4f);
+            Assert.AreEqual(0.5f, tl.TimeOf(ChapterTimelines.MemoryNarration), 1e-4f);
+            Assert.Less(tl.TimeOf(ChapterTimelines.FadeOut), tl.Length);
         }
 
         [Test]

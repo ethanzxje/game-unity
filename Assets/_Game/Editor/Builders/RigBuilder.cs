@@ -19,6 +19,12 @@ namespace MyVrGame.EditorTools.Builders
     public static class RigBuilder
     {
         public const string OvrCameraRigPrefab = "Packages/com.meta.xr.sdk.core/Prefabs/OVRCameraRig.prefab";
+
+        /// <summary>Meta's hand prefab (OVRHand + OVRSkeleton + OVRMesh): picks the OVR or OpenXR skeleton itself.</summary>
+        public const string OvrHandPrefab = "Packages/com.meta.xr.sdk.core/Prefabs/OVRHandPrefab.prefab";
+
+        /// <summary>Meta's project config (Quest features); hand data (Capsense included) needs hand tracking on.</summary>
+        public const string OvrProjectConfigPath = "Assets/Oculus/OculusProjectConfig.asset";
         public const string AnchorsDir = SceneBuilder.CodeRoot + "/Data/Anchors";
         public const string SeatAnchorPath = AnchorsDir + "/BoatSeatAnchor.asset";
         public const string InputAnchorPath = AnchorsDir + "/InputGatewayAnchor.asset";
@@ -95,7 +101,14 @@ namespace MyVrGame.EditorTools.Builders
                     throw new System.InvalidOperationException("OVRManager.TrackingOrigin has no FloorLevel (SDK changed?).");
                 }
                 origin.enumValueIndex = floor;
+                // Capsense: hand poses generated from the controllers' touch sensors, drawn as bare hands
+                // ("Natural"), so the player sees their hands on the oars (07-comfort.md "Hands").
+                SetEnum(so, "controllerDrivenHandPosesType", "Natural");
                 so.ApplyModifiedPropertiesWithoutUndo();
+
+                AddHand(Require(ovr.transform, "LeftHandAnchor"), "HandLeft", preview);
+                AddHand(Require(ovr.transform, "RightHandAnchor"), "HandRight", preview);
+                EnableHandTrackingSupport(log);
 
                 ScreenFader fader = BuildFader(center, eye);
                 BuildVignette(center, eye);
@@ -124,7 +137,7 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     throw new System.InvalidOperationException($"Could not save {SceneBuilder.RigPrefabPath}.");
                 }
-                log.AppendLine($"prefab {SceneBuilder.RigPrefabPath}: OVRCameraRig (FloorLevel), InputGateway, RigFollower, ScreenFader, ComfortVignette");
+                log.AppendLine($"prefab {SceneBuilder.RigPrefabPath}: OVRCameraRig (FloorLevel, Capsense Natural hands), InputGateway, RigFollower, ScreenFader, ComfortVignette");
                 return saved;
             }
             finally
@@ -182,6 +195,96 @@ namespace MyVrGame.EditorTools.Builders
             faderRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             faderRenderer.receiveShadows = false;
             return faderGo.AddComponent<ScreenFader>();
+        }
+
+        /// <summary>
+        /// One OVRHandPrefab under a hand anchor, shown whenever the runtime has a hand pose (from the controller
+        /// through Capsense, or from hand tracking when the controller is put down).
+        /// </summary>
+        private static void AddHand(Transform anchor, string handType, Scene scene)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OvrHandPrefab);
+            if (prefab == null)
+            {
+                throw new System.InvalidOperationException($"{OvrHandPrefab} not found (Meta XR Core SDK changed?).");
+            }
+            var hand = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            hand.name = handType == "HandLeft" ? "LeftHandVisual" : "RightHandVisual";
+            hand.transform.SetParent(anchor, false);
+            Component ovrHand = hand.GetComponent("OVRHand");
+            if (ovrHand == null)
+            {
+                throw new System.InvalidOperationException("OVRHandPrefab has no OVRHand (SDK changed?).");
+            }
+            var so = new SerializedObject(ovrHand);
+            SetEnum(so, "HandType", handType);
+            SetEnum(so, "m_showState", "Always");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            // OVRSkeleton/OVRMesh follow OVRHand's HandType at runtime; set them too so the prefab reads right.
+            foreach (string type in new[] { "OVRSkeleton", "OVRMesh" })
+            {
+                Component c = hand.GetComponent(type);
+                if (c == null)
+                {
+                    continue;
+                }
+                var cso = new SerializedObject(c);
+                string field = type == "OVRSkeleton" ? "_skeletonType" : "_meshType";
+                SerializedProperty p = cso.FindProperty(field);
+                if (p != null && p.propertyType == SerializedPropertyType.Enum)
+                {
+                    SetEnum(cso, field, handType);
+                    cso.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+            foreach (Renderer r in hand.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        /// <summary>Quest features: Hand Tracking Support = Controllers And Hands (Capsense needs hand data).</summary>
+        private static void EnableHandTrackingSupport(StringBuilder log)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<ScriptableObject>(OvrProjectConfigPath);
+            if (config == null)
+            {
+                throw new System.InvalidOperationException($"{OvrProjectConfigPath} not found (Meta XR Core SDK set up?).");
+            }
+            var so = new SerializedObject(config);
+            SerializedProperty support = so.FindProperty("handTrackingSupport");
+            if (support == null)
+            {
+                throw new System.InvalidOperationException("OVRProjectConfig.handTrackingSupport not found (SDK changed?).");
+            }
+            int wanted = System.Array.IndexOf(support.enumNames, "ControllersAndHands");
+            if (wanted < 0)
+            {
+                throw new System.InvalidOperationException("OVRProjectConfig.HandTrackingSupport has no ControllersAndHands.");
+            }
+            if (support.enumValueIndex != wanted)
+            {
+                support.enumValueIndex = wanted;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(config);
+                AssetDatabase.SaveAssetIfDirty(config);
+                log.AppendLine($"{OvrProjectConfigPath}: handTrackingSupport = ControllersAndHands");
+            }
+        }
+
+        private static void SetEnum(SerializedObject so, string field, string value)
+        {
+            SerializedProperty p = so.FindProperty(field);
+            if (p == null)
+            {
+                throw new System.InvalidOperationException($"{so.targetObject.GetType().Name}.{field} not found (SDK changed?).");
+            }
+            int index = System.Array.IndexOf(p.enumNames, value);
+            if (index < 0)
+            {
+                throw new System.InvalidOperationException($"{so.targetObject.GetType().Name}.{field} has no '{value}'.");
+            }
+            p.enumValueIndex = index;
         }
 
         private static Transform Require(Transform root, string name)

@@ -29,6 +29,10 @@ namespace MyVrGame.Radio
         [SerializeField] private VoidEventChannel radioFadeRequested;
         [Tooltip("Static before each line, s.")]
         [SerializeField] private float staticSeconds = 0.35f;
+        /// <summary>The push-to-talk click plays on press and on release: kept low (user 2026-12-12, fewer harsh sounds).</summary>
+        [SerializeField, Range(0f, 1f)] private float clickVolume = 0.45f;
+        /// <summary>The static burst before every line sits under the father's voice, not over it.</summary>
+        [SerializeField, Range(0f, 1f)] private float staticVolume = 0.4f;
         [Tooltip("Radio fade-out in the ending, s.")]
         [SerializeField] private float fadeSeconds = 2f;
         [Tooltip("Placeholder length of a line without a clip, s (~8 s answers, 02-gameplay.md §9).")]
@@ -234,7 +238,7 @@ namespace MyVrGame.Radio
                 speaker.SetLight(down || IsSpeaking);
                 if (lines.Click != null && speaker.Source != null)
                 {
-                    speaker.Source.PlayOneShot(lines.Click);
+                    speaker.Source.PlayOneShot(lines.Click, clickVolume);
                 }
             }
             if (!down)
@@ -305,7 +309,7 @@ namespace MyVrGame.Radio
             speaker.SetLight(true);
             if (lines.StaticBurst != null && speaker.Source != null)
             {
-                speaker.Source.PlayOneShot(lines.StaticBurst);
+                speaker.Source.PlayOneShot(lines.StaticBurst, staticVolume);
             }
         }
 

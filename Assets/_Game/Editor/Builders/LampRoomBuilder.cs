@@ -20,7 +20,7 @@ namespace MyVrGame.EditorTools.Builders
     /// cold → warm lights, the beam, a sea plane below the windows with Ship1 for the ending, and the title card.
     /// Everything the player sees is under <c>Present</c> (hidden during the memory overlay). Idempotent.
     /// </summary>
-    public static class LampRoomBuilder
+    public static partial class LampRoomBuilder
     {
         public static readonly string ScenePath = SceneBuilder.ScenesDir + "/" + ChapterScenes.LampRoom + ".uni" + "ty";
         public const string MaterialsDir = SceneBuilder.CodeRoot + "/Art/Materials/Chapter1";
@@ -133,8 +133,9 @@ namespace MyVrGame.EditorTools.Builders
             Vector3 tableTop = PlayerPoint(RepairTable);
             Box(present.transform, "RepairTable", tableTop, new Vector3(0.6f, 0.04f, 0.5f), Wood, true);
             Pillar(present.transform, "RepairTableLeg", tableTop, Wood);
-            GameObject matchbox = Box(present.transform, "Matchbox", tableTop + PlayerDir(new Vector3(0.1f, 0.03f, 0.12f)),
-                new Vector3(0.07f, 0.02f, 0.045f), new Color32(0x9C, 0x3B, 0x2A, 0xFF), false);
+            // Real matchbox size (Matchbox_Quest3: 36.5 × 15.5 × 52 mm, the tray slides along the box's +Z).
+            GameObject matchbox = Box(present.transform, "Matchbox", tableTop + PlayerDir(new Vector3(0.1f, 0.02f + MatchboxSize.y * 0.5f, 0.12f)),
+                MatchboxSize, new Color32(0x9C, 0x3B, 0x2A, 0xFF), false);
             matchbox.transform.rotation = Quaternion.Euler(0f, SeatYaw + 90f, 0f);
             var trayGo = Box(matchbox.transform, "Tray", Vector3.zero, Vector3.one, new Color32(0xD8, 0xC8, 0xA0, 0xFF), false);
             trayGo.transform.localScale = new Vector3(0.9f, 0.8f, 0.95f);
@@ -144,7 +145,7 @@ namespace MyVrGame.EditorTools.Builders
             striker.transform.SetParent(matchbox.transform, false);
             striker.transform.localPosition = new Vector3(0f, 0f, 0.5f);
             striker.transform.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.forward);
-            GameObject match = Prim(PrimitiveType.Cube, present.transform, "Match", matchbox.transform.position + Vector3.up * 0.015f,
+            GameObject match = Prim(PrimitiveType.Cube, present.transform, "Match", matchbox.transform.position + Vector3.up * (MatchboxSize.y * 0.5f + 0.003f),
                 new Vector3(0.004f, 0.004f, 0.05f), Lit("M_MatchWood", new Color32(0xE0, 0xC8, 0x90, 0xFF), 0.8f), false);
             match.transform.rotation = matchbox.transform.rotation;
             var head = Prim(PrimitiveType.Sphere, match.transform, "Head", new Vector3(0f, 0f, 0.55f), new Vector3(1.6f, 1.6f, 0.15f),
@@ -154,16 +155,20 @@ namespace MyVrGame.EditorTools.Builders
             GameObject sparks = Prim(PrimitiveType.Sphere, head.transform, "Sparks", Vector3.zero, Vector3.one * 3f, Unlit("M_Spark", LampYellow), false);
             Grabbable boxGrab = matchbox.AddComponent<Grabbable>();
             SetGrab(boxGrab, GrabMode.Free, GrabButton.Grip, null);
+            DressMatchbox(matchbox, trayGo);
+            DressMatch(match, head);
             GameObject radio = PlaceRadio(present.transform, tableTop + PlayerDir(new Vector3(-0.15f, 0.02f, -0.1f)), log);
 
             // Mirror on its swivel stand, beside the west window (the sun comes in from −X, the player's right).
             Vector3 mirrorPos = PlayerPoint(MirrorStand);
-            Pillar(present.transform, "MirrorStand", mirrorPos - Vector3.up * 0.15f, Wood);
+            Pillar(present.transform, "MirrorStand", mirrorPos - Vector3.up * MirrorCentreAboveBase, Wood);
+            Box(present.transform, "MirrorStandTop", mirrorPos - Vector3.up * (MirrorCentreAboveBase + 0.015f), new Vector3(0.32f, 0.03f, 0.32f), Wood, false);
             var mirror = new GameObject("Mirror");
             mirror.transform.SetParent(present.transform, false);
             mirror.transform.SetPositionAndRotation(mirrorPos, Quaternion.LookRotation(new Vector3(0.2f, 0f, 1f)));
             Prim(PrimitiveType.Cylinder, mirror.transform, "Glass", Vector3.zero, new Vector3(0.25f, 0.005f, 0.25f),
                 Lit("M_MirrorGlass", new Color(0.85f, 0.9f, 0.95f), 0.05f, 1f), false).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            DressMirror(present.transform, mirror.transform);
             Grabbable mirrorGrab = mirror.AddComponent<Grabbable>();
             SetGrab(mirrorGrab, GrabMode.Swivel, GrabButton.Grip, Handle(mirror.transform, "MirrorEdge", mirrorPos + Vector3.up * 0.13f));
             GameObject spot = Prim(PrimitiveType.Quad, present.transform, "LightSpot", Vector3.zero, Vector3.one * 0.06f,
@@ -174,6 +179,10 @@ namespace MyVrGame.EditorTools.Builders
                 out Grabbable key, out Transform lid);
             Light reveal = AddLight(present.transform, "MusicBoxReveal", LightType.Point, LampYellow, 1.2f, 1.2f);
             reveal.transform.position = PlayerPoint(MusicBoxSpot) + Vector3.up * 0.4f;
+
+            // Decoration on the repair table: the keeper's logbook (red herring) and the oil can, both grabbable.
+            BuildDecor(present.transform, logic.transform, roomT, eye.transform, tuning, gatewayAnchor, haptics, log,
+                out Grabbable logbookGrab, out LogbookController logbookCtl, out Grabbable oilCanGrab);
 
             // Room lights: cold fill that warms up; the beam on the lens frame.
             Light fill = AddLight(present.transform, "Fill", LightType.Point, new Color32(0x80, 0x7C, 0xA8, 0xFF), 0.6f, 6f);
@@ -201,15 +210,17 @@ namespace MyVrGame.EditorTools.Builders
             title.transform.rotation = Quaternion.LookRotation(title.transform.position - PlayerPoint(new Vector3(0f, EyeHeight, 0f)));
 
             // Logic (outside Present so the tune and directors keep running during the memory overlay).
-            AudioSource sfx = ChapterAssetsBuilder.Source(logic.transform, "PuzzleSfx", null, true, minDistance: 1f, maxDistance: 8f);
+            AudioSource sfx = ChapterAssetsBuilder.Source(logic.transform, "PuzzleSfx", null, true, minDistance: 1f, maxDistance: 8f, volume: 0.7f);
             sfx.transform.position = PlayerPoint(new Vector3(0f, 1f, 0.4f));
             AudioSource music = ChapterAssetsBuilder.Source(logic.transform, "LightMusic", ChapterAssetsBuilder.Clip("Music_LightOn"), false);
             AudioSource burst = ChapterAssetsBuilder.Source(logic.transform, "FlameBurst", ChapterAssetsBuilder.Clip("SFX_FlameBurst"), true);
             burst.transform.position = wickPos;
             AudioSource tune = ChapterAssetsBuilder.Source(logic.transform, "MusicBoxTune", ChapterAssetsBuilder.Clip("Music_MusicBox"), false);
-            AudioSource horn = ChapterAssetsBuilder.Source(ship.transform, "Horn", ChapterAssetsBuilder.Clip("SFX_Horn"), true, minDistance: 40f, maxDistance: 400f);
+            AudioSource horn = ChapterAssetsBuilder.Source(ship.transform, "Horn", ChapterAssetsBuilder.Clip("SFX_Horn"), true, minDistance: 40f, maxDistance: 400f, volume: 0.5f);
             AudioSource endMusic = ChapterAssetsBuilder.Source(logic.transform, "EndingMusic", ChapterAssetsBuilder.Clip("Music_Ending"), false);
-            AudioSource wind = ChapterAssetsBuilder.Source(logic.transform, "Ambience", ChapterAssetsBuilder.Clip("SFX_WavesLoop"), false, true, true, volume: 0.3f);
+            // The draught through the door gaps (scenes 4–8, sheet O8 wind row) with the sea far below.
+            AudioSource wind = ChapterAssetsBuilder.Source(logic.transform, "Ambience", ChapterAssetsBuilder.Clip("SFX_WindLoop"), false, true, true, volume: 0.15f);
+            ChapterAssetsBuilder.Source(logic.transform, "SeaBelow", ChapterAssetsBuilder.Clip("SFX_WavesLoop"), false, true, true, volume: 0.15f);
 
             var grabberGo = new GameObject("HandGrabber");
             grabberGo.transform.SetParent(logic.transform, false);
@@ -217,7 +228,8 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(grabber, "gatewayAnchor", gatewayAnchor);
             BuilderUtil.SetRef(grabber, "hapticRequested", haptics);
             BuilderUtil.SetRef(grabber, "tuning", tuning);
-            SetArray(grabber, "grabbables", new Object[] { trayGrab, matchGrab, boxGrab, mirrorGrab, rings[0], rings[1], rings[2], lensGrab, musicBox, key });
+            SetArray(grabber, "grabbables", new Object[] { trayGrab, matchGrab, boxGrab, mirrorGrab, rings[0], rings[1], rings[2], lensGrab, musicBox, key, logbookGrab, oilCanGrab });
+            BuilderUtil.SetRef(logbookCtl, "grabber", grabber);
 
             var puzzleGo = new GameObject("LampPuzzle");
             puzzleGo.transform.SetParent(logic.transform, false);
@@ -288,6 +300,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(keepsake, "reveal", reveal);
             BuilderUtil.SetRef(keepsake, "sfx", sfx);
             BuilderUtil.SetRef(keepsake, "notchClick", ChapterAssetsBuilder.Clip("SFX_KeyClick"));
+            SetArray(keepsake, "moreNotchClicks", new Object[] { ChapterAssetsBuilder.Clip("SFX_KeyClick_02"), ChapterAssetsBuilder.Clip("SFX_KeyClick_03") });
             BuilderUtil.SetRef(keepsake, "tune", tune);
 
             var endingGo = new GameObject("Ending");
@@ -360,6 +373,99 @@ namespace MyVrGame.EditorTools.Builders
             room.transform.SetParent(parent, false);
             log.AppendLine($"[LampRoom] room {room.name} unpacked");
             return room;
+        }
+
+        // ---------------------------------------------------------------- real props over the puzzle objects
+
+        /// <summary>Matchbox_Quest3 outer size (README), m.</summary>
+        private static readonly Vector3 MatchboxSize = new Vector3(0.0365f, 0.0155f, 0.052f);
+
+        /// <summary>Mirror_Quest3: mirror centre (Pitch_Pivot, knob axis) above the base, m (README: 30 cm).</summary>
+        private const float MirrorCentreAboveBase = 0.30f;
+
+        /// <summary>
+        /// Empty child that cancels its parent's scale (the puzzle objects are scaled primitives), so a model placed under
+        /// it keeps its real size and still moves with the object. Valid because the child is not rotated against the
+        /// parent's scale axes.
+        /// </summary>
+        private static Transform UnscaledHolder(Transform parent, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            Vector3 s = parent.lossyScale;
+            go.transform.localScale = new Vector3(1f / s.x, 1f / s.y, 1f / s.z);
+            return go.transform;
+        }
+
+        /// <summary>Visual only: the art prefab without colliders (the puzzle object keeps its own grab volume).</summary>
+        private static GameObject PlaceVisual(string prefabPath, Transform parent, string name)
+        {
+            var prefab = ChapterAssetsBuilder.Load<GameObject>(prefabPath);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = name;
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            foreach (Collider c in go.GetComponentsInChildren<Collider>(true))
+            {
+                Object.DestroyImmediate(c);
+            }
+            return go;
+        }
+
+        private static void HideRenderer(GameObject go)
+        {
+            go.GetComponent<Renderer>().enabled = false;
+        }
+
+        /// <summary>Sleeve on the box, drawer on the sliding tray (both keep their grab logic; the greybox is hidden).</summary>
+        private static void DressMatchbox(GameObject box, GameObject tray)
+        {
+            GameObject model = PlaceVisual(Quest3ArtBuilder.MatchboxPrefab, UnscaledHolder(box.transform, "MatchboxVisual"), "Matchbox_Model");
+            model.transform.localPosition = Vector3.down * (MatchboxSize.y * 0.5f); // pivot at the bottom face
+            Transform drawer = FindChild(model.transform, "Drawer");
+            drawer.SetParent(UnscaledHolder(tray.transform, "DrawerVisual"), true);
+            HideRenderer(box);
+            HideRenderer(tray);
+        }
+
+        /// <summary>Matchstick model on the grabbed match (pivot mid-stick, head +Z like the greybox).</summary>
+        private static void DressMatch(GameObject match, GameObject head)
+        {
+            PlaceVisual(Quest3ArtBuilder.MatchstickPrefab, UnscaledHolder(match.transform, "MatchVisual"), "Matchstick_Model");
+            HideRenderer(match);
+            HideRenderer(head);
+        }
+
+        /// <summary>
+        /// Swivel-stand mirror: base on the stand pillar, head centre on the puzzle mirror's pivot; MirrorStandVisual turns
+        /// the yoke and tilts the head to the puzzle mirror's normal. The greybox glass is hidden.
+        /// </summary>
+        private static void DressMirror(Transform parent, Transform mirror)
+        {
+            Vector3 flat = Vector3.ProjectOnPlane(mirror.forward, Vector3.up).normalized;
+            var stand = PlaceVisual(Quest3ArtBuilder.MirrorPrefab, parent, "MirrorStand_Model");
+            stand.transform.SetPositionAndRotation(mirror.position - Vector3.up * MirrorCentreAboveBase, Quaternion.LookRotation(flat, Vector3.up));
+            HideRenderer(FindChild(mirror, "Glass").gameObject);
+            MirrorStandVisual visual = stand.AddComponent<MirrorStandVisual>();
+            BuilderUtil.SetRef(visual, "source", mirror);
+            BuilderUtil.SetRef(visual, "yawPivot", FindChild(stand.transform, "Yaw_Pivot"));
+            BuilderUtil.SetRef(visual, "pitchPivot", FindChild(stand.transform, "Pitch_Pivot"));
+            var so = new SerializedObject(visual);
+            so.FindProperty("restNormal").vector3Value = flat;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Transform FindChild(Transform root, string name)
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == name)
+                {
+                    return t;
+                }
+            }
+            throw new System.InvalidOperationException($"'{name}' missing under {root.name}.");
         }
 
         private static GameObject PlaceRadio(Transform parent, Vector3 position, StringBuilder log)

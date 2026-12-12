@@ -13,7 +13,11 @@ namespace MyVrGame.Radio
         [Tooltip("Hint lines: 1–3; 0 for other lines.")]
         public int level;
         public AudioClip[] clips = new AudioClip[0];
-        [Tooltip("What the line says (design meaning, from father_lines.csv); shown nowhere in the game.")]
+        [Tooltip("What the line says (design meaning, from father_lines.tsv); shown nowhere in the game.")]
         public string meaning = "";
+        [Tooltip("Wording status in father_lines.tsv: FINAL (16-scene-script), SHEET (team sheet O5/O6) or DRAFT (to approve).")]
+        public string status = "";
+        [Tooltip("Vietnamese wording, one per recorded variant (same order as clips); data only, never shown on screen yet.")]
+        public string[] text = new string[0];
     }
 }

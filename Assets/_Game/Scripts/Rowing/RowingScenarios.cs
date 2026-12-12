@@ -35,8 +35,8 @@ namespace MyVrGame.Rowing
         /// <summary>Oar pin drift limit, m.</summary>
         public const float MaxPinDrift = 0.005f;
 
-        /// <summary>Bow ahead of the hull origin, m (RowBoat_Quest3 stem).</summary>
-        public const float BowAhead = 1.65f;
+        /// <summary>Bow ahead of the hull origin, m (RowBoatEdit1 stem tip).</summary>
+        public const float BowAhead = 1.82f;
 
         /// <summary>Append one result line; true when <paramref name="value"/> is inside [min, max].</summary>
         public static bool Check(StringBuilder log, string name, float value, float min, float max, string unit)

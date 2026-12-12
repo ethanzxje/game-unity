@@ -1,13 +1,13 @@
 # Chapter 1 vertical slice — working plan (agent notes, 2026-12-12)
 
-Goal set by the user with /goal: one unbroken run intro → ending, 6–7.5 min, numbers from the docs. Roadmap lines
+Goal set by the user with /goal: one unbroken run intro → ending, 6–8.5 min (user 2026-12-12; was 6–7.5), numbers from the docs. Roadmap lines
 "Chapter 1 …" in Phase 2/3 of `docs/game/10-roadmap.md`; decisions in the README decision log (2026-12-12 rows).
 
 ## Scenes and flow
 
 | State (`ChapterState`) | Scene | Leaves on (channel) | Next |
 |---|---|---|---|
-| Intro | `Intro360` | `IntroFinished` (48 s timeline) | IntoBoat |
+| Intro | `Intro` (cut scene, third person, `IntroDirector`; replaces `Intro360`) | `IntroFinished` (48 s timeline) | IntoBoat |
 | IntoBoat (tutorial) | `Sea1` | `TutorialFinished` (~10 m rowed) | RowToLighthouse |
 | RowToLighthouse | `Sea1` | `BoatDocked` (bow ≤ 1.5 m, ≤ 0.8 m/s) | Docking |
 | Docking | load `LampRoom` (0.5 s jump fade) | scene ready (GameFlow) | Puzzle |
@@ -15,7 +15,7 @@ Goal set by the user with /goal: one unbroken run intro → ending, 6–7.5 min,
 | LightOn | `LampRoom` | `LightSequenceFinished` (15–20 s) | FindKeepsake |
 | FindKeepsake | `LampRoom` | `KeepsakeSeen` (box in view ~1 s) | Keepsake |
 | Keepsake | `LampRoom` | `KeepsakeOpened` (one key turn) + 5 s | Memory |
-| Memory | overlay `Memory360` on LampRoom | `MemoryFinished` (25 s) | Ending |
+| Memory | overlay `Memory360` on LampRoom | `MemoryFinished` (15 s) | Ending |
 | Ending | `LampRoom` (overlay unloaded) | `EndingFinished` (30 s) | Title |
 
 `ChapterFlow` (Core/Flow, plain C#) decides; `GameFlow` executes (only scene changer, fades 0.5 s at chapter
@@ -29,14 +29,14 @@ changes). Adopting an already-open chapter scene in the Editor enters that scene
 - `Radio` (Core, Controls): `HintSystem`, `Intent`, `IIntentClassifier` + `StubIntentClassifier`, `LinePicker`,
   `RadioLineTable` SO, `FatherRadio` (Persistent), `RadioSpeaker` + anchor (content scenes).
 - `Story` (Core, Boat, Rowing, Controls): `RowingTutorial`, `CrossingBeats`, `DockingCheck`, `SeaJourneyDirector`,
-  `Video360Timeline` + `Video360Player`, `EndingSequence` + `EndingDirector`.
+  `Video360Timeline` + `Video360Player` (memory), `IntroDirector` + `CutSceneMath` (intro cut scene, cut fades through `cutFadeRequested`), `EndingSequence` + `EndingDirector`.
 
 ## Choices made without a doc number (logged as open questions)
 
 - Ring "near the fit" haptic: within 5 cm. Matchbox tray travel 6 cm, open at ≥ 95 %. Strike: match head within
   2 cm of the striker moving ≥ 0.3 m/s. Out of reach (return-to-place): > 0.9 m from the seat eye point or below
   the floor + 0.05 m.
-- Memory length: 15-video-360 (25 s) wins over 02-gameplay (15 s) — newer doc.
+- Memory length: 15 s (user decision 2026-12-12; 15-video-360 updated, was 25 s).
 - Lamp room seat: `Spawn_Point` (0, 0, 1.15) facing the lens; puzzle props at the 03-content offsets on greybox
   supports (mirror, ring tray, repair table) until the modeler delivers them.
 - `Sea1` reuses the 100 m lagoon water; the 110 m route runs on the diagonal.
@@ -48,7 +48,7 @@ changes). Adopting an already-open chapter scene in the Editor enters that scene
   `GameFlow` rewritten as chapter host (`runChapter`, 9 Void channels + `chapterStateChanged` Int, overlay push/pop,
   `Signal`, `SimulateChapterState`), `ScreenFader.FadeTo(t, s)`; Puzzle: `LampPuzzle`, `PuzzleRules`, `MirrorAim`,
   `RingFit`, `LensAim`, `StrikeDetector`, `ReturnToPlace`, `TraySlide`, `KeepsakeLogic`/`KeepsakeRules`; Story:
-  `RowingTutorial`, `SeaRules`, `SeaInput`, `DockingCheck`, `CueTimeline`, `ChapterTimelines` (intro 48 / memory 25 /
+  `RowingTutorial`, `SeaRules`, `SeaInput`, `DockingCheck`, `CueTimeline`, `ChapterTimelines` (intro 48 / memory 15 /
   ending 30 s), `ShipTurn`; Radio: `HintSystem`, `Intent`, `IntentPriority`, `LinePicker`, `StubIntentClassifier`,
   `StubSpeechToText`, `IIntentClassifier`, `ISpeechToText`.
 - [x] Runtime bridges compiled (verify 2026-12-12, EditMode 388): `InputGateway` (+PrimaryButton A/X, +trigger/button

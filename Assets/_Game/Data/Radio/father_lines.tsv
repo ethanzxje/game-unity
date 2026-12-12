@@ -1,95 +1,99 @@
-id	step	level	variants	length	meaning
-row.takeoars		0	1	short	Take both oars.
-row.straight		0	1	medium	With the blades in the water, push both hands forward evenly to go straight.
-row.turn		0	1	medium	To turn to a side, push harder with the other hand.
-row.praise		0	1	long	Praise; as a small child you used to sit at the bow and watch me row.
-row.turnaround		0	1	medium	To turn around, one hand pushes and one hand pulls.
-sea.bell		0	1	medium	Listen to the bell; that is where the lighthouse is.
-sea.followbell		0	1	short	Follow the bell.
-sea.reef		0	1	medium	Row slowly and go around the rocks.
-sea.halfway		0	1	medium	Every night I rowed this very route.
-sea.almost		0	1	short	Almost there.
-sea.firstlight		0	1	medium	This is the first light, the one I lit first every evening.
-puzzle.wickout		0	1	medium	The wick is out and the frame is empty.
-puzzle.damp		0	1	medium	The matches are damp, but the afternoon sun is still there.
-puzzle.wickpraise		0	1	short	Short praise: the wick caught.
-puzzle.ringpraise		0	2	short	Short praise for a ring.
-puzzle.facesea		0	1	medium	The lamp must face the sea.
-puzzle.lensnofire		0	1	medium	The lens is ready, but the lamp has no fire.
-puzzle.firenolens		0	1	medium	There is fire, but the lens is missing.
-keepsake.leftsomething		0	1	long	I left something for you in this room; look below the window.
-keepsake.remember		0	1	medium	Do you remember this music box?
-keepsake.windit		0	1	short	Wind it up.
-ending.ship		0	1	long	The ship avoided the reef thanks to the light you lit; keeping the flame means keeping others safe.
-ending.last		0	1	long	Six more lights to go, and I believe you can light them.
-hint.row.grip.1	row.grip	1	1	medium	The oars are right beside you.
-hint.row.grip.2	row.grip	2	1	medium	One handle by each hand.
-hint.row.grip.3	row.grip	3	2	medium	Reach each hand to a handle and hold the side button.
-hint.row.straight.1	row.straight	1	1	medium	The blades must touch the water.
-hint.row.straight.2	row.straight	2	1	medium	Raise the handles so the blades sink, then push evenly.
-hint.row.straight.3	row.straight	3	2	medium	Raise, push forward, press down to lift, pull back, repeat.
-hint.row.turn.1	row.turn	1	1	medium	The bow has drifted.
-hint.row.turn.2	row.turn	2	1	medium	To go left row harder on the right, and the other way round.
-hint.row.turn.3	row.turn	3	2	medium	Row one side only: right hand turns the bow left, left hand turns it right.
-hint.row.turnaround.1	row.turnaround	1	1	medium	You are facing away from the lighthouse.
-hint.row.turnaround.2	row.turnaround	2	1	medium	One push, one pull turns the boat.
-hint.row.turnaround.3	row.turnaround	3	2	medium	One handle forward, the other back, both blades in the water.
-hint.sea.crossing.1	sea.crossing	1	1	medium	Listen for the bell.
-hint.sea.crossing.2	sea.crossing	2	1	medium	The bell is where the lighthouse is; keep the bow toward it.
-hint.sea.crossing.3	sea.crossing	3	2	medium	Row evenly toward the bell; correct with one side when the bow drifts.
-hint.puzzle.0.1	puzzle.0	1	1	medium	Look at the lamp and the table.
-hint.puzzle.0.2	puzzle.0	2	1	medium	The lamp needs fire and its lens.
-hint.puzzle.0.3	puzzle.0	3	2	medium	Start with the matchbox on the table, or the rings in the tray.
-hint.puzzle.1.1	puzzle.1	1	1	medium	There are matches on the table.
-hint.puzzle.1.2	puzzle.1	2	1	medium	Hold the matchbox and pull its tray out.
-hint.puzzle.1.3	puzzle.1	3	2	medium	Grip the box in one hand, pull the tray with the trigger of the other, then take a match.
-hint.puzzle.2.1	puzzle.2	1	1	medium	Try the match on the side of the box.
-hint.puzzle.2.2	puzzle.2	2	1	medium	Drag the match head along the striker.
-hint.puzzle.2.3	puzzle.2	3	2	medium	Strike it along the rough side of the box.
-hint.puzzle.3.1	puzzle.3	1	1	medium	The sun is still there.
-hint.puzzle.3.2	puzzle.3	2	1	medium	The mirror catches the sun from the window.
-hint.puzzle.3.3	puzzle.3	3	2	medium	Turn the mirror so its light spot rests on the wick.
-hint.puzzle.4.1	puzzle.4	1	1	medium	The lens frame is empty.
-hint.puzzle.4.2	puzzle.4	2	1	medium	The rings in the tray belong in the frame.
-hint.puzzle.4.3	puzzle.4	3	2	medium	Line up the notch on the ring with the notch on the frame and let go.
-hint.puzzle.5.1	puzzle.5	1	1	medium	Two more rings.
-hint.puzzle.5.2	puzzle.5	2	1	medium	Each ring has its own groove.
-hint.puzzle.5.3	puzzle.5	3	2	medium	Match the notches and set the ring in its groove.
-hint.puzzle.6.1	puzzle.6	1	1	medium	One more ring.
-hint.puzzle.6.2	puzzle.6	2	1	medium	The last ring goes in its groove too.
-hint.puzzle.6.3	puzzle.6	3	2	medium	Match the notch, set it in, let go.
-hint.puzzle.7.1	puzzle.7	1	1	medium	The light has to reach the ships.
-hint.puzzle.7.2	puzzle.7	2	1	medium	Turn the lens frame toward the sea.
-hint.puzzle.7.3	puzzle.7	3	2	medium	Grip the frame and turn it until the beam points out to sea.
-hint.keepsake.find.1	keepsake.find	1	1	medium	Look around the room.
-hint.keepsake.find.2	keepsake.find	2	1	medium	Under the window.
-hint.keepsake.find.3	keepsake.find	3	2	medium	Look at the foot of the wall right under the window; there is a small wooden box.
-hint.keepsake.wind.1	keepsake.wind	1	1	medium	It needs winding.
-hint.keepsake.wind.2	keepsake.wind	2	1	medium	The key is on its side.
-hint.keepsake.wind.3	keepsake.wind	3	2	medium	Hold the box and turn the key one full turn with the trigger.
-checkin		0	3	short	Are you still there? / Do you need help? / If you are stuck, just ask me.
-later		0	2	medium	That is a story for another page.
-encourage		0	2	short	You can do it; here is a little more help.
-repeat.leadin		0	1	short	Let me say it again.
-intent.I01		0	2	medium	Greeting
-intent.I02		0	2	medium	What next
-intent.I03		0	2	medium	How to row
-intent.I04		0	2	medium	Puzzle help
-intent.I05		0	2	medium	Hint or skip
-intent.I06		0	2	medium	Did I do it right
-intent.I07		0	2	medium	Controls
-intent.I08		0	2	medium	Keepsake
-intent.I09		0	2	medium	The lighthouses
-intent.I10		0	2	medium	The stormy night
-intent.I11		0	2	medium	Where is father
-intent.I12		0	2	medium	Memories
-intent.I13		0	2	medium	Island and weather
-intent.I14		0	2	medium	Feelings
-intent.I15		0	2	medium	Thanks and goodbye
-intent.I16		0	2	medium	Off-topic
-intent.I17		0	2	medium	Unclear: the signal is weak, say it again
-intent.I18		0	2	medium	Repeat
-intent.I19		0	2	medium	Are you AI: what you hear are the lines I wrote for you
-intent.I20		0	2	medium	Player's emotions
-intent.I21		0	2	medium	Mother and family
-intent.I22		0	2	medium	Dizzy or tired: stop rowing, look at the horizon, rest
+id	step	level	variants	length	meaning	status	text_vi
+intro.1		0	1	short	Intro, scene 1: welcome home (the father's first words from the radio).	DRAFT	Chào mừng con về nhà.
+intro.2		0	1	long	Intro, scene 1: the seven lights out at sea are all dark and ships have no guide; carry on his work.	DRAFT	Bảy ngọn đèn ngoài khơi kia đều đã tắt, tàu bè đi biển không còn ánh sáng dẫn đường. Con hãy tiếp nối công việc của cha.
+intro.3		0	1	medium	Intro, scene 1: take the radio with you; ask when you need anything.	DRAFT	Con nhớ mang radio theo nhé. Cần gì thì cứ hỏi cha.
+row.takeoars		0	1	short	Both your hands already hold the two oars (no button needed).	DRAFT	Hai tay con đang cầm sẵn hai mái chèo rồi đấy.
+row.straight		0	1	medium	With the blades in the water, push both hands forward evenly to go straight.	DRAFT	Khi mái chèo đã chìm dưới nước, con đẩy đều hai tay về phía trước, thuyền sẽ đi thẳng.
+row.turn		0	1	medium	To turn to a side, push harder with the other hand.	DRAFT	Muốn rẽ bên nào thì con đẩy mạnh tay bên kia.
+row.praise		0	1	long	Praise; as a small child you used to sit at the bow and watch me row.	DRAFT	Con chèo khá lắm. Hồi nhỏ con hay ngồi ở mũi thuyền, ngắm cha chèo như thế này đấy.
+row.turnaround		0	1	medium	To turn around, one hand pushes and one hand pulls.	DRAFT	Muốn quay đầu thì một tay con đẩy, một tay con kéo.
+sea.bell		0	1	medium	Listen to the bell; that is where the lighthouse is.	DRAFT	Con nghe thấy tiếng chuông không? Hải đăng ở phía đó đấy.
+sea.followbell		0	1	short	Follow the bell.	DRAFT	Đi theo tiếng chuông nhé con.
+sea.reef		0	1	medium	Row slowly and go around the rocks.	DRAFT	Phía trước có đá ngầm. Chèo chậm thôi, vòng qua nó nhé con.
+sea.halfway		0	1	medium	Every night I rowed this very route.	DRAFT	Đêm nào cha cũng chèo đúng con đường này.
+sea.almost		0	1	short	Almost there.	DRAFT	Sắp tới rồi con.
+sea.firstlight		0	1	medium	This is the first light, the one I lit first every evening.	FINAL	Ngọn đầu tiên đây rồi. Ngọn này lúc nào cũng là ngọn cha thắp trước tiên.
+puzzle.wickout		0	1	medium	The wick is out and the frame is empty.	FINAL	Căn phòng này lâu rồi không có ai thắp đèn con ạ. Khung kính cũng trống trơn.
+puzzle.damp		0	1	medium	The matches are damp, but the afternoon sun is still there.	DRAFT	Diêm để lâu ẩm hết rồi con ạ. Nhưng nắng chiều vẫn còn đó.
+puzzle.wickpraise		0	1	short	Short praise: the wick caught.	DRAFT	Bấc bén lửa rồi. Khá lắm con.
+puzzle.ringpraise		0	2	short	Short praise for a ring.	DRAFT	Khớp rồi đấy. | Vòng kính vào đúng chỗ rồi con.
+puzzle.facesea		0	1	medium	The lamp must face the sea.	SHEET	Đèn phải nhìn ra biển mới dẫn đường được con ạ.
+puzzle.lensnofire		0	1	medium	The lens is ready, but the lamp has no fire.	SHEET	Kính đủ rồi, mà đèn chưa có lửa con ạ.
+puzzle.firenolens		0	1	medium	There is fire, but the lens is missing.	SHEET	Có lửa rồi, còn thiếu kính.
+keepsake.leftsomething		0	1	long	I left something for you in this room; look below the window.	FINAL	Đèn sáng rồi đấy con. ... Cha có để lại cho con một thứ trong phòng này, con hãy nhìn xuống bên dưới cửa sổ xem.
+keepsake.remember		0	1	medium	Do you remember this music box?	FINAL	Con còn nhớ chiếc hộp nhạc này không?
+keepsake.windit		0	1	short	Wind it up.	FINAL	Con vặn chìa dây cót một vòng... cho nó hát lại như hồi đó.
+memory.narration		0	1	long	Memory, scene 8: the first night the child came up to the lamp room, the music box, the seven lights, the answer about why he goes out every night, falling asleep on his shoulder; since you left, every lighting he thought of you.	FINAL	Đêm ấy con lên năm, lần đầu theo cha lên phòng đèn. Cha lên dây hộp nhạc cho con nghe. Con ngồi bên cửa sổ, đếm đủ bảy ngọn đèn ngoài khơi, rồi hỏi sao đêm nào cha cũng phải đi. Cha bảo: để người ngoài biển biết đường về nhà. Hộp nhạc chưa dứt, con đã ngủ trên vai cha. ... Từ ngày con đi xa, mỗi lần thắp đèn, cha lại nghĩ đến con.
+ending.ship		0	1	long	The ship avoided the reef thanks to the light you lit; keeping the flame means keeping others safe.	FINAL	Con thấy không? Con tàu ấy tránh được đá... là nhờ ngọn đèn con vừa thắp. Giữ lửa cho đèn, là giữ bình yên cho người ta đấy con.
+ending.last		0	1	long	Six more lights to go, and I believe you can light them.	FINAL	Còn sáu ngọn nữa. Cha tin con thắp được.
+hint.row.straight.1	row.straight	1	1	medium	The blades must touch the water.	SHEET	Lưỡi chèo phải chạm nước thì thuyền mới đi.
+hint.row.straight.2	row.straight	2	1	medium	Raise the handles so the blades sink, then push evenly.	SHEET	Nâng cán cho lưỡi chìm xuống rồi đẩy đều hai tay.
+hint.row.straight.3	row.straight	3	2	medium	Raise, push forward, press down to lift, pull back, repeat.	DRAFT	Nâng cán cho lưỡi chìm, đẩy đều về trước, ấn cán cho lưỡi nhấc lên, kéo về rồi lặp lại. | Con nâng cán cho lưỡi chèo chìm xuống nước rồi đẩy đều hai tay về trước. Xong thì ấn cán cho lưỡi nhấc lên, kéo về và làm nhịp mới.
+hint.row.turn.1	row.turn	1	1	medium	The bow has drifted.	SHEET	Mũi thuyền lệch rồi con.
+hint.row.turn.2	row.turn	2	1	medium	To go left row harder on the right, and the other way round.	SHEET	Muốn sang trái thì chèo mạnh tay phải, và ngược lại.
+hint.row.turn.3	row.turn	3	2	medium	Row one side only: right hand turns the bow left, left hand turns it right.	DRAFT	Chỉ chèo một bên: chèo tay phải thì mũi sang trái, chèo tay trái thì mũi sang phải. | Con cứ để một tay nghỉ, chỉ chèo bằng tay kia. Chèo tay phải thì mũi thuyền quay sang trái, chèo tay trái thì quay sang phải.
+hint.row.turnaround.1	row.turnaround	1	1	medium	You are facing away from the lighthouse.	SHEET	Thuyền đang quay lưng với hải đăng rồi con.
+hint.row.turnaround.2	row.turnaround	2	1	medium	One push, one pull turns the boat.	SHEET	Một tay đẩy, một tay kéo là thuyền quay đầu được.
+hint.row.turnaround.3	row.turnaround	3	2	medium	One handle forward, the other back, both blades in the water.	DRAFT	Một tay đẩy cán về trước, tay kia kéo về sau, cả hai lưỡi dưới nước thì thuyền xoay tại chỗ. | Con đẩy một cán về trước, kéo cán kia về sau, giữ cả hai lưỡi chìm trong nước. Thuyền sẽ xoay ngay tại chỗ, không cần vội.
+hint.sea.crossing.1	sea.crossing	1	1	medium	Listen for the bell.	DRAFT	Con lắng nghe tiếng chuông xem.
+hint.sea.crossing.2	sea.crossing	2	1	medium	The bell is where the lighthouse is; keep the bow toward it.	DRAFT	Chuông ngân ở phía hải đăng đấy con, giữ mũi thuyền hướng về phía đó.
+hint.sea.crossing.3	sea.crossing	3	2	medium	Row toward the bell with even strokes, keeping the bow toward the sound.	SHEET	Cứ chèo theo tiếng chuông. Chuông còn nghe rõ là con còn đi đúng. | Chuông ngân phía nào thì con hướng mũi thuyền về phía đó. Cứ đều tay, không vội.
+hint.puzzle.0.1	puzzle.0	1	1	medium	The lamp is out; to light it you need fire first.	SHEET	Đèn tắt rồi, muốn sáng thì phải có lửa trước đã con.
+hint.puzzle.0.2	puzzle.0	2	1	medium	The matchbox is already on the table.	SHEET	Cha để sẵn hộp diêm trên bàn đấy.
+hint.puzzle.0.3	puzzle.0	3	2	medium	Reach out and pick up the matchbox from the table.	SHEET	Con với tay lấy hộp diêm trên bàn lên. | Con nhìn lên bàn xem, cha để diêm ở đó. Cầm que diêm lên thử xem sao.
+hint.puzzle.1.1	puzzle.1	1	1	medium	The matches are in the tray; it has to be pulled out.	SHEET	Diêm nằm trong khay, phải kéo ra mới lấy được.
+hint.puzzle.1.2	puzzle.1	2	1	medium	One hand holds the box, the other pulls the tray all the way out.	SHEET	Một tay giữ hộp, tay kia kéo khay ra cho hết.
+hint.puzzle.1.3	puzzle.1	3	2	medium	Grip the box with the side button, pull the tray with the trigger of the other hand, then pinch a match.	DRAFT	Giữ nút bên hông để cầm hộp, tay kia bóp cò kéo khay ra, rồi nhón lấy một que. | Con giữ hộp diêm bằng nút bên hông, tay kia bóp cò kéo khay ra cho hết, rồi nhón lấy một que.
+hint.puzzle.2.1	puzzle.2	1	1	medium	The matches sat too long and are damp.	SHEET	Diêm để lâu trong phòng đèn, chắc ẩm hết rồi con ạ.
+hint.puzzle.2.2	puzzle.2	2	1	medium	If the match will not burn, borrow fire from the sky: the afternoon sun still reaches the room.	SHEET	Diêm không cháy thì mượn lửa của trời, nắng chiều còn chiếu vào phòng đấy.
+hint.puzzle.2.3	puzzle.2	3	2	medium	Fire need not come from a match; look at the window, the sun falls on the mirror.	SHEET	Lửa không nhất thiết phải từ que diêm. Con nhìn ra cửa sổ, nắng đang chiếu vào tấm gương kia. | Diêm ẩm rồi thì thôi. Con nhìn ra ánh nắng ngoài kia, rồi nhìn tấm gương xem.
+hint.puzzle.3.1	puzzle.3	1	1	medium	The afternoon sun is strong; gather it and you have fire.	SHEET	Nắng chiều còn mạnh lắm, gom nó lại là có lửa.
+hint.puzzle.3.2	puzzle.3	2	1	medium	The mirror by the window turns; aim the light spot at the wick.	SHEET	Tấm gương cạnh cửa sổ xoay được, hướng vệt nắng vào bấc.
+hint.puzzle.3.3	puzzle.3	3	2	medium	Grip the mirror edge, turn and tilt slowly until the light spot rests on the wick, then let go.	SHEET	Nắm mép gương, xoay và nghiêng từ từ cho vệt sáng nằm yên trên bấc một lúc, rồi buông tay. | Con cầm lấy mép gương, nghiêng dần tới khi vệt nắng đứng yên trên bấc.
+hint.puzzle.4.1	puzzle.4	1	1	medium	A small flame will not light the far sea; a lens must gather the light.	SHEET	Lửa nhỏ thế chưa soi được xa, phải có kính gom ánh sáng lại.
+hint.puzzle.4.2	puzzle.4	2	1	medium	The lens rings are in the tray beside the lamp; the frame has a groove for each.	SHEET	Mấy vòng kính nằm trong khay cạnh đèn, khung có rãnh cho từng vòng.
+hint.puzzle.4.3	puzzle.4	3	2	medium	Hold the rim of a ring, turn it the right way, fit it into the groove, then let go.	DRAFT	Cầm vành vòng kính, xoay cho đúng chiều, khớp vào rãnh rồi mới thả tay. | Con nắm lấy vành vòng kính, xoay sao cho khớp rãnh trên khung, vừa khít rồi hãy buông tay.
+hint.puzzle.5.1	puzzle.5	1	1	medium	Two more rings to go.	SHEET	Còn hai vòng nữa con ạ.
+hint.puzzle.5.2	puzzle.5	2	1	medium	The next ring is in the tray; set it in a free groove.	SHEET	Vòng tiếp theo trong khay, đặt vào rãnh còn trống.
+hint.puzzle.5.3	puzzle.5	3	2	medium	Hold the rim, turn it, fit the groove, let go; if it does not fit, turn a little more and retry.	DRAFT	Cầm vành vòng kính, xoay cho đúng chiều, khớp vào rãnh rồi thả tay. Chưa khớp thì xoay thêm một chút rồi thả lại. | Con lấy vòng kế tiếp trong khay, đặt vào rãnh còn trống. Không vào thì xoay nhẹ thêm chút nữa, rồi thả lại.
+hint.puzzle.6.1	puzzle.6	1	1	medium	The last ring.	SHEET	Vòng cuối rồi đấy.
+hint.puzzle.6.2	puzzle.6	2	1	medium	The last ring is in the tray; exactly one groove is free.	SHEET	Vòng cuối trong khay, còn đúng một rãnh trống.
+hint.puzzle.6.3	puzzle.6	3	2	medium	Fit the last ring into the free groove, then let go.	DRAFT	Cầm vành vòng cuối cùng, khớp vào rãnh còn trống rồi thả tay. | Vòng cuối con ạ. Xoay cho khớp rãnh trống cuối cùng, rồi buông tay.
+hint.puzzle.7.1	puzzle.7	1	1	medium	The light must face the sea to guide ships.	SHEET	Đèn phải nhìn ra biển mới dẫn đường được con ạ.
+hint.puzzle.7.2	puzzle.7	2	1	medium	The lens frame turns; turn it toward the sea.	SHEET	Khung kính xoay được, quay nó về phía biển.
+hint.puzzle.7.3	puzzle.7	3	2	medium	Grip the frame and turn it slowly until the beam points out to sea.	DRAFT	Nắm khung kính, xoay chậm tới khi luồng sáng chiếu ra mặt biển. | Con cầm khung kính mà xoay từ từ, đến khi ánh sáng đi ra ngoài mặt biển thì thôi.
+hint.puzzle.lit.1	puzzle.lit	1	1	medium	The lamp is lit; look around the room.	DRAFT	Đèn sáng rồi con. Giờ nhìn quanh phòng xem.
+hint.puzzle.lit.2	puzzle.lit	2	1	medium	Father left something in this room.	DRAFT	Cha có để lại cho con một thứ trong phòng này.
+hint.puzzle.lit.3	puzzle.lit	3	2	medium	Look at the foot of the wall right under the window; there is a small wooden box.	DRAFT	Con nhìn xuống chân tường ngay dưới cửa sổ. | Con cúi xuống nhìn dưới cửa sổ nhé, có một chiếc hộp gỗ nhỏ ở đó.
+hint.keepsake.find.1	keepsake.find	1	1	medium	Look around the room.	DRAFT	Con nhìn quanh phòng xem, có thứ cha để lại đấy.
+hint.keepsake.find.2	keepsake.find	2	1	medium	It sits low, near the window.	DRAFT	Thứ đó nằm thấp thôi, gần cửa sổ.
+hint.keepsake.find.3	keepsake.find	3	2	medium	Look at the foot of the wall right under the window; there is a small wooden box.	DRAFT	Con nhìn xuống chân tường ngay dưới cửa sổ, có chiếc hộp gỗ nhỏ. | Dưới cửa sổ, sát chân tường ấy. Con cúi xuống sẽ thấy một chiếc hộp gỗ nhỏ.
+hint.keepsake.wind.1	keepsake.wind	1	1	medium	It needs winding.	DRAFT	Hộp này còn cần lên dây.
+hint.keepsake.wind.2	keepsake.wind	2	1	medium	The key is on its side.	DRAFT	Cái chìa nhỏ bên hông hộp, con thử xoay xem.
+hint.keepsake.wind.3	keepsake.wind	3	2	medium	Hold the box and turn the key one full turn with the trigger.	SHEET	Hộp nhạc cần lên dây. Con xoay chìa một vòng thôi, nhẹ tay. | Chiếc chìa nhỏ đó, con xoay đúng một vòng. Nhạc sẽ tự cất lên.
+checkin		0	3	short	Are you still there? / Do you need help? / If you are stuck, just ask me.	SHEET	Con còn đó không? | Con có cần cha giúp gì không? | Bí chỗ nào thì cứ hỏi cha nhé.
+later		0	2	medium	That is a story for another page.	SHEET	Chuyện đó cha viết ở trang khác rồi. Giờ mình lo ngọn đèn trước nhé. | Cha để chuyện ấy cho trang sau, con ạ. Việc trước mắt là ngọn đèn.
+encourage		0	2	short	You can do it; here is a little more help.	SHEET	Khó thì cứ từ từ, con làm được mà. Cha gợi thêm một chút nhé: | Đừng nản. Cha nói rõ hơn một chút đây:
+repeat.leadin		0	1	short	Let me say it again.	SHEET	Cha nói lại nhé.
+intent.I01		0	2	medium	Greeting	SHEET	Cha nghe đây. Con cần gì cứ nói cha nghe. | Cha đây, con gọi cha đấy à? Nói đi, cha đang nghe.
+intent.I02		0	2	medium	What next	DRAFT	Cứ làm từng việc một thôi con. Cha ở đây, cần gợi ý thì con cứ hỏi. | Nhìn quanh xem còn việc gì dang dở. Chậm mà chắc, con nhé.
+intent.I03		0	2	medium	How to row	SHEET	Đẩy đều hai tay con, khi mái chèo đã chìm xuống nước. Đều tay thì thuyền đi thẳng. | Muốn đi thẳng thì hai tay cùng sức. Đừng đẩy bên mạnh bên nhẹ.
+intent.I04		0	2	medium	Puzzle help	DRAFT	Đèn chưa sáng thì cứ thong thả. Việc nào đến lượt việc ấy, cha ở đây. | Đừng bực con. Nhìn quanh một chút, cha tin con tìm ra.
+intent.I05		0	2	medium	Hint or skip	SHEET	Cha không chạm vào đồ được nữa. Chỉ có tay con làm được thôi. | Giá mà cha làm giúp con được. Giờ chỉ tay con làm nổi, cha ngồi đây nói cho con nghe.
+intent.I06		0	2	medium	Did I do it right	DRAFT	Cha thấy con làm cẩn thận lắm. Cứ làm tiếp, chỗ nào chưa khớp thì cha nhắc. | Đúng hay chưa, con nhìn ngọn đèn là biết. Cha tin đôi tay con.
+intent.I07		0	2	medium	Controls	SHEET	Muốn cầm đồ thì giữ nút bên hông. Muốn kéo khay hay quẹt diêm thì bóp cò trước. | Muốn nói với cha thì giữ nút A, nói xong thì thả ra. Cha nghe hết.
+intent.I08		0	2	medium	Keepsake	SHEET	Hộp nhạc đó, cha từng lên dây ru con ngủ trên phòng đèn. Con thử lên dây cót xem. | Cha hay lên dây cho nó hát khi con còn bé. Con xoay chìa thử đi.
+intent.I09		0	2	medium	The lighthouses	SHEET	Đèn để chỉ đường cho tàu đi đêm. Giữ lửa là giữ bình yên cho người khác. | Đây là ngọn đầu tiên, cha thắp trước tiên mỗi tối. Các ngọn kia từng ngọn một thôi.
+intent.I10		0	2	medium	The stormy night	SHEET	Chuyện đó cha chưa viết ra được. Con làm tiếp việc đang dở nhé. | Để dịp khác cha kể. Giờ ngọn đèn cần con.
+intent.I11		0	2	medium	Where is father	SHEET	Cha không còn ở đảo nữa. Những gì con nghe là những dòng cha đã viết cho con. | Cha không ở bên con như xưa được. Nhưng cha vẫn ở trong ngọn đèn con đang thắp.
+intent.I12		0	2	medium	Memories	SHEET	Cha nhớ đêm đầu con lên phòng đèn. Con đếm đủ bảy ngọn rồi ngủ quên trên vai cha. | Hồi con học chèo, chèo lệch làm thuyền xoay vòng. Cha bật cười mãi.
+intent.I13		0	2	medium	Island and weather	SHEET	Đảo nhỏ lắm. Chỉ có nhà mình và bến thuyền thôi. | Không còn ai khác đâu. Chiều nay biển lặng, cứ chèo theo tiếng chuông.
+intent.I14		0	2	medium	Feelings	SHEET	Cha không trách con. Cha để con đi vì con cần đi. | Tối nào thắp đèn cha cũng nghĩ đến con. Con về là cha vui rồi.
+intent.I15		0	2	medium	Thanks and goodbye	SHEET	Con làm tiếp nhé. Cha ở đây. | Con ngoan. Cha chờ xem ngọn đèn sáng.
+intent.I16		0	2	medium	Off-topic	SHEET	Chuyện đó cha không hiểu. Cha chỉ biết ngọn đèn đang chờ con thôi. | Cha ở đảo lâu rồi, mấy chuyện ấy cha không rành. Mình lo việc đèn nhé.
+intent.I17		0	2	medium	Unclear: the signal is weak, say it again	SHEET	Sóng yếu quá, cha nghe không rõ. Con nói lại cho cha nghe nhé. | Cha nghe chỉ thấy tiếng rè rè thôi. Nói lại giúp cha.
+intent.I18		0	2	medium	Repeat	SHEET	Được, con nghe cho kỹ. | Cha nhắc lại, chậm thôi.
+intent.I19		0	2	medium	Are you AI: what you hear are the lines I wrote for you	SHEET	Những gì con nghe là những dòng cha đã viết cho con. Cha viết để dành đó. | Là nhật ký của cha thôi. Cha viết xuống rồi gửi vào sóng cho con nghe.
+intent.I20		0	2	medium	Player's emotions	SHEET	Cứ ngồi nghe sóng một lúc. Cha ở đây, không đi đâu cả. | Giỏi lắm! Cha tự hào, ngày xưa cha cũng vui y như vậy.
+intent.I21		0	2	medium	Mother and family	SHEET	Chuyện nhà, cha chưa viết tới. Mình làm cho xong việc đang dở đã. | Chuyện đó để sau nhé. Giờ cha với con thắp đèn đã.
+intent.I22		0	2	medium	Dizzy or tired: stop rowing, look at the horizon, rest	SHEET	Con dừng chèo đi, ngồi yên nhìn đường chân trời. Hít thở chậm thôi, cha ở đây. | Nghỉ một chút. Nhìn ra xa chỗ biển gặp trời, người sẽ dịu lại.

@@ -12,7 +12,7 @@ using UnityEngine.Video;
 namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
-    /// Builds <c>Intro360</c> and <c>Memory360</c> (15-video-360.md "Playback in the game"): a VideoPlayer into the
+    /// Builds <c>Memory360</c> (15-video-360.md "Playback in the game"; the intro is a cut scene, see IntroBuilder): a VideoPlayer into the
     /// 3840 × 1920 <c>RT_Video360</c>, the equirectangular skybox <c>M_Skybox360</c> (MyVrGame/Skybox360), Unity-played audio (2D music and
     /// ambience, 3D father's voice at the doc's direction) and a <see cref="Video360Player"/>. Until the .mp4 files exist
     /// the skybox shows generated 2:1 placeholder stills, one per shot (the doc's fallback; listed greybox in the assets
@@ -31,13 +31,16 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.EnsureFolder(Dir);
             RenderTexture rt = RenderTextureAsset();
             Material sky = SkyboxAsset();
-            Texture2D shot1 = Still("Still_Intro_Shot1", Placeholder.Porch);
-            Texture2D shot2 = Still("Still_Intro_Shot2", Placeholder.Room);
             Texture2D memory = Still("Still_Memory", Placeholder.NightRoom);
+            // The intro is a cut scene built in Unity since 2026-12-12 (IntroBuilder); its old stills go.
+            foreach (string old in new[] { "Still_Intro_Shot1", "Still_Intro_Shot2" })
+            {
+                foreach (string guid in AssetDatabase.FindAssets(old, new[] { Dir }))
+                {
+                    AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
+                }
+            }
 
-            BuildScene(ChapterScenes.Intro, Video360Kind.Intro, "intro_360.mp4", rt, sky, new Texture[] { shot1, shot2 },
-                ChapterAssetsBuilder.IntroFinished, "Music_Intro", "SFX_WavesLoop",
-                new[] { "VO_Intro_01", "VO_Intro_02", "VO_Intro_03" }, true, log);
             BuildScene(ChapterScenes.Memory, Video360Kind.Memory, "memory_360.mp4", rt, sky, new Texture[] { memory },
                 ChapterAssetsBuilder.MemoryFinished, null, "SFX_NightSea", new[] { "VO_Memory_01" }, false, log);
         }
@@ -93,7 +96,7 @@ namespace MyVrGame.EditorTools.Builders
                 : Quaternion.Euler(10f, 90f, 0f) * Vector3.forward * 0.8f;
             AudioSource voice = ChapterAssetsBuilder.Source(root.transform, "FatherVoice", null, true, minDistance: 0.5f, maxDistance: 10f);
             voice.transform.position = eye + facing * voiceDir;
-            AudioSource sfx = ChapterAssetsBuilder.Source(root.transform, "Sfx", null, false);
+            AudioSource sfx = ChapterAssetsBuilder.Source(root.transform, "Sfx", null, false, volume: 0.6f);
 
             Video360Player player = root.AddComponent<Video360Player>();
             var so = new SerializedObject(player);

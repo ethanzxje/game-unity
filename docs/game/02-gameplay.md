@@ -22,7 +22,7 @@ writes down the reason.
 
 | # | Scene | Starts when | Ends when | Duration | Player input |
 |---|---|---|---|---|---|
-| 1 | Intro | game starts | the player is seated in the boat after the jump effect | 45–50 s | none (cutscene) |
+| 1 | Intro | game starts | the player is seated in the boat after the jump effect | 45–50 s (timeline 48 s) | none (cut scene built in Unity, third person: the player watches their character pick up the radio; head tracked, hands hidden) |
 | 2 | Into the boat | jump effect finished | boat has moved ~10 m | 30–45 s | grip oars, row; A to talk |
 | 3 | Row to lighthouse 1 | after scene 2 | boat docked | 60–90 s | row; A to talk |
 | 4 | Dock, enter lamp room | boat close and slow enough | fade finished | 10 s | none |
@@ -32,7 +32,7 @@ writes down the reason.
 | 7 | Keepsake | player looks at the music box | key wound one full turn | 30 s | grab box, turn key |
 | 8 | 360° memory | keepsake opened | fade back to lamp room | 15 s | none |
 | 9 | Short ending | after the memory | title shown | 30 s | none |
-| | **Total** | | | **~6–7.5 min** (target 5–7 min; slow players overrun in scenes 3 and 5) | |
+| | **Total** | | | **~6–8.5 min** (total length target, user 2026-12-12; the submission text says 5–7 min; slow players overrun in scenes 3 and 5) | |
 
 ## Mechanics
 
@@ -95,13 +95,13 @@ The force, smoothing and drag coefficients are internal values that serve the ta
 #### Phase 1 build (feat/phase-1): implementation and test bands
 
 What is built and tested in the Foundation phase (`OarRig`, `RowingScript`, `OarTuning`). Where it differs from the
-design above — oar length 2.2 m vs 2.0 m, oarlocks ±0.66 m (model pivots) vs 0.4 m, lift −25…+35° vs 0–25°, oars
+design above — oar length 2.2 m vs 2.0 m, oarlocks ±0.665 m (model pivots) vs 0.4 m, lift −25…+35° vs 0–25°, oars
 always held vs Grip, brake / reverse by pulling both oars vs "not supported", target bands vs single values — the
 difference is an open question (`11-open-questions.md`); until it is answered the design above wins for new work and
 the build keeps these values.
 
 - **Player action (build):** seated on the rowing thwart facing the bow; left hand = left oar, right hand = right oar,
-  always held, no button. Each oar sits in an oarlock on its gunwale (`RowBoat_Quest3` pivots `Oar_L` / `Oar_R`) and
+  always held, no button. Each oar sits in an oarlock on its gunwale (`RowBoatEdit1` pivots `RB2_Oar_L` / `RB2_Oar_R`) and
   can never leave it: it only swings (sweep, about the pin) and tilts (lift). Push rowing; one oar only = turn away
   from that side; push one + pull the other = pivot on the spot; pull both with blades in = brake / reverse.
 - **Rules:**
@@ -114,21 +114,25 @@ the build keeps these values.
      vertical), sweep and lift free inside limits. A hand pulls its handle point toward the tracked hand with a capped
      spring; the handle stays on its sphere around the pin, so a hand off that sphere only shows a ghost hand — the
      oar never comes loose.
-  4. Hull: buoyancy + drag from the model's hull proxy (`Rowboat_HullProxy`, 3.3 × 1.4 m) over the shared
-     `WaveSampler`; currents from `CurrentField`. The visual is the unscaled `RowBoat_Quest3` with its oars visible.
+  4. Hull: buoyancy + drag from a hull proxy cut from the visual hull itself (`HullSections`: 10 cross-sections of
+     `RB2_Boat_LOD2`, flat bottom + keel strip + transom, 188 triangles; asset `BoatHullProxy`) over the shared
+     `WaveSampler`; currents from `CurrentField`. The visual is the unscaled `RowBoatEdit1` with its oars visible
+     (decision log 2026-12-12 "boat = RowBoatEdit1"). The boat frame's origin is the waterline at rest: the model is
+     lifted 0.081 m, because its own waterline (0.187 m above the keel) is for a loaded boat and 80 + 75 kg float it
+     at 0.106 m.
   5. Comfort limits (`07-comfort.md`) are reached by tuning drag; `BoatLimits` only clamps as a safety net.
 - **Numbers** (boat feel targets kept from the concept; geometry from the model; "start" = starting point to tune):
 
 | Parameter | Value | Unit | Why / source |
 |---|---|---|---|
-| Boat length / beam | 3.3 / 1.4 | m | user's model unscaled (decision log 2026-12-12) |
+| Boat length / beam | 3.42 (hull 3.30 + stem and transom) / 1.4 | m | `RowBoatEdit1` unscaled (decision log 2026-12-12 "boat = RowBoatEdit1"; was `RowBoat_Quest3`, 3.3 m); stem tip 1.82 m ahead of the origin, transom 1.60 m aft |
 | Boat mass (hull) + player | 80 + 75 | kg | start (small wooden rowboat) |
-| Draft at rest | measured, band ±0.02 m around it | m | follows from mass and hull proxy |
+| Draft at rest | measured, band ±0.02 m around it | m | follows from mass and hull proxy; `RowBoatEdit1`: 0.106 m computed (keel; the flat bottom is 0.079 m under water), test band unchanged 0.08–0.12 |
 | At rest on the lagoon waves: peak speed · peak yaw rate · net drift over 10 s | ≤ 0.05 · ≤ 2 · ≤ 0.02 | m/s · °/s · m/s | unchanged (decision log 2026-12-11) |
-| Oar length / oarlock position | 2.2 / model pivots (±0.66 m off the centreline) | m | `RowBoat_Quest3` |
-| Oar inboard (pin → hand grip) / outboard (pin → blade tip) / blade | 0.40 / 1.73 / 0.45 × 0.155 (0.07 m²) | m | as built (`OarTuning`, decision log 2026-12-12 "oar geometry as built"): the model's oar slid 0.37 m outboard, handles 0.52 m apart at sweep 0; was 0.62 m at the start. Blade centre 1.505 m from the pin → gearing blade : hand = 3.76 |
-| Sweep limit / lift limit | ±60 from athwartships / −32 (blade deep) … +12 (blade high) | ° | as built (`OarTuning`; was −25 … +35 at the start): −27.7° puts the blade centre 0.2 m under water from the 0.5 m pin height, −11.7° carries the tip 0.15 m clear; the oar cannot swing into the hull |
-| Seat (eyes) relative to the oarlocks | 0.35 aft of the pins, eye 0.9 above water | m | handles at the chest at the catch of a push stroke |
+| Oar length / oarlock position | 2.2 / model pivots (±0.665 m off the centreline, 0.567 m above the water, 0.034 m ahead of the model origin) | m | `RowBoatEdit1` (`RB2_Oar_L` / `RB2_Oar_R`; was ±0.66 / 0.497 on `RowBoat_Quest3`) |
+| Oar inboard (pin → hand grip) / outboard (pin → blade tip) / blade | 0.40 / 1.73 / 0.45 × 0.155 (0.07 m²) | m | as built (`OarTuning`, decision log 2026-12-12 "oar geometry as built"): the model's oar slid 0.33 m outboard (`RowBoatEdit1`: 0.80 m inboard / 1.40 m outboard as modelled → handle end 0.47 m, blade tip 1.73 m), handles 0.53 m apart at sweep 0. Blade centre 1.505 m from the pin → gearing blade : hand = 3.76. The model's blade is 0.62 × 0.135 m; the physics blade stays 0.45 × 0.155 m (same tip) |
+| Sweep limit / lift limit | ±60 from athwartships / −36 (blade deep) … +12 (blade high) | ° | as built (`OarTuning`; −32 until the boat swap 2026-12-12): from the 0.567 m pin height −30.6° puts the blade centre 0.2 m under water, the hard stroke's 0.25 m needs −32.9°, −13.9° carries the tip 0.15 m clear; the oar cannot swing into the hull |
+| Seat (eyes) relative to the oarlocks | 0.35 aft of the pins, eye 0.9 above water | m | handles at the chest at the catch of a push stroke. `RowBoatEdit1` has no thwart and its `RB2_Rower_Point` is for a rower facing the stern (0.46 m bow-side of the pins, 0.33 m above the water): the build keeps the bow-facing seat and takes only the node's height. The pins are 0.07 m higher above the water than before, so the handles work 0.13–0.24 m under the eyes (was 0.22–0.32): open point for the headset check |
 | Speed gain per full double stroke (from rest, normal effort) | 0.5–0.7 | m/s | concept feel target |
 | Cruise speed at 30 double strokes/min | 1.2–1.8 | m/s | concept, plateaued after ≤ 8 strokes |
 | Terminal speed, hardest strokes | ≤ 2.5 | m/s | comfort limit |
@@ -153,7 +157,7 @@ the build keeps these values.
 |---|---|---|---|---|---|
 | Normal | 0.55 m both handles | 1.3 m/s | 1.0 s / 1.0 s | 0.2 m | 30 /min |
 | Hard | 0.65 m both | 2.2 m/s | 0.7 s / 0.6 s | 0.25 m | 46 /min |
-| One-oar turn | 0.55 m one handle, other blade out | 1.3 m/s | 1.0 s / 1.0 s | 0.2 m | 30 /min |
+| One-oar turn | 0.55 m one handle, other blade out | 1.3 m/s | 1.0 s / 1.0 s | 0.2 m | 30 /min | 17.1° per stroke, comfort yaw 21.7 °/s |
 | Pivot | one push, one pull (0.45 m each) | 1.0 m/s | 1.0 s / 1.0 s | 0.2 m | 30 /min |
 
 How to read the stroke table (`RowingScript`, tests `RowingScriptTests`):
@@ -170,7 +174,7 @@ How to read the stroke table (`RowingScript`, tests `RowingScriptTests`):
 | Scenario | Pass band |
 |---|---|
 | Rest (flat water) | draft in band; drift ≤ 0.005 m/s; spin ≤ 0.05 °/s |
-| 1 normal double stroke from rest | +0.5–0.7 m/s |
+| 1 normal double stroke from rest | +0.5–0.7 m/s | +0.648 m/s |
 | Normal, 60 s | 1.2–1.8 m/s after ≤ 8 strokes; net yaw ≤ 3 °/s; separation ≤ 30 mm |
 | Hard, 60 s | terminal ≤ 2.5 m/s; roll ≤ 2°; pin drift ≤ 5 mm; separation ≤ 60 mm |
 | One-oar turn, 10 strokes | 15–25° per stroke |
@@ -297,6 +301,7 @@ have been dropped.
 | Match spark duration before it dies | 1 | s |
 | Strikes before the father mentions the sun | 2 | strikes |
 | Object out of reach returns to its place after | 3 | s |
+| Logbook: shortest time between two page turns | 0.3 | s |
 
 **Cut plan:** if the puzzle is not done by 09:00, cut to 1 Fresnel ring. If it is still not done, drop step 7
 (the lamp faces the sea by itself).
@@ -403,7 +408,7 @@ One job per button.
   the father's hints sparser.
 - **Keepsake per lighthouse (full game):** 1 music box, 2 small carved oar, 3 ship's bell, 4 old photo, 5 boat
   ticket, 6 bundle of unsent letters, 7 diary.
-- **Save:** not in the demo (one 5–7 min run).
+- **Save:** not in the demo (one 6–8.5 min run).
 
 ## Feedback matrix (game feel)
 
@@ -432,6 +437,8 @@ Haptic amplitudes are on a 0–1 scale.
 | Lens frame turned / correct direction | beam sweeps with the frame | joint turn | 0.4, 40 ms when correct |
 | Light is lit | flame flares, beam out to sea, sea shifts cold → warm | flame bursts, light music swells then settles | 0.3, 600 ms long and soft |
 | Music box key notch | — | click per notch, then the tune | 0.15, 15 ms per notch |
+| Logbook page turned (held with Grip, other hand's Trigger) | the page flips to the next (cover, then pages, the last stays) | paper | 0.1, 15 ms, the turning hand |
+| Oil can put down near the table | — | soft metal clink | — |
 | Enter / leave memory | fade | present sound fades, father's voice in 3D | — |
 
 ## Comfort (gameplay-facing)
@@ -468,6 +475,11 @@ value, the date and the reason.
 
 ### Phase 1 build values (feat/phase-1)
 
+**Boat swap 2026-12-12 (`RowBoatEdit1`; decision log):** `BoatTuning` is version 4 and `OarTuning` version 7 in code;
+the changed values are marked "boat swap" in the tables below. The "Measured" table further down is still the
+`RowBoat_Quest3` run; the `RowBoatEdit1` numbers measured in the final verify (2026-12-12) are in the last column of
+"Predicted for RowBoatEdit1" under it.
+
 Assets: `Assets/_Game/Data/Tuning/BoatTuning.asset` (version 3) and `OarTuning.asset` (version 6); the class defaults
 are the tuned values, `BoatBuilder` rewrites the asset when `CurrentVersion` changes — never edited by hand. Evidence:
 `BoatBuilder.RunScenarios("")` (preview scene, 1/72 s, 105 rows, all in band) and `RowingScenarioTests`,
@@ -478,27 +490,27 @@ are the tuned values, `BoatBuilder` rewrites the asset when `CurrentVersion` cha
 
 | Value | Current | Reason |
 |---|---|---|
-| mass | 155 kg | hull 80 + player 75 (Numbers table); draft 0.100 m with the two 2 kg oars |
-| centerOfMass (hull frame) | (0, 0.05, −0.38) m | seated player low in the hull, at the thwart; roll from rowing ≤ 2° |
+| mass | 155 kg | hull 80 + player 75 (Numbers table); draft 0.100 m with the two 2 kg oars (boat swap: 0.106 m on the `RowBoatEdit1` proxy, computed) |
+| centerOfMass (hull frame) | (0, 0.05, −0.38) m | seated player low in the hull; roll from rowing ≤ 2°. Boat swap: unchanged — the `RowBoatEdit1` proxy's centre of buoyancy is at the same z (computed trim −0.03°, 6 N·m left over); the seat is now at z −0.32 |
 | inertia pitch / yaw / roll | 50 / 40 / 10 kg·m² | feel values, not the hull's real inertia. Yaw 40 (was 60): the boat answers the blades in ~0.13 s, so the pivot's mean rate while driving (band ≥ 20 °/s) sits close enough to its peak (cap 30 °/s); pitch / roll unchanged |
 | waterDensity / gravity | 1000 kg/m³ / 9.81 m/s² | fresh water |
-| dragLinear sway / heave / surge | 35 / 500 / 15.3 N·s/m³ (per wetted m²) | surge: coast 1.5 → 0.1 m/s in 8–12 s (long tail); sway: the hull tracks instead of sliding sideways; heave: settles without bobbing. Unchanged from the canoe: the coast-down bands still hold with 155 kg (2.81 s / 11.01 s) |
-| dragQuadratic surge | 0.4 N·s²/m⁴ (sway, heave 0) | with the blade force cap: hard rowing peaks at 2.34 m/s ≤ 2.5 |
+| dragLinear sway / heave / surge | boat swap: 32.9 / 470 / 14.4 N·s/m³ (per wetted m²) = the values before (35 / 500 / 15.3) × 0.94: the `RowBoatEdit1` proxy wets 2.685 m² at rest, the old proxy 2.523 m², and drag is per wetted area — the hull's total drag is kept (51.1 N at 1.28 m/s on both). Unscaled the new hull would coast 6 % shorter (2.61 s / 10.3 s) and cruise near 1.22 m/s. Reasons for the values before: | surge: coast 1.5 → 0.1 m/s in 8–12 s (long tail); sway: the hull tracks instead of sliding sideways; heave: settles without bobbing. Unchanged from the canoe: the coast-down bands still hold with 155 kg (2.81 s / 11.01 s) |
+| dragQuadratic surge | boat swap: 0.376 N·s²/m⁴ (was 0.4 × 0.94, same reason; sway, heave 0) | with the blade force cap: hard rowing peaks at 2.34 m/s ≤ 2.5 (96 N of hull drag at 2.34 m/s on both hulls) |
 | angularLinear pitch / yaw / roll | 300 / 320 / 300 N·m·s/rad | pitch / roll: upright 0.58 s after a 10° push. Yaw 320 (was 0): two oars 2.1 m off the centreline turn the hull far harder than the paddle did; a linear law holds one-oar turns at 17° per stroke and the pivot at 21 °/s (peak 28.5), stops the turn within ~0.2 s of the blades leaving (no passive rotation) and keeps the hull quiet on waves and in the current lane |
 | angularQuadratic yaw | 0 N·m·s²/rad² (was 450) | replaced by the linear term: with the quadratic law the one-oar turn (≤ 25°) and the pivot mean (≥ 20 °/s) could not both be in band |
-| referenceWettedArea | 1.77 m² | wetted area at rest; scales the angular damping when the hull lifts |
+| referenceWettedArea | 1.77 m² | scales the angular damping when the hull lifts. Kept: both rowboat proxies wet more than this at rest (2.52 / 2.69 m²), so the damping is at full strength until the hull is a third out of the water |
 | maxSpeed / maxYawRateDegrees | 2.5 m/s / 30 °/s | `BoatLimits` safety net = `07-comfort.md` limits; 0 clamps in every scenario |
 | bumperEngageDeceleration | 2.2 m/s² | braking starts when stopping in the remaining gap needs this: 1.42 m before the wall at 2.5 m/s |
-| bumperMaxDeceleration | 2.8 m/s² | + hull drag stays under the 3 m/s² limit (measured peak step 2.51) |
+| bumperMaxDeceleration | 2.8 m/s² | under the 3 m/s² limit with the hull drag of the last decimetres on top (measured peak step 2.75) |
 | bumperSkin | 0.05 m | gap left when the bumper has stopped the boat |
-| bumperMinClosingSpeed | 0.08 m/s | below it the contact itself finishes the stop (slow approaches still touch) |
+| bumperTouchDeceleration | 2.0 m/s² | the bumper brakes down to this × fixed step (0.028 m/s at 72 Hz) and leaves that to the contact, which stops it in one step: the last step stays under 3 m/s² at any step rate; slow approaches still touch. Inside the skin it brakes any faster closing speed. Replaces bumperMinClosingSpeed 0.08 m/s, which let the RowBoatEdit1 hull touch at 0.055 m/s = 3.55 m/s² in one step |
 
 **OarTuning** (geometry: Numbers table)
 
 | Value | Current | Reason |
 |---|---|---|
-| pin / inboard / outboard / blade | (±0.66, 0.497, −0.45) m / 0.40 / 1.73 / 0.45 × 0.155 m | as built (decision log "oar geometry as built") |
-| sweep / lift limits | ±60° / −32 … +12° | Numbers table |
+| pin / inboard / outboard / blade | boat swap: (±0.665, 0.567, 0.034) m (was (±0.66, 0.497, −0.45)) / 0.40 / 1.73 / 0.45 × 0.155 m | pin = the `RowBoatEdit1` oarlock pivot (0.665, 0.486, 0.034) lifted 0.081 m with the model (`BoatBuilder` throws when they differ by more than 5 mm); the rest as built (decision log "oar geometry as built") |
+| sweep / lift limits | ±60° / boat swap: −36 … +12° (was −32) | Numbers table: the pins are 0.07 m higher above the water; with −32 the hard stroke's blade depth (needs −32.9°) would be cut at the limit and the hand would leave the handle by 10 mm more |
 | mass / centerOfMassY / inertia x, y, z | 2 kg / 0.3 m outboard of the pin / 0.8, 0.05, 0.8 kg·m² | wooden oar; start values, pin drift and stability in band |
 | normalCoefficient / tangentCoefficient | 1.25 / 0.02 | 1.25 (was 1.0; flat plate across the flow ≈ 1.2–1.3): +0.645 m/s per normal double stroke and cruise 1.28 m/s — with 1.0 the cruise was 1.15 m/s, under the 1.2 band; edge-on slicing nearly free |
 | bladeForceCap | 115 N per blade | blade ventilates: hard rowing stays under the speed (2.34 m/s) and acceleration (1.27 m/s²) limits |
@@ -506,7 +518,7 @@ are the tuned values, `BoatBuilder` rewrites the asset when `CurrentVersion` cha
 | handSpring / handDamper / handMaxForce | 30000 N/m / 400 N·s/m / 600 N | spring 30000 (was 20000): hand separation 23 mm normal (was 33 mm, over the 30 mm ghost limit), 35 mm hard. The separation is blade force × gearing 3.76 / spring + damper lag (damper / spring × handle speed) |
 | maxHandleSpeed / limitMarginDegrees | 2 m/s / 1° | a hand that jumps swings the oar at a bounded speed; the drive does not lean on the joint stops |
 | ghostSeparation | 0.03 m | `07-comfort.md` |
-| restSweepDegrees / restLiftDegrees | 0° / −8° | untracked hand: oar athwartships, blade tip 0.26 m clear of the water |
+| restSweepDegrees / restLiftDegrees | 0° / −8° | untracked hand: oar athwartships, blade tip 0.26 m clear of the water (boat swap: 0.33 m) |
 | solverIterations / velocity iterations | 32 / 4 | 32 (was 16): at 16 the oarlock, hand and blade constraints were not converged — the same scenario gave 1.23 or 1.27 m/s cruise depending on the order the bodies were created in; at 32 the two orders agree within 0.4 % (64: no further change). Cost 0.14 ms per step (Editor) |
 | Easy: assistDipSpeed / assistLiftSpeed / assistDepth / assistClearance / assistSmoothing | 0.05 m/s / 0.015 m/s / 0.15 m / 0.15 m / 0.05 s | blade drops in on a push, lifts on the way back |
 | Easy: straightAssistDamping / Tolerance / Glide | 1500 N·m·s/rad / 0.5 / 0.5 | course held while both oars push: 0.2 °/s net yaw with hands 10 % unequal |
@@ -522,7 +534,7 @@ stroke-table scenarios row Realistic)
 |---|---|---|
 | Rest: draft / drift / spin | 0.08–0.12 m / ≤ 0.005 m/s / ≤ 0.05 °/s | 0.100 m / 0.000 / 0.000 |
 | Rest on the lagoon waves, 70 s | peak speed ≤ 0.05 m/s; peak yaw ≤ 2 °/s; net drift ≤ 0.02 m/s | 0.026 m/s; 1.47 °/s; 0.002 m/s |
-| 1 normal double stroke from rest | +0.5–0.7 m/s | 0.645 m/s (accel 0.77 m/s², separation 21.7 mm) |
+| 1 normal double stroke from rest | +0.5–0.7 m/s | 0.645 m/s (accel 0.77 m/s², separation 21.7 mm) | +0.648 m/s |
 | Normal, 60 s | 1.2–1.8 m/s after ≤ 8 strokes; net yaw ≤ 3 °/s; separation ≤ 30 mm | cycle means 1.277–1.283 m/s; net yaw 0.00 °/s; peak 1.49 m/s; separation 23.0 mm; pin drift 0.30 mm |
 | Hard, 60 s | ≤ 2.5 m/s; roll ≤ 2°; pin drift ≤ 5 mm; separation ≤ 60 mm | peak 2.34 m/s (mean 2.13); roll 0.18°; pin drift 0.66 mm; separation 34.7 mm; accel 1.27 m/s² |
 | One-oar turn, 10 strokes | 15–25° per stroke | 17.2° (peak yaw 21.6 °/s, roll 0.38°, separation 23.5 mm) |
@@ -530,7 +542,7 @@ stroke-table scenarios row Realistic)
 | Stop at 1.5 m/s | 50 % in 2.5–4 s; 0.1 m/s in 8–12 s | 2.81 s; 11.01 s; monotonic |
 | Blades out of water, hands pushing | Δspeed < 0.02 m/s | 0.008 m/s |
 | Stability, 10° push | upright ≤ 3 s | 0.58 s |
-| Rock wall at 2.5 m/s | ≤ 3 m/s² | 2.43 m/s² over 0.1 s; 2.51 m/s² worst single step; bumper 2.47 m/s²; yaw 0.01 °/s |
+| Rock wall at 2.5 m/s | ≤ 3 m/s² | 2.35 m/s² over 0.1 s; 2.75 m/s² worst single step; bumper 2.80 m/s²; final speed 0.001 m/s; yaw 0.01 °/s (RowBoatEdit1 hull, touch speed rule) |
 | Current only (0.6 m/s lane edge) | yaw ≤ 10 °/s | 0.67 °/s; drift 0.25 m/s |
 | Timestep 72 vs 144 Hz, normal 20 s | speeds within 10 % | 0.5 % (1.281 vs 1.274 m/s) |
 | Easy: one relaxed double push (0.4 m in 0.8 s) | +0.6–0.7 m/s | 0.673 m/s (accel 1.32 m/s²) |
@@ -545,6 +557,25 @@ stroke-table scenarios row Realistic)
 
 The Easy rows have no design section of their own yet: their bands are the ones written in `RowingScenarios` /
 `EasyRowingTests` (open point, `11-open-questions.md`).
+
+**Predicted for RowBoatEdit1** (boat swap 2026-12-12; not measured — the Editor was not run for this change. Method:
+the game's own `HullSections` + `HullForces` code compiled outside Unity and run on the FBX's vertices; a 1-DOF
+coast-down with the old proxy and old drag gives 2.78 s / 10.99 s against the measured 2.81 s / 11.01 s, so the
+method is good to about 1 %. Bands unchanged.)
+
+| Quantity | Old hull (measured or computed) | RowBoatEdit1, predicted | Band | RowBoatEdit1, measured 2026-12-12 (`RowingScenarioTests` 16/16, VERIFY OK) |
+|---|---|---|---|---|
+| Proxy: triangles / volume / wetted area at rest | 158 / 1.498 m³ / 2.523 m² | 188 / 1.847 m³ / 2.685 m² | ≤ 200 triangles | 188 / 1.847 m³ / 2.685 m² (builder log) |
+| Rest: draft / trim | 0.100 m / 0.15° | 0.106 m / −0.03° (158.8 kg displaced at the design waterline) | 0.08–0.12 m | draft 0.106 m, roll 0.022°, drift 0.000 m/s |
+| Hull drag at 1.28 m/s / 2.34 m/s | 51.1 / 95.9 N | 51.1 / 96.0 N | — | — |
+| 1 normal double stroke from rest | 0.645 m/s | 0.64–0.65 m/s (same blades, same hull drag) | +0.5–0.7 m/s | +0.648 m/s |
+| Normal, 60 s: cruise | 1.28 m/s | 1.27–1.29 m/s | 1.2–1.8 m/s | 1.256–1.259 m/s (max 1.466) |
+| Hard, 60 s: peak | 2.34 m/s | 2.33–2.35 m/s | ≤ 2.5 m/s | 2.305 m/s, roll 0.03°, pin drift 0.65 mm |
+| Stop at 1.5 m/s: 50 % / 0.1 m/s | 2.81 s / 11.01 s | 2.8 s / 11.0 s | 2.5–4 s / 8–12 s | 2.806 s / 10.986 s |
+| Yaw damping (hull + `angularLinear` 320) · blade lever at 0.2 m depth | 372.0 N·m·s/rad · 1.994 m | 367.1 N·m·s/rad · 1.960 m → turn response −0.4 % | — | — |
+| One-oar turn | 17.2° per stroke | 17.1° | 15–25° | 17.1° per stroke, comfort yaw 21.7 °/s |
+| Pivot: mean while driving / peak | 20.9 / 28.5 °/s | 20.8 / 28.4 °/s | 20–30 °/s / ≤ 30 °/s | 21.0 / 29.0 °/s |
+| Not predicted: rest on the lagoon waves (peak yaw was 1.47 °/s, band ≤ 2), current lane, stability, collision, hand separation, Easy rows | — | watch in the final verify: the hull is now asymmetric fore and aft (transom 4–7 cm in the water) | bands unchanged | waves: 0.025 m/s, peak yaw 1.26 °/s, drift 0.002 m/s; stability upright in 0.58 s; rock wall 2.35 m/s² (0.1 s) / 2.75 (single step, bumper touch speed); 72 vs 144 Hz 0.68 %; 0.17 ms/step, 0 B GC |
 
 **PaddleFeedback** (`PaddleFeedbackSettings` on the BoatRig paddle, `PaddleFeedbackBuilder`; logic `PaddleFeedbackLogic`)
 

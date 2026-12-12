@@ -9,8 +9,8 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Persistent.unity
     guid: 21e7ee565213f47b5b088f85909d19d6
   - enabled: 1
-    path: Assets/_Game/Scenes/Intro360.unity
-    guid: 61057b9d53c714fa88ae864900e8ba8c
+    path: Assets/_Game/Scenes/Intro.unity
+    guid: f098591639dc44beba10c051cfa90913
   - enabled: 1
     path: Assets/_Game/Scenes/LampRoom.unity
     guid: e92baaa1107b5400eafe423c41dae144

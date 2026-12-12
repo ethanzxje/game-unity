@@ -14,7 +14,8 @@ namespace MyVrGame.Story
     /// fails to prepare within <c>prepareTimeout</c>, the skybox shows the placeholder stills (2:1 equirect, one per shot)
     /// and the timeline runs on game time, a shot change fading the skybox exposure (the encoded video carries its own
     /// fades). Pause (time scale 0, focus loss) pauses the video and the timeline. Raises <c>finished</c> once at the end
-    /// (intro 48 s, memory 25 s). The rig is never moved. 0 allocations per frame.
+    /// (memory 15 s; the intro is a cut scene since 2026-12-12, <see cref="IntroDirector"/>, so the Intro kind is unused). The rig
+    /// is never moved. 0 allocations per frame.
     /// </summary>
     public sealed class Video360Player : MonoBehaviour
     {
