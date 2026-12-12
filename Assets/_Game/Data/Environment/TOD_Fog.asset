@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c8095b368998f0d8e1dcb05f4599fb, type: 3}
+  m_Name: TOD_Fog
+  m_EditorClassIdentifier: MyVrGame.Environment::MyVrGame.Environment.TimeOfDayPreset
+  values:
+    SunElevation: 35
+    SunAzimuth: 330
+    SunLightColor: {r: 0.9019608, g: 0.92156863, b: 0.9411765, a: 1}
+    SunIntensity: 0.7
+    ShadowStrength: 1
+    SkyTop: {r: 0.654902, g: 0.7019608, b: 0.7529412, a: 1}
+    SkyHorizon: {r: 0.7882353, g: 0.81960785, b: 0.84705883, a: 1}
+    SkyBelowHorizon: {r: 0.654902, g: 0.7019608, b: 0.7529412, a: 1}
+    HorizonSharpness: 1.2
+    SunGlowColor: {r: 0.9019608, g: 0.92156863, b: 0.9411765, a: 1}
+    SunGlow: 0.05
+    SunGlowSize: 24
+    SunHalo: 0
+    SunDiskColor: {r: 0.9019608, g: 0.92156863, b: 0.9411765, a: 1}
+    SunDisk: 0
+    SunDiskSize: 1.1
+    AntiSunColor: {r: 0.7882353, g: 0.81960785, b: 0.84705883, a: 1}
+    AntiSun: 0
+    CloudLit: {r: 0.9490196, g: 0.9647059, b: 0.98039216, a: 1}
+    CloudShade: {r: 0.9490196, g: 0.9647059, b: 0.98039216, a: 1}
+    CloudCoverage: 1
+    CloudOpacity: 0.45
+    CloudFade: 0.2
+    CloudSilver: 0
+    CloudYaw: 150
+    CloudPhoto: 1
+    CloudExposure: 2
+    CloudSaturation: 0.2
+    CloudContrast: 1.4
+    CloudSpeed: 0.05
+    CloudHideDir: {x: 0, y: 0, z: 0}
+    CloudHideRadius: 0
+    CloudHideFill: {x: 0, y: 0, z: 0}
+    Stars: 0
+    StarDome: 0
+    MoonDisc: 0
+    FogStart: 8
+    FogEnd: 55
+    AmbientSky: {r: 0.68235296, g: 0.72156864, b: 0.76862746, a: 1}
+    AmbientEquator: {r: 0.70980394, g: 0.74509805, b: 0.7764706, a: 1}
+    AmbientGround: {r: 0.36862746, g: 0.41568628, b: 0.4627451, a: 1}
+  reflection: {fileID: 8900000, guid: 12339b36df2834a77a90c8b8847b945a, type: 3}
+  cloudSky: {fileID: 8900000, guid: 108bf24d03c7d47d2ad036f550e70bc9, type: 3}

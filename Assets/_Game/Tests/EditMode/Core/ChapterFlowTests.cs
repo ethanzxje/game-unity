@@ -1,0 +1,247 @@
+using MyVrGame.Core.Flow;
+using NUnit.Framework;
+
+namespace MyVrGame.Core.Tests
+{
+    /// <summary>
+    /// Chapter 1 demo flow (02-gameplay.md "Demo flow (GameFlow states)"): every transition, the scene action it asks
+    /// GameFlow for, and the signals each state ignores.
+    /// </summary>
+    public sealed class ChapterFlowTests
+    {
+        private ChapterFlow flow;
+
+        [SetUp]
+        public void SetUp()
+        {
+            flow = new ChapterFlow();
+        }
+
+        private ChapterTransition Drive(params ChapterSignal[] signals)
+        {
+            ChapterTransition last = default;
+            foreach (ChapterSignal s in signals)
+            {
+                last = flow.Handle(s);
+            }
+            return last;
+        }
+
+        [Test]
+        public void New_StateIsNone()
+        {
+            Assert.AreEqual(ChapterState.None, flow.State);
+        }
+
+        [Test]
+        public void Start_FromNone_LoadsIntro360()
+        {
+            ChapterTransition t = flow.Handle(ChapterSignal.Start);
+            Assert.IsTrue(t.Changed);
+            Assert.AreEqual(ChapterState.Intro, flow.State);
+            Assert.AreEqual(SceneAction.Load, t.Action);
+            Assert.AreEqual(ChapterScenes.Intro, t.Scene);
+            Assert.AreEqual(ChapterFlow.ChapterFadeSeconds, t.FadeSeconds, 1e-6f);
+        }
+
+        [Test]
+        public void IntroFinished_FromIntro_LoadsSea1()
+        {
+            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.IntroFinished);
+            Assert.AreEqual(ChapterState.IntoBoat, flow.State);
+            Assert.AreEqual(SceneAction.Load, t.Action);
+            Assert.AreEqual(ChapterScenes.Sea, t.Scene);
+            // 02-gameplay.md §4: the jump effect fades to black in 0.5 s.
+            Assert.AreEqual(0.5f, t.FadeSeconds, 1e-6f);
+        }
+
+        [Test]
+        public void TutorialFinished_FromIntoBoat_StaysInSea()
+        {
+            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished);
+            Assert.AreEqual(ChapterState.RowToLighthouse, flow.State);
+            Assert.IsTrue(t.Changed);
+            Assert.AreEqual(SceneAction.None, t.Action);
+        }
+
+        [Test]
+        public void BoatDocked_FromRowToLighthouse_LoadsLampRoomWithJumpFade()
+        {
+            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
+                ChapterSignal.BoatDocked);
+            Assert.AreEqual(ChapterState.Docking, flow.State);
+            Assert.AreEqual(SceneAction.Load, t.Action);
+            Assert.AreEqual(ChapterScenes.LampRoom, t.Scene);
+            Assert.AreEqual(ChapterFlow.JumpFadeSeconds, t.FadeSeconds, 1e-6f);
+        }
+
+        [Test]
+        public void BoatDocked_DuringTutorial_StillDocks()
+        {
+            // A player who rows straight to the jetty skips the rest of the tutorial; docking still works.
+            Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.BoatDocked);
+            Assert.AreEqual(ChapterState.Docking, flow.State);
+        }
+
+        [Test]
+        public void SceneReady_FromDocking_StartsPuzzle()
+        {
+            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
+                ChapterSignal.BoatDocked, ChapterSignal.SceneReady);
+            Assert.AreEqual(ChapterState.Puzzle, flow.State);
+            Assert.AreEqual(SceneAction.None, t.Action);
+        }
+
+        [Test]
+        public void LightIsLit_FromPuzzle_GoesToLightOn()
+        {
+            DriveToPuzzle();
+            ChapterTransition t = flow.Handle(ChapterSignal.LightIsLit);
+            Assert.AreEqual(ChapterState.LightOn, flow.State);
+            Assert.AreEqual(SceneAction.None, t.Action);
+        }
+
+        [Test]
+        public void LightSequenceFinished_FromLightOn_GoesToFindKeepsake()
+        {
+            DriveToPuzzle();
+            Drive(ChapterSignal.LightIsLit, ChapterSignal.LightSequenceFinished);
+            Assert.AreEqual(ChapterState.FindKeepsake, flow.State);
+        }
+
+        [Test]
+        public void KeepsakeSeen_FromFindKeepsake_GoesToKeepsake()
+        {
+            DriveToPuzzle();
+            Drive(ChapterSignal.LightIsLit, ChapterSignal.LightSequenceFinished, ChapterSignal.KeepsakeSeen);
+            Assert.AreEqual(ChapterState.Keepsake, flow.State);
+        }
+
+        [Test]
+        public void KeepsakeOpened_FromKeepsake_PushesMemoryOverlayAfterFiveSeconds()
+        {
+            DriveToPuzzle();
+            ChapterTransition t = Drive(ChapterSignal.LightIsLit, ChapterSignal.LightSequenceFinished,
+                ChapterSignal.KeepsakeSeen, ChapterSignal.KeepsakeOpened);
+            Assert.AreEqual(ChapterState.Memory, flow.State);
+            Assert.AreEqual(SceneAction.PushOverlay, t.Action);
+            Assert.AreEqual(ChapterScenes.Memory, t.Scene);
+            // 02-gameplay.md §6: one full turn starts the tune, about 5 s later it fades into the memory.
+            Assert.AreEqual(5f, t.DelaySeconds, 1e-6f);
+        }
+
+        [Test]
+        public void MemoryFinished_FromMemory_PopsOverlayIntoEnding()
+        {
+            DriveToMemory();
+            ChapterTransition t = flow.Handle(ChapterSignal.MemoryFinished);
+            Assert.AreEqual(ChapterState.Ending, flow.State);
+            Assert.AreEqual(SceneAction.PopOverlay, t.Action);
+        }
+
+        [Test]
+        public void EndingFinished_FromEnding_ShowsTitle()
+        {
+            DriveToMemory();
+            Drive(ChapterSignal.MemoryFinished, ChapterSignal.EndingFinished);
+            Assert.AreEqual(ChapterState.Title, flow.State);
+        }
+
+        [Test]
+        public void Handle_SignalNotForState_IsIgnored()
+        {
+            flow.Handle(ChapterSignal.Start);
+            ChapterTransition t = flow.Handle(ChapterSignal.LightIsLit);
+            Assert.IsFalse(t.Changed);
+            Assert.AreEqual(SceneAction.None, t.Action);
+            Assert.AreEqual(ChapterState.Intro, flow.State);
+        }
+
+        [Test]
+        public void Handle_EveryStateIgnoresUnrelatedSignals()
+        {
+            // Exactly one signal (two for IntoBoat: TutorialFinished and BoatDocked) moves each state on.
+            ChapterSignal[] all = (ChapterSignal[])System.Enum.GetValues(typeof(ChapterSignal));
+            foreach (ChapterState state in (ChapterState[])System.Enum.GetValues(typeof(ChapterState)))
+            {
+                int moves = 0;
+                foreach (ChapterSignal s in all)
+                {
+                    var f = new ChapterFlow();
+                    f.JumpTo(state);
+                    if (f.Handle(s).Changed)
+                    {
+                        moves++;
+                    }
+                }
+                int expected = state == ChapterState.Title ? 0 : state == ChapterState.IntoBoat ? 2 : 1;
+                Assert.AreEqual(expected, moves, $"state {state}");
+            }
+        }
+
+        [Test]
+        public void Start_WhenAlreadyRunning_IsIgnored()
+        {
+            Drive(ChapterSignal.Start, ChapterSignal.IntroFinished);
+            Assert.IsFalse(flow.Handle(ChapterSignal.Start).Changed);
+            Assert.AreEqual(ChapterState.IntoBoat, flow.State);
+        }
+
+        [Test]
+        public void EntryStateFor_ChapterScenes_ReturnsTheirFirstState()
+        {
+            Assert.AreEqual(ChapterState.Intro, ChapterFlow.EntryStateFor(ChapterScenes.Intro));
+            Assert.AreEqual(ChapterState.IntoBoat, ChapterFlow.EntryStateFor(ChapterScenes.Sea));
+            Assert.AreEqual(ChapterState.Puzzle, ChapterFlow.EntryStateFor(ChapterScenes.LampRoom));
+            Assert.AreEqual(ChapterState.None, ChapterFlow.EntryStateFor("RowingPool"));
+        }
+
+        [Test]
+        public void Changed_RaisesStateChangedWithFromAndTo()
+        {
+            ChapterState from = ChapterState.Title;
+            ChapterState to = ChapterState.Title;
+            flow.StateChanged += (a, b) => { from = a; to = b; };
+            flow.Handle(ChapterSignal.Start);
+            Assert.AreEqual(ChapterState.None, from);
+            Assert.AreEqual(ChapterState.Intro, to);
+        }
+
+        private void DriveToPuzzle()
+        {
+            Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
+                ChapterSignal.BoatDocked, ChapterSignal.SceneReady);
+        }
+
+        private void DriveToMemory()
+        {
+            DriveToPuzzle();
+            Drive(ChapterSignal.LightIsLit, ChapterSignal.LightSequenceFinished, ChapterSignal.KeepsakeSeen,
+                ChapterSignal.KeepsakeOpened);
+        }
+
+        // Bug 2026-12-12: playing RowingPool started the chapter and loaded Intro360 over it.
+        [Test]
+        public void StartStateFor_NonChapterSceneOpen_ChapterDoesNotRun()
+        {
+            ChapterFlow.StartStateFor("RowingPool", out bool runs);
+            Assert.IsFalse(runs);
+        }
+
+        [Test]
+        public void StartStateFor_NothingOpen_ChapterStartsAtIntro()
+        {
+            ChapterState state = ChapterFlow.StartStateFor("", out bool runs);
+            Assert.IsTrue(runs);
+            Assert.AreEqual(ChapterState.Intro, state);
+        }
+
+        [Test]
+        public void StartStateFor_LampRoomOpen_JoinsAtPuzzle()
+        {
+            ChapterState state = ChapterFlow.StartStateFor(ChapterScenes.LampRoom, out bool runs);
+            Assert.IsTrue(runs);
+            Assert.AreEqual(ChapterState.Puzzle, state);
+        }
+    }
+}

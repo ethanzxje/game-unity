@@ -8,7 +8,10 @@
         "MyVrGame.Controls",
         "MyVrGame.Core",
         "MyVrGame.Environment",
+        "MyVrGame.Puzzle",
+        "MyVrGame.Radio",
         "MyVrGame.Rowing",
+        "MyVrGame.Story",
         "MyVrGame.Water"
     ],
     "includePlatforms": [],

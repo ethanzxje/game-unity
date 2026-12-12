@@ -1,0 +1,628 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 787f84deafa5548d395dfac68f61a006, type: 3}
+  m_Name: FatherLines
+  m_EditorClassIdentifier: MyVrGame.Radio::MyVrGame.Radio.RadioLineTable
+  entries:
+  - id: row.takeoars
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: Take both oars.
+  - id: row.straight
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: With the blades in the water, push both hands forward evenly to go straight.
+  - id: row.turn
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: To turn to a side, push harder with the other hand.
+  - id: row.praise
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    meaning: Praise; as a small child you used to sit at the bow and watch me row.
+  - id: row.turnaround
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: To turn around, one hand pushes and one hand pulls.
+  - id: sea.bell
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Listen to the bell; that is where the lighthouse is.
+  - id: sea.followbell
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: Follow the bell.
+  - id: sea.reef
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Row slowly and go around the rocks.
+  - id: sea.halfway
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Every night I rowed this very route.
+  - id: sea.almost
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: Almost there.
+  - id: sea.firstlight
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: This is the first light, the one I lit first every evening.
+  - id: puzzle.wickout
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The wick is out and the frame is empty.
+  - id: puzzle.damp
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The matches are damp, but the afternoon sun is still there.
+  - id: puzzle.wickpraise
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: 'Short praise: the wick caught.'
+  - id: puzzle.ringpraise
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: Short praise for a ring.
+  - id: puzzle.facesea
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The lamp must face the sea.
+  - id: puzzle.lensnofire
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The lens is ready, but the lamp has no fire.
+  - id: puzzle.firenolens
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: There is fire, but the lens is missing.
+  - id: keepsake.leftsomething
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    meaning: I left something for you in this room; look below the window.
+  - id: keepsake.remember
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Do you remember this music box?
+  - id: keepsake.windit
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: Wind it up.
+  - id: ending.ship
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    meaning: The ship avoided the reef thanks to the light you lit; keeping the flame
+      means keeping others safe.
+  - id: ending.last
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    meaning: Six more lights to go, and I believe you can light them.
+  - id: hint.row.grip.1
+    step: row.grip
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The oars are right beside you.
+  - id: hint.row.grip.2
+    step: row.grip
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: One handle by each hand.
+  - id: hint.row.grip.3
+    step: row.grip
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Reach each hand to a handle and hold the side button.
+  - id: hint.row.straight.1
+    step: row.straight
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The blades must touch the water.
+  - id: hint.row.straight.2
+    step: row.straight
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Raise the handles so the blades sink, then push evenly.
+  - id: hint.row.straight.3
+    step: row.straight
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Raise, push forward, press down to lift, pull back, repeat.
+  - id: hint.row.turn.1
+    step: row.turn
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The bow has drifted.
+  - id: hint.row.turn.2
+    step: row.turn
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: To go left row harder on the right, and the other way round.
+  - id: hint.row.turn.3
+    step: row.turn
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: 'Row one side only: right hand turns the bow left, left hand turns it
+      right.'
+  - id: hint.row.turnaround.1
+    step: row.turnaround
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: You are facing away from the lighthouse.
+  - id: hint.row.turnaround.2
+    step: row.turnaround
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: One push, one pull turns the boat.
+  - id: hint.row.turnaround.3
+    step: row.turnaround
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: One handle forward, the other back, both blades in the water.
+  - id: hint.sea.crossing.1
+    step: sea.crossing
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Listen for the bell.
+  - id: hint.sea.crossing.2
+    step: sea.crossing
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The bell is where the lighthouse is; keep the bow toward it.
+  - id: hint.sea.crossing.3
+    step: sea.crossing
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Row evenly toward the bell; correct with one side when the bow drifts.
+  - id: hint.puzzle.0.1
+    step: puzzle.0
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Look at the lamp and the table.
+  - id: hint.puzzle.0.2
+    step: puzzle.0
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The lamp needs fire and its lens.
+  - id: hint.puzzle.0.3
+    step: puzzle.0
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Start with the matchbox on the table, or the rings in the tray.
+  - id: hint.puzzle.1.1
+    step: puzzle.1
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: There are matches on the table.
+  - id: hint.puzzle.1.2
+    step: puzzle.1
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Hold the matchbox and pull its tray out.
+  - id: hint.puzzle.1.3
+    step: puzzle.1
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Grip the box in one hand, pull the tray with the trigger of the other,
+      then take a match.
+  - id: hint.puzzle.2.1
+    step: puzzle.2
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Try the match on the side of the box.
+  - id: hint.puzzle.2.2
+    step: puzzle.2
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Drag the match head along the striker.
+  - id: hint.puzzle.2.3
+    step: puzzle.2
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Strike it along the rough side of the box.
+  - id: hint.puzzle.3.1
+    step: puzzle.3
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The sun is still there.
+  - id: hint.puzzle.3.2
+    step: puzzle.3
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The mirror catches the sun from the window.
+  - id: hint.puzzle.3.3
+    step: puzzle.3
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Turn the mirror so its light spot rests on the wick.
+  - id: hint.puzzle.4.1
+    step: puzzle.4
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The lens frame is empty.
+  - id: hint.puzzle.4.2
+    step: puzzle.4
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The rings in the tray belong in the frame.
+  - id: hint.puzzle.4.3
+    step: puzzle.4
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Line up the notch on the ring with the notch on the frame and let go.
+  - id: hint.puzzle.5.1
+    step: puzzle.5
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Two more rings.
+  - id: hint.puzzle.5.2
+    step: puzzle.5
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Each ring has its own groove.
+  - id: hint.puzzle.5.3
+    step: puzzle.5
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Match the notches and set the ring in its groove.
+  - id: hint.puzzle.6.1
+    step: puzzle.6
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: One more ring.
+  - id: hint.puzzle.6.2
+    step: puzzle.6
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The last ring goes in its groove too.
+  - id: hint.puzzle.6.3
+    step: puzzle.6
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Match the notch, set it in, let go.
+  - id: hint.puzzle.7.1
+    step: puzzle.7
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The light has to reach the ships.
+  - id: hint.puzzle.7.2
+    step: puzzle.7
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Turn the lens frame toward the sea.
+  - id: hint.puzzle.7.3
+    step: puzzle.7
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Grip the frame and turn it until the beam points out to sea.
+  - id: hint.keepsake.find.1
+    step: keepsake.find
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Look around the room.
+  - id: hint.keepsake.find.2
+    step: keepsake.find
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Under the window.
+  - id: hint.keepsake.find.3
+    step: keepsake.find
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Look at the foot of the wall right under the window; there is a small
+      wooden box.
+  - id: hint.keepsake.wind.1
+    step: keepsake.wind
+    level: 1
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: It needs winding.
+  - id: hint.keepsake.wind.2
+    step: keepsake.wind
+    level: 2
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The key is on its side.
+  - id: hint.keepsake.wind.3
+    step: keepsake.wind
+    level: 3
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Hold the box and turn the key one full turn with the trigger.
+  - id: checkin
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: Are you still there? / Do you need help? / If you are stuck, just ask
+      me.
+  - id: later
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: That is a story for another page.
+  - id: encourage
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: You can do it; here is a little more help.
+  - id: repeat.leadin
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    meaning: Let me say it again.
+  - id: intent.I01
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Greeting
+  - id: intent.I02
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: What next
+  - id: intent.I03
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: How to row
+  - id: intent.I04
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Puzzle help
+  - id: intent.I05
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Hint or skip
+  - id: intent.I06
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Did I do it right
+  - id: intent.I07
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Controls
+  - id: intent.I08
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Keepsake
+  - id: intent.I09
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The lighthouses
+  - id: intent.I10
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: The stormy night
+  - id: intent.I11
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Where is father
+  - id: intent.I12
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Memories
+  - id: intent.I13
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Island and weather
+  - id: intent.I14
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Feelings
+  - id: intent.I15
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Thanks and goodbye
+  - id: intent.I16
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Off-topic
+  - id: intent.I17
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: 'Unclear: the signal is weak, say it again'
+  - id: intent.I18
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Repeat
+  - id: intent.I19
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: 'Are you AI: what you hear are the lines I wrote for you'
+  - id: intent.I20
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Player's emotions
+  - id: intent.I21
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: Mother and family
+  - id: intent.I22
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    meaning: 'Dizzy or tired: stop rowing, look at the horizon, rest'
+  staticBurst: {fileID: 8300000, guid: 133cba74a47fd478daf26781c6091625, type: 3}
+  click: {fileID: 8300000, guid: 3b4aeb73647e64a70949179aa35fe8ed, type: 3}

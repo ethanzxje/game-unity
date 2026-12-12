@@ -50,8 +50,17 @@ namespace MyVrGame.Core.Flow
         /// <summary>Fade to <paramref name="target"/> opacity (0..1); yield it from a coroutine.</summary>
         public IEnumerator FadeTo(float target)
         {
+            return FadeTo(target, Mathf.Clamp01(target) > alpha ? fadeOutSeconds : fadeInSeconds);
+        }
+
+        /// <summary>
+        /// Fade to <paramref name="target"/> over <paramref name="seconds"/> (chapter changes use 0.5 s, 07-comfort.md);
+        /// a value ≤ 0 falls back to the configured in-chapter duration.
+        /// </summary>
+        public IEnumerator FadeTo(float target, float seconds)
+        {
             target = Mathf.Clamp01(target);
-            float duration = target > alpha ? fadeOutSeconds : fadeInSeconds;
+            float duration = seconds > 0f ? seconds : (target > alpha ? fadeOutSeconds : fadeInSeconds);
             float start = alpha;
             float t = 0f;
             while (t < duration)

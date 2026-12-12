@@ -4,6 +4,8 @@ using MyVrGame.Core.Events;
 using MyVrGame.Core.Flow;
 using MyVrGame.Core.Pause;
 using MyVrGame.Core.Telemetry;
+using MyVrGame.Controls;
+using MyVrGame.Radio;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -36,6 +38,11 @@ namespace MyVrGame.EditorTools.Builders
             RigBuilder.Build(log);
             ArtImportBuilder.Build(log);
             RowingPoolBuilder.Build(log);
+            // Chapter 1 (decision log 2026-12-12: vertical slice before Gate 1).
+            ChapterAssetsBuilder.Build(log);
+            Video360Builder.Build(log);
+            Sea1Builder.Build(log);
+            LampRoomBuilder.Build(log);
             BuildPersistent(log);
             UpdateBuildList(log);
             AssetDatabase.SaveAssets();
@@ -68,8 +75,36 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(flow, "fader", fader);
             BuilderUtil.SetRef(flow, "loadSceneRequested", loadRequested);
             BuilderUtil.SetRef(flow, "sceneLoaded", sceneLoaded);
-            // Foundation: the rowing pool is the first content scene (10-roadmap.md Phase 1 order).
+            // Without the chapter the rowing pool is the first content scene (10-roadmap.md Phase 1 order); with it the
+            // game starts at the intro and plays Chapter 1 (02-gameplay.md demo flow).
             BuilderUtil.SetString(flow, "firstScene", RowingPoolLayout.SceneName);
+            var flowSo = new SerializedObject(flow);
+            flowSo.FindProperty("runChapter").boolValue = true;
+            flowSo.ApplyModifiedPropertiesWithoutUndo();
+            BuilderUtil.SetRef(flow, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
+            BuilderUtil.SetRef(flow, "chapterStateApplied", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateApplied));
+            string[] signals =
+            {
+                ChapterAssetsBuilder.IntroFinished, ChapterAssetsBuilder.TutorialFinished, ChapterAssetsBuilder.BoatDocked,
+                ChapterAssetsBuilder.LightIsLit, ChapterAssetsBuilder.LightSequenceFinished, ChapterAssetsBuilder.KeepsakeSeen,
+                ChapterAssetsBuilder.KeepsakeOpened, ChapterAssetsBuilder.MemoryFinished, ChapterAssetsBuilder.EndingFinished,
+            };
+            foreach (string signal in signals)
+            {
+                BuilderUtil.SetRef(flow, char.ToLowerInvariant(signal[0]) + signal.Substring(1), ChapterAssetsBuilder.Void(signal));
+            }
+
+            // The father's radio lives here so its hint state survives scene changes (02-gameplay.md §9–10).
+            var radioGo = new GameObject("FatherRadio");
+            FatherRadio radio = radioGo.AddComponent<FatherRadio>();
+            BuilderUtil.SetRef(radio, "gatewayAnchor", AssetDatabase.LoadAssetAtPath<InputGatewayAnchor>(RigBuilder.InputAnchorPath));
+            BuilderUtil.SetRef(radio, "speakerAnchor", ChapterAssetsBuilder.Load<RadioSpeakerAnchor>(ChapterAssetsBuilder.SpeakerAnchorPath));
+            BuilderUtil.SetRef(radio, "lines", ChapterAssetsBuilder.Load<RadioLineTable>(ChapterAssetsBuilder.LinesAsset));
+            BuilderUtil.SetRef(radio, "hapticRequested", AssetDatabase.LoadAssetAtPath<HapticRequestEventChannel>(RigBuilder.Channel("HapticRequested")));
+            BuilderUtil.SetRef(radio, "radioLineRequested", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.RadioLineRequested));
+            BuilderUtil.SetRef(radio, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
+            BuilderUtil.SetRef(radio, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
+            BuilderUtil.SetRef(radio, "radioFadeRequested", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.RadioFadeRequested));
 
             var telemetryGo = new GameObject("TelemetryRecorder");
             TelemetryRecorder recorder = telemetryGo.AddComponent<TelemetryRecorder>();
@@ -88,7 +123,7 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"Could not save {path}.");
             }
-            log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow, TelemetryRecorder, CaptureView_Start");
+            log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow (Chapter 1), FatherRadio, TelemetryRecorder, CaptureView_Start");
         }
 
         private static Camera BuildRig(Scene scene, StringBuilder log)

@@ -22,20 +22,37 @@ namespace MyVrGame.EditorTools.Builders
         public const string WaveSetPath = DataDir + "/RowingPoolWaves.asset";
         public const string TexturesDir = SceneBuilder.CodeRoot + "/Art/Textures/Water";
         public const string MaterialsDir = SceneBuilder.CodeRoot + "/Art/Materials";
-        public const string BedMeshPath = DataDir + "/LagoonBed.asset";
+        /// <summary>Outputs of the removed visible bed (mesh, albedo, caustics, material), deleted by each build.</summary>
+        public static readonly string[] RemovedBedAssets =
+        {
+            DataDir + "/LagoonBed.asset",
+            TexturesDir + "/T_LagoonBed.png",
+            TexturesDir + "/T_LagoonCaustics.png",
+            MaterialsDir + "/M_LagoonBed.mat",
+        };
+
+        /// <summary>Materials of the removed drifting leaves and flecks on the current lane, deleted by each build.</summary>
+        public static readonly string[] RemovedLeafAssets =
+        {
+            MaterialsDir + "/M_WaterLeaf.mat",
+            MaterialsDir + "/M_WaterLeafMoss.mat",
+            MaterialsDir + "/M_WaterLeafWood.mat",
+            MaterialsDir + "/M_WaterFleck.mat",
+        };
         public const string LagoonTexturePath = TexturesDir + "/T_WaterLagoon.asset";
 
         /// <summary>Lagoon data texture: square covering [-LagoonRange, LagoonRange] on X and Z, LagoonTexels per side.</summary>
         public const float LagoonRange = 56f;
         public const int LagoonTexels = 512;
 
-        /// <summary>Bank around the lagoon (the bed model beyond the edge): width and height above the level (m).</summary>
-        public const float BankWidth = 3f;
-        public const float BankHeight = 1.2f;
-
-        /// <summary>Rubble shelf around static footprints (rock wall): the bed rises to this depth (m) at the face over this width (m).</summary>
-        public const float RubbleShelfWidth = 1.5f;
-        public const float RubbleShelfDepth = 0.4f;
+        /// <summary>
+        /// Open sea (user request 2026-12-12: "no ground, only the middle of the sea"): no visible bed, no bank, no
+        /// shore. The baked depth is this many metres everywhere, so the Beer-Lambert body is fully the deep colour
+        /// (transmittance exp(-0.6 x 60) ~ 0, the surface is effectively opaque) and the shore-foam distance is never
+        /// reached. The sea floor is modelled as a square far wider than the texture, so its clamped edge texels are deep too.
+        /// </summary>
+        public const float OpenSeaDepth = 30f;
+        public const float OpenSeaHalfSize = 1000f;
 
         /// <summary>
         /// The wave set of the calm lagoon: 4 components, total amplitude 0.022 m, wavelengths 0.7–3 m. The long ones
@@ -90,15 +107,8 @@ namespace MyVrGame.EditorTools.Builders
         /// <summary>Mean albedo of T_LagoonBed (sand + pebbles), linear: what the real bed adds through the alpha blend.</summary>
         public static readonly Vector3 BedAlbedoLinear = new Vector3(0.32f, 0.27f, 0.19f);
 
-        /// <summary>Lagoon bed caustics: tiles per m of the two samples (1.8 m and 1.2 m tiles, 6 cells each), strength,
-        /// fade-out depth (m); drifts in tiles/s are n/600 (loop at the water time wrap).</summary>
-        public static readonly Vector4 CausticParams = new Vector4(0.55f, 0.83f, 1.2f, 2.5f);
-        public static readonly Vector4 CausticDrift = new Vector4(20f / WaterTime.WrapSeconds, 10f / WaterTime.WrapSeconds,
-            -15f / WaterTime.WrapSeconds, 17f / WaterTime.WrapSeconds);
-
         public const string RippleAPath = TexturesDir + "/T_WaterRippleA.png";
         public const string RippleBPath = TexturesDir + "/T_WaterRippleB.png";
-        public const string BedShader = "MyVrGame/LagoonBed";
 
         /// <summary>Mean-square slope (both axes) of the lagoon's Gerstner waves: sum (a k)^2 / 2.</summary>
         public static float GerstnerMeanSquareSlope()
@@ -177,10 +187,11 @@ namespace MyVrGame.EditorTools.Builders
             var rippleSet = new RippleTextures { a = rippleA, b = rippleB, cascadeA = cascadeA, cascadeB = cascadeB };
             Material water = WaterMaterial("M_Water", false, rippleSet, foam, lagoon, irradianceRef);
             WaterMaterial("M_Water_Opaque", true, rippleSet, foam, lagoon, irradianceRef);
-            Mesh bedMesh = BuildBedMesh(bed);
-            Texture2D bedTex = EnsureBedTexture("T_LagoonBed");
-            Texture2D caustics = EnsureCausticTexture("T_LagoonCaustics");
-            Material bedMat = BedMaterial("M_LagoonBed", bedTex, caustics);
+            // Open sea, no visible bed (user request 2026-12-12): drop the old bed / bank outputs.
+            foreach (string stale in RemovedBedAssets)
+            {
+                AssetDatabase.DeleteAsset(stale);
+            }
 
             // RowingPoolBuilder hands over a fresh scene, so a second "Water" root cannot exist here.
             var root = new GameObject("Water");
@@ -194,13 +205,6 @@ namespace MyVrGame.EditorTools.Builders
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
             renderer.allowOcclusionWhenDynamic = false;
-
-            var bedGo = new GameObject("LagoonBed");
-            bedGo.transform.SetParent(root.transform, false);
-            bedGo.isStatic = true;
-            bedGo.AddComponent<MeshFilter>().sharedMesh = bedMesh;
-            var bedRenderer = bedGo.AddComponent<MeshRenderer>();
-            bedRenderer.sharedMaterial = bedMat;
 
             var source = root.AddComponent<WaterSource>();
             BuilderUtil.SetRef(source, "anchor", anchor);
@@ -218,46 +222,21 @@ namespace MyVrGame.EditorTools.Builders
             lane.FindPropertyRelative("xMax").floatValue = laneSettings.xMax;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            var leaves = root.AddComponent<WaterLeaves>();
-            leaves.Configure(laneSettings, RowingPoolLayout.WaterLevel, WaterLeaves.MaxLeaves, WaterLeaves.MaxFlecks);
-            var leafSo = new SerializedObject(leaves);
-            leafSo.FindProperty("mesh").objectReferenceValue = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
-            leafSo.FindProperty("waveSet").objectReferenceValue = waves;
-            leafSo.FindProperty("leafMoss").objectReferenceValue = MarkerMaterial("M_WaterLeafMoss", new Color32(0x6F, 0x8F, 0x4F, 0xFF));
-            leafSo.FindProperty("leafWood").objectReferenceValue = MarkerMaterial("M_WaterLeafWood", new Color32(0x7A, 0x5A, 0x3C, 0xFF));
-            leafSo.FindProperty("fleck").objectReferenceValue = MarkerMaterial("M_WaterFleck", new Color32(0xF4, 0xEE, 0xDF, 0xFF));
-            leafSo.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.DeleteAsset(MaterialsDir + "/M_WaterLeaf.mat");
+            // No drifting leaves / flecks on the lane (user request 2026-12-12: remove the white, green and brown
+            // strings); WaterLeaves and MyVrGame/WaterMarker are kept, unused.
+            foreach (string stale in RemovedLeafAssets)
+            {
+                AssetDatabase.DeleteAsset(stale);
+            }
 
             var applier = root.AddComponent<WaterSurfaceApplier>();
             BuilderUtil.SetRef(applier, "surface", filter);
 
             AssetDatabase.SaveAssets();
             log.AppendLine($"water: source + anchor + {waves.Count} waves (total amplitude {waves.TotalAmplitude * 1000f:F0} mm), " +
-                           $"bed mesh {bedMesh.triangles.Length / 3} tris, lagoon texture {LagoonTexels}^2, materials M_Water + M_Water_Opaque, " +
+                           $"open sea {OpenSeaDepth:F0} m deep (no bed mesh), lagoon texture {LagoonTexels}^2, materials M_Water + M_Water_Opaque, " +
                            $"ripple arrays A {RippleSpectrum.LagoonCascadeA.frames} x {RippleSpectrum.LagoonCascadeA.texels}^2 + B {RippleSpectrum.LagoonCascadeB.frames} x {RippleSpectrum.LagoonCascadeB.texels}^2, " +
                            $"reference irradiance {irradianceRef:F2}");
-        }
-
-        private static Material MarkerMaterial(string name, Color color)
-        {
-            string path = MaterialsDir + "/" + name + ".mat";
-            Shader shader = Shader.Find("MyVrGame/WaterMarker");
-            if (shader == null)
-            {
-                throw new InvalidOperationException("Shader MyVrGame/WaterMarker not found (compile error?).");
-            }
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(shader);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.shader = shader;
-            mat.SetColor("_Color", color);
-            mat.enableInstancing = true;
-            EditorUtility.SetDirty(mat);
-            return mat;
         }
 
         /// <summary>The RowingPool current lane: one source for the physics (WaterSource) and the baked flow texture.</summary>
@@ -275,13 +254,11 @@ namespace MyVrGame.EditorTools.Builders
             };
         }
 
-        /// <summary>The bed model of the RowingPool: layout numbers + a bank around the lagoon.</summary>
+        /// <summary>The (invisible) sea floor of the RowingPool baked into the lagoon texture: flat, <see cref="OpenSeaDepth"/> deep, no shore.</summary>
         public static LagoonBed CreateBed()
         {
-            // No rock footprints: the scene dressing was cleared for the redraw (2026-12-12).
-            return new LagoonBed(RowingPoolLayout.WaterLevel, RowingPoolLayout.HalfSize, RowingPoolLayout.DeepBedDepth,
-                RowingPoolLayout.ShallowBedDepth, RowingPoolLayout.ShallowsWidth, BankWidth, BankHeight, new Vector4[0],
-                RubbleShelfWidth, RubbleShelfDepth);
+            return new LagoonBed(RowingPoolLayout.WaterLevel, OpenSeaHalfSize, OpenSeaDepth, OpenSeaDepth, 1f, 1f, 0f,
+                new Vector4[0]);
         }
 
         /// <summary>Bake bed height, shore distance and the current into one RGBAHalf texture (see Water.shader).</summary>
@@ -317,81 +294,6 @@ namespace MyVrGame.EditorTools.Builders
             UnityEngine.Object.DestroyImmediate(baked);
             EditorUtility.SetDirty(existing);
             return existing;
-        }
-
-        /// <summary>Visible bed + bank: grid mesh from the same <see cref="LagoonBed"/> the texture is baked from.</summary>
-        private static Mesh BuildBedMesh(LagoonBed bed)
-        {
-            var axis = new SortedSet<float>();
-            for (float v = -40f; v <= 40f; v += 5f)
-            {
-                axis.Add(v);
-            }
-            for (float v = 40f; v <= 50.001f; v += 1f)
-            {
-                axis.Add(v);
-                axis.Add(-v);
-            }
-            for (float v = 50f; v <= 53.001f; v += 0.5f)
-            {
-                axis.Add(v);
-                axis.Add(-v);
-            }
-            foreach (float v in new[] { 56f, 60f, 64f, 80f, 100f })
-            {
-                axis.Add(v);
-                axis.Add(-v);
-            }
-            var lines = new List<float>(axis);
-            int n = lines.Count;
-            var vertices = new Vector3[n * n];
-            for (int j = 0; j < n; j++)
-            {
-                for (int i = 0; i < n; i++)
-                {
-                    vertices[j * n + i] = new Vector3(lines[i], bed.HeightAt(lines[i], lines[j]), lines[j]);
-                }
-            }
-            var indices = new List<int>();
-            for (int j = 0; j + 1 < n; j++)
-            {
-                for (int i = 0; i + 1 < n; i++)
-                {
-                    int a = j * n + i;
-                    int b = a + 1;
-                    int c = a + n;
-                    int d = c + 1;
-                    indices.AddRange(new[] { a, c, d, a, d, b }); // front face up
-                }
-            }
-            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(BedMeshPath);
-            bool isNew = mesh == null;
-            if (isNew)
-            {
-                mesh = new Mesh();
-            }
-            mesh.Clear();
-            mesh.name = "LagoonBed";
-            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.vertices = vertices;
-            var uvs = new Vector2[vertices.Length];
-            for (int k = 0; k < vertices.Length; k++)
-            {
-                uvs[k] = new Vector2(vertices[k].x, vertices[k].z) * 0.25f; // 4 m per texture tile
-            }
-            mesh.uv = uvs;
-            mesh.triangles = indices.ToArray();
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            if (isNew)
-            {
-                AssetDatabase.CreateAsset(mesh, BedMeshPath);
-            }
-            else
-            {
-                EditorUtility.SetDirty(mesh);
-            }
-            return mesh;
         }
 
         // --- Procedural textures (no downloads): periodic sums of waves, so they tile exactly.
@@ -483,86 +385,6 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>
-        /// Tileable caustic network for the bed: periodic Worley cells (6 x 6), bright thin lines where the two nearest
-        /// cell points are equally far (F2 - F1 small), R channel. MyVrGame/LagoonBed samples it twice and takes min().
-        /// </summary>
-        private static Texture2D EnsureCausticTexture(string name)
-        {
-            const int size = 256;
-            const int cells = 6;
-            string path = TexturesDir + "/" + name + ".png";
-            var rng = new System.Random(31);
-            var pts = new Vector2[cells * cells];
-            for (int i = 0; i < pts.Length; i++)
-            {
-                pts[i] = new Vector2((float)rng.NextDouble(), (float)rng.NextDouble());
-            }
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float u = (x + 0.5f) / size * cells;
-                    float v = (y + 0.5f) / size * cells;
-                    int cx = Mathf.FloorToInt(u);
-                    int cy = Mathf.FloorToInt(v);
-                    float f1 = 10f;
-                    float f2 = 10f;
-                    for (int oy = -1; oy <= 1; oy++)
-                    {
-                        for (int ox = -1; ox <= 1; ox++)
-                        {
-                            int gx = cx + ox;
-                            int gy = cy + oy;
-                            Vector2 pt = pts[((gy % cells + cells) % cells) * cells + ((gx % cells + cells) % cells)];
-                            float d = new Vector2(gx + pt.x - u, gy + pt.y - v).magnitude;
-                            if (d < f1)
-                            {
-                                f2 = f1;
-                                f1 = d;
-                            }
-                            else if (d < f2)
-                            {
-                                f2 = d;
-                            }
-                        }
-                    }
-                    float line = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((f2 - f1) / 0.16f));
-                    byte b = (byte)(line * line * 255f);
-                    pixels[y * size + x] = new Color32(b, b, b, 255);
-                }
-            }
-            return WritePng(path, size, pixels, TextureImporterType.Default);
-        }
-
-        /// <summary>M_LagoonBed with MyVrGame/LagoonBed (albedo + caustics), values reapplied each run.</summary>
-        private static Material BedMaterial(string name, Texture2D albedo, Texture2D caustics)
-        {
-            string path = MaterialsDir + "/" + name + ".mat";
-            Shader shader = Shader.Find(BedShader);
-            if (shader == null)
-            {
-                throw new InvalidOperationException("Shader " + BedShader + " not found (compile error?).");
-            }
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                BuilderUtil.EnsureFolder(MaterialsDir);
-                mat = new Material(shader);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.shader = shader;
-            mat.SetTexture("_BaseMap", albedo);
-            mat.SetColor("_BaseColor", Color.white);
-            mat.SetTexture("_CausticTex", caustics);
-            mat.SetVector("_CausticParams", CausticParams);
-            mat.SetVector("_CausticDrift", CausticDrift);
-            mat.enableInstancing = true;
-            EditorUtility.SetDirty(mat);
-            return mat;
-        }
-
-        /// <summary>
         /// Tileable foam streaks: anisotropic periodic Worley cells (u = along the flow, cells 12-16x longer than wide),
         /// two octaves, R channel. The water shader maps u onto the current direction, so the streaks stretch with the
         /// flow (V3 / A1 review: round blobs read as cloud texture with no direction).
@@ -580,64 +402,6 @@ namespace MyVrGame.EditorTools.Builders
                 pixels[i] = new Color32(v, v, v, 255);
             }
             return WritePng(path, size, pixels, TextureImporterType.Default);
-        }
-
-        /// <summary>Tileable sand and pebble albedo for the bed: Worley cells = stones with per-cell tone, sand between.</summary>
-        private static Texture2D EnsureBedTexture(string name)
-        {
-            const int size = 256;
-            const int cells = 14;
-            string path = TexturesDir + "/" + name + ".png";
-            var rng = new System.Random(5);
-            var pts = new Vector2[cells * cells];
-            var tone = new float[cells * cells];
-            for (int i = 0; i < pts.Length; i++)
-            {
-                pts[i] = new Vector2((float)rng.NextDouble(), (float)rng.NextDouble());
-                tone[i] = 0.75f + 0.5f * (float)rng.NextDouble();
-            }
-            var sand = new Color(0.71f, 0.66f, 0.54f);
-            var stone = new Color(0.60f, 0.58f, 0.52f);
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float u = (x + 0.5f) / size * cells;
-                    float v = (y + 0.5f) / size * cells;
-                    int cx = Mathf.FloorToInt(u);
-                    int cy = Mathf.FloorToInt(v);
-                    float f1 = 10f;
-                    float f2 = 10f;
-                    int best = 0;
-                    for (int oy = -1; oy <= 1; oy++)
-                    {
-                        for (int ox = -1; ox <= 1; ox++)
-                        {
-                            int gx = cx + ox;
-                            int gy = cy + oy;
-                            int id = ((gy % cells + cells) % cells) * cells + ((gx % cells + cells) % cells);
-                            float px = gx + pts[id].x - u;
-                            float py = gy + pts[id].y - v;
-                            float d = Mathf.Sqrt(px * px + py * py);
-                            if (d < f1)
-                            {
-                                f2 = f1;
-                                f1 = d;
-                                best = id;
-                            }
-                            else if (d < f2)
-                            {
-                                f2 = d;
-                            }
-                        }
-                    }
-                    float inside = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((f2 - f1) / 0.22f));
-                    Color c = Color.Lerp(sand * 0.8f, stone * tone[best], inside);
-                    pixels[y * size + x] = new Color32((byte)(c.r * 255f), (byte)(c.g * 255f), (byte)(c.b * 255f), 255);
-                }
-            }
-            return WritePng(path, size, pixels, TextureImporterType.Default, true);
         }
 
         /// <summary>Periodic Worley F1 (1 at the feature point, 0 at 0.7 cell), <paramref name="cellsU"/> x <paramref name="cellsV"/> cells per tile.</summary>

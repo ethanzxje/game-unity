@@ -1,0 +1,106 @@
+using System;
+
+namespace MyVrGame.Core.Flow
+{
+    /// <summary>
+    /// Plain C# state machine of the Chapter 1 demo flow (02-gameplay.md "Demo flow"; table in
+    /// docs/agent/chapter1-plan.md). It only decides: <see cref="GameFlow"/> executes the scene action it returns and is
+    /// the only scene changer. A signal that does not belong to the current state is ignored (no change).
+    /// </summary>
+    public sealed class ChapterFlow
+    {
+        /// <summary>Fade out / in at a chapter change, s (07-comfort.md "Fade duration … chapter change").</summary>
+        public const float ChapterFadeSeconds = 0.5f;
+
+        /// <summary>The jump effect's fade to black, s (02-gameplay.md §4 "Jump fade to black").</summary>
+        public const float JumpFadeSeconds = 0.5f;
+
+        /// <summary>Tune plays this long after the key's full turn before the memory fades in, s (02-gameplay.md §6).</summary>
+        public const float MemoryDelaySeconds = 5f;
+
+        private ChapterState state = ChapterState.None;
+
+        /// <summary>Raised with (from, to) on every change.</summary>
+        public event Action<ChapterState, ChapterState> StateChanged;
+
+        public ChapterState State => state;
+
+        /// <summary>The state a chapter scene opens in (Editor: Play pressed with that scene already open).</summary>
+        public static ChapterState EntryStateFor(string sceneName)
+        {
+            switch (sceneName)
+            {
+                case ChapterScenes.Intro: return ChapterState.Intro;
+                case ChapterScenes.Sea: return ChapterState.IntoBoat;
+                case ChapterScenes.LampRoom: return ChapterState.Puzzle;
+                default: return ChapterState.None;
+            }
+        }
+
+        /// <summary>
+        /// What Play does with the chapter when <paramref name="openScene"/> is already open next to the persistent scene
+        /// ("" = none): none → start the chapter (intro); a chapter scene → join the chapter there; any other game
+        /// scene (e.g. RowingPool, a test bed) → no chapter at all, so nothing loads over it.
+        /// </summary>
+        public static ChapterState StartStateFor(string openScene, out bool runs)
+        {
+            if (string.IsNullOrEmpty(openScene))
+            {
+                runs = true;
+                return ChapterState.Intro;
+            }
+            ChapterState entry = EntryStateFor(openScene);
+            runs = entry != ChapterState.None;
+            return entry;
+        }
+
+        /// <summary>Set the state without a transition (adopting an open scene, tests).</summary>
+        public void JumpTo(ChapterState value)
+        {
+            state = value;
+        }
+
+        /// <summary>Apply <paramref name="signal"/>; returns the transition (Changed = false when ignored).</summary>
+        public ChapterTransition Handle(ChapterSignal signal)
+        {
+            switch (state)
+            {
+                case ChapterState.None when signal == ChapterSignal.Start:
+                    return Go(ChapterState.Intro, SceneAction.Load, ChapterScenes.Intro, ChapterFadeSeconds, 0f);
+                case ChapterState.Intro when signal == ChapterSignal.IntroFinished:
+                    // 15-video-360.md: the intro ends on the jump into the boat (0.5 s fade).
+                    return Go(ChapterState.IntoBoat, SceneAction.Load, ChapterScenes.Sea, JumpFadeSeconds, 0f);
+                case ChapterState.IntoBoat when signal == ChapterSignal.TutorialFinished:
+                    return Go(ChapterState.RowToLighthouse, SceneAction.None, null, 0f, 0f);
+                case ChapterState.IntoBoat when signal == ChapterSignal.BoatDocked:
+                case ChapterState.RowToLighthouse when signal == ChapterSignal.BoatDocked:
+                    return Go(ChapterState.Docking, SceneAction.Load, ChapterScenes.LampRoom, JumpFadeSeconds, 0f);
+                case ChapterState.Docking when signal == ChapterSignal.SceneReady:
+                    return Go(ChapterState.Puzzle, SceneAction.None, null, 0f, 0f);
+                case ChapterState.Puzzle when signal == ChapterSignal.LightIsLit:
+                    return Go(ChapterState.LightOn, SceneAction.None, null, 0f, 0f);
+                case ChapterState.LightOn when signal == ChapterSignal.LightSequenceFinished:
+                    return Go(ChapterState.FindKeepsake, SceneAction.None, null, 0f, 0f);
+                case ChapterState.FindKeepsake when signal == ChapterSignal.KeepsakeSeen:
+                    return Go(ChapterState.Keepsake, SceneAction.None, null, 0f, 0f);
+                case ChapterState.Keepsake when signal == ChapterSignal.KeepsakeOpened:
+                    return Go(ChapterState.Memory, SceneAction.PushOverlay, ChapterScenes.Memory, ChapterFadeSeconds,
+                        MemoryDelaySeconds);
+                case ChapterState.Memory when signal == ChapterSignal.MemoryFinished:
+                    return Go(ChapterState.Ending, SceneAction.PopOverlay, null, ChapterFadeSeconds, 0f);
+                case ChapterState.Ending when signal == ChapterSignal.EndingFinished:
+                    return Go(ChapterState.Title, SceneAction.None, null, 0f, 0f);
+                default:
+                    return default;
+            }
+        }
+
+        private ChapterTransition Go(ChapterState to, SceneAction action, string scene, float fade, float delay)
+        {
+            ChapterState from = state;
+            state = to;
+            StateChanged?.Invoke(from, to);
+            return new ChapterTransition(from, to, action, scene, fade, delay);
+        }
+    }
+}

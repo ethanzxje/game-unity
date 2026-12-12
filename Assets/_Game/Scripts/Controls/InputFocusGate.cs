@@ -19,6 +19,7 @@ namespace MyVrGame.Controls
             hand.Tracked = false;
             hand.Grip = 0f;
             hand.Trigger = 0f;
+            hand.PrimaryButton = false;
             hand.GripHeld = false;
         }
 

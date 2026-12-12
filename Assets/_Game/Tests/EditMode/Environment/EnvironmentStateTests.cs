@@ -70,6 +70,40 @@ namespace MyVrGame.Environment.Tests
         }
 
         [Test]
+        public void Lerp_CloudPhoto_SwitchesAtTheMiddle_NotBlended()
+        {
+            // One shader variant per cloud kind (SkyGradient _CLOUDS_PHOTO): a blend cannot mix them.
+            var a = new EnvironmentState { CloudPhoto = 0f, CloudExposure = 1f };
+            var b = new EnvironmentState { CloudPhoto = 1f, CloudExposure = 0.5f };
+            Assert.AreEqual(0f, EnvironmentState.Lerp(a, b, 0.49f).CloudPhoto);
+            Assert.AreEqual(1f, EnvironmentState.Lerp(a, b, 0.5f).CloudPhoto);
+            Assert.AreEqual(0.75f, EnvironmentState.Lerp(a, b, 0.5f).CloudExposure, 1e-5f);
+        }
+
+        [Test]
+        public void Lerp_WhatBelongsToOneHdri_SwitchesAtTheMiddle_WithIt()
+        {
+            // RowingGame looks (user request 2026-12-12): drift speed, the clearing over the HDRI's painted sun and the
+            // star dome / moon meshes belong to one cloud sky; a blended drift speed would spin the layer.
+            var a = new EnvironmentState { CloudSpeed = 0.03f, StarDome = 0f, MoonDisc = 0f };
+            var b = new EnvironmentState
+            {
+                CloudSpeed = 0.35f, CloudHideDir = new Vector3(0f, 0.831f, -0.556f), CloudHideRadius = 5f,
+                CloudHideFill = new Vector3(0f, 0.01f, 0.035f), StarDome = 1f, MoonDisc = 1f,
+            };
+            EnvironmentState before = EnvironmentState.Lerp(a, b, 0.49f);
+            EnvironmentState after = EnvironmentState.Lerp(a, b, 0.5f);
+            Assert.AreEqual(0.03f, before.CloudSpeed);
+            Assert.AreEqual(Vector3.zero, before.CloudHideDir);
+            Assert.IsFalse(before.ShowsStarDome || before.ShowsMoonDisc);
+            Assert.AreEqual(0.35f, after.CloudSpeed);
+            Assert.AreEqual(b.CloudHideDir, after.CloudHideDir);
+            Assert.AreEqual(5f, after.CloudHideRadius);
+            Assert.AreEqual(b.CloudHideFill, after.CloudHideFill);
+            Assert.IsTrue(after.ShowsStarDome && after.ShowsMoonDisc);
+        }
+
+        [Test]
         public void FogColor_IsTheHorizonColor()
         {
             // 04-art-direction.md "Mist": fog color matches the sky's horizon color per preset.

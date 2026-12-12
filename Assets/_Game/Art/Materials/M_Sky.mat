@@ -34,18 +34,19 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _CloudContrast: 1
+    - _CloudContrast: 0
     - _CloudCoverage: 0.7
-    - _CloudExposure: 0.9
+    - _CloudExposure: 0
     - _CloudFade: 0.14
     - _CloudHoleOuter: 2
     - _CloudOpacity: 0.85
-    - _CloudSaturation: 0.7
+    - _CloudSaturation: 0
     - _CloudSilver: 1.1
     - _CloudSpeed: 0.03
     - _CloudStrength: 0.8
     - _CloudYaw: 0
     - _Clouds: 1
+    - _CloudsPhoto: 0
     - _HorizonSharpness: 2.2
     - _StarBrightness: 0
     - _Stars: 0

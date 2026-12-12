@@ -64,6 +64,16 @@ namespace MyVrGame.Water.Tests
         }
 
         [Test]
+        public void OuterRadius_PassesEveryFogEnd_AndStaysInsideTheFarClip()
+        {
+            // Regression 2026-12-12 (open sea): with an 80 m rim and no bank the lighthouse 110 m away floated above a
+            // band of water. Fog ends ≤ 400 m (04-art-direction.md "Mood per time of day"); far clip 600 m (RigBuilder).
+            WaterMeshSettings s = WaterMeshSettings.Default;
+            Assert.Greater(s.outerRadius, 400f, "rim must be fully fogged into the horizon colour");
+            Assert.Less(s.outerRadius, 600f, "rim must not be cut by the far clip plane");
+        }
+
+        [Test]
         public void SpacingAtWaveFade_IsBelowHalfTheShortestWavelength_NoAliasing()
         {
             // The shader fades every wave term out between the applier's fade distances (DefaultFadeStart -> DefaultFadeEnd). Where the fade

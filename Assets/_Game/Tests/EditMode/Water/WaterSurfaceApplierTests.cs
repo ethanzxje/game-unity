@@ -56,6 +56,25 @@ namespace MyVrGame.Water.Tests
             Assert.AreEqual(0.5f, surface.transform.position.y, 1e-6f);
         }
 
+        // Bug (user report 2026-12-12, the lighthouse looks like it flies in the sky): the flow texture is shared, so Sea1 (lane off) drew
+        // the RowingPool lane as a pale stripe across the open sea, a false horizon under the lighthouse.
+        [Test]
+        public void Apply_SwitchesTheBakedCurrentOffWhenTheSceneHasNoLane()
+        {
+            var so = new SerializedObject(root.GetComponent<WaterSource>());
+            SerializedProperty laneOn = so.FindProperty("lane").FindPropertyRelative("enabled");
+
+            laneOn.boolValue = true;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            applier.Apply();
+            Assert.AreEqual(1f, Shader.GetGlobalFloat(WaterShaderParams.CurrentGlobal), "lane on: the baked current is drawn");
+
+            laneOn.boolValue = false;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            applier.Apply();
+            Assert.AreEqual(0f, Shader.GetGlobalFloat(WaterShaderParams.CurrentGlobal), "lane off: no stripe on the open sea");
+        }
+
         [Test]
         public void Apply_CenterSnapsToTheFinestVertexSpacing()
         {

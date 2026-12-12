@@ -77,5 +77,18 @@ namespace MyVrGame.Rowing.Tests
 
             Assert.AreEqual(1.0 / 72.0, seconds, 1e-6, "08-architecture.md: fixed step = display rate (72 Hz)");
         }
+
+        // User request 2026-12-12: no orange ball ("lump") on the oar handles; the oars show only the rowboat model.
+        [Test]
+        public void Oars_HaveNoHandleMarkerBall()
+        {
+            var boatRig = AssetDatabase.LoadAssetAtPath<GameObject>(BoatRigPath);
+            Assert.IsNotNull(boatRig, BoatRigPath + " missing: run the scene builder.");
+            Assert.IsEmpty(boatRig.GetComponentsInChildren<OarHandleMarker>(true));
+            foreach (Transform t in boatRig.GetComponentsInChildren<Transform>(true))
+            {
+                Assert.AreNotEqual("HandleMarker", t.name);
+            }
+        }
     }
 }

@@ -13,12 +13,17 @@ namespace MyVrGame.Environment
         [SerializeField] private EnvironmentState values;
         [Tooltip("Sky-only environment reflection baked from this preset (128², LDR). The water's sky reflection.")]
         [SerializeField] private Cubemap reflection;
+        [Tooltip("HDRI cloud sky of a preset with photo clouds (RowingGame's looks: one Stylized Skyboxes sky per look). None = the sky material keeps its own.")]
+        [SerializeField] private Cubemap cloudSky;
 
         /// <summary>The preset's values.</summary>
         public ref readonly EnvironmentState Values => ref values;
 
         /// <summary>Baked sky reflection, or null when not baked yet.</summary>
         public Cubemap Reflection => reflection;
+
+        /// <summary>HDRI of the photo cloud layer, or null (relit-mask presets).</summary>
+        public Cubemap CloudSky => cloudSky;
 
         /// <summary>Builder / test seam: replace the values.</summary>
         public void SetValues(in EnvironmentState state)
@@ -30,6 +35,12 @@ namespace MyVrGame.Environment
         public void SetReflection(Cubemap cube)
         {
             reflection = cube;
+        }
+
+        /// <summary>Builder / test seam: set the HDRI of the photo cloud layer.</summary>
+        public void SetCloudSky(Cubemap cube)
+        {
+            cloudSky = cube;
         }
     }
 }
