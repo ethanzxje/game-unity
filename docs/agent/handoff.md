@@ -30,6 +30,9 @@ Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
   `docs/game/radio/father-lines-draft.en.txt` (script draft for the voice recording, not loaded by the game).
 - `HandState.PrimaryButton` (main) and `HandState.Primary` (UI branch) were the same button: unified to `Primary`.
 - Scenes and prefabs rebuilt by the builders after the merge (no YAML hand-merge).
+- Verify after the merge: EditMode 538/538, PlayMode 69/70. NOT green: `Chapter1ScenarioTests` times out (30 min) on this
+  Linux box only: the Editor runs play mode at ~1 fps (measured 1 game-s per ~50 real s; not paused, focus true).
+  PENDING [Mac]: run `verify.sh --playmode --filter Chapter1ScenarioTests`. Merged to main on the user's OK anyway.
 - Voice SDK `com.meta.xr.sdk.voice` 85.0.1 stays installed. NEXT: [User] Wit app (English) + server token outside the
   repo + import `docs/game/radio/wit-utterances.en.json`; then a Wit `ISpeechToText`/classifier behind `FatherRadio`.
   Open: A is both talk (radio) and step ashore (`ShoreController`).
