@@ -225,6 +225,7 @@ namespace MyVrGame.Controls
                 bool read = xr && focus.AcceptsInput;
                 hands[i].Stick = read ? OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, controller) : Vector2.zero;
                 hands[i].Primary = read && OVRInput.Get(OVRInput.Button.One, controller);
+                hands[i].Secondary = read && OVRInput.Get(OVRInput.Button.Two, controller);
                 ApplySimulatedButtons(i);
                 return;
             }
@@ -241,6 +242,7 @@ namespace MyVrGame.Controls
             // Per-controller query: Button.One is A on the right Touch, X on the left.
             s.Stick = xr ? OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, controller) : Vector2.zero;
             s.Primary = xr && OVRInput.Get(OVRInput.Button.One, controller);
+            s.Secondary = xr && OVRInput.Get(OVRInput.Button.Two, controller);
             focus.Apply(ref s);
             s.GripHeld = latches[i].Update(s.Tracked ? s.Grip : 0f);
             hands[i] = s;

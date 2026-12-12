@@ -36,5 +36,17 @@ namespace MyVrGame.Controls.Tests
             Assert.IsFalse(h.GripHeld);
             Assert.IsFalse(gate.AcceptsInput, "menu button and haptics ignored");
         }
+
+        [Test]
+        public void Apply_FocusLost_FaceButtonsReleased()
+        {
+            var gate = new InputFocusGate { HasFocus = false };
+            HandState h = Gripping();
+            h.Primary = true;
+            h.Secondary = true;
+            gate.Apply(ref h);
+            Assert.IsFalse(h.Primary);
+            Assert.IsFalse(h.Secondary, "B (menu Back) must not fire while the system menu has focus");
+        }
     }
 }

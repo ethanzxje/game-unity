@@ -27,6 +27,7 @@ version pinned at project setup), URP, OpenXR + Meta XR SDK, Input System, Test 
 | Paddle | `BladeForces` (plain C#: drag + lift per blade sample), `PaddleBody`, `PaddleGrip` (two-hand joints, reaction on the seat), `PaddleFeedback` (haptic bite/drag, ripple and drip spawns) | Core, Controls, Water, Boat | raises `BladeEnteredWater(side, speed)`, `StrokeCompleted(side, impulse)`, `HapticRequested` |
 | Environment | `TimeOfDayPreset` (SO: one look per chapter), `EnvironmentState` (plain values + `Lerp`, linear colors), `SunMath`, `EnvironmentWriter` (sky material, sun light, RenderSettings), `EnvironmentApplier` (one per content scene, the only runtime writer of sky / sun / fog / ambient / environment reflection; writes RenderSettings only while its scene is active; runtime copy of `M_Sky`) | Core | — (preset per scene; live blend through `EnvironmentApplier.SetBlend`) |
 | Comfort | vignette, recenter, first-launch comfort panel values | Core, Boat | listens `SettingsChanged` |
+| UI | pause menu (`MenuModel`, `PauseMenuView`: ray + trigger, B back), settings page (`SettingsEdits`), Controls page, guide cards (`GuideCardQueue`, `GuideCardDirector`, `CardFollow`; data `GuideCardSet` G01–G09), `GuideTrigger` stand-in | Core, Controls | listens `MenuOpenChanged`, `GuideRequested`, `GuideDone`, `PauseChanged`; raises `RecenterRequested`, `LoadSceneRequested`, `HapticRequested` |
 
 ```mermaid
 flowchart LR
@@ -42,7 +43,7 @@ flowchart LR
 
 | Scene | Built by | Contents | Loaded when |
 |---|---|---|---|
-| `Persistent` | SceneBuilder | XR rig, fader, audio listener, game flow, settings | always (first in the build list) |
+| `Persistent` | SceneBuilder | XR rig, fader, audio listener, game flow, `SettingsService` (loads `settings.json`, live settings in `GameSettingsAnchor`; appliers `BoatSettingsApplier` on the rig, `RowingSettingsApplier` on the boat), `PauseMenu`, `GuideCardDirector` + `GuideCard` (MenuBuilder) | always (first in the build list) |
 | `RowingPool` | SceneBuilder | flat-water test lagoon 100 × 100 m, a current lane; no dressing (cleared 2026-12-12 for the user's redraw); fixed capture cameras | Foundation spike (paddle + water) |
 | `Sandbox` | SceneBuilder | karst lagoon + channel + cave mouth in base art | after the rowing check |
 
@@ -110,4 +111,6 @@ rules are built:
 | Boat state | `BoatBody.Speed`, `BoatBody.YawRate`, `BoatBody.Pose` |
 | Rig comfort | `RigFollower.CameraPitchRoll` (must be 0 with motion setting None); rig yaw delta = boat yaw delta, position offset constant |
 | Water level | `WaterLevel.LevelAt(x, z)` |
+| Pause menu | `PauseMenuView.SimulatePointer(origin, direction, trigger)`, `TryGetControlPoint(id)`, `TryGetSliderPoint(id, v)`, `Model`, `Hovered` (`PauseMenuFlowTests`) |
+| Guide cards | `GuideCardDirector.Request(id, force)`, `Done(id)`, `Tick(dt)`, `CurrentCard`, `SeenCount` |
 | Time of day | `EnvironmentApplier.SetPreset` / `SetBlend(from, to, t)` + `ApplyNow()`; Editor captures: `ViewCapture.CaptureViewsPreset(scene, dir, preset)` |

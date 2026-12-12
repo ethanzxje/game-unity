@@ -381,6 +381,7 @@ GameObject:
   - component: {fileID: 829715704423659844}
   - component: {fileID: 2573486205434713728}
   - component: {fileID: 3686275282944999150}
+  - component: {fileID: 2810083232193637976}
   m_Layer: 0
   m_Name: XRRig
   m_TagString: Untagged
@@ -441,8 +442,23 @@ MonoBehaviour:
   fader: {fileID: 7614623876617323890}
   recenterRequested: {fileID: 11400000, guid: c8ddf0c751e314df9b7dc13795faff38, type: 2}
   pauseChanged: {fileID: 11400000, guid: 6e8e34d5e01634af99567f12f170a394, type: 2}
+  recenterApplied: {fileID: 11400000, guid: b9aa9ed30ec88b438ad144585c3c1de6, type: 2}
   boatMotion: 0
   noSeatEyeY: 0.9
+--- !u!114 &2810083232193637976
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7807480733666235284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70d8fb89c3f4a5b4eaf854398a7f37f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Boat::MyVrGame.Boat.BoatSettingsApplier
+  settings: {fileID: 11400000, guid: cca18604c604812909b4d4d5cbd28b5b, type: 2}
+  rigFollower: {fileID: 3686275282944999150}
 --- !u!1 &8066210882311029534
 GameObject:
   m_ObjectHideFlags: 0

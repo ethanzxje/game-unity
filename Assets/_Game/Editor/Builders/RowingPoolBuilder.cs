@@ -44,6 +44,8 @@ namespace MyVrGame.EditorTools.Builders
 
             WaterSurfaceBuilder.Build(scene, log);
             BoatBuilder.Build(scene, log);
+            // Stand-in trigger for guide card G01 (talk to father) until scene 3's dialogue exists (06-ui-ux.md).
+            MenuBuilder.AddGuideTrigger(scene, "G01", 8f);
             OarFeedbackBuilder.Build(scene, log);
             // No procedural karst towers (user 2026-12-12: only models the user imported from Blender files in the
             // scene); the world reflection below then bakes the sky only.

@@ -24,6 +24,7 @@ namespace MyVrGame.Controls
             hand.GripHeld = false;
             hand.Stick = Vector2.zero;
             hand.Primary = false;
+            hand.Secondary = false;
         }
 
         /// <summary>True when buttons (menu) and haptic requests may pass.</summary>

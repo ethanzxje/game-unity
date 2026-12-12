@@ -2,14 +2,18 @@
     "name": "MyVrGame.EditorTools",
     "rootNamespace": "MyVrGame.EditorTools",
     "references": [
+        "Unity.TextMeshPro",
         "Unity.XR.Management",
         "Unity.XR.Management.Editor",
+        "UnityEngine.UI",
         "MyVrGame.Boat",
         "MyVrGame.Controls",
         "MyVrGame.Core",
         "MyVrGame.Environment",
+        "MyVrGame.Radio",
         "MyVrGame.Rowing",
         "MyVrGame.Shore",
+        "MyVrGame.UI",
         "MyVrGame.Water"
     ],
     "includePlatforms": [

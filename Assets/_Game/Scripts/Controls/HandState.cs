@@ -5,7 +5,7 @@ namespace MyVrGame.Controls
     /// <summary>
     /// Snapshot of one controller for gameplay: world pose (sampled after the rig moved this frame), the same pose in
     /// the rig root's frame (the boat seat frame, yaw only — use it to drive anything relative to the boat), analog
-    /// grip/trigger, the latched grip, the thumbstick and the primary face button.
+    /// grip/trigger, the latched grip, the thumbstick and the face buttons.
     /// </summary>
     public struct HandState
     {
@@ -23,5 +23,8 @@ namespace MyVrGame.Controls
 
         /// <summary>Primary face button held (A on the right controller, X on the left).</summary>
         public bool Primary;
+
+        /// <summary>Secondary face button held (B on the right controller, Y on the left): Back in menus.</summary>
+        public bool Secondary;
     }
 }

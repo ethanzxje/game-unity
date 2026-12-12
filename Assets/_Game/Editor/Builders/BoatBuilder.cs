@@ -516,6 +516,10 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(oarRig, "leftOar", left);
             BuilderUtil.SetRef(oarRig, "rightOar", right);
             BuilderUtil.SetRef(oarRig, "inputAnchor", inputAnchor);
+            // Rowing Easy / Realistic from the settings menu (06-ui-ux.md).
+            RowingSettingsApplier rowingSettings = root.AddComponent<RowingSettingsApplier>();
+            BuilderUtil.SetRef(rowingSettings, "settings", BuilderUtil.LoadOrCreate<MyVrGame.Core.Settings.GameSettingsAnchor>(RigBuilder.SettingsAnchorPath));
+            BuilderUtil.SetRef(rowingSettings, "oars", oarRig);
 
             // The model's own oar meshes follow the physics oars (no second set of oars).
             // Knocks: the oar on a rock → that hand; the hull on something → both hands.

@@ -1,0 +1,1406 @@
+[
+ {
+  "text": "dad",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "dad, are you there",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "can you hear me",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hello",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hi",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hey",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hello dad",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is anyone there",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "anybody there",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hey you",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "dad can you hear me",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hi there",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hello? anyone",
+  "intent": "greet",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what now",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what do I do now",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what should I do",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's my task",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "next step",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "next",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's next",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where do I go",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "which way",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm lost",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how far is it",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are we close",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what did you leave for me",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what do I do next",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where is the lighthouse",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "which way do I row",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what am I supposed to do",
+  "intent": "what_next",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I row",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I paddle",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "why isn't the boat moving",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the boat won't move",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I turn",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I turn left",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I go right",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I turn around",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I steer",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I keep going in circles",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the boat is spinning",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I go straight",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I use the oars",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm stuck",
+  "intent": "rowing_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where are the matches",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the match won't light",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the match went out",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I fit this ring",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how does this ring go",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "why isn't the lamp lit",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the light won't turn on",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I dropped it",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I dropped the ring",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is it bugged",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is this broken",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the mirror isn't working",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I light the wick",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "nothing is happening",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the lamp is still dark",
+  "intent": "puzzle_help",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "this is too hard",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "give me a hint",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hint",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "help",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "help me",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me the answer",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's the answer",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I give up",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "skip",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "can I skip this",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "do it for me",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "can you do it for me",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I can't figure it out",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "just tell me",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm stuck on this puzzle",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "a clue please",
+  "intent": "ask_hint",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "did I do it right",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is this right",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is that correct",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "like this?",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "am I doing it right",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is it ok now",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "ok?",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "did that work",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is this how it goes",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "have I got it",
+  "intent": "check_progress",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "which button do I grab with",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what button do I press",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I pick things up",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I talk to you",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "pause",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "pause the game",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "restart",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "quit",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "louder please",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "turn up the volume",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "menu",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "open the menu",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I hold things",
+  "intent": "controls",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what is this box",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how do I open it",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's this for",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what do I do with this item",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where am I",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is that kid me",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is the child me",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what is this music box",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "whose music box is this",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what is this place",
+  "intent": "keepsake",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "why do I have to light the lamp",
+  "intent": "lighthouses",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what is this lighthouse",
+  "intent": "lighthouses",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where are the other lights",
+  "intent": "lighthouses",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how many lighthouses are there",
+  "intent": "lighthouses",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how many levels are there",
+  "intent": "lighthouses",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "why do lighthouses matter",
+  "intent": "lighthouses",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "which light is this",
+  "intent": "lighthouses",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "why keep the light burning",
+  "intent": "lighthouses",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what happened on the storm night",
+  "intent": "storm_night",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what happened that night",
+  "intent": "storm_night",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how did you die",
+  "intent": "storm_night",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what happened to you in the storm",
+  "intent": "storm_night",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me about the storm",
+  "intent": "storm_night",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "did the storm take you",
+  "intent": "storm_night",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where are you",
+  "intent": "where_father",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where are you now",
+  "intent": "where_father",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you still alive",
+  "intent": "where_father",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you dead",
+  "intent": "where_father",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where did you go",
+  "intent": "where_father",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you here with me",
+  "intent": "where_father",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me about the old days",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me a story",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what was I like as a kid",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what do you like",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you afraid of the sea at night",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me a memory",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what was my childhood like",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me about you",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's your favorite thing",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me another story",
+  "intent": "memories",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is anyone else on the island",
+  "intent": "island",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is this our house",
+  "intent": "island",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is a storm coming",
+  "intent": "island",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "there's fog",
+  "intent": "island",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's the weather like",
+  "intent": "island",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is this home",
+  "intent": "island",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "who lives here",
+  "intent": "island",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how big is the island",
+  "intent": "island",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I miss you",
+  "intent": "feelings",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm sorry I didn't come back",
+  "intent": "feelings",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "do you miss me",
+  "intent": "feelings",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you angry with me",
+  "intent": "feelings",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm sorry dad",
+  "intent": "feelings",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "did you forgive me",
+  "intent": "feelings",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I love you dad",
+  "intent": "feelings",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "do you hate me for leaving",
+  "intent": "feelings",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "yes",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "yeah",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "ok",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "okay",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "got it",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I know",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "thanks",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "thank you",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "thank you dad",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "bye",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "goodbye",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "stop",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "turn it off",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "alright",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "sure",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "fine",
+  "intent": "acknowledge",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what time is it",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me a joke",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "this game sucks",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's the weather in new york",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "who won the football",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "play some music",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's your phone number",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "you're stupid",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "order a pizza",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what's the capital of france",
+  "intent": "off_topic",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "uh",
+  "intent": "unclear",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "um",
+  "intent": "unclear",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "hmm",
+  "intent": "unclear",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "er",
+  "intent": "unclear",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "mm",
+  "intent": "unclear",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "ah",
+  "intent": "unclear",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "uhh",
+  "intent": "unclear",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "huh um",
+  "intent": "unclear",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "say that again",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "can you repeat that",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I didn't hear you",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "what?",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "huh?",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "repeat",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "come again",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "slower please",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "say it slower",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "sorry what did you say",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "one more time",
+  "intent": "repeat",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "how can you talk through the radio",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is this your diary",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "who are you",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you an AI",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you real",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you a robot",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is this a recording",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is this really you",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "are you a computer",
+  "intent": "who_are_you",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm so sad",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I want to cry",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I did it",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I did it!",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the light is on dad",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "the lamp is lit",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I feel lonely",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm happy",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "yes I made it",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "this makes me sad",
+  "intent": "player_emotion",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where is mom",
+  "intent": "family",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "where's mother",
+  "intent": "family",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "who else is in our family",
+  "intent": "family",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "do I have a mother",
+  "intent": "family",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "is there anyone else at home",
+  "intent": "family",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "tell me about mom",
+  "intent": "family",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I feel dizzy",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I feel sick",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm getting motion sick",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "my eyes hurt",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I don't feel well",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "my arms are tired",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I'm tired",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I need a break",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "I feel nauseous",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ },
+ {
+  "text": "this makes me queasy",
+  "intent": "discomfort",
+  "entities": [],
+  "traits": []
+ }
+]

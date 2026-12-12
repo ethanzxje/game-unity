@@ -2,6 +2,42 @@
 
 Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
 
+## Linux 2026-12-12 — pause menu + Settings + guide cards (read first)
+- User asked: build the settings menu from `Menu1.png` (Drive) and the guide cards of sheet tab "guide", matching the
+  references. Answers: Map → Controls (seen cards), Turn Type → Rowing Easy/Realistic, input = controller ray +
+  trigger (B back), LiberationSans only, docs + build now (G01 live, G02–G09 data only). Design: `06-ui-ux.md`
+  (Visual language, Screens and panels, Placement, Guide cards); decision log row; open questions 4 new rows.
+- Built: module `Scripts/UI/` (MenuModel, SettingsEdits, PanelRayMath, PanelPlacement, TriggerEdge, GuideCardQueue,
+  CardFollow, HoldReleaseDetector, PauseMenuView, GuideCardDirector/View, GuideTrigger, data SOs); Core
+  `SettingsService` + `GameSettingsAnchor` (settings.json now loaded/applied at runtime), `PauseController.menuOpenChanged`;
+  `BoatSettingsApplier`, `RowingSettingsApplier`; `HandState.Secondary` (B/Y); `RigFollower.recenterApplied` channel;
+  shaders `MyVrGame/UIPanel`, `MyVrGame/UIText` (ZTest Always, Overlay+20); `MenuBuilder` (sprites, materials,
+  G01–G09 data, `Prefabs/UI/PauseMenu|GuideCard.prefab`), wired by SceneBuilder/RigBuilder/BoatBuilder/RowingPoolBuilder.
+  TMP Essential Resources imported (`Assets/TextMesh Pro`). Captures `docs/captures/ui-menu/`.
+- Evidence: UI tests VERIFY OK (EditMode 43, PlayMode `PauseMenuFlowTests` 7 incl. New Journey fade test). Full
+  verify before the review fixes: VERIFY OK (474 EditMode, 68 PlayMode). vr-code-reviewer: 1 BLOCKING (New Journey
+  fade fight) + 3 SHOULD FIX — all fixed. Full verify AFTER the fixes NOT green: EditMode 474 pass, PlayMode 68/69 —
+  `BoatMooringTests.FixedUpdateStepping_MoorAndRelease…` times out (180 s) because the Editor runs play mode at ~1 fps
+  (measured: 37 frames in 37 s; machine swapping 10 GB). It passed in the earlier full run; re-run after restarting
+  the Editor / freeing RAM. xr-visibility console error = Input System USB keyboard device (machine), not code.
+- Nothing committed. PENDING [Quest]: ray feel, text readability, overlay UI GPU ms; [User]: open the menu on focus loss?
+
+## Linux 2026-12-12 — Radio AI logic (English) + Voice SDK installed (read first)
+- User decided: the game is in **English**; Wit.ai via Meta Voice SDK does speech-to-text + intents, replies are
+  prewritten takes (no LLM). Installed `com.meta.xr.sdk.voice` **85.0.1** (Meta registry; Voice SDK has its own
+  version line, there is no 210). New module `MyVrGame.Radio`: `RadioBrain` (O6 hint ladder 1→2→3→3, no repeated take,
+  check-ins 20 s / +40 s max 2, I18 replay, I02 fallback), `IntentResolver` (floor 0.6, I22 > I04 > I02 > best),
+  `RadioTopics`, `RadioSteps`, `LampPuzzleSteps`, `RadioLineBook`. Lines (translated O5/O6/O7):
+  `Assets/_Game/Data/Radio/RadioLines.en.txt`; Wit training set `docs/game/radio/wit-utterances.en.json` (22
+  intents, 234 examples); setup steps `docs/game/radio/README.md`; decision log row.
+- **VERIFY OK 2026-12-12** (EditMode 474). vr-code-reviewer: 0 BLOCKING, 3 SHOULD FIX fixed (check-in now replayable,
+  missing pool → I17 not silence, check-in budget kept when the pool is missing) + nits (curly apostrophe / hyphen,
+  2nd I12.Father take).
+- Another session works in parallel on the pause menu / `MyVrGame.UI` / TextMesh Pro (uncommitted); not touched.
+- NEXT: [User] create the Wit app (English) + server token outside the repo, import the utterances; then the Unity
+  bridge (`AppVoiceExperience`, hold A via `InputGateway`, AudioSource on the radio, subtitles); [User] father's voice:
+  Wit TTS or a voice actor. Nothing committed.
+
 ## Mac 2026-12-12 — 4 more Quest3 model packs in the game; rowing tests (read first)
 - User asked: bring all models from `~/Desktop/drive-download-20261211T205341Z-1-001 2` (9 zips) into the game, arranged
   sensibly, and fix errors. The 5 known packs were byte-identical (only Roughness/Metallic PNGs extra, not imported).

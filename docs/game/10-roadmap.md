@@ -87,7 +87,7 @@ still be base art. Skills `game-design-docs` (content doc), `level-design`, `vr-
 - [ ] Content doc: story premise, characters, beats per chapter/level, how the story is told in VR
 - [ ] (one line per chapter / level / story beat, written when the content doc is done)
 - [ ] `LampRoom` scene: dock entry through a fade (GameFlow), lens relighting, logbook / oil can / matchbox / MusicBox interactions
-- [ ] Main menu, pause, settings (comfort, graphics, audio), save/load and checkpoints
+- [ ] Main menu, pause, settings (comfort, graphics, audio), save/load and checkpoints — 2026-12-12 (pulled forward, decision log): pause menu + Settings (4 volumes, Rowing, Boat motion, Walking vignette, Calibrate) + Controls page + confirm, written to `settings.json` and applied live; guide cards G01–G09 (G01 live via a stand-in trigger) — `MenuBuilder`, `Scripts/UI/`; tests `MenuModelTests`, `SettingsEditsTests`, `PanelMathTests`, `GuideCardTests` (EditMode), `PauseMenuFlowTests` (PlayMode, 7); `vr-code-reviewer`: 1 BLOCKING (New Journey fade fight) + 3 SHOULD FIX fixed; capture `docs/captures/ui-menu/`. OPEN: main menu, graphics page, save/load; [Quest] ray feel, text readability, GPU ms of the overlay UI; audio mixer for Music / Effects / Voice
 - [ ] Onboarding teaches the core action and the loop without text walls
 - [ ] Ending and credits
 - [ ] Full playthrough scenario (scripted) passes start to end
