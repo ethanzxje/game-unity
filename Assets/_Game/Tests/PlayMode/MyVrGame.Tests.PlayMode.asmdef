@@ -2,8 +2,10 @@
     "name": "MyVrGame.Tests.PlayMode",
     "rootNamespace": "MyVrGame",
     "references": [
+        "Unity.TextMeshPro",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner",
+        "UnityEngine.UI",
         "MyVrGame.Boat",
         "MyVrGame.Controls",
         "MyVrGame.Core",
@@ -13,6 +15,7 @@
         "MyVrGame.Rowing",
         "MyVrGame.Story",
         "MyVrGame.Shore",
+        "MyVrGame.UI",
         "MyVrGame.Water"
     ],
     "includePlatforms": [],

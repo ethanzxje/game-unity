@@ -37,6 +37,7 @@ namespace MyVrGame.EditorTools.Builders
             var log = new StringBuilder();
             RigBuilder.Build(log);
             ArtImportBuilder.Build(log);
+            MenuBuilder.Build(log);
             RowingPoolBuilder.Build(log);
             // Chapter 1 (decision log 2026-12-12: vertical slice before Gate 1).
             ChapterAssetsBuilder.Build(log);
@@ -70,6 +71,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(pause, "inputFocusChanged", AssetDatabase.LoadAssetAtPath<BoolEventChannel>(RigBuilder.Channel("InputFocusChanged")));
             BuilderUtil.SetRef(pause, "menuPressed", AssetDatabase.LoadAssetAtPath<VoidEventChannel>(RigBuilder.Channel("MenuPressed")));
             BuilderUtil.SetRef(pause, "pauseChanged", AssetDatabase.LoadAssetAtPath<BoolEventChannel>(RigBuilder.Channel("PauseChanged")));
+            BuilderUtil.SetRef(pause, "menuOpenChanged", BuilderUtil.LoadOrCreate<BoolEventChannel>(RigBuilder.Channel("MenuOpenChanged")));
 
             var flowGo = new GameObject("GameFlow");
             GameFlow flow = flowGo.AddComponent<GameFlow>();
@@ -110,6 +112,8 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(radio, "radioFadeRequested", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.RadioFadeRequested));
 
             BuildShore(eye, fader);
+            // Pause menu, settings and guide cards (06-ui-ux.md).
+            MenuBuilder.AddToPersistent(scene, eye, pause, flow, RowingPoolLayout.SceneName, log);
 
             var telemetryGo = new GameObject("TelemetryRecorder");
             TelemetryRecorder recorder = telemetryGo.AddComponent<TelemetryRecorder>();
@@ -128,7 +132,7 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"Could not save {path}.");
             }
-            log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow (Chapter 1), FatherRadio, PlayerBody, ShoreController, TelemetryRecorder, CaptureView_Start");
+            log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow (Chapter 1), FatherRadio, PlayerBody, ShoreController, TelemetryRecorder, SettingsService, GuideCardDirector, PauseMenu, CaptureView_Start");
         }
 
         /// <summary>

@@ -226,7 +226,7 @@ namespace MyVrGame.Radio
                 buttonWas = false;
                 return;
             }
-            bool down = gateway.GetHand(Hand.Right).PrimaryButton;
+            bool down = gateway.GetHand(Hand.Right).Primary;
             if (down == buttonWas)
             {
                 return;

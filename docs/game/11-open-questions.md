@@ -45,6 +45,11 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
 - [ ] Visual prompt for "you can step ashore / back in" — built: haptic tick only (no UI system yet). Recommendation: a small controller-icon hint (A) at the dock the first time, per the controller-hints row in `02-gameplay.md` — waiting for: UI pass (skill `vr-ui`)
 - [ ] Head inside walls on foot (room-scale lean through the WoodHouse walls): no wall-penetration cue yet (skill `vr-locomotion` rule 3). Recommendation: fade the view toward black while the head is inside geometry — waiting for: headset test
 
+- [ ] Focus lost (system menu, headset off) pauses without opening the pause menu; on focus regain the game resumes by itself. Skill `vr-ui` wants resume only on the player's action. Recommendation: open the pause menu on focus loss so Continue resumes — waiting for: user
+- [ ] Music / Effects / Voice volumes are saved but change nothing until the audio mixer exists (skill `audio`). Recommendation: build the mixer groups with the first music/voice assets — waiting for: audio pass
+- [ ] G01 shows 8 s after `RowingPool` loads (stand-in); the real trigger is the father's line (1) at the start of scene 3, and "Hold A to speak" does nothing until the radio AI exists. Recommendation: switch the trigger when the dialogue system raises `GuideRequested("G01")` — waiting for: radio AI
+- [ ] Guide card controller drawings (sheet column E, Rose): only the G01 mock exists as a full card image. Recommendation: deliver each drawing alone, transparent PNG ~280 × 400 px — waiting for: Rose
+
 ## Risks
 
 | Risk | Likelihood | Impact | Spike / mitigation | Phase | Status |

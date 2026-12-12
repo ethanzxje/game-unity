@@ -122,7 +122,7 @@ namespace MyVrGame.Controls
             simulated[i].Rotation = rotation;
             simulated[i].Grip = grip;
             simulated[i].Trigger = trigger;
-            simulated[i].PrimaryButton = primaryButton;
+            simulated[i].Primary = primaryButton;
             simulated[i].Tracked = true;
             simulated[i].RigLocalPosition = transform.InverseTransformPoint(position);
             simulated[i].RigLocalRotation = Quaternion.Inverse(transform.rotation) * rotation;
@@ -168,7 +168,7 @@ namespace MyVrGame.Controls
                     hands[i].Tracked = false;
                     hands[i].Grip = 0f; // readers of the analog values must not see the scripted press either
                     hands[i].Trigger = 0f;
-                    hands[i].PrimaryButton = false;
+                    hands[i].Primary = false;
                     hands[i].GripHeld = latches[i].Update(0f);
                 }
                 if (isButtonSimulated[i])
@@ -261,7 +261,9 @@ namespace MyVrGame.Controls
                 // The pose is scripted; the stick and button still come from the controller (focus-gated).
                 bool read = xr && focus.AcceptsInput;
                 hands[i].Stick = read ? OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, controller) : Vector2.zero;
-                hands[i].Primary = read && OVRInput.Get(OVRInput.Button.One, controller);
+                // A scripted press (SimulateHand) holds the button; otherwise the controller's A / X.
+                hands[i].Primary = simulated[i].Primary || (read && OVRInput.Get(OVRInput.Button.One, controller));
+                hands[i].Secondary = read && OVRInput.Get(OVRInput.Button.Two, controller);
                 ApplySimulatedButtons(i);
                 return;
             }
@@ -272,13 +274,13 @@ namespace MyVrGame.Controls
             s.Rotation = anchor != null ? anchor.rotation : Quaternion.identity;
             s.Grip = xr ? OVRInput.Get(OVRInput.Axis1D.PrimaryHandTrigger, controller) : 0f;
             s.Trigger = xr ? OVRInput.Get(OVRInput.Axis1D.PrimaryIndexTrigger, controller) : 0f;
-            s.PrimaryButton = xr && focus.AcceptsInput && OVRInput.Get(OVRInput.Button.One, controller);
             s.RigLocalPosition = rig.InverseTransformPoint(s.Position);
             s.RigLocalRotation = Quaternion.Inverse(rig.rotation) * s.Rotation;
             s.GripHeld = false;
             // Per-controller query: Button.One is A on the right Touch, X on the left.
             s.Stick = xr ? OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, controller) : Vector2.zero;
             s.Primary = xr && OVRInput.Get(OVRInput.Button.One, controller);
+            s.Secondary = xr && OVRInput.Get(OVRInput.Button.Two, controller);
             focus.Apply(ref s);
             s.GripHeld = latches[i].Update(s.Tracked ? s.Grip : 0f);
             hands[i] = s;

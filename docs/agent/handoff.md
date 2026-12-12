@@ -51,6 +51,40 @@ Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
   to physics-engineer (BuildRowboatVisual: RB2_* nodes, oar mesh frame, Radio_Mount without a socket, hull proxy,
   OarTuning pins at the model's oarlocks ±0.665 m, RowboatVisual tests' 3.3 m → 3.42 m) → docs (13-assets-list rows,
   decision log) → vr-code-reviewer.
+## Linux 2026-12-12 — pause menu + Settings + guide cards (read first)
+- User asked: build the settings menu from `Menu1.png` (Drive) and the guide cards of sheet tab "guide", matching the
+  references. Answers: Map → Controls (seen cards), Turn Type → Rowing Easy/Realistic, input = controller ray +
+  trigger (B back), LiberationSans only, docs + build now (G01 live, G02–G09 data only). Design: `06-ui-ux.md`
+  (Visual language, Screens and panels, Placement, Guide cards); decision log row; open questions 4 new rows.
+- Built: module `Scripts/UI/` (MenuModel, SettingsEdits, PanelRayMath, PanelPlacement, TriggerEdge, GuideCardQueue,
+  CardFollow, HoldReleaseDetector, PauseMenuView, GuideCardDirector/View, GuideTrigger, data SOs); Core
+  `SettingsService` + `GameSettingsAnchor` (settings.json now loaded/applied at runtime), `PauseController.menuOpenChanged`;
+  `BoatSettingsApplier`, `RowingSettingsApplier`; `HandState.Secondary` (B/Y); `RigFollower.recenterApplied` channel;
+  shaders `MyVrGame/UIPanel`, `MyVrGame/UIText` (ZTest Always, Overlay+20); `MenuBuilder` (sprites, materials,
+  G01–G09 data, `Prefabs/UI/PauseMenu|GuideCard.prefab`), wired by SceneBuilder/RigBuilder/BoatBuilder/RowingPoolBuilder.
+  TMP Essential Resources imported (`Assets/TextMesh Pro`). Captures `docs/captures/ui-menu/`.
+- Evidence: UI tests VERIFY OK (EditMode 43, PlayMode `PauseMenuFlowTests` 7 incl. New Journey fade test). Full
+  verify before the review fixes: VERIFY OK (474 EditMode, 68 PlayMode). vr-code-reviewer: 1 BLOCKING (New Journey
+  fade fight) + 3 SHOULD FIX — all fixed. Full verify AFTER the fixes NOT green: EditMode 474 pass, PlayMode 68/69 —
+  `BoatMooringTests.FixedUpdateStepping_MoorAndRelease…` times out (180 s) because the Editor runs play mode at ~1 fps
+  (measured: 37 frames in 37 s; machine swapping 10 GB). It passed in the earlier full run; re-run after restarting
+  the Editor / freeing RAM. xr-visibility console error = Input System USB keyboard device (machine), not code.
+- Nothing committed. PENDING [Quest]: ray feel, text readability, overlay UI GPU ms; [User]: open the menu on focus loss?
+
+## Linux 2026-12-12 — merge main (Chapter 1) into radio + pause menu branch (read first)
+- User asked to merge into main. main had its own radio (`FatherRadio`, `HintSystem`, `father_lines.tsv`, stubs for STT
+  and intents). User chose: keep main's radio, add only the Wit part. Dropped my `RadioBrain`, `RadioLineBook`,
+  `RadioTopics`, `RadioStep`, `LampPuzzleSteps`, `RadioIntent`; kept `IntentResolver`, now returning main's `Intent`
+  (Wit names ↔ I01–I22, floor 0.6, ranked by `IntentPriority`). My ~300 English takes moved to
+  `docs/game/radio/father-lines-draft.en.txt` (script draft for the voice recording, not loaded by the game).
+- `HandState.PrimaryButton` (main) and `HandState.Primary` (UI branch) were the same button: unified to `Primary`.
+- Scenes and prefabs rebuilt by the builders after the merge (no YAML hand-merge).
+- Verify after the merge: EditMode 538/538, PlayMode 69/70. NOT green: `Chapter1ScenarioTests` times out (30 min) on this
+  Linux box only: the Editor runs play mode at ~1 fps (measured 1 game-s per ~50 real s; not paused, focus true).
+  PENDING [Mac]: run `verify.sh --playmode --filter Chapter1ScenarioTests`. Merged to main on the user's OK anyway.
+- Voice SDK `com.meta.xr.sdk.voice` 85.0.1 stays installed. NEXT: [User] Wit app (English) + server token outside the
+  repo + import `docs/game/radio/wit-utterances.en.json`; then a Wit `ISpeechToText`/classifier behind `FatherRadio`.
+  Open: A is both talk (radio) and step ashore (`ShoreController`).
 
 ## Mac 2026-12-12 — RowingGame sky / fog / light port, all 7 looks (session sky-port; IN PROGRESS)
 - User asked: take RowingGame's sky, fog and light over as they are, every scene (day and night), no changes to the sky.

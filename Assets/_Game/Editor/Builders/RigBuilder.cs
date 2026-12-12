@@ -28,6 +28,7 @@ namespace MyVrGame.EditorTools.Builders
         public const string AnchorsDir = SceneBuilder.CodeRoot + "/Data/Anchors";
         public const string SeatAnchorPath = AnchorsDir + "/BoatSeatAnchor.asset";
         public const string InputAnchorPath = AnchorsDir + "/InputGatewayAnchor.asset";
+        public const string SettingsAnchorPath = AnchorsDir + "/GameSettingsAnchor.asset";
 
         /// <summary>Camera near clip (m): the paddle shaft passes close to the face.</summary>
         public const float NearClip = 0.05f;
@@ -131,6 +132,11 @@ namespace MyVrGame.EditorTools.Builders
                 BuilderUtil.SetRef(follower, "fader", fader);
                 BuilderUtil.SetRef(follower, "recenterRequested", recenter);
                 BuilderUtil.SetRef(follower, "pauseChanged", pause);
+                BuilderUtil.SetRef(follower, "recenterApplied", BuilderUtil.LoadOrCreate<VoidEventChannel>(Channel("RecenterApplied")));
+                // Boat motion setting from the settings menu (06-ui-ux.md, 07-comfort.md).
+                var boatSettings = root.AddComponent<MyVrGame.Boat.BoatSettingsApplier>();
+                BuilderUtil.SetRef(boatSettings, "settings", BuilderUtil.LoadOrCreate<MyVrGame.Core.Settings.GameSettingsAnchor>(SettingsAnchorPath));
+                BuilderUtil.SetRef(boatSettings, "rigFollower", follower);
 
                 BuilderUtil.EnsureFolder(SceneBuilder.RigPrefabPath.Substring(0, SceneBuilder.RigPrefabPath.LastIndexOf('/')));
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, SceneBuilder.RigPrefabPath, out bool ok);

@@ -431,6 +431,9 @@ Haptic amplitudes are on a 0–1 scale.
 
 | Player action / event | Visual | Audio | Haptic (amp, ms) |
 |---|---|---|---|
+| Menu ray enters a control | border turns gold, cursor dot | — (no UI sounds yet) | 0.15, 20 ms, ray hand |
+| Menu trigger press | gold fill while held | — | — |
+| Guide card appears / hides | 0.3 s fade | (sheet: soft paper tick — not built) | none (sheet rule) |
 | Hand near a grabbable | outline highlight | — | — |
 | Grab object | — | grab sound | 0.2, 20 ms |
 | Blade enters water | splash, ripple at the blade | water at that blade, scaled by force | 0.4–0.8, 40 ms, that hand only |
