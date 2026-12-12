@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fast scenario: in the Meta XR Simulator, RowingPool opened as GameFlow has it (Persistent + content), the two oars
-# are in the player's hands without pressing anything (02-gameplay.md "Rowing" / "Controls and interactions": left hand
-# = left oar, right hand = right oar, always held; decision log 2026-12-12): the InputGateway is registered in its
+# rest in their oarlocks until the player holds Grip (02-gameplay.md "Rowing" / "Controls and interactions": left hand
+# = left oar, right hand = right oar, each held while its Grip is held; decision log 2026-12-12): the InputGateway is registered in its
 # anchor, both controllers are tracked, each hand holds its oar, the oars sit on their oarlock pins (drift <= 5 mm), the
 # handles are where the hands want them on their sphere (<= 30 mm), and a scripted normal stroke through
 # OarRig.DriveHands moves the boat forward. 0 console errors.
@@ -38,7 +38,8 @@ L='MyVrGame.Controls.Hand.Left'; R='MyVrGame.Controls.Hand.Right'
 F='"F4", System.Globalization.CultureInfo.InvariantCulture'
 check "input gateway present" 'v=="yes"' "$(eval_cs "$I return i != null ? \"yes\" : \"no\";")"
 check "controllers tracked (left right)" 'v=="True True"' "$(eval_cs "$I return i.GetHand($L).Tracked + \" \" + i.GetHand($R).Tracked;")"
-check "oars held, no button (left right)" 'v=="True True"' "$(eval_cs "$G return g.IsHeld($L) + \" \" + g.IsHeld($R);")"
+# Grip-to-hold (user decision 2026-12-12): the Simulator's controllers are tracked with the Grip up, so no oar is held.
+check "no Grip, no oar held (left right)" 'v=="False False"' "$(eval_cs "$G return g.IsHeld($L) + \" \" + g.IsHeld($R);")"
 check "left hand holds the port oar, right the starboard oar" 'v=="Left Right"' "$(eval_cs "$G return g.Oar($L).Side + \" \" + g.Oar($R).Side;")"
 check "pin drift from the oarlocks <= 0.005 m" 'float(v)<=0.005' "$(eval_cs "$G return System.Math.Max(g.PinDrift($L), g.PinDrift($R)).ToString($F);")"
 # Handle to where the hand wants it on the handle sphere: ghost limit 30 mm (07-comfort.md).

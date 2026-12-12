@@ -10,26 +10,33 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a56b1dfcce7f94b5aaef4cced8d0ecdd, type: 3}
-  m_Name: PuzzleTuning
+  m_Name: 
   m_EditorClassIdentifier: MyVrGame.Puzzle::MyVrGame.Puzzle.PuzzleTuning
+  version: 5
   mirrorDwellSeconds: 2
   mirrorHitRadius: 0.03
-  ringPositionTolerance: 0.015
-  ringAngleTolerance: 10
+  ringCaptureRadius: 0.15
+  ringCaptureTilt: 180
+  ringPreviewRadius: 0.3
+  ringSlideSeconds: 0.3
   lensAngleTolerance: 10
   sparkSeconds: 1
   strikesBeforeSunLine: 2
   returnToPlaceSeconds: 3
+  panelMinHeight: 0.8
+  panelMaxHeight: 1.7
+  panelMinSpreadDegrees: 60
+  panelSeed: 0
   ringCount: 3
   lensTurnRequired: 1
-  ringNearDistance: 0.05
   trayTravel: 0.06
   trayOpenFraction: 0.95
   strikeDistance: 0.02
   strikeSpeed: 0.3
-  reachRadius: 0.9
+  reachRadius: 1.2
   viewAngle: 25
-  grabRadius: 0.12
+  grabRadius: 0.15
+  palmOffset: {x: 0, y: 0, z: 0}
   leftSomethingDelay: 6
   lightSequenceSeconds: 18
   boxViewSeconds: 1
@@ -40,6 +47,7 @@ MonoBehaviour:
   strikeHaptic: {x: 0.3, y: 0.04}
   wickHaptic: {x: 0.2, y: 0.04}
   ringNearHaptic: {x: 0.15, y: 0.02}
+  grabHoverHaptic: {x: 0.1, y: 0.01}
   ringLockHaptic: {x: 0.6, y: 0.05}
   lensHaptic: {x: 0.4, y: 0.04}
   litHaptic: {x: 0.3, y: 0.6}

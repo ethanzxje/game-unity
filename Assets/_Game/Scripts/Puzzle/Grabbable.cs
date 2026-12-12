@@ -26,6 +26,17 @@ namespace MyVrGame.Puzzle
         private Quaternion objectAtGrab;
         private float offsetAtGrab;
         private float twistAtLastFollow;
+        private Renderer[] renderers;
+        private Color[][] baseColors;
+        private MaterialPropertyBlock block;
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        /// <summary>Highlight brightness: base colour × this while a hand would take the object (02-gameplay.md controls).</summary>
+        public const float HighlightGain = 1.6f;
+
+        /// <summary>True while the object shows the "Grip takes me" highlight.</summary>
+        public bool Highlighted { get; private set; }
 
         /// <summary>Grabbed by a hand (hand, this).</summary>
         public event Action<Hand, Grabbable> Grabbed;
@@ -62,6 +73,83 @@ namespace MyVrGame.Puzzle
         {
             home = new Pose(transform.position, transform.rotation);
             slideZero = transform.localPosition;
+            renderers = GetComponentsInChildren<Renderer>(true);
+            baseColors = new Color[renderers.Length][];
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                Material[] mats = renderers[r].sharedMaterials;
+                baseColors[r] = new Color[mats.Length];
+                for (int m = 0; m < mats.Length; m++)
+                {
+                    baseColors[r][m] = mats[m] != null && mats[m].HasProperty(BaseColorId) ? mats[m].GetColor(BaseColorId) : Color.white;
+                }
+            }
+            block = new MaterialPropertyBlock();
+        }
+
+        /// <summary>
+        /// Squared distance from <paramref name="point"/> to the object: to its grab point when one is set (handles), else
+        /// to the nearest point of its visible renderers' bounds (0 inside), so a palm touching any part of it is near.
+        /// </summary>
+        public float ReachDistanceSq(Vector3 point)
+        {
+            if (grabPoint != null || renderers == null)
+            {
+                return (GrabPoint - point).sqrMagnitude;
+            }
+            float best = float.MaxValue;
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                Renderer rend = renderers[r];
+                if (rend == null || !rend.enabled || !rend.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+                float d = rend.bounds.SqrDistance(point);
+                if (d < best)
+                {
+                    best = d;
+                }
+            }
+            return best < float.MaxValue ? best : (transform.position - point).sqrMagnitude;
+        }
+
+        /// <summary>
+        /// Show or hide the highlight (brighter base colour through a property block, cleared again when off so the
+        /// renderer batches normally). Called by <see cref="HandGrabber"/> when the object becomes / stops being the one
+        /// a hand's Grip or Trigger would take.
+        /// </summary>
+        public void SetHighlight(bool on)
+        {
+            if (on == Highlighted || renderers == null)
+            {
+                return;
+            }
+            Highlighted = on;
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                Renderer rend = renderers[r];
+                if (rend == null)
+                {
+                    continue;
+                }
+                if (!on)
+                {
+                    rend.SetPropertyBlock(null);
+                    for (int m = 0; m < baseColors[r].Length; m++)
+                    {
+                        rend.SetPropertyBlock(null, m);
+                    }
+                    continue;
+                }
+                for (int m = 0; m < baseColors[r].Length; m++)
+                {
+                    Color c = baseColors[r][m];
+                    block.Clear();
+                    block.SetColor(BaseColorId, new Color(c.r * HighlightGain, c.g * HighlightGain, c.b * HighlightGain, c.a));
+                    rend.SetPropertyBlock(block, m);
+                }
+            }
         }
 
         /// <summary>Remember where the object returns to (the builder's place, or after a ring locks).</summary>

@@ -8,7 +8,8 @@ namespace MyVrGame.Rowing.Tests
 {
     /// <summary>
     /// 02-gameplay.md "Rowing" (player action, rule 3) and "Controls": left hand = left oar, right hand = right oar,
-    /// always held with no button; the oars never leave their oarlocks; a hand off the handle's sphere only shows the
+    /// each held only while that hand's Grip is held (user decision 2026-12-12; was "always held, no button"): release
+    /// the Grip and the oar rests, blade out, rowing nothing; the oars never leave their oarlocks; a hand off the handle's sphere only shows the
     /// ghost hand; an untracked or broken hand pose lets its oar rest. On the shipped BoatRig prefab with a real
     /// InputGateway registered in the shipped anchor (hands through <c>SimulateHand</c>), own physics scene, 1/72 s.
     /// </summary>
@@ -70,7 +71,7 @@ namespace MyVrGame.Rowing.Tests
         /// Puts the hand at a point of the boat frame, through the gateway exactly as a controller would arrive: the
         /// gateway object stands where the rig root follows the seat, so the pose is rig-local there.
         /// </summary>
-        private void PlaceInBoat(Hand hand, Vector3 boatLocal)
+        private void PlaceInBoat(Hand hand, Vector3 boatLocal, float grip = 1f)
         {
             Rigidbody boat = rig.Boat.Body;
             BoatSeat seat = rig.Root.GetComponentInChildren<BoatSeat>();
@@ -78,7 +79,7 @@ namespace MyVrGame.Rowing.Tests
             seatOffset.y = 0f;
             RigPoseMath.FollowPose(boat.position, boat.rotation, seatOffset, seat.RestEyeY, out Vector3 rigPosition, out Quaternion rigRotation);
             gatewayGo.transform.SetPositionAndRotation(rigPosition, rigRotation);
-            gateway.SimulateHand(hand, boat.position + boat.rotation * boatLocal, rigRotation, 0f);
+            gateway.SimulateHand(hand, boat.position + boat.rotation * boatLocal, rigRotation, grip);
         }
 
         private Vector3 HandleInBoat(Hand hand)
@@ -100,7 +101,7 @@ namespace MyVrGame.Rowing.Tests
         }
 
         [Test]
-        public void TrackedHands_NoButton_EachHandHoldsItsOwnOar_HandleAtTheHand()
+        public void TrackedHands_GripHeld_EachHandHoldsItsOwnOar_HandleAtTheHand()
         {
             OarGeometry left = rig.Oars.Geometry(Hand.Left);
             OarGeometry right = rig.Oars.Geometry(Hand.Right);
@@ -120,6 +121,53 @@ namespace MyVrGame.Rowing.Tests
             Assert.IsFalse(rig.Oars.GhostVisible(Hand.Left));
             Assert.Less(HandleInBoat(Hand.Left).x, 0f, "left hand holds the port oar");
             Assert.Greater(HandleInBoat(Hand.Right).x, 0f, "right hand holds the starboard oar");
+        }
+
+        [Test]
+        public void TrackedHands_NoGrip_OarsNotHeld_RestBladeOut()
+        {
+            OarGeometry right = rig.Oars.Geometry(Hand.Right);
+            Vector3 target = OarMath.HandlePoint(right, 0.4f, -0.3f); // where a held oar's blade would be in the water
+
+            Run(1.5f, () =>
+            {
+                PlaceInBoat(Hand.Left, OarMath.HandlePoint(rig.Oars.Geometry(Hand.Left), 0.4f, -0.3f), 0f);
+                PlaceInBoat(Hand.Right, target, 0f);
+            });
+
+            Assert.IsFalse(rig.Oars.IsHeld(Hand.Left), "no Grip, no oar");
+            Assert.IsFalse(rig.Oars.IsHeld(Hand.Right));
+            Assert.IsFalse(rig.Right.InWater, "an oar nobody grips rests with its blade out of the water");
+            Assert.Greater((HandleInBoat(Hand.Right) - target).magnitude, 0.05f, "the handle does not follow a hand that does not grip");
+        }
+
+        [Test]
+        public void GripReleasedMidStroke_OarRestsAndRowsNothing_GripAgain_HeldAgain()
+        {
+            OarGeometry right = rig.Oars.Geometry(Hand.Right);
+            Vector3 target = OarMath.HandlePoint(right, 0.4f, -0.3f); // blade in the water
+            Run(1f, () => PlaceInBoat(Hand.Right, target));
+            Assert.IsTrue(rig.Oars.IsHeld(Hand.Right), "setup: gripped");
+            Assert.IsTrue(rig.Right.InWater, "setup: blade in the water");
+
+            // Grip relaxed under the release threshold (GripLatch 0.35): the hand lets go.
+            Run(1.5f, () => PlaceInBoat(Hand.Right, target, 0.2f));
+            Assert.IsFalse(rig.Oars.IsHeld(Hand.Right));
+            Assert.IsFalse(rig.Right.InWater, "released oar rests, blade out");
+
+            // Hand sweeping as if rowing without the Grip: the boat stays where it is.
+            Vector3 start = rig.Boat.Body.position;
+            float t = 0f;
+            Run(3f, () =>
+            {
+                t += Dt;
+                PlaceInBoat(Hand.Right, OarMath.HandlePoint(right, 0.4f * Mathf.Sin(t * 3f), -0.3f), 0f);
+            });
+            Assert.Less((rig.Boat.Body.position - start).magnitude, 0.05f, "no Grip = no rowing");
+
+            Run(1.5f, () => PlaceInBoat(Hand.Right, target));
+            Assert.IsTrue(rig.Oars.IsHeld(Hand.Right), "Grip again: the oar is back in the hand");
+            Assert.Less((HandleInBoat(Hand.Right) - target).magnitude, 0.03f);
         }
 
         [Test]

@@ -94,6 +94,16 @@ namespace MyVrGame.Shore.Tests
         }
 
         [Test]
+        public void FreezesWalking_OnlyWhileTheMemoryOverlayHidesTheRoom()
+        {
+            // The lamp room (floor included) is hidden during the 360° memory: a walking body would fall (15-video-360.md).
+            Assert.IsTrue(ShoreRules.FreezesWalking((int)MyVrGame.Core.Flow.ChapterState.Memory));
+            Assert.IsFalse(ShoreRules.FreezesWalking((int)MyVrGame.Core.Flow.ChapterState.Puzzle));
+            Assert.IsFalse(ShoreRules.FreezesWalking((int)MyVrGame.Core.Flow.ChapterState.FindKeepsake));
+            Assert.IsFalse(ShoreRules.FreezesWalking((int)MyVrGame.Core.Flow.ChapterState.Ending));
+        }
+
+        [Test]
         public void HorizontalDistance_IgnoresHeight()
         {
             Assert.AreEqual(5f, ShoreRules.HorizontalDistance(new Vector3(0f, 10f, 0f), new Vector3(3f, -2f, 4f)), Tol);

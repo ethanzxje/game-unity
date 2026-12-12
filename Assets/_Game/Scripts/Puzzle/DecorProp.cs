@@ -13,8 +13,9 @@ namespace MyVrGame.Puzzle
     {
         [SerializeField] private Grabbable grabbable;
         [SerializeField] private PuzzleTuning tuning;
-        [Tooltip("Seated eye point; reach is measured from here.")]
+        [Tooltip("Reach is measured from the player's head (the input gateway's head pose); this point is the fallback when no head is tracked.")]
         [SerializeField] private Transform seatEye;
+        [SerializeField] private InputGatewayAnchor gatewayAnchor;
         [SerializeField] private AudioSource sfx;
         [Tooltip("Sound on release near the table (optional until the sound exists).")]
         [SerializeField] private AudioClip releaseSound;
@@ -50,13 +51,14 @@ namespace MyVrGame.Puzzle
 
         private void Update()
         {
-            if (grabbable == null || seatEye == null || !grabbable.CanGrab)
+            InputGateway gateway = gatewayAnchor != null ? gatewayAnchor.Gateway : null;
+            if (grabbable == null || (gateway == null && seatEye == null) || !grabbable.CanGrab)
             {
                 return;
             }
-            float reach = tuning != null ? tuning.reachRadius : 0.9f;
-            Vector3 p = grabbable.transform.position;
-            bool outOfReach = (p - seatEye.position).sqrMagnitude > reach * reach || p.y < floorY + 0.05f;
+            float reach = tuning != null ? tuning.reachRadius : 1.2f;
+            Vector3 head = gateway != null ? gateway.HeadPose.position : seatEye.position;
+            bool outOfReach = ReachRules.IsOutOfReach(grabbable.transform.position, head, reach, floorY);
             if (returner.Update(grabbable.IsHeld, outOfReach, Time.deltaTime))
             {
                 grabbable.ReturnHome();

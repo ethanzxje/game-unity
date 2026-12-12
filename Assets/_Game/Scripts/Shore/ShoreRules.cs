@@ -39,6 +39,15 @@ namespace MyVrGame.Shore
             return seatDistance <= StepInReach + (offered ? DistanceHysteresis : 0f);
         }
 
+        /// <summary>
+        /// True when walking is frozen in this chapter state (the <c>ChapterState</c> as an int): while the 360° memory
+        /// plays the present-day room, floor included, is hidden, so the body must not move (it would fall through).
+        /// </summary>
+        public static bool FreezesWalking(int chapterState)
+        {
+            return chapterState == (int)MyVrGame.Core.Flow.ChapterState.Memory;
+        }
+
         /// <summary>Distance on the ground plane (Y ignored).</summary>
         public static float HorizontalDistance(Vector3 a, Vector3 b)
         {

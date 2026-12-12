@@ -20,6 +20,9 @@ Foundation feel check and playtests; they only get stricter without a decision r
 - The player can always pause, recenter and open comfort settings.
 - On foot (`02-gameplay.md` 4b), the rig follows the walking body rigidly (position + its fixed yaw), moved only by
   the left stick; stepping between boat and dock happens behind the 0.2 s fade. The body never falls off a ledge.
+- The lamp room (interior Ø 6 m, 2.1 m ring round the lens) starts on foot at the scene's fade (no extra fade): the same
+  walking numbers and Low vignette apply; the head is never moved by the game except by the stick. During the 360° memory
+  overlay the body is frozen (no walking while the room is hidden) and the view stays where the player is.
 
 ## Limits
 
@@ -48,7 +51,8 @@ Foundation feel check and playtests; they only get stricter without a decision r
 | Fade duration (out / in), chapter change | 0.5 / 0.5 | s | time-of-day change happens while black |
 | Fade duration (out / in), quality tier switch | 0.2 / 0.2 | s | tier change (render scale, shadows, water variant) never pops in view (`09-performance.md`) |
 | Vignette start (when enabled) | yaw > 20 °/s or speed > 2.0 m/s | °/s, m/s | setting Off / Low / High, default **Off** (decision log); pivots trigger it by design for players who enable it; eye-locked mesh ring, not post (0.2 ms in `09-performance.md`) |
-| Oar grip: ghost hand shown when the tracked hand is further from the handle than | 30 | mm | starting point (skill `vr-hands`); `OarTuning.ghostSeparation`; hand visual = Meta OVRHandPrefab driven by Capsense "Natural" (RigBuilder, 2026-12-12), no ghost material yet |
+| Oar grip: ghost hand shown when the tracked hand is further from the handle than | 30 | mm | starting point (skill `vr-hands`); `OarTuning.ghostSeparation`; hand visual = Meta OVRHandPrefab driven by Capsense "Natural" (RigBuilder, 2026-12-12), the oars draw no ghost yet |
+| Hand visual held back by a surface: ghost hand shown when the tracked palm is further from the visual than | 30 | mm | user 2026-12-12, same limit as the oars; `HandVisualClamp.ghostSeparation`; the ghost fades in over the next 30 mm to opacity 0.35 (`M_GhostHand`, `MyVrGame/GhostHand`); visual only — no force, the rig and the tracked pose are never moved; numbers in `02-gameplay.md` tuning "Hand visual" |
 | Paddle grip: release when separation > | 300 | mm | starting point; prevents the paddle yanking the hand |
 | Min distance of UI / text | 1.0 | m | world-space panels at 1.0–1.5 m, no text closer |
 | Seated eye height above water | 0.9 | m | concept; see Recenter and height |

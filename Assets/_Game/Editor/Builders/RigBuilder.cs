@@ -122,6 +122,7 @@ namespace MyVrGame.EditorTools.Builders
                 BuilderUtil.SetRef(gateway, "inputFocusChanged", focus);
                 BuilderUtil.SetRef(gateway, "gatewayAnchor", inputAnchor);
                 BuilderUtil.SetRef(gateway, "head", center);
+                HandVisualBuilder.Install(root.transform, gateway, log); // hands stop at surfaces + ghost hand (02-gameplay.md controls)
 
                 RigFollower follower = root.AddComponent<RigFollower>();
                 BuilderUtil.SetRef(follower, "seatAnchor", seatAnchor);

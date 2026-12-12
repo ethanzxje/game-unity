@@ -43,7 +43,7 @@ namespace MyVrGame.Story
         public const float EndingSeconds = 30f;
 
         /// <summary>
-        /// Intro, 48 s: porch view of the 7 dark lights (0–10 s) → cut → the father's room seen from the side, the child
+        /// Intro, 48 s: porch view of the 3 dark lights (0–10 s) → cut → the father's room seen from the side, the child
         /// lifts the radio, click, static and the father's 3 lines (10.5–37 s) → cut → the floor cracks (37.5–44 s) →
         /// black, thud and a light pulse: the jump into the boat. Every viewpoint cut sits 0.65 s after a FadeOut (0.4 s
         /// fade + 0.25 s margin) and before the next FadeIn (the screen is black, 07-comfort.md).

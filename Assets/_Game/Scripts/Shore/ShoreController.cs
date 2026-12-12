@@ -26,6 +26,8 @@ namespace MyVrGame.Shore
         [SerializeField] private HapticRequestEventChannel hapticRequested;
         [Tooltip("Raised with true when the player is now on foot, false when back in the boat.")]
         [SerializeField] private BoolEventChannel onFootChanged;
+        [Tooltip("GameFlow's chapter state, raised while the screen is black: walking is frozen where the room is hidden (memory overlay).")]
+        [SerializeField] private IntEventChannel chapterStateApplied;
         [Tooltip("Eye height above the feet on foot (m, 07-comfort.md).")]
         [SerializeField] private float standingEyeHeight = 1.6f;
         [Tooltip("Haptic tick when a step becomes possible (02-gameplay.md feedback matrix).")]
@@ -59,6 +61,10 @@ namespace MyVrGame.Shore
             {
                 seatAnchor.Changed += OnSeatChanged;
             }
+            if (chapterStateApplied != null)
+            {
+                chapterStateApplied.Raised += OnChapterState;
+            }
             OnSeatChanged();
         }
 
@@ -67,6 +73,10 @@ namespace MyVrGame.Shore
             if (seatAnchor != null)
             {
                 seatAnchor.Changed -= OnSeatChanged;
+            }
+            if (chapterStateApplied != null)
+            {
+                chapterStateApplied.Raised -= OnChapterState;
             }
             if (state == ShoreState.Stepping)
             {
@@ -94,6 +104,37 @@ namespace MyVrGame.Shore
             if (state == ShoreState.OnFoot)
             {
                 ReturnToSeat();
+            }
+            // A scene whose seat says so (the lamp room) starts with the player standing there. The scene change is
+            // behind GameFlow's fade, so no fade of our own.
+            if (seat != null && seat.StartOnFoot && walkBody != null && state == ShoreState.Seated)
+            {
+                BeginOnFootAtSeat();
+            }
+        }
+
+        private void OnChapterState(int chapterState)
+        {
+            if (walkBody != null)
+            {
+                walkBody.Frozen = ShoreRules.FreezesWalking(chapterState);
+            }
+        }
+
+        /// <summary>On foot at the seat's position and yaw, no boat involved: the rig follows the body at the standing eye height.</summary>
+        private void BeginOnFootAtSeat()
+        {
+            seat.Occupied = false;
+            walkBody.Activate(seat.transform.position, seat.transform.eulerAngles.y);
+            if (rigFollower != null)
+            {
+                rigFollower.FollowBody(walkBody.transform, standingEyeHeight);
+            }
+            state = ShoreState.OnFoot;
+            silentNextOffer = true;
+            if (onFootChanged != null)
+            {
+                onFootChanged.Raise(true);
             }
         }
 

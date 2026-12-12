@@ -26,6 +26,8 @@ namespace MyVrGame.Core.Flow
         [Header("Chapter 1")]
         [Tooltip("Run the Chapter 1 flow from the intro (or from the state of an already open chapter scene).")]
         [SerializeField] private bool runChapter;
+        [Tooltip("Development builds and the Editor only: start the chapter here instead of the intro (Puzzle = straight into the lamp room through the docking transition). Keep None; set only for a test build and reset afterwards.")]
+        [SerializeField] private ChapterState devStartAt = ChapterState.None;
         [SerializeField] private IntEventChannel chapterStateChanged;
         [Tooltip("Raised when a state's scene change has been applied (while the screen is black), or at once when there is none: world changes that must not be seen (hiding the room for the memory) listen here.")]
         [SerializeField] private IntEventChannel chapterStateApplied;
@@ -183,6 +185,13 @@ namespace MyVrGame.Core.Flow
             }
             if (runChapter)
             {
+                if (Debug.isDebugBuild && ChapterFlow.DevStartRoute(devStartAt, out ChapterState jumpTo, out ChapterSignal via))
+                {
+                    Debug.Log($"GameFlow: development start at {devStartAt} (via {jumpTo} + {via}).");
+                    chapter.JumpTo(jumpTo);
+                    Signal(via);
+                    return;
+                }
                 Signal(ChapterSignal.Start);
                 return;
             }

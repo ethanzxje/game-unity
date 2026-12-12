@@ -14,7 +14,7 @@ namespace MyVrGame.Rowing
     {
         /// <summary>
         /// One step for one oar: <paramref name="handSweep"/> = sweep the hand points at (rad), <paramref name="hold"/>
-        /// = grip or trigger held. Returns the lift to aim at (rad): blade in or blade out.
+        /// = the reverse hold (Trigger; the Grip holds the oar itself). Returns the lift to aim at (rad): blade in or blade out.
         /// <paramref name="pinHeight"/> = oarlock above the water, m.
         /// </summary>
         public static float Step(ref OarAssistState state, in OarGeometry g, float pinHeight, float handSweep, bool hold,

@@ -46,7 +46,27 @@ namespace MyVrGame.EditorTools.Builders
         public const string PropsModelsDir = "Assets/_Game/Art/Models/Sea1Props";
         private const string PropsExportDir = "Art/models/export";
         private const string LightHouseMaterialsDir = "Assets/_Game/Art/Materials/Quest3/LightHouse";
-        private static readonly string[] PropModels = { "Jetty.fbx", "JettyHome.fbx", "Reef.fbx", "IslandBase.fbx" };
+        private static readonly string[] PropModels = { "Jetty.fbx", "JettyHome.fbx", "Reef.fbx", "IslandBase.fbx",
+            "SeaRocks_A.fbx", "SeaRocks_B.fbx", "SeaRocks_C.fbx", "RepairTable.fbx" };
+        /// <summary>Sea rock outcrops (Art/blender/sea_rocks.py, user request 2026-12-12): 3, 5 and 8 rocks.</summary>
+        public static readonly string[] SeaRocks = { "SeaRocks_A", "SeaRocks_B", "SeaRocks_C" };
+        private static readonly float[] SeaRocksLods = { 0.12f, 0.005f };
+        public static string SeaRocksPrefab(string name) => PrefabsDir + "/" + name + ".prefab";
+        /// <summary>Lamp-room repair table (Art/blender/repair_table.py, user request 2026-12-12): old chipped wood, own
+        /// baked RT_Wood set copied to <c>{ModelsRoot}/RepairTable/Textures</c>.</summary>
+        public const string RepairTablePrefab = PrefabsDir + "/RepairTable.prefab";
+        private static readonly string[] RepairTableTextures = { "RT_Wood_Albedo.png", "RT_Wood_Normal.png", "RT_Wood_MetallicSmoothness.png" };
+        /// <summary>
+        /// The lamp room's puzzle lens (Art/blender/puzzle_lens.py, user request 2026-12-12): replaces the vendor lens
+        /// (Lens_Glass / Lens_Frame). One mesh of brass (base, band rings, ribs), one of the glass that is never missing,
+        /// and 60 separate glass panels <c>Panel_b{band}_s{segment}</c> (bands 0–4, 12 segments each) with a
+        /// <c>Socket_b{band}_s{segment}</c> empty each. Glass = the room's LR_LensGlass, brass = PL_Brass (untextured).
+        /// </summary>
+        public const string PuzzleLensPrefab = PrefabsDir + "/PuzzleLens.prefab";
+        public const string PuzzleLensModelPath = ModelsRoot + "/PuzzleLens/PuzzleLens.fbx";
+        public const string PuzzleLensPanelPrefix = "Panel_b";
+        public const string PuzzleLensSocketPrefix = "Socket_b";
+        private const string PuzzleLensGlassMesh = "Lens_GlassStatic";
         /// <summary>Own texture work (Art/blender/rowboat_albedo.py, weather_textures.py): Art/textures/&lt;Pack&gt;/&lt;file&gt;.png
         /// replaces the delivered file of the same name in the pack's Textures folder; the delivery is kept in
         /// Art/textures/&lt;Pack&gt;/original.</summary>
@@ -84,7 +104,13 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly Package Radio = new Package { Name = "Radio", Fbx = "Radio_Quest3.fbx", DefaultSmoothness = 0.75f };
         private static readonly Package RowBoat = new Package { Name = "RowBoat", Fbx = "RowBoat_Quest3.fbx", Clip = "Row", ClipLoop = true, DefaultSmoothness = 0.5f };
         private static readonly Package LightHouse = new Package { Name = "LightHouse", Fbx = "LightHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.9f };
-        private static readonly Package LampRoom = new Package { Name = "LampRoom", Fbx = "LampRoom_Quest3.fbx", Readable = true, DefaultSmoothness = 0.3f };
+        /// <summary>
+        /// The lamp room is our widened rework of the vendor room (Art/blender/lamproom_wide.py: interior radius 1.8 → 3.0 m so
+        /// the player can walk round the lens, user 2026-12-12). Same package folder, nodes, materials and textures; the
+        /// export is copied next to the vendor file by <see cref="ImportOwnArt"/> and imported like a package model.
+        /// </summary>
+        private static readonly Package LampRoom = new Package { Name = "LampRoom", Fbx = LampRoomWideFbx, Readable = true, DefaultSmoothness = 0.3f };
+        public const string LampRoomWideFbx = "LampRoom_Wide.fbx";
         private static readonly Package MusicBox = new Package { Name = "MusicBox", Fbx = "Music_Box_Quest3.fbx", Clip = "LidOpen", ClipLoop = false, DefaultSmoothness = 0.5f };
         private static readonly Package WoodHouse = new Package { Name = "WoodHouse", Fbx = "WoodHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f };
         private static readonly Package FloorCrack = new Package { Name = "FloorCrack", Fbx = "FloorCrack_Quest3.fbx", DefaultSmoothness = 0.5f };
@@ -140,7 +166,9 @@ namespace MyVrGame.EditorTools.Builders
             { "RD_Screen", new Untextured { Color = new Color(0.40f, 0.43f, 0.37f), Smoothness = 0.75f } },
             { "RD_LED", new Untextured { Color = new Color(0.44f, 0.46f, 0.41f), Smoothness = 0.75f } },
             { "LR_Glass", new Untextured { Color = new Color(0.85f, 0.92f, 0.95f, 0.12f), Smoothness = 0.95f, Transparent = true } },
-            { "LR_LensGlass", new Untextured { Color = new Color(0.9f, 0.97f, 0.96f, 1f), Smoothness = 0.98f, Metallic = 0.2f } },
+            // User 2026-12-12 (the lamp looked like plastic): a near-white opaque base at smoothness 0.98 reads as white plastic. A darker
+            // green-blue base with more metallic lets the sky reflection carry the glassy look (still opaque: no overdraw).
+            { "LR_LensGlass", new Untextured { Color = new Color(0.42f, 0.60f, 0.57f, 1f), Smoothness = 0.96f, Metallic = 0.55f } },
             { "LR_Wick", new Untextured { Color = new Color(0.55f, 0.5f, 0.42f), Smoothness = 0.05f } },
             { "LH_Glass", new Untextured { Color = new Color(0.85f, 0.92f, 0.92f, 0.18f), Smoothness = 0.95f, Transparent = true } },
             { "LH_Lens", new Untextured { Color = new Color(0.88f, 0.9f, 0.9f), Smoothness = 0.92f, Metallic = 0.6f } },
@@ -150,6 +178,9 @@ namespace MyVrGame.EditorTools.Builders
             { "SH_GlassDark", new Untextured { Color = new Color(0.03f, 0.04f, 0.045f), Smoothness = 0.93f } },
             // Fresnel lens props start OPAQUE like LR_LensGlass (vendor's transparent option = heavy overdraw on Quest).
             { "FL_Glass", new Untextured { Color = new Color(0.55f, 0.72f, 0.67f), Smoothness = 0.96f, Metallic = 0.15f } },
+            // Puzzle lens brass (Art/blender/puzzle_lens.py): LR_Brass without its texture (the lens has no UVs); the mean
+            // of the room brass albedo made warmer; metallic 0.95, smoothness 0.5 (0.8 / 0.6 with a pale colour looked like yellow plastic, user 2026-12-12).
+            { "PL_Brass", new Untextured { Color = new Color(0.78f, 0.57f, 0.25f), Smoothness = 0.5f, Metallic = 0.95f } },
             // Oil lantern (vendor values): glass chimney blends (small, close prop), flame is emissive.
             { "LN_Glass", new Untextured { Color = new Color(0.86f, 0.88f, 0.84f, 0.16f), Smoothness = 0.93f, Transparent = true } },
             { "LN_Dark", new Untextured { Color = new Color(0.02f, 0.016f, 0.012f), Smoothness = 0.2f } },
@@ -202,6 +233,9 @@ namespace MyVrGame.EditorTools.Builders
             BuildJetty(log, "Jetty", "Jetty.fbx", JettyPrefab, 10f, new[] { 0.15f, 2.6f, 5.05f });
             BuildJetty(log, "Jetty_Home", "JettyHome.fbx", HomeJettyPrefab, 6f, new[] { 0.15f, 2.95f, 5.85f });
             BuildReef(log);
+            BuildSeaRocks(log);
+            BuildRepairTable(lit, log);
+            BuildPuzzleLens(lit, log);
             BuildWoodHouse(log);
             BuildShip(log);
             BuildFresnelLenses(log);
@@ -886,6 +920,91 @@ namespace MyVrGame.EditorTools.Builders
             Save(root, ReefPrefab, log);
         }
 
+        /// <summary>Sea rock outcrops: origin on the still water, the rocks go 1.2 m under it; MeshCollider of LOD1.</summary>
+        private static void BuildSeaRocks(StringBuilder log)
+        {
+            foreach (string name in SeaRocks)
+            {
+                var root = new GameObject(name);
+                try
+                {
+                    GameObject inst = PlaceProp(name + ".fbx", root.transform, name + "_Model", "LH_Rock", SeaRocksLods);
+                    AddMeshCollider(inst, name + "_LOD0", name + "_LOD1");
+                }
+                catch
+                {
+                    UnityEngine.Object.DestroyImmediate(root);
+                    throw;
+                }
+                Save(root, SeaRocksPrefab(name), log);
+            }
+        }
+
+        /// <summary>
+        /// Repair table: origin = floor under the table centre, top surface 0.74 m, 0.60 × 0.50 m (Unity X × Z); one
+        /// renderer with M_RepairTable (RT_Wood set), BoxCollider on the top only (the props stand on it).
+        /// </summary>
+        private static void BuildRepairTable(Shader lit, StringBuilder log)
+        {
+            string matDir = MaterialsRoot + "/RepairTable";
+            BuilderUtil.EnsureFolder(matDir);
+            Material mat = SetupMaterial(new Package { Name = "RepairTable", DefaultSmoothness = 0.2f }, matDir, "RT_Wood", lit);
+            string path = PropsModelsDir + "/RepairTable.fbx";
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (asset == null)
+            {
+                throw new InvalidOperationException($"Model {path} did not import.");
+            }
+            var root = new GameObject("RepairTable");
+            GameObject inst = Place(asset, root.transform, "RepairTable_Model");
+            foreach (Renderer r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                r.sharedMaterial = mat;
+            }
+            BoxCollider top = root.AddComponent<BoxCollider>();
+            top.center = new Vector3(0f, 0.72f, 0f);
+            top.size = new Vector3(0.6f, 0.04f, 0.5f);
+            Save(root, RepairTablePrefab, log);
+        }
+
+        /// <summary>
+        /// PuzzleLens: origin = the lens base centre (Lens_Pivot of the room model), +Y up. Glass panels and the static
+        /// glass take the room's LR_LensGlass, everything else PL_Brass. No colliders (the lens is not a hand surface),
+        /// no LODs (always seen up close in the lamp room).
+        /// </summary>
+        private static void BuildPuzzleLens(Shader lit, StringBuilder log)
+        {
+            string matDir = MaterialsRoot + "/PuzzleLens";
+            BuilderUtil.EnsureFolder(matDir);
+            Material brass = SetupMaterial(new Package { Name = "PuzzleLens", DefaultSmoothness = 0.6f }, matDir, "PL_Brass", lit);
+            var glass = AssetDatabase.LoadAssetAtPath<Material>(LensGlassMaterial);
+            if (glass == null)
+            {
+                throw new InvalidOperationException($"Material {LensGlassMaterial} missing (LampRoom pack not configured).");
+            }
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PuzzleLensModelPath);
+            if (asset == null)
+            {
+                throw new InvalidOperationException($"Model {PuzzleLensModelPath} did not import.");
+            }
+            var root = new GameObject("PuzzleLens");
+            try
+            {
+                GameObject inst = Place(asset, root.transform, "PuzzleLens_Model");
+                foreach (Renderer r in inst.GetComponentsInChildren<Renderer>(true))
+                {
+                    bool isGlass = r.name == PuzzleLensGlassMesh || r.name.StartsWith(PuzzleLensPanelPrefix, StringComparison.Ordinal);
+                    r.sharedMaterial = isGlass ? glass : brass;
+                }
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                throw;
+            }
+            Save(root, PuzzleLensPrefab, log);
+        }
+
         /// <summary>Instance of an own prop model with one material of the lighthouse pack on every renderer and its LODs.</summary>
         private static GameObject PlaceProp(string fbx, Transform parent, string name, string materialName, float[] lods)
         {
@@ -920,10 +1039,20 @@ namespace MyVrGame.EditorTools.Builders
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             BuilderUtil.EnsureFolder(PropsModelsDir);
             int copied = 0;
-            foreach (string fbx in PropModels)
+            // The repair table's own texture set: added here (the loop below only replaces delivered textures).
+            BuilderUtil.EnsureFolder(ModelsRoot + "/RepairTable/Textures");
+            foreach (string tex in RepairTableTextures)
             {
-                copied += CopyIfChanged(projectRoot, PropsExportDir + "/" + fbx, PropsModelsDir + "/" + fbx) ? 1 : 0;
+                copied += CopyIfChanged(projectRoot, OwnTexturesDir + "/RepairTable/" + tex, ModelsRoot + "/RepairTable/Textures/" + tex) ? 1 : 0;
             }
+            BuilderUtil.EnsureFolder(ModelsRoot + "/PuzzleLens");
+            foreach ((string export, string target) in OwnModels())
+            {
+                copied += CopyIfChanged(projectRoot, PropsExportDir + "/" + export, target) ? 1 : 0;
+            }
+            // The widened lamp room is a package model (materials remapped by ConfigureModel), so it is copied here but not
+            // given the prop import settings of OwnModels().
+            copied += CopyIfChanged(projectRoot, PropsExportDir + "/" + LampRoomWideFbx, ModelPath("LampRoom", LampRoomWideFbx)) ? 1 : 0;
             int textures = 0;
             string[] packDirs = Directory.GetDirectories(Path.Combine(projectRoot, OwnTexturesDir));
             Array.Sort(packDirs, StringComparer.Ordinal);
@@ -944,9 +1073,8 @@ namespace MyVrGame.EditorTools.Builders
                     copied += CopyIfChanged(projectRoot, OwnTexturesDir + "/" + pack + "/" + name, target + "/" + name) ? 1 : 0;
                 }
             }
-            foreach (string fbx in PropModels)
+            foreach ((string export, string path) in OwnModels())
             {
-                string path = PropsModelsDir + "/" + fbx;
                 var imp = AssetImporter.GetAtPath(path) as ModelImporter;
                 if (imp == null)
                 {
@@ -976,6 +1104,16 @@ namespace MyVrGame.EditorTools.Builders
                 }
             }
             log.AppendLine($"[Quest3Art] own art: {PropModels.Length} prop models + {textures} repainted / weathered textures ({copied} file(s) copied)");
+        }
+
+        /// <summary>Own Blender models: the export file in Art/models/export and where it lands in Assets.</summary>
+        private static IEnumerable<(string Export, string Target)> OwnModels()
+        {
+            foreach (string fbx in PropModels)
+            {
+                yield return (fbx, PropsModelsDir + "/" + fbx);
+            }
+            yield return ("PuzzleLens.fbx", PuzzleLensModelPath);
         }
 
         private static bool CopyIfChanged(string projectRoot, string sourceRel, string targetRel)
@@ -1053,6 +1191,7 @@ namespace MyVrGame.EditorTools.Builders
                     }
                     stage.gameObject.SetActive(i == 0);
                 }
+                FurnitureColliders.WoodHouse(root, log); // what the drawn hands stop at (02-gameplay.md controls)
             }
             catch
             {

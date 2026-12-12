@@ -2,6 +2,12 @@
 
 Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
 
+## Mac 2026-12-12 — session "Bố cục hải đăng, texture Blender" (DONE, VERIFY OK; not committed)
+- Grip-to-hold oars: `OarRig.ReadInput` tracked = Tracked && GripHeld; easy reverse/brake = Trigger only. Tests: AlwaysHeldOarsTests (+NoGrip, +GripReleasedMidStroke), oars-in-hands.sh expects no oar held without Grip. Docs: 02-gameplay build + controls row, roadmap note, decision log.
+- Intro: 3 dark lighthouses (`LighthouseLayout` + `LighthouseScatter`, random each load, #1 nearest 105–140 m, others 200–300 m, ≥ 90 m from #1); LighthouseLayoutTests.
+- Blender (scripts in Art/blender, re-runnable): `sea_rocks.py` → SeaRocks_A/B/C (3/5/8 rocks) placed in Sea1 30–38 m off the route; `rowboat2_weathering.py` → RB2_* weathered (originals in Art/textures/RowBoatEdit1/original); `repair_table.py` → RepairTable.fbx + RT_Wood set (Cycles bake ~2 min), replaces the greybox table in LampRoom (same top 0.74 m + BoxCollider). OwnPropsPrefabTests; Quest3ArtPrefabTests texture count 189.
+- Open: no XR capture / art-reviewer pass of the new art yet; Quest APK built by b7 predates these changes; Trigger reverse has no hysteresis (review suggestion).
+
 ## Mac 2026-12-12 — Chapter 1 /goal (session game-unity-b7; DONE — VERIFY OK --playmode 2026-12-12)
 
 ### Now

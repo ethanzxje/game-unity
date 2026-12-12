@@ -21,7 +21,8 @@ At the end, the player turns mirrors so the beams of all 7 lit lighthouses conve
 ## Per level
 
 Playspace for every level: **seated**, using a chair without armrests so both oars can reach. The player never has to
-stand up or walk. Every object they use is within the 0.7 m seated reach.
+stand up or walk. Every object they use is within the 0.7 m seated reach. Exception: the lamp room (§3), where the
+player stands and walks (user 2026-12-12).
 
 ### 1. Intro: the father's house at sunset
 
@@ -61,6 +62,7 @@ stand up or walk. Every object they use is within the 0.7 m seated reach.
 | Reef cluster (should) | 55 m along the route, 6 m left of the straight line, rocks visible above the water | the straight line stays clear; the reef rewards steering without blocking the route |
 | Ending reef | 150 m beyond lighthouse 1, out to sea in the beam's direction | used only in the ending |
 | Lighthouses 2–7 | dark silhouettes on the horizon, 400–1,500 m away, in different directions | not reachable in the demo |
+| Intro porch shot | 3 dark lighthouses at random places each load: lighthouse 1 nearest the house (105–140 m), two more 200–300 m away, far from it (decision log 2026-12-12) | the rest of the seven are out of sight |
 | Sun | low in the west, behind lighthouse 1's lamp-room window | warms the scene and powers the mirror puzzle |
 
 - **Player path:** a straight row of 110 m at the 1.5 m/s cruise speed (~73 s), with an optional small detour around
@@ -97,17 +99,19 @@ docking thresholds are in the gameplay doc.
 
 ### 3. Lamp room of lighthouse 1
 
-- **Layout (player seated on a stool in the middle of the room, facing the lamp):**
+- **Layout (player on foot in the widened room, interior Ø 6 m, starting 2.3 m from the lens axis facing it; Unity metres, lens on
+  the axis, door on +Z, angle from +X toward +Z, `LampRoomLayout`):**
 
-| Object | Position from the seated player | Notes |
+| Object | Position | Notes |
 |---|---|---|
-| Lamp with wick, inside the rotating lens frame | 0.6 m in front, at chest height | wick dead, frame empty at the start |
-| Fresnel ring tray | 0.5 m front-left, at table height | 3 rings; each rim has an engraved notch that lines up with a notch on the frame |
-| Repair table: matchbox, keeper's notebook | 0.5 m to the left | the oil can and cloth on the table are decoration only |
-| Mirror on a swivel stand | 0.6 m to the right, beside the window | catches the low sunset sun through the window |
-| West window | to the right, behind the mirror | lets the sunset light in |
-| Sea-facing window | behind the lamp, facing the ending reef | the beam goes out through it |
-| Music box | at the foot of the wall under the west window, 0.6 m to the right and low (0.3 m above the floor) | in darkness and not grabbable until the light comes on |
+| Player start | on the axis' +Z side, 2.3 m out (0, 0, 2.3), facing the lens; the door is behind them (r 3.0 m) | walks with the left stick, 1.4 m/s (`02-gameplay.md` 4b) |
+| Lamp with wick, inside the rotating lens frame | on the axis, lens Ø 1.6 m, wick 1.86 m above the floor | wick dead, frame empty at the start; the lens column (r 0.85 m) is solid |
+| Fresnel panel tray | 60°, r 2.1 m (1.05, 1.82), on a leg, top 0.75 m (0.52 × 0.42 m); 1.2 m left-front of the start | 3 loose glass panels of the big lens (random 3 of 60 each load, 20 – 40 cm long); they lie side by side, outward face up, and are set back into the lens where their glass is missing (user 2026-12-12, no spindle) |
+| Repair table: matchbox, radio, keeper's notebook | 220°, r 2.35 m (−1.80, −1.51), top 0.74 m, front toward the lens | the oil can on the table is decoration only |
+| Mirror on a swivel stand | 187°, r 2.35 m (−2.33, −0.29), mirror centre 1.1 m | in the beam of the west window: catches the low sunset sun |
+| West window | the pane centred on 180° (1.15 m wide, 0.93 – 2.94 m) | lets the sunset light in |
+| Sea-facing window | the panes behind the lamp (−Z), facing the ending reef | the beam goes out through it |
+| Music box | on the wall desk (0.8 m) under the window at 163°, r 2.88 m (−2.75, 0.85) | in darkness and not grabbable until the light comes on |
 
 - **Puzzle beats in order** (steps 1–3 and 4–6 can be done in either order):
   0. Enter: the father notices the wick is out and the frame is empty.
@@ -115,13 +119,13 @@ docking thresholds are in the gameplay doc.
   2. Strike the match: sparks, no flame (red herring). After 2 strikes the father says the matches are damp but the
      afternoon sun is still there.
   3. Tilt the mirror so the sunlight rests on the wick for 2 s: the wick catches fire. A short praise.
-  4–6. Seat the 3 Fresnel rings. A short praise after rings 1 and 2; after ring 3 the father reminds the player that
+  4–6. Set the 3 Fresnel panels back into the lens. A short praise after panels 1 and 2; after panel 3 the father reminds the player that
      the lamp must face the sea.
   7. Turn the lens frame so the beam points at the sea. The father stays silent.
 - **Light comes on (15–20 s):** the flame flares, the beam sweeps out to sea through the window, the music swells,
   and the sea and light shift from cold to warm. After a few seconds of silence the father says he left something
   for the player in this room and to look below the window.
-- **Transition (0–40 s):** the beam reveals a small wooden box at the foot of the wall. The father says nothing unless
+- **Transition (0–40 s):** the beam reveals a small wooden box on the desk under the window. The father says nothing unless
   asked. The level moves on when the box has been in view for ~1 s: the **look at keepsake** event (`KeepsakeSeen`)
   moves the chapter from finding the keepsake to the keepsake scene.
 - **Keepsake (30 s):** the father: "Do you remember this music box?" Then, 3 s later, "Wind it up." One full turn of

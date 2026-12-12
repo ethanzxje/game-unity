@@ -31,11 +31,11 @@ LEG_IN, LEG_TOP, LEG_BOTTOM = 0.045, 0.048, 0.036
 APRON_H, APRON_T = 0.075, 0.02
 BEVEL = 0.004
 
-# Linear values of the sRGB colours: dark grain #3A2516, mid #6B4A2F (art bible weathered wood family), light #8E6A45,
-# raw wood inside chips / scratches #A9865E, grime #231A12.
-DARK, MID, LIGHT = (0.0423, 0.0185, 0.008), (0.147, 0.0685, 0.0284), (0.2705, 0.1441, 0.0595)
-RAW = (0.3968, 0.2384, 0.1119)
-GRIME = (0.0168, 0.0103, 0.006)
+# Linear values of the sRGB colours (old, greyed wood): dark grain #3E3024, mid #61503F, light #7D6A55,
+# raw wood inside chips / scratches #A08568, grime #241C15.
+DARK, MID, LIGHT = (0.0482, 0.0296, 0.0176), (0.1195, 0.0802, 0.0497), (0.2051, 0.1441, 0.0908)
+RAW = (0.3515, 0.2346, 0.1384)
+GRIME = (0.0176, 0.0116, 0.0075)
 
 
 def clear():
@@ -118,7 +118,7 @@ def wood_material(name, grain_axis, seed, chip=False):
     wave.wave_type = "RINGS"
     wave.rings_direction = "X"
     wave.inputs["Scale"].default_value = 14.0
-    wave.inputs["Distortion"].default_value = 4.0
+    wave.inputs["Distortion"].default_value = 2.0
     wave.inputs["Detail"].default_value = 3.0
     wave.inputs["Detail Scale"].default_value = 1.5
     L(mp.outputs["Vector"], wave.inputs["Vector"])
@@ -137,9 +137,9 @@ def wood_material(name, grain_axis, seed, chip=False):
     L(fib.outputs["Fac"], grain.inputs[2])
     ramp = N("ShaderNodeValToRGB")
     els = ramp.color_ramp.elements
-    els[0].position, els[0].color = 0.35, DARK + (1,)
-    els[1].position, els[1].color = 1.05, LIGHT + (1,)
-    mid = els.new(0.7)
+    els[0].position, els[0].color = 0.15, DARK + (1,)
+    els[1].position, els[1].color = 1.4, LIGHT + (1,)
+    mid = els.new(0.75)
     mid.color = MID + (1,)
     L(grain.outputs[0], ramp.inputs["Fac"])
     col = ramp.outputs["Color"]

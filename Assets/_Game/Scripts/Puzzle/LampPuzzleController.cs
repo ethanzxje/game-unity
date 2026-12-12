@@ -22,7 +22,8 @@ namespace MyVrGame.Puzzle
         [SerializeField] private StringEventChannel hintContextChanged;
 
         [Header("Seat and look target")]
-        [Tooltip("Seated eye point: reach and return-to-place are measured from here.")]
+        [Tooltip("Fallback eye point when no head is tracked (tests): reach and return-to-place are measured from the player's head, " +
+                 "which is the input gateway's head pose; the player stands and walks in the lamp room.")]
         [SerializeField] private Transform seatEye;
         [SerializeField] private float floorY;
         [SerializeField] private Transform table;
@@ -46,9 +47,17 @@ namespace MyVrGame.Puzzle
         [SerializeField] private Transform lightSpot;
         [SerializeField] private GameObject flame;
 
-        [Header("Steps 4–7: rings and lens")]
+        [Header("Steps 4–7: lens panels and lens (random 3 of N each load)")]
+        [Tooltip("The 3 loose panels on the tray; each is bound at load to one randomly picked socket.")]
         [SerializeField] private Grabbable[] rings = new Grabbable[3];
-        [SerializeField] private Transform[] slots = new Transform[3];
+        [Tooltip("Where loose panel i lies on the tray (pose = its home).")]
+        [SerializeField] private Transform[] trayHomes = new Transform[3];
+        [Tooltip("Every socket a panel may be taken from (centre of the panel, +Z outward, +Y up).")]
+        [SerializeField] private Transform[] sockets = new Transform[0];
+        [Tooltip("The fixed glass panel of each socket (same index); the picked ones are hidden at load.")]
+        [SerializeField] private Transform[] socketGlass = new Transform[0];
+        [Tooltip("Faint preview of each loose panel on its socket, shown while that panel is held in the capture zone.")]
+        [SerializeField] private GameObject[] ringGhosts = new GameObject[3];
         [SerializeField] private Grabbable lensFrame;
         [Tooltip("Direction of the sea from the lamp = this transform's forward.")]
         [SerializeField] private Transform sea;
@@ -69,6 +78,17 @@ namespace MyVrGame.Puzzle
         private StrikeDetector strike;
         private ReturnToPlace[] returners;
         private bool[] ringNear;
+        private bool[] ringSliding;
+        private float[] ringSlideTime;
+        private Pose[] ringSlideFrom;
+        private Hand[] ringSlideHand;
+        private Transform[] slots;
+        private Transform[] slotGlass;
+        private MeshFilter[] slotMesh;
+        private Vector3[] socketCentres;
+        private Vector3[] socketNormals;
+        private bool[] socketFree;
+        private bool[] ghostWanted;
         private Vector3 lastHead;
         private bool matchWasHeld;
         private bool lensWasAimed;
@@ -96,6 +116,22 @@ namespace MyVrGame.Puzzle
                 returners[i] = new ReturnToPlace(tuning != null ? tuning.returnToPlaceSeconds : 3f);
             }
             ringNear = new bool[rings.Length];
+            ringSliding = new bool[rings.Length];
+            ringSlideTime = new float[rings.Length];
+            ringSlideFrom = new Pose[rings.Length];
+            ringSlideHand = new Hand[rings.Length];
+            socketCentres = new Vector3[rings.Length];
+            socketNormals = new Vector3[rings.Length];
+            socketFree = new bool[rings.Length];
+            ghostWanted = new bool[rings.Length];
+            BindPanels(rules.RingCount);
+            for (int i = 0; i < ringGhosts.Length; i++)
+            {
+                if (ringGhosts[i] != null)
+                {
+                    ringGhosts[i].SetActive(false);
+                }
+            }
             puzzle.LineRequested += OnLine;
             puzzle.HintStepChanged += OnStep;
             puzzle.SpotTouchedWick += OnSpotTouched;
@@ -170,7 +206,7 @@ namespace MyVrGame.Puzzle
             }
             UpdateMatchbox(dt);
             UpdateMirror(dt);
-            UpdateRings();
+            UpdateRings(dt);
             UpdateLens();
             UpdateReturns(dt);
         }
@@ -272,43 +308,225 @@ namespace MyVrGame.Puzzle
             lightSpot.rotation = Quaternion.LookRotation(-dir);
         }
 
-        private void UpdateRings()
+        private RingCaptureZone CaptureZone() => new RingCaptureZone
         {
-            float near = tuning != null ? tuning.ringNearDistance : 0.05f;
-            for (int i = 0; i < rings.Length && i < slots.Length; i++)
+            Radius = tuning != null ? tuning.ringCaptureRadius : 0.15f,
+            MaxAngleDegrees = tuning != null ? tuning.ringCaptureTilt : 180f,
+        };
+
+        /// <summary>
+        /// Load-time pick (02-gameplay.md §5): chooses which sockets are missing (<see cref="LensPanelPicker"/>), hides
+        /// their fixed glass, shows each picked panel's mesh on the loose panel and its ghost, and lays the loose panels
+        /// on the tray. Done once, so the per-frame code never allocates.
+        /// </summary>
+        private void BindPanels(int ringCount)
+        {
+            slots = new Transform[rings.Length];
+            slotGlass = new Transform[rings.Length];
+            slotMesh = new MeshFilter[rings.Length];
+            int available = Mathf.Min(sockets.Length, socketGlass.Length);
+            if (available == 0)
+            {
+                return;
+            }
+            var candidates = new LensPanelCandidate[available];
+            Vector3 axis = lensFrame != null ? lensFrame.transform.position : Vector3.zero;
+            for (int k = 0; k < available; k++)
+            {
+                Vector3 d = sockets[k].position - axis;
+                candidates[k] = new LensPanelCandidate
+                {
+                    AzimuthDegrees = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg,
+                    HeightAboveFloor = sockets[k].position.y - floorY,
+                };
+            }
+            int seed = tuning.panelSeed != 0 ? tuning.panelSeed : System.Environment.TickCount;
+            int[] picks = LensPanelPicker.Pick(candidates, Mathf.Min(rings.Length, ringCount), seed,
+                tuning.panelMinHeight, tuning.panelMaxHeight, tuning.panelMinSpreadDegrees);
+            for (int i = 0; i < picks.Length; i++)
+            {
+                Transform socket = sockets[picks[i]];
+                Transform glass = socketGlass[picks[i]];
+                slots[i] = socket;
+                MeshFilter source = glass.GetComponent<MeshFilter>();
+                slotGlass[i] = glass;
+                slotMesh[i] = source;
+                ShowMesh(rings[i] != null ? rings[i].transform : null, source, socket, glass);
+                if (i < ringGhosts.Length && ringGhosts[i] != null)
+                {
+                    Transform ghost = ringGhosts[i].transform;
+                    ghost.SetParent(socket, false);
+                    ghost.localPosition = Vector3.zero;
+                    ghost.localRotation = Quaternion.identity;
+                    ShowMesh(ghost, source, socket, glass);
+                }
+                glass.gameObject.SetActive(false);
+                if (rings[i] != null && i < trayHomes.Length && trayHomes[i] != null)
+                {
+                    var home = new Pose(trayHomes[i].position, trayHomes[i].rotation);
+                    rings[i].transform.SetPositionAndRotation(home.position, home.rotation);
+                    rings[i].SetHome(home);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Copy of the panel's mesh as the child "Visual" of <paramref name="root"/>, in the same place against the
+        /// socket as the fixed panel has (so a root at the socket's pose shows it exactly where it was).
+        /// </summary>
+        private static void ShowMesh(Transform root, MeshFilter source, Transform socket, Transform glass)
+        {
+            if (root == null || source == null)
+            {
+                return;
+            }
+            Transform visual = root.Find("Visual");
+            if (visual == null)
+            {
+                return;
+            }
+            visual.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+            visual.localPosition = socket.InverseTransformPoint(glass.position);
+            visual.localRotation = Quaternion.Inverse(socket.rotation) * glass.rotation;
+            visual.localScale = glass.lossyScale;
+        }
+
+        /// <summary>
+        /// Nearest free socket within <paramref name="radius"/> of held panel <paramref name="i"/>, or -1 (user 2026-12-12:
+        /// any loose panel fits any missing gap). A socket is free while its panel is neither sliding nor locked.
+        /// </summary>
+        private int FreeSocketNear(int i, float radius)
+        {
+            int n = Mathf.Min(rings.Length, slots.Length);
+            for (int j = 0; j < n; j++)
+            {
+                Transform s = slots[j];
+                socketFree[j] = s != null && rings[j] != null && !ringSliding[j] && rings[j].CanGrab;
+                socketCentres[j] = s != null ? s.position : Vector3.zero;
+                socketNormals[j] = s != null ? s.forward : Vector3.forward;
+            }
+            Transform t = rings[i].transform;
+            RingCaptureZone zone = CaptureZone();
+            return RingStack.NearestFreeSocket(t.position, t.forward, socketCentres, socketNormals, socketFree, n, radius,
+                zone.MaxAngleDegrees);
+        }
+
+        /// <summary>
+        /// Panel <paramref name="i"/> takes socket <paramref name="j"/>: the two loose panels swap sockets (and the meshes
+        /// of their gaps), so every index keeps one panel, one socket and one ghost.
+        /// </summary>
+        private void AssignSocket(int i, int j)
+        {
+            if (i == j)
+            {
+                return;
+            }
+            (slots[i], slots[j]) = (slots[j], slots[i]);
+            (slotGlass[i], slotGlass[j]) = (slotGlass[j], slotGlass[i]);
+            (slotMesh[i], slotMesh[j]) = (slotMesh[j], slotMesh[i]);
+            if (i < ringGhosts.Length && j < ringGhosts.Length)
+            {
+                (ringGhosts[i], ringGhosts[j]) = (ringGhosts[j], ringGhosts[i]);
+            }
+            ShowMesh(rings[i].transform, slotMesh[i], slots[i], slotGlass[i]);
+            if (rings[j] != null)
+            {
+                ShowMesh(rings[j].transform, slotMesh[j], slots[j], slotGlass[j]);
+            }
+        }
+
+        private void UpdateRings(float dt)
+        {
+            float slideSeconds = tuning != null ? tuning.ringSlideSeconds : 0.3f;
+            float capture = tuning != null ? tuning.ringCaptureRadius : 0.15f;
+            float preview = tuning != null ? Mathf.Max(tuning.ringPreviewRadius, capture) : 0.30f;
+            int n = Mathf.Min(rings.Length, slots.Length);
+            for (int j = 0; j < n; j++)
+            {
+                ghostWanted[j] = false;
+            }
+            for (int i = 0; i < n; i++)
             {
                 Grabbable r = rings[i];
-                if (r == null || !r.IsHeld || slots[i] == null)
+                if (r == null || slots[i] == null)
                 {
                     continue;
                 }
-                bool isNear = Vector3.Distance(r.transform.position, slots[i].position) <= near;
-                if (isNear && !ringNear[i])
+                if (ringSliding[i])
+                {
+                    ringSlideTime[i] += dt;
+                    var seat = new Pose(slots[i].position, slots[i].rotation);
+                    Pose p = RingStack.SlidePose(ringSlideFrom[i], seat, ringSlideTime[i], slideSeconds);
+                    r.transform.SetPositionAndRotation(p.position, p.rotation);
+                    if (ringSlideTime[i] >= slideSeconds)
+                    {
+                        LockRing(i);
+                    }
+                    continue;
+                }
+                int near = r.IsHeld ? FreeSocketNear(i, preview) : -1;
+                bool isNear = near >= 0;
+                if (isNear && !ringNear[i] && tuning != null)
                 {
                     Haptic(r.Holder, tuning.ringNearHaptic);
                 }
                 ringNear[i] = isNear;
+                if (!isNear)
+                {
+                    continue;
+                }
+                if ((socketCentres[near] - r.transform.position).sqrMagnitude <= capture * capture)
+                {
+                    // Close enough: it leaves the hand and goes in (Released -> OnRingReleased takes it).
+                    AssignSocket(i, near);
+                    r.EndGrab();
+                    continue;
+                }
+                ghostWanted[near] = true;
+            }
+            for (int j = 0; j < n && j < ringGhosts.Length; j++)
+            {
+                bool show = ghostWanted[j] && !ringSliding[j];
+                if (ringGhosts[j] != null && ringGhosts[j].activeSelf != show)
+                {
+                    ringGhosts[j].SetActive(show);
+                }
             }
         }
 
         private void OnRingReleased(Hand hand, Grabbable ring)
         {
             int i = System.Array.IndexOf(rings, ring);
-            if (i < 0 || i >= slots.Length || slots[i] == null)
+            if (i < 0 || slots == null || i >= slots.Length || ringSliding[i])
             {
                 return;
             }
-            var ringPose = new Pose(ring.transform.position, ring.transform.rotation);
-            var slotPose = new Pose(slots[i].position, slots[i].rotation);
-            if (!RingFit.Evaluate(ringPose, slotPose, tuning.ringPositionTolerance, tuning.ringAngleTolerance).Fits)
+            int j = FreeSocketNear(i, tuning != null ? tuning.ringCaptureRadius : 0.15f);
+            if (j < 0)
             {
                 return;
             }
+            AssignSocket(i, j);
+            // Taken by its socket: no more grabbing; it slides to the socket pose and locks there (UpdateRings).
             ring.CanGrab = false;
-            ring.transform.SetParent(slots[i], false);
-            ring.transform.localPosition = Vector3.zero;
-            ring.transform.localRotation = Quaternion.identity;
-            Haptic(hand, tuning.ringLockHaptic);
+            ringSliding[i] = true;
+            ringSlideTime[i] = 0f;
+            ringSlideFrom[i] = new Pose(ring.transform.position, ring.transform.rotation);
+            ringSlideHand[i] = hand;
+            ringNear[i] = false;
+            if (i < ringGhosts.Length && ringGhosts[i] != null)
+            {
+                ringGhosts[i].SetActive(false);
+            }
+        }
+
+        private void LockRing(int i)
+        {
+            ringSliding[i] = false;
+            Grabbable ring = rings[i];
+            ring.transform.SetParent(slots[i], true);
+            ring.transform.SetPositionAndRotation(slots[i].position, slots[i].rotation);
+            Haptic(ringSlideHand[i], tuning.ringLockHaptic);
             Play(clack);
             puzzle.RingLocked(i);
         }
@@ -332,12 +550,13 @@ namespace MyVrGame.Puzzle
 
         private void UpdateReturns(float dt)
         {
-            if (seatEye == null)
+            InputGateway gateway = gatewayAnchor != null ? gatewayAnchor.Gateway : null;
+            if (gateway == null && seatEye == null)
             {
                 return;
             }
-            float reach = tuning != null ? tuning.reachRadius : 0.9f;
-            Vector3 eye = seatEye.position;
+            float reach = tuning != null ? tuning.reachRadius : 1.2f;
+            Vector3 eye = gateway != null ? gateway.HeadPose.position : seatEye.position;
             for (int i = 0; i < returnables.Length; i++)
             {
                 Grabbable g = returnables[i];
@@ -346,7 +565,7 @@ namespace MyVrGame.Puzzle
                     continue;
                 }
                 Vector3 p = g.transform.position;
-                bool outOfReach = (p - eye).sqrMagnitude > reach * reach || p.y < floorY + 0.05f;
+                bool outOfReach = ReachRules.IsOutOfReach(p, eye, reach, floorY);
                 if (returners[i].Update(g.IsHeld, outOfReach, dt))
                 {
                     g.ReturnHome();
@@ -491,14 +710,16 @@ namespace MyVrGame.Puzzle
             mirror.transform.rotation = Quaternion.LookRotation(normal, Vector3.up) * faceToRoot;
         }
 
-        /// <summary>Set ring <paramref name="index"/> into its groove and let go (steps 4–6).</summary>
+        /// <summary>Put loose panel <paramref name="index"/> back in its socket and let go (steps 4–6).</summary>
         public void SimulatePlaceRing(int index)
         {
-            if (index < 0 || index >= rings.Length || rings[index] == null || slots[index] == null)
+            if (slots == null || index < 0 || index >= rings.Length || rings[index] == null || slots[index] == null)
             {
                 return;
             }
-            rings[index].transform.SetPositionAndRotation(slots[index].position, slots[index].rotation);
+            // Released 5 cm out from its socket along the outward normal (inside the capture zone): it slides in and
+            // locks after PuzzleTuning.ringSlideSeconds.
+            rings[index].transform.SetPositionAndRotation(slots[index].position + slots[index].forward * 0.05f, slots[index].rotation);
             OnRingReleased(Hand.Right, rings[index]);
         }
 

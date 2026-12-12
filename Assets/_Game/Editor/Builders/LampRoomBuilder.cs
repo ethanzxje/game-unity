@@ -14,9 +14,10 @@ using UnityEngine.SceneManagement;
 namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
-    /// Builds the <c>LampRoom</c> scene (03-content.md §3–5): the user's lamp room (unpacked), the player's stool at
-    /// <c>Spawn_Point</c> facing the lamp, the 7-step puzzle props at the content doc's offsets from the seat (greybox
-    /// supports for the mirror, ring tray and repair table until the modeler delivers them), the music box, the radio,
+    /// Builds the <c>LampRoom</c> scene (03-content.md §3–5): the widened lamp room (LampRoom_Wide.fbx, interior radius 3 m,
+    /// unpacked), the player standing at <see cref="LampRoomLayout.Stand"/> facing the lamp and free to walk (the seat has
+    /// <c>startOnFoot</c>), the 7-step puzzle props at the standing-height positions of <see cref="LampRoomLayout"/>
+    /// (greybox supports for the mirror and the ring tray), the music box on the room's desk, the radio,
     /// cold → warm lights, the beam, a sea plane below the windows with Ship1 for the ending, and the title card.
     /// Everything the player sees is under <c>Present</c> (hidden during the memory overlay). Idempotent.
     /// </summary>
@@ -26,25 +27,28 @@ namespace MyVrGame.EditorTools.Builders
         public const string MaterialsDir = SceneBuilder.CodeRoot + "/Art/Materials/Chapter1";
         public const string KeepsakeName = "Keepsake_MusicBox";
 
-        /// <summary>Stool at the model's Spawn_Point, facing the lamp (−Z).</summary>
+        // The old seated layout (vendor room, stool 1.15 m from the lens). The lamp room no longer uses it; the 360° scenes
+        // (Video360Builder) still take their viewpoint and eye height from these.
         public static readonly Vector3 Seat = new Vector3(0f, 0f, 1.15f);
         public const float SeatYaw = 180f;
-        /// <summary>Seated eye height in a room, m (15-video-360.md camera height 1.2 m).</summary>
+        /// <summary>Seated eye height of the 360° scenes, m (15-video-360.md camera height 1.2 m).</summary>
         public const float EyeHeight = 1.2f;
         /// <summary>Sea level below the lamp room (the tower), m.</summary>
         public const float SeaY = -18f;
 
-        // Offsets from the seat in the player's frame (x right, y up from the floor, z forward), 03-content.md §3 layout.
-        public static readonly Vector3 RingTray = new Vector3(-0.35f, 0.75f, 0.35f);
-        public static readonly Vector3 RepairTable = new Vector3(-0.55f, 0.72f, 0f);
-        public static readonly Vector3 MirrorStand = new Vector3(0.6f, 1.1f, 0.2f);
-        public static readonly Vector3 MusicBoxSpot = new Vector3(0.6f, 0.3f, -0.1f);
+        // Positions: LampRoomLayout (03-content.md §3 layout table). The tray holds the 3 loose lens panels side by side
+        // (each up to 0.37 m long, 0.124 m wide): 0.52 × 0.42 m.
+
+        /// <summary>Yaw of the repair table (its front, local +Z, faces the lens); its props are placed in this frame.</summary>
+        private static float TableYaw => LampRoomLayout.YawTowardAxis(LampRoomLayout.RepairTable);
+
+        /// <summary>Offset in the repair table's frame (x right, z toward the lens) to the world.</summary>
+        private static Vector3 TableDir(Vector3 v) => Quaternion.Euler(0f, TableYaw, 0f) * v;
 
         private static readonly Color LampYellow = new Color32(0xF4, 0xC6, 0x6B, 0xFF);
         private static readonly Color Amber = new Color32(0xB8, 0x79, 0x36, 0xFF);
         private static readonly Color DeepSea = new Color32(0x03, 0x21, 0x41, 0xFF);
         private static readonly Color Wood = new Color32(0x6B, 0x4A, 0x2F, 0xFF);
-        private static readonly Color Brass = new Color32(0xB0, 0x8D, 0x57, 0xFF);
 
         public static void Build(StringBuilder log)
         {
@@ -64,25 +68,32 @@ namespace MyVrGame.EditorTools.Builders
             Transform lensPivot = FindDeep(roomT, "Lens_Pivot");
             Transform beacon = FindDeep(roomT, "Beacon");
             Hide(roomT, "Prop_Matchbox");
+            // The vendor lens (overlapping glass bands) and its spare lenses give way to PuzzleLens (Art/blender/puzzle_lens.py).
+            foreach (string vendor in new[] { "Lens_Glass", "Lens_Frame", "Prop_SpareLens_L", "Prop_SpareLens_M", "Prop_SpareLens_S" })
+            {
+                Hide(roomT, vendor);
+            }
             // The room prefab carries a music box on MusicBox_Socket, 1.8 m from the eye: out of the 0.7 m seated reach
             // (03-content.md §3). The keepsake is placed at the layout's spot instead; the socket copy is hidden.
             Hide(roomT, "MusicBox");
 
-            // Seat (the rig follows it through the BoatSeat anchor, like the boat seat).
-            // The seat stays outside Present: the rig keeps following it while the memory overlay hides the room.
+            // Start point (the BoatSeat registers in the seat anchor; startOnFoot makes the shore controller stand the player
+            // here, facing the lens, and let the left stick walk them round the room: 02-gameplay.md §5 and 4b).
+            // The seat stays outside Present: the rig keeps following the body while the memory overlay hides the room.
             var seat = new GameObject("Seat");
-            seat.transform.SetPositionAndRotation(Seat, Quaternion.Euler(0f, SeatYaw, 0f));
+            seat.transform.SetPositionAndRotation(LampRoomLayout.Stand, Quaternion.Euler(0f, LampRoomLayout.StandYaw, 0f));
             BoatSeat boatSeat = seat.AddComponent<BoatSeat>();
             BuilderUtil.SetRef(boatSeat, "anchor", ChapterAssetsBuilder.Load<BoatSeatAnchor>(RigBuilder.SeatAnchorPath));
             BuilderUtil.SetRef(boatSeat, "boat", seat.transform);
             var seatSo = new SerializedObject(boatSeat);
             seatSo.FindProperty("waterLevel").floatValue = 0f;
-            seatSo.FindProperty("eyeHeightAboveWater").floatValue = EyeHeight;
+            seatSo.FindProperty("eyeHeightAboveWater").floatValue = LampRoomLayout.EyeHeight;
+            seatSo.FindProperty("startOnFoot").boolValue = true;
             seatSo.ApplyModifiedPropertiesWithoutUndo();
-            Box(present.transform, "Stool", Seat + new Vector3(0f, 0.45f, 0f), new Vector3(0.35f, 0.04f, 0.35f), Wood, false);
+            // Fallback head point (reach is measured from the tracked head; this is used when none is tracked).
             var eye = new GameObject("SeatEye");
             eye.transform.SetParent(seat.transform, false);
-            eye.transform.localPosition = new Vector3(0f, EyeHeight, 0f);
+            eye.transform.localPosition = new Vector3(0f, LampRoomLayout.EyeHeight, 0f);
 
             PuzzleTuning tuning = ChapterAssetsBuilder.Load<PuzzleTuning>(ChapterAssetsBuilder.PuzzleTuningPath);
             var gatewayAnchor = ChapterAssetsBuilder.Load<InputGatewayAnchor>(RigBuilder.InputAnchorPath);
@@ -95,7 +106,7 @@ namespace MyVrGame.EditorTools.Builders
             lensYaw.transform.SetPositionAndRotation(lensPivot.position, Quaternion.LookRotation(Vector3.left));
             lensPivot.SetParent(lensYaw.transform, true);
             Grabbable lensGrab = lensYaw.AddComponent<Grabbable>();
-            SetGrab(lensGrab, GrabMode.Yaw, GrabButton.Grip, Handle(lensYaw.transform, "LensHandle", PlayerPoint(new Vector3(0f, 1.0f, 0.4f))));
+            SetGrab(lensGrab, GrabMode.Yaw, GrabButton.Grip, Handle(lensYaw.transform, "LensHandle", new Vector3(0f, 1.0f, 0.75f)));
             var sea = new GameObject("SeaDirection");
             sea.transform.SetParent(present.transform, false);
             sea.transform.SetPositionAndRotation(lensPivot.position, Quaternion.LookRotation(Vector3.back));
@@ -110,33 +121,46 @@ namespace MyVrGame.EditorTools.Builders
                 new Vector3(0.04f, 0.08f, 0.04f), Unlit("M_Flame", LampYellow), false);
             Light lamp = AddLight(wick.transform, "LampLight", LightType.Point, Amber, 2.5f, 6f);
 
-            // Ring slots on the frame face toward the player; rings start flat on the tray.
-            var tray = Box(present.transform, "RingTray", PlayerPoint(RingTray), new Vector3(0.5f, 0.03f, 0.3f), Wood, true);
-            Pillar(present.transform, "RingTrayLeg", PlayerPoint(RingTray), Wood);
-            string[] lensNames = { "Prop_SpareLens_L", "Prop_SpareLens_M", "Prop_SpareLens_S" };
-            float[] slotHeights = { 1.05f, 1.35f, 1.6f };
+            // The big lens is PuzzleLens: every glass panel is its own object between brass ribs (02-gameplay.md §5, user
+            // 2026-12-12). At load the puzzle takes 3 random panels out (LensPanelPicker) and shows their meshes on the 3
+            // loose panels here; the player seats each back in its own socket. The lens sits under the yaw root, so the
+            // panels turn with the frame in step 7.
+            PlaceLens(lensYaw.transform, lensPivot, log, out Transform[] sockets, out Transform[] socketGlass);
+            Vector3 trayPos = LampRoomLayout.RingTray;
+            var tray = Box(present.transform, "RingTray", trayPos, new Vector3(0.52f, 0.03f, 0.42f), Wood, true);
+            Pillar(present.transform, "RingTrayLeg", trayPos, Wood);
+            Material panelGlass = ChapterAssetsBuilder.Load<Material>(Quest3ArtBuilder.LensGlassMaterial);
+            Material ghostMaterial = Transparent("M_RingGhost", new Color(0.55f, 0.8f, 1f, 0.25f));
             var rings = new Grabbable[3];
-            var slots = new Transform[3];
+            var trayHomes = new Transform[3];
+            var ghosts = new Object[3];
             for (int i = 0; i < 3; i++)
             {
-                var slot = new GameObject("RingSlot_" + i);
-                slot.transform.SetParent(lensYaw.transform, false);
-                slot.transform.SetPositionAndRotation(new Vector3(0f, slotHeights[i], lensPivot.position.z + 0.82f),
-                    Quaternion.LookRotation(Vector3.forward));
-                Prim(PrimitiveType.Cube, slot.transform, "Notch", new Vector3(0f, 0.22f - i * 0.06f, -0.01f),
-                    new Vector3(0.015f, 0.03f, 0.01f), Lit("M_Notch", Brass, 0.4f), false);
-                slots[i] = slot.transform;
-                rings[i] = Ring(present.transform, roomT, lensNames[i], i, PlayerPoint(RingTray) + PlayerDir(new Vector3(-0.15f + i * 0.15f, 0.03f, 0f)));
+                // Side by side across the tray (player's x), lying with the outward face up and the long side along the
+                // tray's depth; resting about 5 cm above the tray's centre (the panel's centre is 3.5 cm over its ends).
+                Vector3 home = trayPos + PlayerDir(new Vector3((i - 1) * 0.17f, 0.05f, 0f));
+                Quaternion flat = Quaternion.LookRotation(Vector3.up, PlayerDir(Vector3.right));
+                rings[i] = LoosePanel(present.transform, i, panelGlass, home, flat, out trayHomes[i]);
+                ghosts[i] = PanelGhost(present.transform, i, ghostMaterial);
             }
 
             // Repair table with the matchbox (tray slides along the box) and the radio.
-            Vector3 tableTop = PlayerPoint(RepairTable);
-            Box(present.transform, "RepairTable", tableTop, new Vector3(0.6f, 0.04f, 0.5f), Wood, true);
-            Pillar(present.transform, "RepairTableLeg", tableTop, Wood);
+            Vector3 tableTop = LampRoomLayout.RepairTable;
+            // Old chipped wooden table (Quest3ArtBuilder.RepairTablePrefab, user request 2026-12-12): same 0.6 × 0.04 ×
+            // 0.5 m top centred on tableTop (top surface 0.74 m) with its BoxCollider; origin on the floor below.
+            var tablePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Quest3ArtBuilder.RepairTablePrefab);
+            if (tablePrefab == null)
+            {
+                throw new System.InvalidOperationException($"Missing {Quest3ArtBuilder.RepairTablePrefab} (run Quest3ArtBuilder first).");
+            }
+            var table = (GameObject)PrefabUtility.InstantiatePrefab(tablePrefab);
+            table.name = "RepairTable";
+            table.transform.SetParent(present.transform, false);
+            table.transform.SetPositionAndRotation(new Vector3(tableTop.x, tableTop.y - 0.72f, tableTop.z), Quaternion.Euler(0f, TableYaw, 0f));
             // Real matchbox size (Matchbox_Quest3: 36.5 × 15.5 × 52 mm, the tray slides along the box's +Z).
-            GameObject matchbox = Box(present.transform, "Matchbox", tableTop + PlayerDir(new Vector3(0.1f, 0.02f + MatchboxSize.y * 0.5f, 0.12f)),
+            GameObject matchbox = Box(present.transform, "Matchbox", tableTop + TableDir(new Vector3(0.1f, 0f, 0.12f)) + Vector3.up * (0.02f + MatchboxSize.y * 0.5f),
                 MatchboxSize, new Color32(0x9C, 0x3B, 0x2A, 0xFF), false);
-            matchbox.transform.rotation = Quaternion.Euler(0f, SeatYaw + 90f, 0f);
+            matchbox.transform.rotation = Quaternion.Euler(0f, TableYaw + 90f, 0f);
             var trayGo = Box(matchbox.transform, "Tray", Vector3.zero, Vector3.one, new Color32(0xD8, 0xC8, 0xA0, 0xFF), false);
             trayGo.transform.localScale = new Vector3(0.9f, 0.8f, 0.95f);
             Grabbable trayGrab = trayGo.AddComponent<Grabbable>();
@@ -151,34 +175,35 @@ namespace MyVrGame.EditorTools.Builders
             var head = Prim(PrimitiveType.Sphere, match.transform, "Head", new Vector3(0f, 0f, 0.55f), new Vector3(1.6f, 1.6f, 0.15f),
                 Lit("M_MatchHead", new Color32(0x8A, 0x20, 0x1A, 0xFF), 0.7f), false);
             Grabbable matchGrab = match.AddComponent<Grabbable>();
-            SetGrab(matchGrab, GrabMode.Free, GrabButton.Trigger, null);
+            SetGrab(matchGrab, GrabMode.Free, GrabButton.Either, null); // Grip or Trigger (user 2026-12-12)
             GameObject sparks = Prim(PrimitiveType.Sphere, head.transform, "Sparks", Vector3.zero, Vector3.one * 3f, Unlit("M_Spark", LampYellow), false);
             Grabbable boxGrab = matchbox.AddComponent<Grabbable>();
             SetGrab(boxGrab, GrabMode.Free, GrabButton.Grip, null);
             DressMatchbox(matchbox, trayGo);
             DressMatch(match, head);
-            GameObject radio = PlaceRadio(present.transform, tableTop + PlayerDir(new Vector3(-0.15f, 0.02f, -0.1f)), log);
+            GameObject radio = PlaceRadio(present.transform, tableTop + TableDir(new Vector3(-0.15f, 0f, -0.1f)) + Vector3.up * 0.02f, log);
 
-            // Mirror on its swivel stand, beside the west window (the sun comes in from −X, the player's right).
-            Vector3 mirrorPos = PlayerPoint(MirrorStand);
+            // Mirror on its swivel stand in the west window's beam (the sun comes in from −X, 20° up, through the pane at 180°).
+            Vector3 mirrorPos = LampRoomLayout.MirrorStand;
             Pillar(present.transform, "MirrorStand", mirrorPos - Vector3.up * MirrorCentreAboveBase, Wood);
             Box(present.transform, "MirrorStandTop", mirrorPos - Vector3.up * (MirrorCentreAboveBase + 0.015f), new Vector3(0.32f, 0.03f, 0.32f), Wood, false);
             var mirror = new GameObject("Mirror");
             mirror.transform.SetParent(present.transform, false);
-            mirror.transform.SetPositionAndRotation(mirrorPos, Quaternion.LookRotation(new Vector3(0.2f, 0f, 1f)));
+            mirror.transform.SetPositionAndRotation(mirrorPos, Quaternion.LookRotation(new Vector3(-mirrorPos.x, 0f, -mirrorPos.z))); // faces the room
             Prim(PrimitiveType.Cylinder, mirror.transform, "Glass", Vector3.zero, new Vector3(0.25f, 0.005f, 0.25f),
                 Lit("M_MirrorGlass", new Color(0.85f, 0.9f, 0.95f), 0.05f, 1f), false).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             DressMirror(present.transform, mirror.transform);
             Grabbable mirrorGrab = mirror.AddComponent<Grabbable>();
-            SetGrab(mirrorGrab, GrabMode.Swivel, GrabButton.Grip, Handle(mirror.transform, "MirrorEdge", mirrorPos + Vector3.up * 0.13f));
+            SetGrab(mirrorGrab, GrabMode.Swivel, GrabButton.Grip, null); // any part of the mirror (user 2026-12-12: the edge point was missed)
             GameObject spot = Prim(PrimitiveType.Quad, present.transform, "LightSpot", Vector3.zero, Vector3.one * 0.06f,
                 Unlit("M_LightSpot", new Color(1f, 0.92f, 0.7f)), false);
 
-            // Music box under the west window, dark and out of reach until the light comes on.
-            GameObject boxVisual = PlaceMusicBox(present.transform, PlayerPoint(MusicBoxSpot), out Grabbable musicBox,
+            // Music box on the room's desk under the window at −17°, dark until the light comes on.
+            Vector3 musicBoxPos = LampRoomLayout.MusicBox;
+            GameObject boxVisual = PlaceMusicBox(present.transform, musicBoxPos, out Grabbable musicBox,
                 out Grabbable key, out Transform lid);
             Light reveal = AddLight(present.transform, "MusicBoxReveal", LightType.Point, LampYellow, 1.2f, 1.2f);
-            reveal.transform.position = PlayerPoint(MusicBoxSpot) + Vector3.up * 0.4f;
+            reveal.transform.position = musicBoxPos + Vector3.up * 0.4f;
 
             // Decoration on the repair table: the keeper's logbook (red herring) and the oil can, both grabbable.
             BuildDecor(present.transform, logic.transform, roomT, eye.transform, tuning, gatewayAnchor, haptics, log,
@@ -205,13 +230,15 @@ namespace MyVrGame.EditorTools.Builders
             GameObject ship = PlaceShip(present.transform, log);
 
             // Title card (placeholder emblem; the title text needs the string tables, 06-ui-ux.md).
-            GameObject title = Prim(PrimitiveType.Quad, present.transform, "TitleCard", PlayerPoint(new Vector3(-0.6f, 1.45f, 0.9f)),
+            // On the far side of the lens, 25° right of the first view, so the player standing at the start sees it past the lens.
+            Vector3 standEye = LampRoomLayout.Stand + Vector3.up * LampRoomLayout.EyeHeight;
+            GameObject title = Prim(PrimitiveType.Quad, present.transform, "TitleCard", new Vector3(-1.7f, 1.75f, -1.9f),
                 new Vector3(0.8f, 0.4f, 1f), Unlit("M_TitleCard", LampYellow), false);
-            title.transform.rotation = Quaternion.LookRotation(title.transform.position - PlayerPoint(new Vector3(0f, EyeHeight, 0f)));
+            title.transform.rotation = Quaternion.LookRotation(title.transform.position - standEye);
 
             // Logic (outside Present so the tune and directors keep running during the memory overlay).
             AudioSource sfx = ChapterAssetsBuilder.Source(logic.transform, "PuzzleSfx", null, true, minDistance: 1f, maxDistance: 8f, volume: 0.7f);
-            sfx.transform.position = PlayerPoint(new Vector3(0f, 1f, 0.4f));
+            sfx.transform.position = new Vector3(0f, 1f, 0.75f);
             AudioSource music = ChapterAssetsBuilder.Source(logic.transform, "LightMusic", ChapterAssetsBuilder.Clip("Music_LightOn"), false);
             AudioSource burst = ChapterAssetsBuilder.Source(logic.transform, "FlameBurst", ChapterAssetsBuilder.Clip("SFX_FlameBurst"), true);
             burst.transform.position = wickPos;
@@ -255,7 +282,10 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(puzzle, "lightSpot", spot.transform);
             BuilderUtil.SetRef(puzzle, "flame", flame);
             SetArray(puzzle, "rings", rings);
-            SetArray(puzzle, "slots", slots);
+            SetArray(puzzle, "trayHomes", trayHomes);
+            SetArray(puzzle, "sockets", sockets);
+            SetArray(puzzle, "socketGlass", socketGlass);
+            SetArray(puzzle, "ringGhosts", ghosts);
             BuilderUtil.SetRef(puzzle, "lensFrame", lensGrab);
             BuilderUtil.SetRef(puzzle, "sea", sea.transform);
             BuilderUtil.SetRef(puzzle, "sfx", sfx);
@@ -326,16 +356,17 @@ namespace MyVrGame.EditorTools.Builders
             hidden.GetArrayElementAtIndex(0).enumValueIndex = (int)ChapterState.Memory;
             visSo.ApplyModifiedPropertiesWithoutUndo();
 
+            FurnitureColliders.LampRoom(present.transform, log); // what the drawn hands stop at (02-gameplay.md controls)
             BuildViews();
             BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
             {
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");
             }
-            log.AppendLine($"scene {ScenePath}: lamp room, stool at {Seat}, puzzle (tray, match, mirror, 3 rings, lens), music box, radio {radio.name}, lights, sea + Ship1, title");
+            log.AppendLine($"scene {ScenePath}: lamp room (LampRoom_Wide, r 3 m), player on foot at {LampRoomLayout.Stand}, puzzle (tray, match, mirror, 3 of {sockets.Length} lens panels, lens), music box, radio {radio.name}, lights, sea + Ship1, title");
         }
 
-        /// <summary>World point from an offset in the seated player's frame (x right, y up from the floor, z forward).</summary>
+        /// <summary>World point from an offset in the old seated frame (the 360° scenes' viewpoint; x right, y up, z forward).</summary>
         public static Vector3 PlayerPoint(Vector3 offset)
         {
             return new Vector3(Seat.x, 0f, Seat.z) + PlayerDir(new Vector3(offset.x, 0f, offset.z)) + Vector3.up * offset.y;
@@ -347,11 +378,11 @@ namespace MyVrGame.EditorTools.Builders
         private static void BuildViews()
         {
             var views = new GameObject("CaptureViews");
-            Vector3 eye = PlayerPoint(new Vector3(0f, EyeHeight, 0f));
-            View(views, "L1_Lamp", eye, Quaternion.Euler(10f, SeatYaw, 0f));
-            View(views, "L2_Table", eye, Quaternion.Euler(30f, SeatYaw - 50f, 0f));
-            View(views, "L3_Mirror", eye, Quaternion.Euler(10f, SeatYaw + 60f, 0f));
-            View(views, "L4_MusicBox", eye, Quaternion.Euler(45f, SeatYaw + 80f, 0f));
+            Vector3 eye = LampRoomLayout.Stand + Vector3.up * LampRoomLayout.EyeHeight;
+            View(views, "L1_Lamp", eye, Quaternion.Euler(10f, LampRoomLayout.StandYaw, 0f));
+            View(views, "L2_Table", eye, Quaternion.LookRotation(LampRoomLayout.RepairTable - eye));
+            View(views, "L3_Mirror", eye, Quaternion.LookRotation(LampRoomLayout.MirrorStand - eye));
+            View(views, "L4_MusicBox", eye, Quaternion.LookRotation(LampRoomLayout.MusicBox - eye));
         }
 
         private static void View(GameObject parent, string name, Vector3 position, Quaternion rotation)
@@ -372,6 +403,11 @@ namespace MyVrGame.EditorTools.Builders
             PrefabUtility.UnpackPrefabInstance(room, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             room.transform.SetParent(parent, false);
             log.AppendLine($"[LampRoom] room {room.name} unpacked");
+            Transform socket = FindDeep(room.transform, "MusicBox_Socket");
+            if (socket != null && (socket.position - LampRoomLayout.MusicBox).magnitude > 0.1f)
+            {
+                log.AppendLine($"WARNING: [LampRoom] MusicBox_Socket at {socket.position} but LampRoomLayout.MusicBox is {LampRoomLayout.MusicBox}: update the layout");
+            }
             return room;
         }
 
@@ -473,7 +509,7 @@ namespace MyVrGame.EditorTools.Builders
             var prefab = ChapterAssetsBuilder.Load<GameObject>(Quest3ArtBuilder.RadioPrefab);
             var radio = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             radio.transform.SetParent(parent, false);
-            radio.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, SeatYaw + 160f, 0f));
+            radio.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, TableYaw + 160f, 0f));
             AddSpeaker(radio.transform);
             return radio;
         }
@@ -502,14 +538,13 @@ namespace MyVrGame.EditorTools.Builders
 
         private static GameObject PlaceMusicBox(Transform parent, Vector3 position, out Grabbable box, out Grabbable key, out Transform lid)
         {
-            Box(parent, "MusicBoxShelf", position - Vector3.up * 0.02f, new Vector3(0.3f, 0.02f, 0.25f), Wood, true);
-            Pillar(parent, "MusicBoxShelfLeg", position - Vector3.up * 0.02f, Wood);
+            // The box stands on the room model's desk (a shelf on the wall, top 0.80 m): no shelf of our own.
             var prefab = ChapterAssetsBuilder.Load<GameObject>(Quest3ArtBuilder.MusicBoxPrefab);
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             inst.name = KeepsakeName;
             inst.transform.SetParent(parent, false);
-            inst.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, SeatYaw - 90f, 0f));
+            inst.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, LampRoomLayout.KeyFacingAxisYaw(position), 0f)); // key toward the room
             box = inst.AddComponent<Grabbable>();
             SetGrab(box, GrabMode.Free, GrabButton.Grip, null);
             Transform keyT = FindDeep(inst.transform, "Winding_Key");
@@ -538,28 +573,93 @@ namespace MyVrGame.EditorTools.Builders
             return ship;
         }
 
-        private static Grabbable Ring(Transform parent, Transform room, string lensName, int index, Vector3 home)
+        /// <summary>
+        /// PuzzleLens under the lens yaw root, at the model's Lens_Pivot. One <c>PanelSocket_b{band}_s{segment}</c> per
+        /// glass panel the model offers (bands 0–4, 60 of them): origin = the panel's centre (the FBX's Socket_ empty),
+        /// +Z = outward from the lens axis, +Y = up, so a loose panel at that pose sits exactly where the fixed one was.
+        /// The pose comes from the geometry (panel centre and the axis), not from the FBX empties' rotations, so it does
+        /// not depend on the exporter's axis conversion.
+        /// </summary>
+        private static GameObject PlaceLens(Transform lensYaw, Transform lensPivot, StringBuilder log, out Transform[] sockets,
+            out Transform[] glass)
         {
-            var root = new GameObject("FresnelRing_" + index);
-            root.transform.SetParent(parent, false);
-            Transform lens = FindDeep(room, lensName);
-            if (lens != null)
+            var prefab = ChapterAssetsBuilder.Load<GameObject>(Quest3ArtBuilder.PuzzleLensPrefab);
+            var lens = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(lens, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            lens.name = "PuzzleLens";
+            lens.transform.SetParent(lensYaw, false);
+            lens.transform.localPosition = Vector3.zero; // the yaw root stands on the pivot
+            lens.transform.localRotation = Quaternion.identity;
+            var socketList = new System.Collections.Generic.List<Transform>();
+            var glassList = new System.Collections.Generic.List<Transform>();
+            foreach (Transform t in lens.GetComponentsInChildren<Transform>(true))
             {
-                Renderer r = lens.GetComponentInChildren<Renderer>();
-                Vector3 centre = r != null ? r.bounds.center : lens.position;
-                root.transform.position = centre;
-                lens.SetParent(root.transform, true);
+                if (!t.name.StartsWith(Quest3ArtBuilder.PuzzleLensPanelPrefix, System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                string id = t.name.Substring(Quest3ArtBuilder.PuzzleLensPanelPrefix.Length); // "2_s7"
+                Transform marker = FindDeep(lens.transform, Quest3ArtBuilder.PuzzleLensSocketPrefix + id);
+                Vector3 centre = marker != null ? marker.position : t.position;
+                Vector3 outward = Vector3.ProjectOnPlane(centre - lensPivot.position, Vector3.up).normalized;
+                var socket = new GameObject("PanelSocket_b" + id);
+                socket.transform.SetParent(lens.transform, false);
+                socket.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(outward, Vector3.up));
+                socketList.Add(socket.transform);
+                glassList.Add(t);
             }
-            // The ring's notch (the slot's notch lines up with it at 0°).
-            Prim(PrimitiveType.Cube, root.transform, "Notch", new Vector3(0f, 0.2f - index * 0.06f, 0f),
-                new Vector3(0.015f, 0.03f, 0.012f), Lit("M_Notch", Brass, 0.4f), false);
-            root.transform.SetPositionAndRotation(home, Quaternion.LookRotation(Vector3.up, Vector3.forward) * Quaternion.Euler(0f, 0f, 35f));
+            if (socketList.Count == 0)
+            {
+                throw new System.InvalidOperationException($"PuzzleLens prefab has no {Quest3ArtBuilder.PuzzleLensPanelPrefix}* panels.");
+            }
+            sockets = socketList.ToArray();
+            glass = glassList.ToArray();
+            log.AppendLine($"[LampRoom] PuzzleLens at {lensPivot.position}: {sockets.Length} panel sockets (random 3 go missing each load)");
+            return lens;
+        }
+
+        /// <summary>
+        /// One loose lens panel: a Grabbable root (+Z = the panel's outward face, as at its socket) with an empty "Visual"
+        /// child that the puzzle fills with the picked panel's mesh at load, and the tray pose it lies in.
+        /// </summary>
+        private static Grabbable LoosePanel(Transform parent, int index, Material glass, Vector3 home, Quaternion rotation,
+            out Transform homePose)
+        {
+            var homeGo = new GameObject("LensPanelHome_" + index);
+            homeGo.transform.SetParent(parent, false);
+            homeGo.transform.SetPositionAndRotation(home, rotation);
+            homePose = homeGo.transform;
+            var root = new GameObject("LensPanel_" + index);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(home, rotation);
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(root.transform, false);
+            visual.AddComponent<MeshFilter>();
+            var renderer = visual.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = glass;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
             var col = root.AddComponent<SphereCollider>();
             col.radius = 0.08f;
             col.isTrigger = true;
             Grabbable g = root.AddComponent<Grabbable>();
             SetGrab(g, GrabMode.Free, GrabButton.Grip, null);
             return g;
+        }
+
+        /// <summary>Faint preview of a loose panel on its socket: inactive, with an empty "Visual" the puzzle fills at load.</summary>
+        private static GameObject PanelGhost(Transform parent, int index, Material material)
+        {
+            var go = new GameObject("PanelGhost_" + index);
+            go.transform.SetParent(parent, false);
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(go.transform, false);
+            visual.AddComponent<MeshFilter>();
+            var r = visual.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            go.SetActive(false);
+            return go;
         }
 
         private static void SetGrab(Grabbable g, GrabMode mode, GrabButton button, Transform grabPoint, float slideTravelScaled = -1f)

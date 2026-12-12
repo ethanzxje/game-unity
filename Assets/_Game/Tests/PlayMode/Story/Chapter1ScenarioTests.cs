@@ -8,6 +8,7 @@ using MyVrGame.Core.Flow;
 using MyVrGame.Puzzle;
 using MyVrGame.Radio;
 using MyVrGame.Rowing;
+using MyVrGame.Shore;
 using MyVrGame.Story;
 using NUnit.Framework;
 using UnityEngine;
@@ -155,6 +156,15 @@ namespace MyVrGame.Story.Tests
             LampPuzzleController puzzle = InScene<LampPuzzleController>(room);
             gateway = anchor != null ? anchor.Gateway : null;
             Assert.IsNotNull(gateway, "no InputGateway registered");
+            // The lamp room starts on foot (02-gameplay.md §5): the walking body stands at the start point, facing the lens,
+            // and the head is at the standing eye height there (reach and "in view" are measured from the head).
+            WalkBody body = InScene<WalkBody>(SceneManager.GetSceneByName("Persistent"));
+            yield return WaitFor(() => body.Active, 5f, "lamp room starts on foot");
+            Vector3 stand = LampRoomLayout.Stand;
+            Assert.Less(Vector2.Distance(new Vector2(body.transform.position.x, body.transform.position.z), new Vector2(stand.x, stand.z)), 0.1f,
+                "walking body not at the start point");
+            Vector3 standEye = stand + Vector3.up * LampRoomLayout.EyeHeight;
+            gateway.SimulateHead(standEye, Quaternion.Euler(0f, LampRoomLayout.StandYaw, 0f));
             int linesBeforePuzzle = radio.LinesPlayed;
             diagnostics = () => $"radio: played {radio.LinesPlayed}, last '{radio.LastLineId}', queued {radio.Queued}, speaking {radio.IsSpeaking}, enabled {radio.isActiveAndEnabled}, hint step '{radio.Hints.Step}' level {radio.Hints.Level}, puzzle hint step {puzzle.Puzzle.HintStep}";
             yield return SolvePuzzle(puzzle);
@@ -165,7 +175,7 @@ namespace MyVrGame.Story.Tests
             // Scenes 5–7: light sequence, find the box, wind it.
             yield return WaitFor(() => Current == ChapterState.FindKeepsake, 30f, "light → find keepsake");
             Transform box = InSceneByName(room, "Keepsake_MusicBox");
-            Vector3 eye = new Vector3(0f, 1.2f, 1.15f);
+            Vector3 eye = standEye; // standing at the start point, the box on its desk in view
             gateway.SimulateHead(eye, Quaternion.LookRotation(box.position - eye));
             KeepsakeController keepsake = InScene<KeepsakeController>(room);
             diagnostics = () => $"box '{box.name}' at {box.position} active={box.gameObject.activeInHierarchy}, head {gateway.HeadPose.position} fwd {gateway.HeadPose.rotation * Vector3.forward}, logic visible={keepsake.Logic.BoxVisible}";
@@ -187,7 +197,11 @@ namespace MyVrGame.Story.Tests
             memoryShown = Time.time;
             yield return null;
             Assert.IsFalse(present.activeInHierarchy, "lamp room still shown while the memory plays (15-video-360: present-day geometry hidden)");
+            Assert.IsTrue(body.Frozen, "walking not frozen while the room (and its floor) is hidden");
+            Assert.Greater(body.transform.position.y, -0.1f, "the body fell through the hidden floor");
             yield return WaitFor(() => Current == ChapterState.Ending, 40f, "memory → ending");
+            Assert.IsFalse(body.Frozen, "walking still frozen after the memory");
+            Assert.Greater(body.transform.position.y, -0.1f, "the body fell during the memory");
             yield return WaitFor(() => Current == ChapterState.Title, 45f, "ending → title");
 
             AssertRun();
@@ -465,6 +479,10 @@ namespace MyVrGame.Story.Tests
                     yield return new WaitForSeconds(3f);
                 }
                 puzzle.SimulatePlaceRing(i);
+                // The ring slides onto its seat and locks after PuzzleTuning.ringSlideSeconds (0.3 s); a player watches
+                // it settle. Without this wait the next RadioQuiet runs before the lock's praise line is queued and the
+                // model player skips the praise (puzzle measured 119.8 s, 2026-12-12).
+                yield return new WaitForSeconds(0.5f);
             }
             yield return Stuck();
             puzzle.SimulateAimLensAtSea();

@@ -96,12 +96,13 @@ The force, smoothing and drag coefficients are internal values that serve the ta
 
 What is built and tested in the Foundation phase (`OarRig`, `RowingScript`, `OarTuning`). Where it differs from the
 design above — oar length 2.2 m vs 2.0 m, oarlocks ±0.665 m (model pivots) vs 0.4 m, lift −25…+35° vs 0–25°, oars
-always held vs Grip, brake / reverse by pulling both oars vs "not supported", target bands vs single values — the
+held with Grip (as designed, since 2026-12-12), brake / reverse by pulling both oars vs "not supported", target bands vs single values — the
 difference is an open question (`11-open-questions.md`); until it is answered the design above wins for new work and
 the build keeps these values.
 
 - **Player action (build):** seated on the rowing thwart facing the bow; left hand = left oar, right hand = right oar,
-  always held, no button. Each oar sits in an oarlock on its gunwale (`RowBoatEdit1` pivots `RB2_Oar_L` / `RB2_Oar_R`) and
+  each held only while that hand's Grip is held (user decision 2026-12-12; release it and the oar rests blade out and
+  rows nothing; easy-rowing reverse / brake = Trigger). Each oar sits in an oarlock on its gunwale (`RowBoatEdit1` pivots `RB2_Oar_L` / `RB2_Oar_R`) and
   can never leave it: it only swings (sweep, about the pin) and tilts (lift). Push rowing; one oar only = turn away
   from that side; push one + pull the other = pivot on the spot; pull both with blades in = brake / reverse.
 - **Rules:**
@@ -233,7 +234,6 @@ applies to scenes 2 and 3.
 On the water the boat is the only way to move (pillar 1). Where a dock has a **landing spot**, the player can step
 ashore and walk on the dock, the stairs and inside the house with the left thumbstick, then step back into the boat.
 First built at the WoodHouse dock in `RowingPool`; the lighthouse docks use the same system when their scenes exist.
-
 - **Step ashore:** the bow is within reach of the landing spot's dock and the boat is slow. A short haptic tick on the
   right hand says "you can step off now"; **A** (right controller) → fade out → the player stands on the dock at the
   landing spot, facing the house → fade in. The boat stays moored where it was left (it neither drifts nor bobs), its
@@ -267,24 +267,32 @@ First built at the WoodHouse dock in `RowingPool`; the lighthouse docks use the 
 
 ### 5. Lighting puzzle, lighthouse 1 (scene 5)
 
-**Layout:** the player never has to walk. While seated, everything is within reach: the wick, the rotating lens
-frame, the repair table (matchbox, notebook), the mirror catching the sunset through the window, and the tray with the
-3 Fresnel rings beside the lamp. The music box sits at the foot of the wall under the window, in darkness until the
-light comes on.
+**Layout:** the player stands and walks (user 2026-12-12: the room is widened so one can move round it). The lamp room
+is a glazed lantern room of interior Ø 6 m (own Blender rework of the vendor room, `Art/blender/lamproom_wide.py`; walls
+move out by 1.2 m, heights and the 1.6 m lens stay): a walkable ring 2.1 m wide between the lens column (r 0.85 m) and
+the wall (r 2.96 m). The player starts at 2.3 m from the axis between the door (+Z) and the lens, facing it, on foot
+(the left stick walks, `4b` numbers: 1.4 m/s, head-relative, no stick turning, eye 1.6 m; the vignette applies).
+Everything stands at hand height along the ring: the repair table (matchbox, notebook, radio, 0.74 m top) at 220°, the
+mirror on its swivel stand (centre 1.1 m) in the west window's sun beam at 187°, the tray with the 3 loose Fresnel lens panels on
+a leg (0.75 m) at 60° between the door and the desk, and the lens panels themselves are the random 3 of 60 around the lens
+(1.0 – 1.7 m above the floor, walk round to find them). The music box stands on the wall desk (0.8 m) under the window at 163°,
+in darkness until the light comes on. Angles run from +X toward +Z, radius 2.1 – 2.9 m (`LampRoomLayout`). Reach and
+return-to-place are measured from the player's head (1.2 m), not from a seat. While the memory overlay hides the room the body
+is frozen where it stands (no floor to walk on), and the view stays where the player is.
 
 **Steps:** steps 1–3 (fire) and 4–6 (rings) can be done in either order. Step 7 needs both.
 
 | Step | Player does | Correct when | Feedback when correct | When not yet correct |
 |---|---|---|---|---|
-| 0. Enter | sees the dead wick, empty frame, matchbox and notebook on the table, the mirror, the ring tray | looks at the table | father: the wick is out and the frame is empty | — |
-| 1. Open the box, get a match | Grip holds the box; the other hand pulls the tray out with Trigger, then picks a match with Trigger | holding a match | tray slides out, light vibration, wood slide sound | no match can be taken until the tray is fully open |
+| 0. Enter | sees the dead wick, empty frame, matchbox and notebook on the table, the mirror, the panel tray, and the big lens with three glass panels missing | looks at the table | father: the wick is out and the frame is empty | — |
+| 1. Open the box, get a match | Grip holds the box; the other hand pulls the tray out with Trigger, then picks a match with Trigger or Grip (user 2026-12-12) | holding a match | tray slides out, light vibration, wood slide sound | no match can be taken until the tray is fully open |
 | 2. Strike the match *(red herring)* | drag the match head along the striker | never: the matches are damp | scrape, small sparks that die, vibration in the striking hand | no flame however many strikes; after **2 strikes** the father says the matches are damp but the afternoon sun is still there |
-| 3. Mirror onto the wick | Grip the mirror's edge, rotate and tilt so the reflected sunlight rests on the wick; release to keep the angle | light spot on the wick for **~2 s** | wick catches fire with crackling, light falls on the floor, light vibration when the spot touches the wick; father gives a short praise | the spot moves with the mirror so the player can aim it; nothing happens off target |
-| 4–6. Seat Fresnel rings 1–3 | Grip a ring by its rim, line up the notch on its rim with the notch on the frame, set it in its groove, release | misalignment below threshold | "clack", light vibration near the fit and a clear one on lock, ring sits firmly; father praises rings 1 and 2; after ring 3 he reminds that the lamp must face the sea | the ring does not lock; a ring dropped out of reach returns to the tray |
-| 7. Turn the lens to the sea | Grip the lens frame, turn it until the beam points at the sea; release to keep it | wick burning + 3 rings locked + correct direction | flame flares, light music, the beam sweeps the sea, the sea and light shift from cold to warm, long soft vibration; the father stays silent. Event **Light is lit** | the beam hits the wall, not the sea |
+| 3. Mirror onto the wick | Grip the mirror (any part of it), rotate and tilt so the reflected sunlight rests on the wick; release to keep the angle | light spot on the wick for **~2 s** | wick catches fire with crackling, light falls on the floor, light vibration when the spot touches the wick; father gives a short praise | the spot moves with the mirror so the player can aim it; nothing happens off target |
+| 4–6. Set lens panels 1–3 back into the big lens | Grip a loose panel from the tray and bring it close to any gap in the lens where a glass is missing (the brass ledge shows where it rests) | the held panel's centre comes within the capture distance of a free gap (table below), whatever its facing; any panel fits any gap, any order | within the preview distance a faint ghost panel shows in the nearest gap and a light vibration says "it will fit"; within the capture distance the panel leaves the hand by itself and slides into the gap (0.3 s, turning to face out) and locks, "clack" and a clear vibration on lock; father praises panels 1 and 2; after panel 3 he reminds that the lamp must face the sea | released outside the zone the panel stays where it was let go (a panel dropped out of reach returns to the tray) |
+| 7. Turn the lens to the sea | Grip the lens frame, turn it until the beam points at the sea; release to keep it | wick burning + 3 panels locked + correct direction | flame flares, light music, the beam sweeps the sea, the sea and light shift from cold to warm, long soft vibration; the father stays silent. Event **Light is lit** | the beam hits the wall, not the sea |
 
-**Order mix-ups:** with all 3 rings in but no flame, the father says the lens is ready but the lamp has no fire, then
-uses the hints for steps 2–3. With the flame lit but rings missing, he says there is fire but the lens is missing,
+**Order mix-ups:** with all 3 panels in but no flame, the father says the lens is ready but the lamp has no fire, then
+uses the hints for steps 2–3. With the flame lit but panels missing, he says there is fire but the lens is missing,
 then uses the hints for steps 4–6.
 
 **Red herring (should, only if time allows):** the keeper's notebook. Grip to hold it, Trigger in the other hand to turn pages. The
@@ -295,15 +303,21 @@ have been dropped.
 |---|---|---|
 | Mirror spot dwell on the wick | 2 | s |
 | Mirror spot hit radius on the wick | 3 | cm |
-| Ring alignment threshold (position / angle) | 1.5 / 10 | cm / ° |
+| Panel preview: distance of a held panel's centre from a free gap's centre that shows the ghost + light vibration | ≤ 30 | cm |
+| Panel capture: distance at which a held panel leaves the hand and goes into the nearest free gap (any panel, any gap, any facing; user 2026-12-12 on the headset: "when it is close, let it go in") | ≤ 15 | cm |
+| Panel slide into its gap after capture | 0.3 | s |
 | Lens direction threshold (beam vs. sea direction) | 10 | ° |
-| Ring orientation cue | a notch engraved on the ring's rim lines up with a notch on the frame | — |
+| Missing panels | random 3 of N panels each load (N = 60: the lens' 12 bands × 12 panels, the lowest 5 bands are eligible); the pick is seeded and plain C# (`LensPanelPicker`) | — |
+| Missing panels: centre height above the floor | 0.8 – 1.7 (standing reach; the lens base is 0.86 m up, band centres 1.04 – 1.64 m) | m |
+| Missing panels: spread around the lens | at least 60 between any two (so never neighbours, three different sides) | ° |
+| Lens panel (model) | `PuzzleLens` (own Blender model, replaces the vendor lens: its glass bands overlapped and intersected): beehive of 12 bands, each 12 curved opaque glass panels (arc 28 – 37 cm, height 12.4 cm) between 12 curved brass ribs, each band resting on its own brass ring (the ledge, 2.4 cm proud); every panel is its own object and sits 3 mm clear of ribs and rings, so a seated panel never touches anything; 14.7 k tris, panels ≤ 52 tris each | — |
+| Loose panel | same mesh as the fixed one, pivot at its centre, +Z outward, +Y up, the same frame as its socket (seating = matching poses); lies on the tray with the outward face up | — |
 | Match spark duration before it dies | 1 | s |
 | Strikes before the father mentions the sun | 2 | strikes |
 | Object out of reach returns to its place after | 3 | s |
 | Logbook: shortest time between two page turns | 0.3 | s |
 
-**Cut plan:** if the puzzle is not done by 09:00, cut to 1 Fresnel ring. If it is still not done, drop step 7
+**Cut plan:** if the puzzle is not done by 09:00, cut to 1 missing Fresnel panel. If it is still not done, drop step 7
 (the lamp faces the sea by itself).
 
 ### 6. Keepsake: music box (scenes 6→7)
@@ -391,10 +405,11 @@ One job per button.
 
 | Action | Controllers (Quest 3) | Hands | Notes (seated) |
 |---|---|---|---|
-| Grab / release objects (oars, radio, matchbox, mirror, Fresnel rings, lens frame, music box, notebook) | Grip: hold to grab, release to let go | not in the demo | outline highlight when a hand is near; a released oar rests on its oarlock; an object dropped out of reach returns to its place |
-| Row | move the oars physically while gripping | — | no button |
+| Grab / release objects (oars, radio, matchbox, mirror, Fresnel rings, lens frame, music box, notebook) | Grip: hold to grab, release to let go | not in the demo measured from the palm point (tuning `palmOffset`), grab radius 15 cm to the nearest point of the object (its visible bounds; 0 with the palm inside it; handles such as the lens frame keep a grab point; equally near objects: the nearer centre wins; user 2026-12-12 on the headset: the mirror could not be taken) (user 2026-12-12, was 12 cm from the controller centre); the object in reach gets a highlight and a light tick (0.1, 10 ms) the moment it becomes the one Grip would take; a released oar rests on its oarlock; an object dropped out of reach returns to its place |
+| Row | move the oars physically while holding Grip on both controllers (release = that oar rests, rows nothing); easy rowing: Trigger held = reverse / brake | — | |
 | Fine actions: pull the matchbox tray, pick and strike a match, grip the music box key, turn notebook pages | Trigger | — | |
 | Talk to the radio | hold A, release to send | — | does not need the radio in hand; from scene 2 |
+| Hand visual vs. world | — | — | the hand visual stops at tables, walls and furniture and slides along them; when the tracked hand is more than 3 cm inside, a faint ghost hand shows where it really is (user 2026-12-12, same 30 mm ghost limit as the oars; 07-comfort.md); grabbing still uses the tracked hand |
 | Look around | turn the head; snap turn with the right stick (optional) | — | vignette while turning |
 | Walk (on foot only) | left stick, head-relative, 1.4 m/s | — | only after stepping ashore (section 4b); unused in the boat |
 | Step ashore / back into the boat | A, while the step tick has been given | — | the step takes A only while a step is possible; otherwise A stays the radio (open question) |
@@ -472,6 +487,10 @@ value, the date and the reason.
 | Haptic amplitudes and durations | as in the feedback matrix | starting value |
 | Radio timeout | 4 s | starting value |
 | Jetty → lighthouse 1 distance | 110 m | starting value |
+| Hand visual: palm sphere radius / skin | 4 cm / 4 mm | 2026-12-12, starting value (`HandVisualClamp`, set by `HandVisualBuilder`): the sphere sits on the controller pose (the grab point, `palmOffset` 0), is swept from the visual's last place toward the tracked palm and slides along what it hits; rotation stays the tracked one, so fingers can still dip in up to their length. PENDING [Quest] feel check |
+| Hand visual: what it stops at | layer `HandSurface` only | 2026-12-12: colliders built by `FurnitureColliders` — LampRoom: the visible room mesh `Room_Static` (desk, lamp pedestal, sills, walls, floor) + boxes for door, repair table top, stool, ring tray, mirror stand top, music-box shelf; WoodHouse: the visible house mesh `WH_House_LOD0` (furniture included), dock, door, floor panel. The layer collides with nothing (walking, boat, rigidbodies unchanged). Boat, oars, grabbable props, the lens frame and every other scene have no hand surface: the hand visual is exactly the tracked hand there (rowing unchanged) |
+| Hand visual: ghost hand | shown past 30 mm; opacity 0 → 0.35 (rim; fill 25 % of it) over the next 30 mm | 2026-12-12: limit from `07-comfort.md`; the fade keeps it from popping at the limit; drawn through geometry (no depth test), pale cold white `M_GhostHand` |
+| Hand visual: jump back to the tracked hand | > 25 cm when the tracked palm is in free space; always > 60 cm | 2026-12-12, starting value: the hand came out on the far side of something thin / the rig moved (recenter, scene change); no interpolation through walls |
 
 ### Phase 1 build values (feat/phase-1)
 

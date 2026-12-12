@@ -19,7 +19,14 @@ namespace MyVrGame.Boat
         [Tooltip("Bow tip at the waterline in the boat's local frame (stepping ashore measures from here, 02-gameplay.md 4b).")]
         [SerializeField] private Vector3 bowLocal = new Vector3(0f, 0f, 1.6f);
 
+        [Tooltip("The player starts on foot at this seat's position, facing its +Z (the widened lamp room: the player stands and walks, " +
+                 "02-gameplay.md §5). The shore controller reads it when the seat registers; boats leave it off.")]
+        [SerializeField] private bool startOnFoot;
+
         [System.NonSerialized] private bool occupied = true;
+
+        /// <summary>True when the scene starts with the player standing at this seat's position instead of sitting.</summary>
+        public bool StartOnFoot => startOnFoot;
 
         /// <summary>The boat body transform (interpolated pose).</summary>
         public Transform Boat => boat;

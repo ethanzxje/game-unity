@@ -13,8 +13,10 @@ namespace MyVrGame.Rowing
     /// Hand = a capped spring-damper joint between the oar's handle and the BOAT, anchored on the boat where the hand
     /// wants the handle: the tracked hand projected on the handle's sphere around the pin, inside the limits. The force
     /// a hand puts on its oar is, by the joint, the opposite force on the boat (closed system — hands pushing with the
-    /// blades in the air move nothing). Left hand = left oar, right hand = right oar, always held, no button; an
-    /// untracked hand lets its oar rest with the blade out of the water.
+    /// blades in the air move nothing). Left hand = left oar, right hand = right oar, each held only while that hand's
+    /// Grip is held (user decision 2026-12-12, replaces "always held, no button"): release the Grip, or lose tracking,
+    /// and that oar rests with the blade out of the water and rows nothing. In easy rowing the Trigger is the reverse /
+    /// brake hold (it was Grip or Trigger while the oars were always held).
     /// The controllers come from the <see cref="InputGateway"/> registered in <c>inputAnchor</c> (persistent scene).
     /// Test seam: <see cref="DriveHands"/> (scripted strokes without a headset).
     /// </summary>
@@ -85,7 +87,7 @@ namespace MyVrGame.Rowing
         /// <summary>How much the course is held right now, 0..1 (easy rowing, both oars pushing together).</summary>
         public float StraightAssist { get; private set; }
 
-        /// <summary>Test seam: grip or trigger of each hand while <see cref="DriveHands"/> drives (easy rowing: keeps the blade in).</summary>
+        /// <summary>Test seam: reverse hold (Trigger) of each hand while <see cref="DriveHands"/> drives (easy rowing: keeps the blade in).</summary>
         public void DriveHold(bool left, bool right)
         {
             hold[0] = left;
@@ -104,7 +106,7 @@ namespace MyVrGame.Rowing
         /// <summary>The oar of <paramref name="hand"/> as plain geometry (boat frame).</summary>
         public OarGeometry Geometry(Hand hand) => geometry[(int)hand];
 
-        /// <summary>True while <paramref name="hand"/> drives its oar (tracked controller or script).</summary>
+        /// <summary>True while <paramref name="hand"/> drives its oar (tracked controller with its Grip held, or script).</summary>
         public bool IsHeld(Hand hand) => tracked[(int)hand];
 
         /// <summary>
@@ -494,7 +496,9 @@ namespace MyVrGame.Rowing
             for (int i = 0; i < 2; i++)
             {
                 HandState state = gateway.GetHand((Hand)i);
-                SetRigLocal(i, state.RigLocalPosition, state.Tracked, state.GripHeld || state.Trigger > 0.5f, rigPosition, rigRotation, inverse);
+                // The hand holds its oar only while its Grip is held (GripLatch hysteresis: a relaxed hand does not
+                // drop it); the Trigger is the easy-rowing reverse / brake hold.
+                SetRigLocal(i, state.RigLocalPosition, state.Tracked && state.GripHeld, state.Trigger > 0.5f, rigPosition, rigRotation, inverse);
             }
         }
 

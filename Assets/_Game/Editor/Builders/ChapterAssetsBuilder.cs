@@ -67,8 +67,18 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.LoadOrCreate<StringEventChannel>(Channel(RadioLineRequested));
             BuilderUtil.LoadOrCreate<StringEventChannel>(Channel(HintContextChanged));
             BuilderUtil.LoadOrCreate<RadioSpeakerAnchor>(SpeakerAnchorPath);
-            // Values are the class defaults (02-gameplay.md §5–6); a tuned asset is kept as it is.
-            BuilderUtil.LoadOrCreate<PuzzleTuning>(PuzzleTuningPath);
+            // Values are the class defaults (02-gameplay.md §5–6); a tuned asset is kept as it is until the defaults'
+            // version changes (PuzzleTuning.CurrentVersion), then it is reset so the new numbers reach the scenes.
+            var tuning = BuilderUtil.LoadOrCreate<PuzzleTuning>(PuzzleTuningPath);
+            if (tuning.Version != PuzzleTuning.CurrentVersion)
+            {
+                var fresh = ScriptableObject.CreateInstance<PuzzleTuning>();
+                EditorUtility.CopySerialized(fresh, tuning);
+                Object.DestroyImmediate(fresh);
+                tuning.MarkCurrentVersion();
+                EditorUtility.SetDirty(tuning);
+                log.AppendLine($"[Chapter1] PuzzleTuning reset to the defaults of version {PuzzleTuning.CurrentVersion}");
+            }
             int clips = ImportAudio();
             int lines = BuildLines();
             AssetDatabase.SaveAssets();

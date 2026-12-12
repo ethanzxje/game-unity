@@ -40,6 +40,12 @@ namespace MyVrGame.Shore
         /// <summary>True while the player is on foot.</summary>
         public bool Active => active;
 
+        /// <summary>
+        /// While true the body stands still (no walking, no gravity): the lamp room is hidden during the memory overlay,
+        /// so there would be no floor. Set by the shore controller from the chapter state.
+        /// </summary>
+        public bool Frozen { get; set; }
+
         /// <summary>Horizontal speed (m/s).</summary>
         public float Speed => new Vector2(velocity.x, velocity.z).magnitude;
 
@@ -84,6 +90,7 @@ namespace MyVrGame.Shore
             active = false;
             velocity = Vector3.zero;
             verticalSpeed = 0f;
+            Frozen = false;
             controller.enabled = false;
             RaiseShare(0f);
         }
@@ -96,6 +103,12 @@ namespace MyVrGame.Shore
         {
             if (!active || dt <= 0f)
             {
+                return;
+            }
+            if (Frozen)
+            {
+                velocity = Vector3.zero;
+                RaiseShare(0f);
                 return;
             }
             Vector3 desired = WalkMath.DesiredVelocity(stick, headYaw, walk);

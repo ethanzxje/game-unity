@@ -76,6 +76,26 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
+        public void DevStartRoute_Puzzle_DocksIntoLampRoomThenPuzzle()
+        {
+            // User 2026-12-12: a test build opens at the puzzle through the normal docking transition.
+            Assert.IsTrue(ChapterFlow.DevStartRoute(ChapterState.Puzzle, out ChapterState jumpTo, out ChapterSignal via));
+            flow.JumpTo(jumpTo);
+            ChapterTransition t = flow.Handle(via);
+            Assert.AreEqual(ChapterState.Docking, flow.State);
+            Assert.AreEqual(SceneAction.Load, t.Action);
+            Assert.AreEqual(ChapterScenes.LampRoom, t.Scene);
+            flow.Handle(ChapterSignal.SceneReady);
+            Assert.AreEqual(ChapterState.Puzzle, flow.State);
+        }
+
+        [Test]
+        public void DevStartRoute_None_HasNoRoute()
+        {
+            Assert.IsFalse(ChapterFlow.DevStartRoute(ChapterState.None, out _, out _));
+        }
+
+        [Test]
         public void BoatDocked_DuringTutorial_StillDocks()
         {
             // A player who rows straight to the jetty skips the rest of the tutorial; docking still works.

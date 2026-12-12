@@ -13,7 +13,7 @@ namespace MyVrGame.Rowing
         public float LastSweep;
         public bool HasLast;
 
-        /// <summary>True while the grip or trigger is held: reverse mode (pull = blade in, push = blade out).</summary>
+        /// <summary>True while the reverse hold (Trigger) is held: reverse mode (pull = blade in, push = blade out).</summary>
         public bool Reverse;
 
         /// <summary>

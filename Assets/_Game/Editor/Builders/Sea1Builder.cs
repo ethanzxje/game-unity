@@ -35,6 +35,16 @@ namespace MyVrGame.EditorTools.Builders
         public static readonly Vector3 RouteLeft = new Vector3(-0.70710678f, 0f, 0.70710678f);
         /// <summary>Reef cluster 55 m along the route, 6 m to its left (03-content.md §2 beat 7).</summary>
         public static readonly Vector3 Reef = Start + RouteDir * 55f + RouteLeft * 6f;
+        /// <summary>
+        /// Sea rock outcrops (user request 2026-12-12: three, a different number of rocks each — A 3, B 5, C 8): along
+        /// the route (m from the start), signed distance to its left (m), yaw (degrees). 30–38 m off the route, so they
+        /// frame the crossing without standing in it; the reef (6 m left at 55 m) stays the only obstacle near it.
+        /// </summary>
+        public static readonly Vector3[] SeaRocks =
+        {
+            new Vector3(25f, -30f, 20f), new Vector3(70f, 32f, 135f), new Vector3(100f, -38f, 250f),
+        };
+
         /// <summary>Home jetty: the boat starts beside it (03-content.md §2); its tip is 3 m behind the boat's centre.</summary>
         public static readonly Vector3 HomeJettyTip = Start - RouteDir * 3f;
         /// <summary>Bow point in the boat frame: RowBoatEdit1 stem tip at +1.82 m (hull 3.42 m, BoatBuilder, 2026-12-12).</summary>
@@ -89,6 +99,12 @@ namespace MyVrGame.EditorTools.Builders
             bell.volume = 0.55f;
             Transform reef = BuildReef(world.transform);
             BuildHomeJetty(world.transform);
+            for (int i = 0; i < SeaRocks.Length; i++)
+            {
+                Vector3 at = Start + RouteDir * SeaRocks[i].x + RouteLeft * SeaRocks[i].y;
+                Place(world.transform, Quest3ArtBuilder.SeaRocksPrefab(Quest3ArtBuilder.SeaRocks[i]), at, SeaRocks[i].z).name =
+                    Quest3ArtBuilder.SeaRocks[i];
+            }
 
             var logic = new GameObject("Logic");
             SeaJourneyDirector director = logic.AddComponent<SeaJourneyDirector>();
@@ -121,7 +137,7 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");
             }
-            log.AppendLine($"scene {ScenePath}: boat at {Start} yaw {StartYaw}, lighthouse 1 at {Lighthouse} ({Vector3.Distance(Start, Lighthouse):F0} m), jetty tip {JettyTip}, bell, reef {Reef}, current off");
+            log.AppendLine($"scene {ScenePath}: boat at {Start} yaw {StartYaw}, lighthouse 1 at {Lighthouse} ({Vector3.Distance(Start, Lighthouse):F0} m), jetty tip {JettyTip}, bell, reef {Reef}, {SeaRocks.Length} rock outcrops, current off");
         }
 
         private static void DisableCurrent(Scene scene)

@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2506784215777792439
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3039014564122953166}
+  m_Layer: 0
+  m_Name: SeaRocks_A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3039014564122953166
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2506784215777792439}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6404945733682133082}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &6874825408047194033
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3039014564122953166}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1561802403968792712, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e78435e74478a88a18e4478b6865fa5d, type: 2}
+    - target: {fileID: 320265877310567395, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e78435e74478a88a18e4478b6865fa5d, type: 2}
+    - target: {fileID: 919132149155446097, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_Name
+      value: SeaRocks_A_Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742473837712756890, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LODs.Array.data[0].screenRelativeHeight
+      value: 0.12
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742473837712756890, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      propertyPath: m_LODs.Array.data[1].screenRelativeHeight
+      value: 0.005
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6758455743944612537, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3570660582023770406}
+  m_SourcePrefab: {fileID: 100100000, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+--- !u!1 &189875729150756104 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6758455743944612537, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+  m_PrefabInstance: {fileID: 6874825408047194033}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &3570660582023770406
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 189875729150756104}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -8094721259417460408, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+--- !u!4 &6404945733682133082 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
+  m_PrefabInstance: {fileID: 6874825408047194033}
+  m_PrefabAsset: {fileID: 0}

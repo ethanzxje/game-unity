@@ -169,6 +169,8 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(shore, "fader", fader);
             BuilderUtil.SetRef(shore, "hapticRequested", haptics);
             BuilderUtil.SetRef(shore, "onFootChanged", onFoot);
+            // Walking freezes while the memory overlay hides the lamp room (its floor), see ShoreRules.FreezesWalking.
+            BuilderUtil.SetRef(shore, "chapterStateApplied", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateApplied));
         }
 
         private static Camera BuildRig(Scene scene, StringBuilder log)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using MyVrGame.Boat;
 using MyVrGame.Controls;
@@ -14,8 +15,8 @@ namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
     /// Builds <c>Intro</c> (scene 1, 16-scene-script.md; user decision 2026-12-12: a cut scene built in Unity, fixed
-    /// third-person viewpoints joined by fades, not a 360° video): the father's WoodHouse at sunset on the open sea, the 7
-    /// dark lighthouses on the horizon in front of the porch, a greybox adult figure (the player's character, seen from the
+    /// third-person viewpoints joined by fades, not a 360° video): the father's WoodHouse at sunset on the open sea, the 3
+    /// dark lighthouses on the horizon (random places, one nearest to the house) in front of the porch, a greybox adult figure (the player's character, seen from the
     /// side) at the father's desk with the radio, the floor crack stages, and the <see cref="IntroDirector"/>. The three
     /// viewpoints are found from the model's own nodes and colliders (desk lamp, floor, crack) when the builder runs; the
     /// rig follows the seat on <c>Viewpoint</c>, which the director moves only while the screen is black. Idempotent.
@@ -36,13 +37,11 @@ namespace MyVrGame.EditorTools.Builders
         /// <summary>Inside the door sill (Quest3ArtBuilder.SillInsideLow): the room lies toward −Z from here.</summary>
         public static readonly Vector3 InsideDoor = new Vector3(1.64f, FloorY, 1.87f);
 
-        /// <summary>Lighthouses 2–7 + 1 seen from the porch: bearing from +Z (degrees) and distance (m), inside the
-        /// Sunset fog end (320 m) so they read as dark silhouettes (03-content.md §1 shot 1).</summary>
-        private static readonly Vector2[] Lights =
-        {
-            new Vector2(-48f, 230f), new Vector2(-31f, 290f), new Vector2(-14f, 170f), new Vector2(0f, 260f),
-            new Vector2(15f, 205f), new Vector2(33f, 300f), new Vector2(50f, 240f),
-        };
+        /// <summary>Dark lighthouses seen from the porch (03-content.md §1 shot 1; user decision 2026-12-12: three at
+        /// random places, one nearest to the house, the other two far from it): laid out by <see cref="LighthouseLayout"/>,
+        /// seed <see cref="EditorLighthouseSeed"/> in the saved scene, a new random seed every time the scene loads
+        /// (<see cref="LighthouseScatter"/>).</summary>
+        private const int EditorLighthouseSeed = 0;
 
         public static FloatEventChannel CutFadeChannel() =>
             BuilderUtil.LoadOrCreate<FloatEventChannel>(ChapterAssetsBuilder.Channel(CutFadeChannelName));
@@ -71,13 +70,22 @@ namespace MyVrGame.EditorTools.Builders
 
             var world = new GameObject("World");
             GameObject house = Place(world.transform, Quest3ArtBuilder.WoodHousePrefab, Vector3.zero, 0f, "WoodHouse");
-            for (int i = 0; i < Lights.Length; i++)
+            var lighthouses = new GameObject("Lighthouses");
+            lighthouses.transform.SetParent(world.transform, false);
+            Vector3 lightOrigin = new Vector3(PorchPoint.x, 0f, PorchPoint.z);
+            var bearings = new float[LighthouseLayout.Count];
+            var spots = new Vector3[LighthouseLayout.Count];
+            LighthouseLayout.Generate(EditorLighthouseSeed, lightOrigin, Vector3.forward, bearings, spots);
+            for (int i = 0; i < LighthouseLayout.Count; i++)
             {
-                Vector3 dir = Quaternion.Euler(0f, Lights[i].x, 0f) * Vector3.forward;
-                Vector3 p = PorchPoint + dir * Lights[i].y;
-                p.y = 0f;
-                Place(world.transform, ArtImportBuilder.BeaconPrefab, p, Lights[i].x + 180f, "Lighthouse_Dark_" + (i + 1));
+                Place(lighthouses.transform, ArtImportBuilder.BeaconPrefab, spots[i], bearings[i] + 180f, "Lighthouse_Dark_" + (i + 1));
             }
+            LighthouseScatter scatter = lighthouses.AddComponent<LighthouseScatter>();
+            var scatterSo = new SerializedObject(scatter);
+            scatterSo.FindProperty("origin").vector3Value = lightOrigin;
+            scatterSo.FindProperty("forward").vector3Value = Vector3.forward;
+            scatterSo.ApplyModifiedPropertiesWithoutUndo();
+            log.AppendLine($"intro: {LighthouseLayout.Count} lighthouses (random each load), editor layout {spots[0].ToString("F0")} (nearest, {Vector3.Distance(lightOrigin, spots[0]):F0} m), {spots[1].ToString("F0")}, {spots[2].ToString("F0")}");
             Physics.SyncTransforms();
 
             // Desk: the desk lamp's light node, then the desk top found by raycasts beside it.
@@ -104,11 +112,27 @@ namespace MyVrGame.EditorTools.Builders
             radio.transform.rotation = radioDesk.transform.rotation;
             AudioSource voice = ChapterAssetsBuilder.Source(radio.transform, "FatherVoice", null, true, minDistance: 0.5f, maxDistance: 10f);
 
+            // The house collider is its LOD2 shell without furniture: a viewpoint checked against it alone landed inside a
+            // bookshelf on the Quest (2026-12-12). Check against every visible LOD0 mesh, then remove these colliders.
+            List<MeshCollider> probes = AddViewpointProbes(house.transform);
             Physics.SyncTransforms(); // the radio and figure moved after the first sync
             // Viewpoints: porch (sea), room (third person, 1.7 m off the figure's side), crack.
-            Vector3 roomEye = FindViewpoint(standAt, toRoom, 1.7f, new[] { 55f, -55f, 75f, -75f, 35f, -35f, 0f }, out float roomTurn);
+            Vector3 roomEye = FindViewpoint(standAt, toRoom, 1.7f, new[] { 55f, -55f, 75f, -75f, 35f, -35f, 0f, 100f, -100f, 125f, -125f },
+                out float roomTurn, out bool roomFound);
             Vector3 crackCentre = CrackCentre(house.transform);
-            Vector3 crackEye = FindViewpoint(crackCentre, Flat(roomEye - crackCentre), 1.5f, new[] { 0f, 30f, -30f, 60f, -60f, 90f, -90f }, out _);
+            Vector3 crackEye = FindViewpoint(crackCentre, Flat(roomEye - crackCentre), 1.5f, new[] { 0f, 30f, -30f, 60f, -60f, 90f, -90f, 120f, -120f, 150f, -150f, 180f },
+                out _, out bool crackFound);
+            bool porchClear = SeatClear(new Vector3(PorchPoint.x, FloorY + SeatedEye, PorchPoint.z));
+            for (int i = 0; i < probes.Count; i++)
+            {
+                Object.DestroyImmediate(probes[i]);
+            }
+            Physics.SyncTransforms();
+            if (!roomFound || !crackFound || !porchClear)
+            {
+                throw new System.InvalidOperationException($"intro: no clear viewpoint (room {roomFound}, crack {crackFound}, porch {porchClear}) against {probes.Count} LOD0 meshes: move the shots by hand.");
+            }
+            log.AppendLine($"intro: viewpoints checked against {probes.Count} LOD0 meshes (furniture included), seated body 0.25 m clear");
             var shots = new GameObject("Shots");
             Transform porch = Pose(shots.transform, "Shot_Porch", PorchPoint, Vector3.forward);
             Transform room = Pose(shots.transform, "Shot_Room", roomEye, Flat(standAt - roomEye));
@@ -175,7 +199,7 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");
             }
-            log.AppendLine($"scene {ScenePath}: cut scene intro (WoodHouse, {Lights.Length} dark lighthouses, figure {figure.name}, radio, crack stages, IntroDirector 48 s)");
+            log.AppendLine($"scene {ScenePath}: cut scene intro (WoodHouse, {LighthouseLayout.Count} dark lighthouses, figure {figure.name}, radio, crack stages, IntroDirector 48 s)");
         }
 
         private static GameObject Place(Transform parent, string prefabPath, Vector3 position, float yaw, string name)
@@ -240,7 +264,7 @@ namespace MyVrGame.EditorTools.Builders
         /// Eye point <paramref name="distance"/> from <paramref name="target"/>, along <paramref name="baseDir"/> turned by
         /// the first angle whose spot has floor under it, room for a seated head and a clear sight line to the target.
         /// </summary>
-        private static Vector3 FindViewpoint(Vector3 target, Vector3 baseDir, float distance, float[] turns, out float turn)
+        private static Vector3 FindViewpoint(Vector3 target, Vector3 baseDir, float distance, float[] turns, out float turn, out bool found)
         {
             Vector3 look = new Vector3(target.x, FloorY + 1.0f, target.z);
             for (int i = 0; i < turns.Length; i++)
@@ -249,17 +273,65 @@ namespace MyVrGame.EditorTools.Builders
                 Vector3 eye = new Vector3(target.x, FloorY + SeatedEye, target.z) + dir * distance;
                 bool floor = Physics.Raycast(eye, Vector3.down, out RaycastHit hit, SeatedEye + 0.3f) &&
                              Mathf.Abs(hit.point.y - FloorY) < 0.15f;
-                bool room = !Physics.CheckSphere(eye, 0.2f);
                 bool sight = !Physics.Linecast(eye, look);
-                if (floor && room && sight)
+                if (floor && SeatClear(eye) && sight)
                 {
                     turn = turns[i];
+                    found = true;
                     return new Vector3(eye.x, FloorY, eye.z);
                 }
             }
             turn = turns[0];
+            found = false;
             Vector3 fallback = target + Quaternion.Euler(0f, turns[0], 0f) * baseDir * distance;
             return new Vector3(fallback.x, FloorY, fallback.z);
+        }
+
+        /// <summary>
+        /// Room for a seated viewer at <paramref name="eye"/>: a 0.25 m capsule from 0.45 m above the floor up to 0.1 m
+        /// over the eye (head, chest, knees), plus 0.35 m in front of the eye so no shelf or wall fills the view.
+        /// </summary>
+        private static bool SeatClear(Vector3 eye)
+        {
+            Vector3 low = new Vector3(eye.x, FloorY + 0.45f, eye.z);
+            Vector3 high = eye + Vector3.up * 0.1f;
+            return !Physics.CheckCapsule(low, high, 0.25f) && !Physics.CheckSphere(eye, 0.35f);
+        }
+
+        /// <summary>
+        /// Temporary MeshColliders on every visible LOD0 (or non-LOD) mesh of <paramref name="root"/> that has none, so
+        /// viewpoint checks see furniture; the caller destroys them before the scene is saved.
+        /// </summary>
+        private static List<MeshCollider> AddViewpointProbes(Transform root)
+        {
+            var skip = new HashSet<Renderer>();
+            foreach (LODGroup group in root.GetComponentsInChildren<LODGroup>(true))
+            {
+                LOD[] lods = group.GetLODs();
+                for (int l = 1; l < lods.Length; l++)
+                {
+                    foreach (Renderer r in lods[l].renderers)
+                    {
+                        if (r != null)
+                        {
+                            skip.Add(r);
+                        }
+                    }
+                }
+            }
+            var added = new List<MeshCollider>();
+            foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var r = mf.GetComponent<MeshRenderer>();
+                if (mf.sharedMesh == null || r == null || !r.enabled || skip.Contains(r) || mf.GetComponent<Collider>() != null)
+                {
+                    continue;
+                }
+                MeshCollider c = mf.gameObject.AddComponent<MeshCollider>();
+                c.sharedMesh = mf.sharedMesh;
+                added.Add(c);
+            }
+            return added;
         }
 
         private static Vector3 CrackCentre(Transform house)

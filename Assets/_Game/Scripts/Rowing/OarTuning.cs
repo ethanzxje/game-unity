@@ -90,7 +90,7 @@ namespace MyVrGame.Rowing
         [SerializeField] private float assistGlideDrag = 0.65f;
         [Tooltip("Easy rowing: seconds over which the blade force rises after each entry (no jerk at the catch).")]
         [SerializeField] private float assistEntryRamp = 0.1f;
-        [Tooltip("Easy rowing, backing up (grip or trigger held): water grip of the pull 0..1, and the speed astern (m/s) at which the pull stops adding speed.")]
+        [Tooltip("Easy rowing, backing up (trigger held): water grip of the pull 0..1, and the speed astern (m/s) at which the pull stops adding speed.")]
         [SerializeField] private float assistReverseGrip = 0.85f;
         [SerializeField] private float assistReverseSpeed = 1.0f;
         [Tooltip("Easy rowing, brake (button held while the boat moves ahead): blade coefficient multiplier. The blade's force cap still holds.")]

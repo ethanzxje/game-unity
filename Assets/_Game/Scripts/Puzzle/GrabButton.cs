@@ -5,5 +5,8 @@ namespace MyVrGame.Puzzle
     {
         Grip,
         Trigger,
+
+        /// <summary>Either button takes and holds it (user 2026-12-12 on the headset: the match could not be taken with Grip).</summary>
+        Either,
     }
 }

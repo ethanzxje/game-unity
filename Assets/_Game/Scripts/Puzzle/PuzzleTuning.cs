@@ -10,29 +10,53 @@ namespace MyVrGame.Puzzle
     [CreateAssetMenu(menuName = "MyVrGame/Tuning/Puzzle Tuning", fileName = "PuzzleTuning")]
     public sealed class PuzzleTuning : ScriptableObject
     {
+        /// <summary>
+        /// Bump when a default changes: the builder (ChapterAssetsBuilder) resets an asset of an older version to the
+        /// defaults, so a changed number reaches the scene. 2 = 2026-12-12: ring capture zone, grab radius 15 cm.
+        /// 3 = 2026-12-12: lens panels instead of rings on a spindle (socket capture, random picks).
+        /// 4 = 2026-12-12: the player stands and walks in the widened lamp room: reach is measured from the head, 1.2 m.
+        /// </summary>
+        public const int CurrentVersion = 5;
+
+        [SerializeField, HideInInspector] private int version;
+
+        /// <summary>Version of the defaults this asset holds (0 = written before versioning).</summary>
+        public int Version => version;
+
+        /// <summary>Builder only: mark the asset as holding the current defaults.</summary>
+        public void MarkCurrentVersion() => version = CurrentVersion;
+
         [Header("02-gameplay.md §5 parameters")]
         [Tooltip("Mirror spot dwell on the wick, s")] public float mirrorDwellSeconds = 2f;
         [Tooltip("Mirror spot hit radius on the wick, m")] public float mirrorHitRadius = 0.03f;
-        [Tooltip("Ring alignment threshold, position, m")] public float ringPositionTolerance = 0.015f;
-        [Tooltip("Ring alignment threshold, angle, degrees")] public float ringAngleTolerance = 10f;
+        [Tooltip("Lens panel capture: a held panel whose centre comes this close to a free socket's centre leaves the hand and goes in, m")] public float ringCaptureRadius = 0.15f;
+        [Tooltip("Lens panel capture: largest angle between the panel's outward normal and its socket's, degrees (180 = any facing; the slide turns it)")] public float ringCaptureTilt = 180f;
+        [Tooltip("Lens panel preview: within this distance of a free socket the ghost panel shows there and the hand ticks, m")] public float ringPreviewRadius = 0.30f;
+        [Tooltip("Lens panel slide onto its socket after release, s")] public float ringSlideSeconds = 0.3f;
         [Tooltip("Lens direction threshold, degrees")] public float lensAngleTolerance = 10f;
         [Tooltip("Match spark duration before it dies, s")] public float sparkSeconds = 1f;
         [Tooltip("Strikes before the father mentions the sun")] public int strikesBeforeSunLine = 2;
         [Tooltip("Object out of reach returns to its place after, s")] public float returnToPlaceSeconds = 3f;
+
+        [Header("Missing lens panels (02-gameplay.md §5: random 3 of N each load)")]
+        [Tooltip("Lowest panel centre that may go missing, m above the floor (standing reach)")] public float panelMinHeight = 0.8f;
+        [Tooltip("Highest panel centre that may go missing, m above the floor (standing reach)")] public float panelMaxHeight = 1.7f;
+        [Tooltip("Missing panels are at least this far apart around the lens, degrees")] public float panelMinSpreadDegrees = 60f;
+        [Tooltip("Seed of the random pick; 0 = a new pick every load (tests and scenarios set a number)")] public int panelSeed;
 
         [Header("Cut plan (02-gameplay.md §5)")]
         [Tooltip("Fresnel rings to seat: 3, cut plan 1")] [Range(1, 3)] public int ringCount = 3;
         [Tooltip("Step 7 played; cut plan: off = the lamp faces the sea by itself")] public bool lensTurnRequired = true;
 
         [Header("Open questions (recommended values)")]
-        [Tooltip("Ring 'near the fit' haptic within this distance, m")] public float ringNearDistance = 0.05f;
         [Tooltip("Matchbox tray travel, m")] public float trayTravel = 0.06f;
         [Tooltip("Tray counts as fully open at this fraction of its travel")] public float trayOpenFraction = 0.95f;
         [Tooltip("Match head within this distance of the striker, m")] public float strikeDistance = 0.02f;
         [Tooltip("Match head speed along the striker for a strike, m/s")] public float strikeSpeed = 0.3f;
-        [Tooltip("Out of reach: farther than this from the seated eye point, m")] public float reachRadius = 0.9f;
+        [Tooltip("Out of reach: farther than this from the player's head (standing, walking), m")] public float reachRadius = 1.2f;
         [Tooltip("An object counts as 'in view' within this angle of the gaze, degrees")] public float viewAngle = 25f;
-        [Tooltip("Grab radius around a grabbable's grab point, m")] public float grabRadius = 0.12f;
+        [Tooltip("Grab radius around a grabbable's grab point, measured from the palm point, m (user 2026-12-12)")] public float grabRadius = 0.15f;
+        [Tooltip("Palm point in the hand anchor's frame, m (0 = the anchor; measure on the headset)")] public Vector3 palmOffset = Vector3.zero;
 
         [Header("Scenes 6–7 (02-gameplay.md §6)")]
         [Tooltip("Silence after the light before 'I left something', s")] public float leftSomethingDelay = 6f;
@@ -47,6 +71,8 @@ namespace MyVrGame.Puzzle
         public Vector2 strikeHaptic = new Vector2(0.3f, 0.04f);
         public Vector2 wickHaptic = new Vector2(0.2f, 0.04f);
         public Vector2 ringNearHaptic = new Vector2(0.15f, 0.02f);
+        [Tooltip("Tick when an object becomes the one Grip would take (02-gameplay.md controls), amplitude / s")]
+        public Vector2 grabHoverHaptic = new Vector2(0.1f, 0.01f);
         public Vector2 ringLockHaptic = new Vector2(0.6f, 0.05f);
         public Vector2 lensHaptic = new Vector2(0.4f, 0.04f);
         public Vector2 litHaptic = new Vector2(0.3f, 0.6f);

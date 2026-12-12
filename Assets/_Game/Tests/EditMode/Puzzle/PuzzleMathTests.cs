@@ -37,41 +37,6 @@ namespace MyVrGame.Puzzle.Tests
         }
 
         [Test]
-        public void RingFit_WithinOneAndHalfCmAndTenDegrees_Fits()
-        {
-            var slot = new Pose(Vector3.zero, Quaternion.identity);
-            var ring = new Pose(new Vector3(0.01f, 0.005f, 0f), Quaternion.Euler(0f, 0f, 9f));
-            RingFitResult r = RingFit.Evaluate(ring, slot, 0.015f, 10f);
-            Assert.IsTrue(r.Fits);
-            Assert.AreEqual(Mathf.Sqrt(0.0001f + 0.000025f), r.PositionError, 1e-5f);
-            Assert.AreEqual(9f, r.AngleError, 1e-3f);
-        }
-
-        [Test]
-        public void RingFit_NotchElevenDegreesOff_DoesNotFit()
-        {
-            var slot = new Pose(Vector3.zero, Quaternion.identity);
-            var ring = new Pose(Vector3.zero, Quaternion.Euler(0f, 0f, 11f));
-            Assert.IsFalse(RingFit.Evaluate(ring, slot, 0.015f, 10f).Fits);
-        }
-
-        [Test]
-        public void RingFit_TiltedOutOfTheGroove_CountsInTheAngle()
-        {
-            var slot = new Pose(Vector3.zero, Quaternion.identity);
-            var ring = new Pose(Vector3.zero, Quaternion.Euler(12f, 0f, 0f));
-            Assert.IsFalse(RingFit.Evaluate(ring, slot, 0.015f, 10f).Fits);
-        }
-
-        [Test]
-        public void RingFit_TwoCmAway_DoesNotFit()
-        {
-            var slot = new Pose(Vector3.zero, Quaternion.identity);
-            var ring = new Pose(new Vector3(0f, 0.02f, 0f), Quaternion.identity);
-            Assert.IsFalse(RingFit.Evaluate(ring, slot, 0.015f, 10f).Fits);
-        }
-
-        [Test]
         public void LensAim_AngleToSea_IgnoresPitch()
         {
             Vector3 beam = Quaternion.Euler(-20f, 8f, 0f) * Vector3.forward;

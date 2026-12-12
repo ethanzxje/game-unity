@@ -41,6 +41,26 @@ namespace MyVrGame.Core.Flow
             return buildIndex >= 0 || EntryStateFor(sceneName) != ChapterState.None;
         }
 
+        /// <summary>
+        /// Development start (user 2026-12-12: a test build that opens straight at the lamp-room puzzle, skipping the
+        /// intro and the crossing): the state to jump to and the signal that then runs the normal transition into
+        /// <paramref name="target"/> (scene load behind its fade, SceneReady, …). False for targets without a route.
+        /// </summary>
+        public static bool DevStartRoute(ChapterState target, out ChapterState jumpTo, out ChapterSignal signal)
+        {
+            switch (target)
+            {
+                case ChapterState.Puzzle:
+                    jumpTo = ChapterState.RowToLighthouse;
+                    signal = ChapterSignal.BoatDocked;
+                    return true;
+                default:
+                    jumpTo = ChapterState.None;
+                    signal = ChapterSignal.Start;
+                    return false;
+            }
+        }
+
         /// <summary>The state a chapter scene opens in (Editor: Play pressed with that scene already open).</summary>
         public static ChapterState EntryStateFor(string sceneName)
         {

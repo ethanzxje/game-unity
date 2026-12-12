@@ -20,7 +20,7 @@ namespace MyVrGame.EditorTools.Builders
         private const string PageSoundName = "SFX_PageTurn";
         private const string CanSoundName = "SFX_CanClink";
 
-        /// <summary>Offsets on the repair table in the player's frame (x right, z forward), m.</summary>
+        /// <summary>Offsets on the repair table in its frame (x right, z toward the lens), m.</summary>
         private static readonly Vector3 LogbookOnTable = new Vector3(-0.12f, 0f, 0.12f);
         private static readonly Vector3 OilCanOnTable = new Vector3(0.2f, 0f, -0.12f);
 
@@ -28,8 +28,8 @@ namespace MyVrGame.EditorTools.Builders
             InputGatewayAnchor gatewayAnchor, HapticRequestEventChannel haptics, StringBuilder log,
             out Grabbable logbookGrab, out LogbookController logbookCtl, out Grabbable oilCanGrab)
         {
-            // The repair table box (Build) has its top 0.02 m above its centre.
-            Vector3 surface = PlayerPoint(RepairTable) + Vector3.up * 0.02f;
+            // The repair table's top surface is 0.02 m above LampRoomLayout.RepairTable (the centre of its top).
+            Vector3 surface = LampRoomLayout.RepairTable + Vector3.up * 0.02f;
             AudioClip pageSound = OptionalClip(PageSoundName, log);
             AudioClip canSound = OptionalClip(CanSoundName, log);
 
@@ -62,7 +62,7 @@ namespace MyVrGame.EditorTools.Builders
             {
                 BuilderUtil.SetRef(logbookCtl, "pageSound", pageSound);
             }
-            AddDecorProp(book, logbookGrab, tuning, eye, null, null);
+            AddDecorProp(book, logbookGrab, tuning, eye, gatewayAnchor, null, null);
 
             // --- oil can (decoration only)
             GameObject can = TakeRoomProp(present, roomT, "OilCan", "Prop_OilCan", out Vector3 canSize, log);
@@ -82,15 +82,17 @@ namespace MyVrGame.EditorTools.Builders
             oilCanGrab = can.AddComponent<Grabbable>();
             SetGrab(oilCanGrab, GrabMode.Free, GrabButton.Grip, null);
             AudioSource clink = ChapterAssetsBuilder.Source(can.transform, "ClinkSfx", canSound, true, minDistance: 0.5f, maxDistance: 5f, volume: 0.5f);
-            AddDecorProp(can, oilCanGrab, tuning, eye, clink, canSound);
+            AddDecorProp(can, oilCanGrab, tuning, eye, gatewayAnchor, clink, canSound);
         }
 
-        private static void AddDecorProp(GameObject go, Grabbable grab, PuzzleTuning tuning, Transform eye, AudioSource sfx, AudioClip releaseSound)
+        private static void AddDecorProp(GameObject go, Grabbable grab, PuzzleTuning tuning, Transform eye, InputGatewayAnchor gatewayAnchor,
+            AudioSource sfx, AudioClip releaseSound)
         {
             DecorProp prop = go.AddComponent<DecorProp>();
             BuilderUtil.SetRef(prop, "grabbable", grab);
             BuilderUtil.SetRef(prop, "tuning", tuning);
             BuilderUtil.SetRef(prop, "seatEye", eye);
+            BuilderUtil.SetRef(prop, "gatewayAnchor", gatewayAnchor); // reach is measured from the player's head
             if (sfx != null)
             {
                 BuilderUtil.SetRef(prop, "sfx", sfx);
@@ -136,11 +138,11 @@ namespace MyVrGame.EditorTools.Builders
             return root;
         }
 
-        /// <summary>Stand the prop on the table top at an offset in the player's frame, upright, facing the player.</summary>
-        private static void PlaceOnTable(Transform root, Vector3 surface, Vector3 playerOffset, float height)
+        /// <summary>Stand the prop on the table top at an offset in the table's frame, upright, turned like the player who looks at the table from the lens side.</summary>
+        private static void PlaceOnTable(Transform root, Vector3 surface, Vector3 tableOffset, float height)
         {
-            Vector3 p = surface + PlayerDir(new Vector3(playerOffset.x, 0f, playerOffset.z)) + Vector3.up * (height * 0.5f);
-            root.SetPositionAndRotation(p, Quaternion.Euler(0f, SeatYaw, 0f));
+            Vector3 p = surface + TableDir(new Vector3(tableOffset.x, 0f, tableOffset.z)) + Vector3.up * (height * 0.5f);
+            root.SetPositionAndRotation(p, Quaternion.Euler(0f, TableYaw, 0f)); // same facing as the old seated player
         }
 
         private static AudioClip OptionalClip(string name, StringBuilder log)
