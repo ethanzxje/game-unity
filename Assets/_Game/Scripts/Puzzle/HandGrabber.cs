@@ -9,7 +9,8 @@ namespace MyVrGame.Puzzle
     /// point (<see cref="GrabReach"/>, 15 cm); the object a free hand would take is highlighted, with a light tick when it
     /// becomes that object (user 2026-12-12). Reads the hands only through
     /// <see cref="InputGateway"/> (via its anchor), so scripted tests drive it with <c>InputGateway.SimulateHand</c>.
-    /// Grab haptic 0.2 / 20 ms (feedback matrix). 0 allocations per frame.
+    /// Grab haptic 0.2 / 20 ms (feedback matrix). A held loose object stops at the <c>surfaces</c> layers (tables, walls) and
+    /// glides back to its place when let go (<see cref="Grabbable"/>, user 2026-12-12). 0 allocations per frame.
     /// </summary>
     public sealed class HandGrabber : MonoBehaviour
     {
@@ -21,6 +22,8 @@ namespace MyVrGame.Puzzle
         [SerializeField] private float pressThreshold = 0.55f;
         [Tooltip("Pressed value must fall below this to release (hysteresis).")]
         [SerializeField] private float releaseThreshold = 0.35f;
+        [Tooltip("Layers a held loose object stops at instead of passing through (the hand surface layer: tables, walls).")]
+        [SerializeField] private LayerMask surfaces;
 
         private readonly Grabbable[] held = new Grabbable[2];
         private readonly bool[] gripDown = new bool[2];
@@ -74,7 +77,7 @@ namespace MyVrGame.Puzzle
                     held[i] = null;
                     return;
                 }
-                current.Follow(pose);
+                current.Follow(pose, surfaces.value);
                 SetHover(i, null);
                 return;
             }

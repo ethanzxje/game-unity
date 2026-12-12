@@ -118,6 +118,23 @@ namespace MyVrGame.Controls.Tests
         }
 
         [UnityTest]
+        public IEnumerator HandPushedDeepThroughThinTableTop_VisualStaysOnTop()
+        {
+            // User 2026-12-12: the repair table's surface is only its 4 cm top; pressing the hand 30-50 cm down used to
+            // snap the visual into the free space under it. Now it stays on the top until the 60 cm reset.
+            yield return Build(SurfaceLayer);
+            table.transform.position = new Vector3(0f, TableTop - 0.02f, 0f);
+            table.GetComponent<BoxCollider>().size = new Vector3(1f, 0.04f, 1f);
+            yield return new WaitForFixedUpdate();
+            var above = new Vector3(0f, TableTop + 0.2f, 0f);
+            var under = new Vector3(0.05f, TableTop - 0.45f, 0f);
+            yield return MoveHand(above, above, 2);
+            yield return MoveHand(above, under, 30);
+            Assert.AreEqual(TableTop + Radius + Skin, clamp.PalmPosition(Hand.Left).y, 1e-3f, "still on the table top, not under it");
+            Assert.IsTrue(clamp.GhostVisible(Hand.Left), "the ghost shows where the hand really is");
+        }
+
+        [UnityTest]
         public IEnumerator ColliderOffTheHandSurfaceLayer_NeverShiftsTheVisual()
         {
             // Boat, oars, grabbable props and the walking body are on other layers: rowing and grabbing look as before.

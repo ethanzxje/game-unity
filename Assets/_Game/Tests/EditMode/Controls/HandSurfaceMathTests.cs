@@ -238,6 +238,25 @@ namespace MyVrGame.Controls.Tests
         }
 
         [Test]
+        public void PushedDownThroughTop_TrackedPalmStraightOrSteeplyBelow_True()
+        {
+            // User 2026-12-12: pressing a hand down through the 4 cm repair-table top must not drop the visual under it.
+            Vector3 visual = new Vector3(0f, 0.78f, 0f);
+            Assert.IsTrue(HandSurfaceMath.PushedDownThroughTop(visual, visual + Vector3.down * 0.3f), "straight down");
+            Assert.IsTrue(HandSurfaceMath.PushedDownThroughTop(visual, visual + new Vector3(0.1f, -0.3f, 0f)), "steeply down");
+        }
+
+        [Test]
+        public void PushedDownThroughTop_WallSideUpOrSamePoint_False()
+        {
+            Vector3 visual = new Vector3(0f, 1.2f, 0f);
+            Assert.IsFalse(HandSurfaceMath.PushedDownThroughTop(visual, visual + Vector3.right * 0.3f), "through a wall: snap still allowed");
+            Assert.IsFalse(HandSurfaceMath.PushedDownThroughTop(visual, visual + Vector3.up * 0.3f), "came up through from below");
+            Assert.IsFalse(HandSurfaceMath.PushedDownThroughTop(visual, visual + new Vector3(0.3f, -0.2f, 0f)), "shallower than 45 degrees");
+            Assert.IsFalse(HandSurfaceMath.PushedDownThroughTop(visual, visual), "no separation");
+        }
+
+        [Test]
         public void ShouldSnap_FreeTrackedPalmPast25cm_OrAnyPast60cm()
         {
             // 02-gameplay.md tuning "Hand visual": snap 0.25 m (tracked palm in free space), reset 0.6 m (always).

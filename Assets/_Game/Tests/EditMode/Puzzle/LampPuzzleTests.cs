@@ -137,6 +137,83 @@ namespace MyVrGame.Puzzle.Tests
         }
 
         [Test]
+        public void RingUnlocked_LockedRing_CountDropsAndHintGoesBack()
+        {
+            // §5: a seated panel can be pulled out again until the light is lit.
+            LightWick();
+            LockRings();
+            Assert.AreEqual(7, puzzle.HintStep);
+            Assert.IsTrue(puzzle.RingUnlocked(1));
+            Assert.AreEqual(2, puzzle.RingsLocked);
+            Assert.IsFalse(puzzle.RingsDone);
+            Assert.AreEqual(6, puzzle.HintStep, "back to the step of the missing panel");
+        }
+
+        [Test]
+        public void RingUnlocked_NotLockedOrOutOfRange_Refused()
+        {
+            Assert.IsFalse(puzzle.RingUnlocked(0));
+            Assert.IsFalse(puzzle.RingUnlocked(-1));
+            Assert.IsFalse(puzzle.RingUnlocked(3));
+            puzzle.RingLocked(0);
+            Assert.IsTrue(puzzle.RingUnlocked(0));
+            Assert.IsFalse(puzzle.RingUnlocked(0), "a ring comes out once");
+            Assert.AreEqual(0, puzzle.RingsLocked);
+        }
+
+        [Test]
+        public void RingUnlocked_AfterLit_Refused()
+        {
+            LightWick();
+            LockRings();
+            puzzle.LensUpdate(0f);
+            Assert.IsTrue(puzzle.IsLit);
+            Assert.IsFalse(puzzle.RingUnlocked(0));
+            Assert.AreEqual(3, puzzle.RingsLocked);
+        }
+
+        [Test]
+        public void RingLocked_PutBackAfterRemoval_NoRepeatedLine()
+        {
+            LightWick();
+            LockRings();
+            lines.Clear();
+            puzzle.RingUnlocked(0);
+            puzzle.RingUnlocked(2);
+            puzzle.RingLocked(2);
+            puzzle.RingLocked(0);
+            CollectionAssert.IsEmpty(lines, "praise and 'face the sea' are said once per count");
+            Assert.AreEqual(7, puzzle.HintStep);
+        }
+
+        [Test]
+        public void RingLocked_CompletedWithoutFlameThenAgainWithFlame_SaysFaceTheSeaOnce()
+        {
+            // Review 2026-12-12: the first completion (no fire) must not swallow "face the sea" later.
+            LockRings();
+            puzzle.RingUnlocked(0);
+            LightWick();
+            lines.Clear();
+            puzzle.RingLocked(0);
+            puzzle.RingUnlocked(0);
+            puzzle.RingLocked(0);
+            CollectionAssert.AreEqual(new[] { PuzzleLine.FaceTheSea }, lines);
+        }
+
+        [Test]
+        public void RingLocked_PutBackWithLensAimed_LightsTheLamp()
+        {
+            LightWick();
+            LockRings();
+            puzzle.RingUnlocked(1);
+            puzzle.LensUpdate(0f);
+            Assert.IsFalse(puzzle.IsLit, "a panel is missing");
+            puzzle.RingLocked(1);
+            Assert.IsTrue(puzzle.IsLit);
+            Assert.AreEqual(1, litCount);
+        }
+
+        [Test]
         public void LensUpdate_AimedAtSeaWithFireButNoRings_SaysFireNoLensOnce()
         {
             // §5 order mix-ups: flame lit but rings missing.

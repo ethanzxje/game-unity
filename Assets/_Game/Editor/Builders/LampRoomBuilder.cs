@@ -256,6 +256,10 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(grabber, "hapticRequested", haptics);
             BuilderUtil.SetRef(grabber, "tuning", tuning);
             SetArray(grabber, "grabbables", new Object[] { trayGrab, matchGrab, boxGrab, mirrorGrab, rings[0], rings[1], rings[2], lensGrab, musicBox, key, logbookGrab, oilCanGrab });
+            // Held loose objects stop at the same surfaces as the drawn hands (tables, walls; user 2026-12-12).
+            var grabberSo = new SerializedObject(grabber);
+            grabberSo.FindProperty("surfaces").intValue = 1 << FurnitureColliders.EnsureLayer();
+            grabberSo.ApplyModifiedPropertiesWithoutUndo();
             BuilderUtil.SetRef(logbookCtl, "grabber", grabber);
 
             var puzzleGo = new GameObject("LampPuzzle");

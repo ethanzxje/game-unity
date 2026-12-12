@@ -168,7 +168,9 @@ namespace MyVrGame.Controls
             float gap = (target - palm[i]).magnitude;
             if (gap > snapSeparation)
             {
+                // Pressed down into a table top: the visual stays on the top (no snap to the free space under it).
                 bool free = gap <= resetSeparation
+                    && !HandSurfaceMath.PushedDownThroughTop(palm[i], target)
                     && !Physics.CheckSphere(target, palmRadius, surfaces, QueryTriggerInteraction.Ignore);
                 if (HandSurfaceMath.ShouldSnap(gap, free, snapSeparation, resetSeparation))
                 {

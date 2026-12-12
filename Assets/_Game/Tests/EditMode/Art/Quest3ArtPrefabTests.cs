@@ -370,8 +370,8 @@ namespace MyVrGame.Art.Tests
             // 66 (RowBoat, Radio, LightHouse, LampRoom, MusicBox) + WoodHouse 42 + Ship1 30 + FloorCrack 3 (FC_RawWood;
             // its WH_Floor copy is not imported, WoodHouse's is reused) + second delivery 45 (Hands 3, OilLantern 6,
             // Matchstick 6, Matchbox 3, Mirror 12, Rock1 3, RowBoatEdit1 12) + own RepairTable 3 (RT_Wood, baked by
-            // Art/blender/repair_table.py, 2026-12-12).
-            Assert.AreEqual(189, count, "Albedo + Normal + MetallicSmoothness per material set");
+            // Art/blender/repair_table.py, 2026-12-12) + LampRoom LR_TableWood 3 (commit 2328532, .meta added 2026-12-12).
+            Assert.AreEqual(192, count, "Albedo + Normal + MetallicSmoothness per material set");
         }
 
         [Test]

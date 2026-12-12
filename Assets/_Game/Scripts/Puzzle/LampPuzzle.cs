@@ -25,6 +25,9 @@ namespace MyVrGame.Puzzle
         private bool spotOnWick;
         private bool wickLit;
         private int ringsLocked;
+        private int ringsPraised;
+        private bool faceSeaSaid;
+        private bool lensReadyNoFireSaid;
         private bool lensAimed;
         private bool mixUpSaid;
         private bool lit;
@@ -149,18 +152,49 @@ namespace MyVrGame.Puzzle
             entered = true;
             rings[index] = true;
             ringsLocked++;
+            // A panel taken out and put back does not repeat a line: praise once per count reached, and each of the two
+            // "all panels in" lines at most once (the one that fits the flame when the panels are complete).
             if (!RingsDone)
             {
-                Say(PuzzleLine.RingPraise);
+                if (ringsLocked > ringsPraised)
+                {
+                    ringsPraised = ringsLocked;
+                    Say(PuzzleLine.RingPraise);
+                }
             }
-            else
+            else if (wickLit)
+            {
+                if (!faceSeaSaid)
+                {
+                    faceSeaSaid = true;
+                    Say(PuzzleLine.FaceTheSea);
+                }
+            }
+            else if (!lensReadyNoFireSaid)
             {
                 // "The lens is ready, but the lamp has no fire" is said once: turning the lens later does not repeat it.
-                mixUpSaid |= !wickLit;
-                Say(wickLit ? PuzzleLine.FaceTheSea : PuzzleLine.LensReadyNoFire);
+                lensReadyNoFireSaid = true;
+                mixUpSaid = true;
+                Say(PuzzleLine.LensReadyNoFire);
             }
             Refresh();
             TryLight();
+        }
+
+        /// <summary>
+        /// Ring <paramref name="index"/> was taken out of its groove again (02-gameplay.md §5: a seated panel can be
+        /// pulled out until the light is lit). Returns false when refused: not locked, or the light is already lit.
+        /// </summary>
+        public bool RingUnlocked(int index)
+        {
+            if (lit || index < 0 || index >= rules.RingCount || !rings[index])
+            {
+                return false;
+            }
+            rings[index] = false;
+            ringsLocked--;
+            Refresh();
+            return true;
         }
 
         /// <summary>Per change of the lens frame: horizontal angle between the beam and the sea direction, degrees.</summary>
@@ -178,6 +212,7 @@ namespace MyVrGame.Puzzle
                 else if (!wickLit && RingsDone)
                 {
                     mixUpSaid = true;
+                    lensReadyNoFireSaid = true;
                     Say(PuzzleLine.LensReadyNoFire);
                 }
             }

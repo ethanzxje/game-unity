@@ -78,6 +78,10 @@ namespace MyVrGame.Puzzle
         private StrikeDetector strike;
         private ReturnToPlace[] returners;
         private bool[] ringNear;
+        private bool[] ringLocked;
+        private bool[] ringArmed;
+        private Transform[] ringParent;
+        private int[] returnableRing;
         private bool[] ringSliding;
         private float[] ringSlideTime;
         private Pose[] ringSlideFrom;
@@ -116,6 +120,19 @@ namespace MyVrGame.Puzzle
                 returners[i] = new ReturnToPlace(tuning != null ? tuning.returnToPlaceSeconds : 3f);
             }
             ringNear = new bool[rings.Length];
+            ringLocked = new bool[rings.Length];
+            ringArmed = new bool[rings.Length];
+            ringParent = new Transform[rings.Length];
+            for (int i = 0; i < rings.Length; i++)
+            {
+                ringArmed[i] = true;
+                ringParent[i] = rings[i] != null ? rings[i].transform.parent : null;
+            }
+            returnableRing = new int[returnables.Length];
+            for (int i = 0; i < returnables.Length; i++)
+            {
+                returnableRing[i] = System.Array.IndexOf(rings, returnables[i]);
+            }
             ringSliding = new bool[rings.Length];
             ringSlideTime = new float[rings.Length];
             ringSlideFrom = new Pose[rings.Length];
@@ -165,6 +182,7 @@ namespace MyVrGame.Puzzle
                 if (rings[i] != null)
                 {
                     rings[i].Released += OnRingReleased;
+                    rings[i].Grabbed += OnRingGrabbed;
                 }
             }
             if (match != null)
@@ -180,6 +198,7 @@ namespace MyVrGame.Puzzle
                 if (rings[i] != null)
                 {
                     rings[i].Released -= OnRingReleased;
+                    rings[i].Grabbed -= OnRingGrabbed;
                 }
             }
             if (match != null)
@@ -393,7 +412,7 @@ namespace MyVrGame.Puzzle
 
         /// <summary>
         /// Nearest free socket within <paramref name="radius"/> of held panel <paramref name="i"/>, or -1 (user 2026-12-12:
-        /// any loose panel fits any missing gap). A socket is free while its panel is neither sliding nor locked.
+        /// any loose panel fits any missing gap). A socket is free while its panel is neither sliding nor locked in it.
         /// </summary>
         private int FreeSocketNear(int i, float radius)
         {
@@ -401,7 +420,7 @@ namespace MyVrGame.Puzzle
             for (int j = 0; j < n; j++)
             {
                 Transform s = slots[j];
-                socketFree[j] = s != null && rings[j] != null && !ringSliding[j] && rings[j].CanGrab;
+                socketFree[j] = s != null && rings[j] != null && !ringSliding[j] && !ringLocked[j];
                 socketCentres[j] = s != null ? s.position : Vector3.zero;
                 socketNormals[j] = s != null ? s.forward : Vector3.forward;
             }
@@ -464,6 +483,14 @@ namespace MyVrGame.Puzzle
                     }
                     continue;
                 }
+                if (r.IsHeld && !ringArmed[i])
+                {
+                    // Just pulled out of its gap: no capture until it has left the capture distance of every free gap,
+                    // or it would be taken straight back in.
+                    ringArmed[i] = FreeSocketNear(i, capture) < 0;
+                    ringNear[i] = false;
+                    continue;
+                }
                 int near = r.IsHeld ? FreeSocketNear(i, preview) : -1;
                 bool isNear = near >= 0;
                 if (isNear && !ringNear[i] && tuning != null)
@@ -501,12 +528,15 @@ namespace MyVrGame.Puzzle
             {
                 return;
             }
+            // Let go next to a gap (also right after pulling it out): it goes (back) in.
+            ringArmed[i] = true;
             int j = FreeSocketNear(i, tuning != null ? tuning.ringCaptureRadius : 0.15f);
             if (j < 0)
             {
                 return;
             }
             AssignSocket(i, j);
+            ring.KeepWhereReleased(); // the gap takes it: no glide back to the tray
             // Taken by its socket: no more grabbing; it slides to the socket pose and locks there (UpdateRings).
             ring.CanGrab = false;
             ringSliding[i] = true;
@@ -523,12 +553,44 @@ namespace MyVrGame.Puzzle
         private void LockRing(int i)
         {
             ringSliding[i] = false;
+            ringLocked[i] = true;
             Grabbable ring = rings[i];
             ring.transform.SetParent(slots[i], true);
             ring.transform.SetPositionAndRotation(slots[i].position, slots[i].rotation);
             Haptic(ringSlideHand[i], tuning.ringLockHaptic);
             Play(clack);
             puzzle.RingLocked(i);
+            // A locked panel can be pulled out again until the light is lit (02-gameplay.md §5; OnLit locks everything).
+            ring.CanGrab = !puzzle.IsLit;
+        }
+
+        /// <summary>
+        /// A hand took panel <paramref name="ring"/>: when it sat locked in a gap it comes out (02-gameplay.md §5,
+        /// user 2026-12-12: a seated panel can be taken out again), the gap is free again and the step count drops.
+        /// </summary>
+        private void OnRingGrabbed(Hand hand, Grabbable ring)
+        {
+            int i = System.Array.IndexOf(rings, ring);
+            if (i < 0 || ringLocked == null || !ringLocked[i])
+            {
+                return;
+            }
+            if (!puzzle.RingUnlocked(i))
+            {
+                // Refused (light lit): let go and stay seated, no glide out of the gap.
+                ring.CanGrab = false;
+                ring.KeepWhereReleased();
+                return;
+            }
+            ringLocked[i] = false;
+            ringArmed[i] = false;
+            ringNear[i] = false;
+            ring.transform.SetParent(ringParent[i], true);
+            if (tuning != null)
+            {
+                Haptic(hand, tuning.ringNearHaptic);
+            }
+            Play(clack);
         }
 
         private void UpdateLens()
@@ -560,7 +622,8 @@ namespace MyVrGame.Puzzle
             for (int i = 0; i < returnables.Length; i++)
             {
                 Grabbable g = returnables[i];
-                if (g == null || !g.CanGrab)
+                int ring = returnableRing[i];
+                if (g == null || !g.CanGrab || (ring >= 0 && ringLocked[ring]))
                 {
                     continue;
                 }
@@ -722,6 +785,40 @@ namespace MyVrGame.Puzzle
             rings[index].transform.SetPositionAndRotation(slots[index].position + slots[index].forward * 0.05f, slots[index].rotation);
             OnRingReleased(Hand.Right, rings[index]);
         }
+
+        /// <summary>
+        /// Take locked panel <paramref name="index"/> out of its gap and let go of it <paramref name="pullOut"/> m out
+        /// along the gap's outward normal (beyond the capture distance: like any loose panel it glides back to the tray). Returns false when the panel was
+        /// not locked or may no longer be taken (light lit).
+        /// </summary>
+        public bool SimulateRemoveRing(int index, float pullOut = 0.3f)
+        {
+            if (ringLocked == null || index < 0 || index >= rings.Length || rings[index] == null || !ringLocked[index] ||
+                !rings[index].CanGrab)
+            {
+                return false;
+            }
+            Grabbable r = rings[index];
+            Transform socket = slots[index];
+            r.BeginGrab(Hand.Right, new Pose(r.transform.position, r.transform.rotation));
+            if (!r.IsHeld || ringLocked[index])
+            {
+                return false;
+            }
+            r.transform.position = socket.position + socket.forward * pullOut;
+            UpdateRings(0f);
+            r.EndGrab();
+            return true;
+        }
+
+        /// <summary>Loose panel <paramref name="index"/> (tests, scenarios).</summary>
+        public Grabbable Ring(int index) => index >= 0 && index < rings.Length ? rings[index] : null;
+
+        /// <summary>The gap panel <paramref name="index"/> is bound to now (tests, scenarios).</summary>
+        public Transform RingSocket(int index) => slots != null && index >= 0 && index < slots.Length ? slots[index] : null;
+
+        /// <summary>Panel <paramref name="index"/> sits locked in a gap (tests, scenarios).</summary>
+        public bool IsRingLocked(int index) => ringLocked != null && index >= 0 && index < ringLocked.Length && ringLocked[index];
 
         /// <summary>Turn the lens frame so the beam points at the sea (step 7).</summary>
         public void SimulateAimLensAtSea()

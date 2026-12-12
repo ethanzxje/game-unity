@@ -124,5 +124,24 @@ namespace MyVrGame.Controls
         {
             return separation > resetSeparation || (trackedIsFree && separation > snapSeparation);
         }
+
+        /// <summary>
+        /// Cosine of the steepest angle from straight down at which the tracked palm counts as pushed down through a top
+        /// surface (table, desk, tray): 0.7 ≈ within 45° of vertical.
+        /// </summary>
+        public const float PushedDownCos = 0.7f;
+
+        /// <summary>
+        /// True when the tracked palm lies (mostly) straight below the visual palm: the hand is pressed down into a
+        /// table top. The snap through thin things is then refused even when the space under the top is free (user
+        /// 2026-12-12: the hand dropped under the repair table, whose collider is only its 4 cm top); only the reset
+        /// distance (rig moved) still jumps. Walls stay as they were: there the visual is beside the tracked palm.
+        /// </summary>
+        public static bool PushedDownThroughTop(Vector3 visualPalm, Vector3 trackedPalm)
+        {
+            Vector3 up = visualPalm - trackedPalm;
+            float sqr = up.sqrMagnitude;
+            return sqr > MinMove * MinMove && up.y >= PushedDownCos * Mathf.Sqrt(sqr);
+        }
     }
 }
