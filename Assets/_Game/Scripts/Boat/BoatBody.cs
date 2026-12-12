@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MyVrGame.Water;
 using Unity.Profiling;
 using UnityEngine;
@@ -10,11 +11,15 @@ namespace MyVrGame.Boat
     /// pushes the boat (closed system): the oars' reaction arrives through the oarlock and hand joints of <c>OarRig</c>.
     /// Test seams: <see cref="Speed"/>, <see cref="YawRate"/>, <see cref="Pose"/>; <see cref="ManualStepping"/> +
     /// <see cref="Step"/> let scripted scenarios advance the physics themselves.
+    /// <see cref="SetMoored"/> ties the boat up while the player is ashore: it holds its pose until released.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class BoatBody : MonoBehaviour
     {
         private static readonly ProfilerMarker HullMarker = new ProfilerMarker("Boat.Hull");
+
+        // Scratch for SetMoored (joints on the boat); filled and cleared inside one call, never per step.
+        private static readonly List<Joint> JointScratch = new List<Joint>(4);
 
         [SerializeField] private BoatTuning tuning;
         [Tooltip("Closed hull proxy, ≤ 200 triangles, readable (11-open-questions.md).")]
@@ -29,12 +34,41 @@ namespace MyVrGame.Boat
         private WaterQuery waterOverride;
         [System.NonSerialized] private bool initialized;
         private bool wasClamped;
+        private bool moored;
 
         /// <summary>When true, <c>FixedUpdate</c> does nothing and the owner calls <see cref="Step"/> (scripted scenarios).</summary>
         public bool ManualStepping { get; set; }
 
         public Rigidbody Body => body;
         public BoatTuning Tuning => tuning;
+
+        /// <summary>
+        /// True while the boat is tied up (<see cref="SetMoored"/>): the body is kinematic, holds its pose and gets no
+        /// hull, water or limit pass; <see cref="Speed"/> and <see cref="YawRate"/> read 0, <see cref="LastHull"/> is empty.
+        /// </summary>
+        public bool Moored => moored;
+
+        /// <summary>
+        /// Tie the boat up or cast it off (02-gameplay.md 4b "On foot": the player ashore finds the boat where it was left).
+        /// Moored: velocities are zeroed, the body becomes kinematic at its current physics pose and <see cref="Step"/>
+        /// does nothing, with <c>FixedUpdate</c> stepping and with <see cref="ManualStepping"/> alike; bodies jointed
+        /// to the boat (the oars) keep their motion relative to it, so stopping the boat does not swing them.
+        /// Released: dynamic again from rest (no impulse); the hull forces resume with the next step.
+        /// Idempotent; may be called before <see cref="Initialize"/> (applied when the body is set up).
+        /// </summary>
+        public void SetMoored(bool value)
+        {
+            if (moored == value)
+            {
+                return;
+            }
+            moored = value;
+            Initialize();
+            if (initialized)
+            {
+                ApplyMoored();
+            }
+        }
 
         /// <summary>Water used by the hull: the override (tests) or the scene's registered water; null = none loaded.</summary>
         public WaterQuery Water
@@ -130,6 +164,51 @@ namespace MyVrGame.Boat
             limits = new BoatLimits(tuning.MaxSpeed, tuning.MaxYawRateDegrees);
             drag = tuning.ToHullDrag();
             initialized = true;
+            if (moored)
+            {
+                ApplyMoored();
+            }
+        }
+
+        // Bring the rigidbody in line with the moored flag. Velocities are only ever written while the body is
+        // dynamic (Unity warns about velocity writes on a kinematic body).
+        private void ApplyMoored()
+        {
+            if (moored)
+            {
+                if (!body.isKinematic)
+                {
+                    // The boat's frame stops: take its motion out of the bodies jointed to it (the oars on their
+                    // oarlocks), so they keep their motion relative to the boat instead of being yanked by the joints.
+                    GetComponents(JointScratch);
+                    for (int i = 0; i < JointScratch.Count; i++)
+                    {
+                        Rigidbody other = JointScratch[i].connectedBody;
+                        if (other != null && other != body && !other.isKinematic)
+                        {
+                            other.linearVelocity -= body.GetPointVelocity(other.worldCenterOfMass);
+                            other.angularVelocity -= body.angularVelocity;
+                        }
+                    }
+                    JointScratch.Clear();
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                    body.isKinematic = true;
+                }
+                last = default;
+                wasClamped = false;
+            }
+            else if (body.isKinematic)
+            {
+                body.isKinematic = false;
+                // Same mass properties as before mooring, whatever the engine did with them meanwhile.
+                body.centerOfMass = tuning.CenterOfMass;
+                body.inertiaTensor = tuning.Inertia;
+                body.inertiaTensorRotation = Quaternion.identity;
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.WakeUp();
+            }
         }
 
         /// <summary>One physics step of the hull at water time <paramref name="waterTime"/> (s, wrapped).</summary>
@@ -143,6 +222,12 @@ namespace MyVrGame.Boat
                 {
                     return;
                 }
+            }
+            if (moored)
+            {
+                // Tied up: the kinematic body holds its pose; no forces, no velocity writes.
+                last = default;
+                return;
             }
             WaterQuery water = Water;
             if (water == null)

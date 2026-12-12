@@ -16,6 +16,10 @@ namespace MyVrGame.Boat
         [SerializeField] private float waterLevel;
         [Tooltip("Seated eye height above the water (07-comfort.md).")]
         [SerializeField] private float eyeHeightAboveWater = 0.9f;
+        [Tooltip("Bow tip at the waterline in the boat's local frame (stepping ashore measures from here, 02-gameplay.md 4b).")]
+        [SerializeField] private Vector3 bowLocal = new Vector3(0f, 0f, 1.6f);
+
+        [System.NonSerialized] private bool occupied = true;
 
         /// <summary>The boat body transform (interpolated pose).</summary>
         public Transform Boat => boat;
@@ -29,8 +33,22 @@ namespace MyVrGame.Boat
         /// <summary>Seated eye height above water (m).</summary>
         public float EyeHeightAboveWater => eyeHeightAboveWater;
 
+        /// <summary>World position of the bow tip.</summary>
+        public Vector3 BowWorld => boat != null ? boat.TransformPoint(bowLocal) : transform.position;
+
+        /// <summary>
+        /// True while the player sits here (default). False while the player is ashore (02-gameplay.md 4b): the oars
+        /// ignore the hands and rest. Set by the shore controller only.
+        /// </summary>
+        public bool Occupied
+        {
+            get => occupied;
+            set => occupied = value;
+        }
+
         private void OnEnable()
         {
+            occupied = true;
             if (anchor != null)
             {
                 anchor.Set(this);

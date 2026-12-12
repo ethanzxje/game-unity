@@ -11,6 +11,8 @@ namespace MyVrGame.Boat
     /// smoothing, no lag); boat pitch, roll and heave reach the view only through the "Boat motion" setting (default
     /// None). The head recenter / height offset is applied only at start, on an explicit recenter and on resume from
     /// pause, each behind the 0.2 s fade (07-comfort.md, "Recenter and height").
+    /// On foot (02-gameplay.md 4b) it instead copies the walking body: feet position + standing eye height, the body's
+    /// fixed yaw (no stick turning), rigidly; the shore controller switches modes behind its fade.
     /// Hierarchy: rig root (this) → <c>recenterOffset</c> → OVRCameraRig → TrackingSpace → CenterEyeAnchor (head).
     /// </summary>
     [DefaultExecutionOrder(100)]
@@ -41,6 +43,8 @@ namespace MyVrGame.Boat
         private Vector3 seatLocalOffset;
         private float boatMeanY;
         private Vector2 cameraPitchRoll;
+        private Transform walkBody;
+        private float walkEyeHeight;
 
         /// <summary>Pitch (x) and roll (y) passed from the boat to the view, degrees. 0 with setting None.</summary>
         public Vector2 CameraPitchRoll => cameraPitchRoll;
@@ -50,6 +54,26 @@ namespace MyVrGame.Boat
 
         /// <summary>Number of recenters applied since enable (tests: recenter only on the listed occasions).</summary>
         public int RecenterCount { get; private set; }
+
+        /// <summary>True while the rig follows a walking body instead of the boat seat.</summary>
+        public bool OnFoot => walkBody != null;
+
+        /// <summary>
+        /// Follow <paramref name="body"/> (feet at its position, yaw = its yaw) with the eye <paramref name="eyeHeight"/>
+        /// above the feet. Call behind a fade (the view jumps).
+        /// </summary>
+        public void FollowBody(Transform body, float eyeHeight)
+        {
+            walkBody = body;
+            walkEyeHeight = eyeHeight;
+        }
+
+        /// <summary>Back to the boat seat. Call behind a fade.</summary>
+        public void FollowSeat()
+        {
+            walkBody = null;
+            OnSeatChanged(); // the boat may have moved since: restart the heave mean from its current height
+        }
 
         /// <summary>The "Boat motion in view" setting.</summary>
         public BoatMotionInView BoatMotion
@@ -161,6 +185,13 @@ namespace MyVrGame.Boat
 
         private void Follow()
         {
+            if (walkBody != null)
+            {
+                cameraPitchRoll = Vector2.zero;
+                Quaternion yaw = Quaternion.Euler(0f, RigPoseMath.Yaw(walkBody.rotation), 0f);
+                transform.SetPositionAndRotation(walkBody.position + new Vector3(0f, walkEyeHeight, 0f), yaw);
+                return;
+            }
             BoatSeat seat = seatAnchor != null ? seatAnchor.Seat : null;
             if (seat == null || seat.Boat == null)
             {

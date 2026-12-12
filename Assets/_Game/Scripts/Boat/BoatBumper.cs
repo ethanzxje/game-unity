@@ -59,6 +59,13 @@ namespace MyVrGame.Boat
                 }
             }
             LastDeceleration = 0f;
+            if (body.isKinematic)
+            {
+                // Moored boat (BoatBody.SetMoored): it cannot be braked and nobody is aboard to feel a bump; whatever
+                // drifts into it is stopped by the contact solver.
+                engaged = false;
+                return;
+            }
             Vector3 origin = body.position;
             Quaternion rotation = body.rotation;
             // The scene is read every step, never cached: an instance made in one scene and moved to another (additive

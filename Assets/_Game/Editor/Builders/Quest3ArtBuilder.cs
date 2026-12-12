@@ -646,7 +646,9 @@ namespace MyVrGame.EditorTools.Builders
         /// WoodHouse: stilt house + dock, origin on the water under the house, door/stairs/dock toward +Z (README).
         /// The FloorCrack model (same frame) replaces the house's two floor panels: its 4 stages sit on the same pivot,
         /// stage 0 active, each with the same BoxCollider so the floor stays walkable whichever stage shows. The door is
-        /// a closed static box for now (no vendor runtime scripts; door/crack behavior is gameplay work).
+        /// built standing open (swung 95° inward about its hinge, BoxCollider with it) so the player can walk in on foot
+        /// (02-gameplay.md 4b, decision log 2026-12-12); door behaviour is later gameplay work. Stairs and the door sill
+        /// get invisible ramp colliders (<see cref="AddWalkRamps"/>) so walking over them has no step pops.
         /// </summary>
         private static void BuildWoodHouse(StringBuilder log)
         {
@@ -657,6 +659,8 @@ namespace MyVrGame.EditorTools.Builders
                 AddMeshCollider(inst, "WH_House_LOD0", "WH_House_LOD2");
                 AddMeshCollider(inst, "WH_Dock_LOD0", "WH_Dock_LOD2");
                 AddBox(Find(inst, "WH_Door_Mesh"));
+                OpenDoor(Find(inst, "WH_Door"));
+                AddWalkRamps(root.transform);
                 AddLods(Find(inst, "WH_House").gameObject, Find(inst, "WH_House"), HouseLods);
                 AddLods(Find(inst, "WH_Dock").gameObject, Find(inst, "WH_Dock"), HouseLods);
                 Find(inst, "WH_Floor_Panel_Normal").gameObject.SetActive(false);
@@ -693,6 +697,69 @@ namespace MyVrGame.EditorTools.Builders
                 throw;
             }
             Save(root, WoodHousePrefab, log);
+        }
+
+        /// <summary>Door swing (degrees about world up, + = inward: the door leaf lies along +X from the hinge, the room is −Z).</summary>
+        public const float DoorOpenDegrees = 95f;
+
+        /// <summary>
+        /// WoodHouse walking surfaces measured from the model's colliders (2 cm raycast grid, 2026-12-12, house frame):
+        /// dock deck 0.76 m; 5 steps of 0.19 m rise / 0.31 m run, nosings from (z 4.92, 0.95 m) to (z 3.68, 1.71 m);
+        /// porch 1.90 m from z 3.34; door sill 2.04 m (0.14 m) at z 2.34–2.28 over the door opening x 1.15–2.13.
+        /// Invisible ramps make every one of them a slope change instead of a step (no camera pops, 07-comfort.md
+        /// vertical speed ≤ 1.0 m/s): the stair ramp runs 2 cm over the nosing line (≈ 31.5°), its low end sunk into
+        /// the deck; a flat landing bridges its top to the porch; two 19° ramps lead over the door sill.
+        /// </summary>
+        public static readonly Vector3 StairLow = new Vector3(1.65f, 0.76f, 5.263f);
+        public static readonly Vector3 StairHigh = new Vector3(1.65f, 1.90f, 3.403f);
+        public const float StairWidth = 1.5f;
+        public const float StairLandingEndZ = 3.2f;
+        public static readonly Vector3 SillOutsideLow = new Vector3(1.64f, 1.90f, 2.75f);
+        public static readonly Vector3 SillOutsideHigh = new Vector3(1.64f, 2.04f, 2.34f);
+        public static readonly Vector3 SillInsideHigh = new Vector3(1.64f, 2.04f, 2.28f);
+        public static readonly Vector3 SillInsideLow = new Vector3(1.64f, 1.90f, 1.87f);
+        public const float SillWidth = 0.95f;
+
+        /// <summary>How far (m, along the slope) a ramp's low end is carried on below the floor it starts from.</summary>
+        public const float RampSink = 0.15f;
+
+        private const float RampThickness = 0.1f;
+
+        private static void OpenDoor(Transform door)
+        {
+            // The prefab root is at the origin while building, so world = house frame.
+            door.RotateAround(door.position, Vector3.up, DoorOpenDegrees);
+        }
+
+        private static void AddWalkRamps(Transform root)
+        {
+            AddRamp(root, "WH_StairRamp", StairLow, StairHigh, StairWidth);
+            AddFlat(root, "WH_StairLanding", StairHigh, StairLandingEndZ, StairWidth);
+            AddRamp(root, "WH_SillRampOutside", SillOutsideLow, SillOutsideHigh, SillWidth);
+            AddFlat(root, "WH_SillTop", SillOutsideHigh, SillInsideHigh.z, SillWidth);
+            AddRamp(root, "WH_SillRampInside", SillInsideLow, SillInsideHigh, SillWidth);
+        }
+
+        /// <summary>Box collider whose top face runs from <paramref name="low"/> up to <paramref name="high"/> (house frame).</summary>
+        private static void AddRamp(Transform root, string name, Vector3 low, Vector3 high, float width)
+        {
+            Vector3 dir = (high - low).normalized;
+            Vector3 sunk = low - dir * RampSink;
+            Quaternion rotation = Quaternion.LookRotation(dir, Vector3.up);
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.transform.localRotation = rotation;
+            go.transform.localPosition = (sunk + high) * 0.5f - rotation * Vector3.up * (RampThickness * 0.5f);
+            go.AddComponent<BoxCollider>().size = new Vector3(width, RampThickness, (high - sunk).magnitude);
+        }
+
+        /// <summary>Flat box collider, top at <paramref name="from"/>.y, from z = from.z to <paramref name="toZ"/>.</summary>
+        private static void AddFlat(Transform root, string name, Vector3 from, float toZ, float width)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(from.x, from.y - RampThickness * 0.5f, (from.z + toZ) * 0.5f);
+            go.AddComponent<BoxCollider>().size = new Vector3(width, RampThickness, Mathf.Abs(from.z - toZ));
         }
 
         /// <summary>

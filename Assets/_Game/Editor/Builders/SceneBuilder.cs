@@ -71,6 +71,8 @@ namespace MyVrGame.EditorTools.Builders
             // Foundation: the rowing pool is the first content scene (10-roadmap.md Phase 1 order).
             BuilderUtil.SetString(flow, "firstScene", RowingPoolLayout.SceneName);
 
+            BuildShore(eye, fader);
+
             var telemetryGo = new GameObject("TelemetryRecorder");
             TelemetryRecorder recorder = telemetryGo.AddComponent<TelemetryRecorder>();
             BuilderUtil.SetRef(recorder, "channel", telemetry);
@@ -88,7 +90,47 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"Could not save {path}.");
             }
-            log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow, TelemetryRecorder, CaptureView_Start");
+            log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow, PlayerBody, ShoreController, TelemetryRecorder, CaptureView_Start");
+        }
+
+        /// <summary>
+        /// On foot (02-gameplay.md 4b): the walking body (CharacterController, inactive while seated) and the shore
+        /// controller that steps between the boat and the landing spots. Numbers: 02-gameplay.md 4b table.
+        /// </summary>
+        private static void BuildShore(Camera eye, ScreenFader fader)
+        {
+            var inputAnchor = BuilderUtil.LoadOrCreate<MyVrGame.Controls.InputGatewayAnchor>(RigBuilder.InputAnchorPath);
+            var seatAnchor = BuilderUtil.LoadOrCreate<MyVrGame.Boat.BoatSeatAnchor>(RigBuilder.SeatAnchorPath);
+            var spots = BuilderUtil.LoadOrCreate<MyVrGame.Shore.LandingSpotSet>(RowingPoolBuilder.LandingSpotSetPath);
+            var motion = BuilderUtil.LoadOrCreate<FloatEventChannel>(RigBuilder.Channel("OnFootMotion"));
+            var onFoot = BuilderUtil.LoadOrCreate<BoolEventChannel>(RigBuilder.Channel("OnFootChanged"));
+            var haptics = BuilderUtil.LoadOrCreate<MyVrGame.Controls.HapticRequestEventChannel>(RigBuilder.Channel("HapticRequested"));
+
+            var bodyGo = new GameObject("PlayerBody");
+            CharacterController cc = bodyGo.AddComponent<CharacterController>();
+            cc.radius = 0.25f;
+            cc.height = 1.8f;
+            cc.center = new Vector3(0f, 0.9f, 0f);
+            cc.stepOffset = 0.3f;
+            cc.slopeLimit = 45f;
+            cc.skinWidth = 0.02f;
+            cc.minMoveDistance = 0f;
+            cc.enabled = false;
+            var body = bodyGo.AddComponent<MyVrGame.Shore.WalkBody>();
+            BuilderUtil.SetRef(body, "inputAnchor", inputAnchor);
+            BuilderUtil.SetRef(body, "head", eye.transform);
+            BuilderUtil.SetRef(body, "motionChanged", motion);
+
+            var shoreGo = new GameObject("ShoreController");
+            var shore = shoreGo.AddComponent<MyVrGame.Shore.ShoreController>();
+            BuilderUtil.SetRef(shore, "inputAnchor", inputAnchor);
+            BuilderUtil.SetRef(shore, "seatAnchor", seatAnchor);
+            BuilderUtil.SetRef(shore, "landingSpots", spots);
+            BuilderUtil.SetRef(shore, "walkBody", body);
+            BuilderUtil.SetRef(shore, "rigFollower", eye.GetComponentInParent<MyVrGame.Boat.RigFollower>(true));
+            BuilderUtil.SetRef(shore, "fader", fader);
+            BuilderUtil.SetRef(shore, "hapticRequested", haptics);
+            BuilderUtil.SetRef(shore, "onFootChanged", onFoot);
         }
 
         private static Camera BuildRig(Scene scene, StringBuilder log)

@@ -25,6 +25,8 @@ namespace MyVrGame.Core.Settings
         public float snapTurnDegrees = 45f;
         public float smoothTurnDegreesPerSecond = 90f;
         public VignetteLevel vignette = VignetteLevel.Off;
+        // On foot (02-gameplay.md 4b, user 2026-12-12): its own vignette, Low by default; the boat's stays Off.
+        public VignetteLevel onFootVignette = VignetteLevel.Low;
         public BoatMotionLevel boatMotion = BoatMotionLevel.None;
         public PaddlingMode paddling = PaddlingMode.Physical;
         // 02-gameplay.md "Rowing": Easy (blades dip themselves, course assist) is the default; Realistic is the option.
@@ -71,6 +73,10 @@ namespace MyVrGame.Core.Settings
             if (!Enum.IsDefined(typeof(VignetteLevel), vignette))
             {
                 vignette = VignetteLevel.Off;
+            }
+            if (!Enum.IsDefined(typeof(VignetteLevel), onFootVignette))
+            {
+                onFootVignette = VignetteLevel.Low;
             }
             if (!Enum.IsDefined(typeof(BoatMotionLevel), boatMotion))
             {
