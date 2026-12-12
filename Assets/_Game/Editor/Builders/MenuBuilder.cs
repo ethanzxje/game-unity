@@ -1,0 +1,649 @@
+using System.IO;
+using System.Text;
+using MyVrGame.Controls;
+using MyVrGame.Core.Comfort;
+using MyVrGame.Core.Events;
+using MyVrGame.Core.Pause;
+using MyVrGame.Core.Settings;
+using MyVrGame.UI;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using SettingsService = MyVrGame.Core.Settings.SettingsService;
+
+namespace MyVrGame.EditorTools.Builders
+{
+    /// <summary>
+    /// Builds the pause menu and the guide cards (06-ui-ux.md "Visual language", "Screens and panels", "Guide cards";
+    /// references Menu1.png and the sheet's "Talk to father" card): generated UI sprites, the two UI materials
+    /// (MyVrGame/UIPanel, MyVrGame/UIText on the LiberationSans SDF atlas), the guide card data G01–G09 (texts from
+    /// docs/game/team-sheet/04-puzzle-controls-guide.md), the channels, and the prefabs PauseMenu / GuideCard.
+    /// <see cref="AddToPersistent"/> places and wires them in the persistent scene. Idempotent.
+    /// Canvas units are millimetres (canvas scale 0.001).
+    /// </summary>
+    public static class MenuBuilder
+    {
+        public const string UiArtDir = SceneBuilder.CodeRoot + "/Art/UI";
+        public const string UiDataDir = SceneBuilder.CodeRoot + "/Data/UI";
+        public const string PrefabDir = SceneBuilder.CodeRoot + "/Prefabs/UI";
+        public const string MenuPrefabPath = PrefabDir + "/PauseMenu.prefab";
+        public const string CardPrefabPath = PrefabDir + "/GuideCard.prefab";
+        public const string PanelMaterialPath = SceneBuilder.CodeRoot + "/Art/Materials/M_UI_Panel.mat";
+        public const string TextMaterialPath = SceneBuilder.CodeRoot + "/Art/Materials/M_UI_Text.mat";
+        public const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+        public const string CardSetPath = UiDataDir + "/GuideCards.asset";
+        public const string UiTextPath = UiDataDir + "/UiText.asset";
+
+        private const float CanvasScale = 0.001f;
+
+        // 06-ui-ux.md "Visual language".
+        private static readonly Color PanelBg = Hex("0E2A30", 0.94f);
+        private static readonly Color PanelBorder = Hex("7FC8CC", 0.55f);
+        private static readonly Color Glow = Hex("7FC8CC", 0.30f);
+        private static readonly Color CardBg = Hex("032141", 0.92f);
+        private static readonly Color CardBorder = new Color(1f, 1f, 1f, 0.15f);
+        private static readonly Color Gold = Hex("F4C66B", 1f);
+        private static readonly Color Cream = Hex("F3EBDD", 1f);
+        private static readonly Color Grey = Hex("B9C2C8", 1f);
+        private static readonly Color RowFill = Hex("133940", 1f);
+        private static readonly Color RowBorder = Hex("2F5C63", 1f);
+        private static readonly Color TrackBg = Hex("2B3E42", 1f);
+        private static readonly Color Faint = new Color(0.953f, 0.922f, 0.867f, 0.16f);
+
+        private static Sprite roundSprite;
+        private static Sprite outlineSprite;
+        private static Sprite circleSprite;
+        private static Sprite glowSprite;
+        private static Material panelMaterial;
+        private static Material textMaterial;
+        private static TMP_FontAsset font;
+
+        /// <summary>Assets and prefabs (no scene).</summary>
+        public static void Build(StringBuilder log)
+        {
+            LoadOrBuildArt();
+            BuildChannels();
+            BuildData();
+            BuildCardPrefab();
+            BuildMenuPrefab();
+            log.AppendLine($"ui: {MenuPrefabPath}, {CardPrefabPath}, {CardSetPath} (G01–G09), {UiTextPath}");
+        }
+
+        /// <summary>Place the settings service, guide director + card and pause menu in the persistent scene.</summary>
+        public static void AddToPersistent(Scene scene, Camera eye, PauseController pause, MyVrGame.Core.Flow.GameFlow flow, string firstScene, StringBuilder log)
+        {
+            Transform rigRoot = eye.transform.root;
+            var settingsAnchor = BuilderUtil.LoadOrCreate<GameSettingsAnchor>(RigBuilder.SettingsAnchorPath);
+            var inputAnchor = BuilderUtil.LoadOrCreate<InputGatewayAnchor>(RigBuilder.InputAnchorPath);
+
+            var settingsGo = new GameObject("SettingsService");
+            SceneManager.MoveGameObjectToScene(settingsGo, scene);
+            SettingsService service = settingsGo.AddComponent<SettingsService>();
+            BuilderUtil.SetRef(service, "anchor", settingsAnchor);
+            ComfortVignette vignette = rigRoot.GetComponentInChildren<ComfortVignette>(true);
+            if (vignette != null)
+            {
+                BuilderUtil.SetRef(service, "walkingVignette", vignette);
+            }
+
+            var card = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CardPrefabPath), scene);
+            var directorGo = new GameObject("GuideCardDirector");
+            SceneManager.MoveGameObjectToScene(directorGo, scene);
+            GuideCardDirector director = directorGo.AddComponent<GuideCardDirector>();
+            BuilderUtil.SetRef(director, "cards", AssetDatabase.LoadAssetAtPath<GuideCardSet>(CardSetPath));
+            BuilderUtil.SetRef(director, "view", card.GetComponent<GuideCardView>());
+            BuilderUtil.SetRef(director, "guideRequested", Channel<StringEventChannel>("GuideRequested"));
+            BuilderUtil.SetRef(director, "guideDone", Channel<StringEventChannel>("GuideDone"));
+            BuilderUtil.SetRef(director, "pauseChanged", Channel<BoolEventChannel>("PauseChanged"));
+            BuilderUtil.SetRef(director, "inputAnchor", inputAnchor);
+            BuilderUtil.SetRef(director, "head", eye.transform);
+            BuilderUtil.SetRef(director, "rigRoot", rigRoot);
+            BuilderUtil.SetRef(director, "recenterApplied", Channel<VoidEventChannel>("RecenterApplied"));
+
+            var menu = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(MenuPrefabPath), scene);
+            PauseMenuView view = menu.GetComponent<PauseMenuView>();
+            BuilderUtil.SetRef(view, "pause", pause);
+            BuilderUtil.SetRef(view, "flow", flow);
+            BuilderUtil.SetRef(view, "settings", service);
+            BuilderUtil.SetRef(view, "guides", director);
+            BuilderUtil.SetRef(view, "inputAnchor", inputAnchor);
+            BuilderUtil.SetRef(view, "head", eye.transform);
+            BuilderUtil.SetString(view, "firstScene", firstScene);
+            log.AppendLine("persistent: SettingsService, GuideCardDirector + GuideCard, PauseMenu");
+        }
+
+        /// <summary>Stand-in story trigger: request <paramref name="cardId"/> <paramref name="delay"/> s after the scene starts.</summary>
+        public static void AddGuideTrigger(Scene scene, string cardId, float delay)
+        {
+            var go = new GameObject("GuideTrigger_" + cardId);
+            SceneManager.MoveGameObjectToScene(go, scene);
+            GuideTrigger trigger = go.AddComponent<GuideTrigger>();
+            BuilderUtil.SetRef(trigger, "guideRequested", Channel<StringEventChannel>("GuideRequested"));
+            BuilderUtil.SetString(trigger, "cardId", cardId);
+            var so = new SerializedObject(trigger);
+            so.FindProperty("delaySeconds").floatValue = delay;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ------------------------------------------------------------------ assets
+
+        private static void LoadOrBuildArt()
+        {
+            BuilderUtil.EnsureFolder(UiArtDir);
+            // 128 px sprites, 1 px = 1 mm on the canvas (pixels per unit 100 = the canvas reference).
+            roundSprite = SpriteAsset("UI_RoundRect", 128, 36f, 0f, 40, false);
+            outlineSprite = SpriteAsset("UI_RoundOutline", 128, 36f, 3f, 40, false);
+            circleSprite = SpriteAsset("UI_Circle", 64, 32f, 0f, 0, false);
+            glowSprite = SpriteAsset("UI_Glow", 128, 36f, 0f, 60, true);
+
+            font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            if (font == null)
+            {
+                throw new System.InvalidOperationException($"{FontPath} missing: import TMP Essential Resources (06-ui-ux.md).");
+            }
+            panelMaterial = MaterialAsset(PanelMaterialPath, "MyVrGame/UIPanel", null);
+            textMaterial = MaterialAsset(TextMaterialPath, "MyVrGame/UIText", font.material);
+        }
+
+        private static Material MaterialAsset(string path, string shaderName, Material copyFrom)
+        {
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null)
+            {
+                throw new System.InvalidOperationException($"Shader {shaderName} not found.");
+            }
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = shader;
+            if (copyFrom != null)
+            {
+                // Atlas and SDF scale values of the font (TMP reads them from the material).
+                foreach (string p in new[] { "_GradientScale", "_TextureWidth", "_TextureHeight", "_WeightNormal", "_WeightBold", "_ScaleRatioA", "_ScaleRatioB", "_ScaleRatioC" })
+                {
+                    if (copyFrom.HasProperty(p))
+                    {
+                        mat.SetFloat(p, copyFrom.GetFloat(p));
+                    }
+                }
+                mat.SetTexture("_MainTex", copyFrom.GetTexture("_MainTex"));
+                mat.SetColor("_FaceColor", Color.white);
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>White rounded-rect sprite (filled, outline or soft glow) as a 9-slice PNG, written only when it changed.</summary>
+        private static Sprite SpriteAsset(string name, int size, float radius, float line, int border, bool glow)
+        {
+            string path = UiArtDir + "/" + name + ".png";
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color32[size * size];
+            float pad = glow ? 24f : 0.5f;
+            float half = size * 0.5f - pad;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float qx = Mathf.Abs(x + 0.5f - size * 0.5f) - (half - radius);
+                    float qy = Mathf.Abs(y + 0.5f - size * 0.5f) - (half - radius);
+                    float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
+                    float a;
+                    if (glow)
+                    {
+                        a = outside <= 0f ? 1f : Mathf.Exp(-(outside * outside) / (2f * 9f * 9f));
+                    }
+                    else if (line > 0f)
+                    {
+                        a = Mathf.Clamp01(0.5f - outside) * Mathf.Clamp01(outside + line + 0.5f);
+                    }
+                    else
+                    {
+                        a = Mathf.Clamp01(0.5f - outside);
+                    }
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(pixels);
+            byte[] png = tex.EncodeToPNG();
+            Object.DestroyImmediate(tex);
+            if (!File.Exists(path) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(path), png))
+            {
+                File.WriteAllBytes(path, png);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            bool dirty = importer.textureType != TextureImporterType.Sprite || importer.spriteBorder != new Vector4(border, border, border, border)
+                || importer.mipmapEnabled || !importer.alphaIsTransparency || importer.spritePixelsPerUnit != 100f;
+            if (dirty)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spriteBorder = new Vector4(border, border, border, border);
+                importer.spritePixelsPerUnit = 100f;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private static void BuildChannels()
+        {
+            BuilderUtil.LoadOrCreate<BoolEventChannel>(RigBuilder.Channel("MenuOpenChanged"));
+            BuilderUtil.LoadOrCreate<StringEventChannel>(RigBuilder.Channel("GuideRequested"));
+            BuilderUtil.LoadOrCreate<StringEventChannel>(RigBuilder.Channel("GuideDone"));
+        }
+
+        private static T Channel<T>(string name) where T : ScriptableObject
+        {
+            return BuilderUtil.LoadOrCreate<T>(RigBuilder.Channel(name));
+        }
+
+        private static void BuildData()
+        {
+            BuilderUtil.LoadOrCreate<UiText>(UiTextPath);
+            // Tab "guide" columns D, F, G, H (English text on the card, decision 2026-12-12); G01 timeout 10 s and
+            // its A-hold rule; the lamp-room cards hide when their object reports the action (column "hidden when").
+            const string grip = "GRIP · EITHER CONTROLLER";
+            const string both = "GRIP + TRIGGER · BOTH CONTROLLERS";
+            var cards = new[]
+            {
+                Card("G01", "A", "A · RIGHT CONTROLLER", "TALK TO FATHER", "Hold A to speak, release to send.", "No need to hold the radio.", GuideDoneRule.RightPrimaryHoldRelease, 10f, -15f),
+                Card("G02", "GRIP", grip, "PICK UP", "Hold Grip to pick up, release to let go.", "Objects glow when your hand is near.", GuideDoneRule.External, 0f, 0f),
+                Card("G03", "GRIP\nTRIG", both, "OPEN THE MATCHBOX", "Hold the box with Grip, pull the tray with Trigger.", "Pinch a match with Trigger.", GuideDoneRule.External, 0f, 0f),
+                Card("G04", "TRIG", "TRIGGER · MATCH HAND", "STRIKE A MATCH", "Keep Trigger held and drag the match along the box.", "", GuideDoneRule.External, 0f, 0f),
+                Card("G05", "GRIP", grip, "ANGLE THE MIRROR", "Hold Grip on the edge, then turn and tilt.", "Let go to keep the angle.", GuideDoneRule.External, 0f, 0f),
+                Card("G06", "GRIP", grip, "FIT THE LENS RING", "Line the ring up with a groove, then release Grip.", "A soft pulse means it is close.", GuideDoneRule.External, 0f, 0f),
+                Card("G07", "GRIP", grip, "TURN THE LENS", "Hold Grip on the frame and turn it.", "Let go to keep it in place.", GuideDoneRule.External, 0f, 0f),
+                Card("G08", "GRIP\nTRIG", both, "READ THE LOGBOOK", "Hold it with Grip, flip pages with Trigger.", "", GuideDoneRule.External, 0f, 0f),
+                Card("G09", "GRIP\nTRIG", both, "WIND THE MUSIC BOX", "Hold the box with Grip, turn the key with Trigger.", "One full turn plays the tune.", GuideDoneRule.External, 0f, 0f),
+            };
+            var set = BuilderUtil.LoadOrCreate<GuideCardSet>(CardSetPath);
+            var so = new SerializedObject(set);
+            SerializedProperty list = so.FindProperty("cards");
+            list.arraySize = cards.Length;
+            for (int i = 0; i < cards.Length; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = cards[i];
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static GuideCardDefinition Card(string id, string chip, string label, string title, string main, string sub,
+            GuideDoneRule rule, float timeout, float yaw)
+        {
+            var card = BuilderUtil.LoadOrCreate<GuideCardDefinition>(UiDataDir + "/GuideCards/" + id + ".asset");
+            var so = new SerializedObject(card);
+            so.FindProperty("id").stringValue = id;
+            so.FindProperty("chip").stringValue = chip;
+            so.FindProperty("buttonLabel").stringValue = label;
+            so.FindProperty("title").stringValue = title;
+            so.FindProperty("mainLine").stringValue = main;
+            so.FindProperty("subLine").stringValue = sub;
+            so.FindProperty("doneRule").enumValueIndex = (int)rule;
+            so.FindProperty("timeoutSeconds").floatValue = timeout;
+            so.FindProperty("yawOffsetDegrees").floatValue = yaw;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return card;
+        }
+
+        // ------------------------------------------------------------------ guide card
+
+        private static void BuildCardPrefab()
+        {
+            var root = new GameObject("GuideCard", typeof(RectTransform));
+            try
+            {
+                Canvas canvas = MakeCanvas(root, new Vector2(700f, 240f));
+                CanvasGroup group = root.AddComponent<CanvasGroup>();
+                group.interactable = false;
+                group.blocksRaycasts = false;
+                Transform t = root.transform;
+
+                Img(t, "Background", Vector2.zero, new Vector2(700f, 240f), roundSprite, CardBg, 1.5f);
+                Img(t, "Border", Vector2.zero, new Vector2(700f, 240f), outlineSprite, CardBorder, 3f);
+
+                Image art = Img(t, "ControllerArt", new Vector2(-262f, 0f), new Vector2(140f, 200f), null, Color.white, 1f);
+                art.preserveAspect = true;
+                art.enabled = false;
+                Image chipBg = Img(t, "ChipLarge", new Vector2(-262f, 0f), new Vector2(110f, 110f), circleSprite, Gold, 1f);
+                TextMeshProUGUI chipLarge = Txt(chipBg.transform, "Chip", Vector2.zero, new Vector2(96f, 80f), "A", 40f, CardBg, TextAlignmentOptions.Center, 0f, FontStyles.Bold);
+                chipLarge.enableAutoSizing = true;
+                chipLarge.fontSizeMin = 16f;
+                chipLarge.fontSizeMax = 44f;
+                Img(t, "Divider", new Vector2(-180f, 0f), new Vector2(2f, 190f), null, new Color(1f, 1f, 1f, 0.25f), 1f);
+
+                TextMeshProUGUI label = Txt(t, "ButtonLabel", new Vector2(85f, 88f), new Vector2(490f, 28f), "A · RIGHT CONTROLLER", 18f, Gold, TextAlignmentOptions.Left, 8f, FontStyles.Bold);
+                TextMeshProUGUI title = Txt(t, "Title", new Vector2(85f, 48f), new Vector2(490f, 52f), "TALK TO FATHER", 44f, Cream, TextAlignmentOptions.Left, 2f, FontStyles.Bold);
+                title.enableAutoSizing = true;
+                title.fontSizeMin = 28f;
+                title.fontSizeMax = 44f;
+                Img(t, "Rule", new Vector2(85f, 16f), new Vector2(490f, 2f), null, Gold, 1f);
+                TextMeshProUGUI main = Txt(t, "MainLine", new Vector2(85f, -22f), new Vector2(490f, 56f), "Hold A to speak, release to send.", 25f, Hex("F7F3EC", 1f), TextAlignmentOptions.TopLeft, 0f, FontStyles.Normal);
+                main.enableAutoSizing = true;
+                main.fontSizeMin = 20f;
+                main.fontSizeMax = 25f;
+                TextMeshProUGUI sub = Txt(t, "SubLine", new Vector2(85f, -72f), new Vector2(490f, 30f), "No need to hold the radio.", 20f, Grey, TextAlignmentOptions.TopLeft, 0f, FontStyles.Normal);
+
+                GuideCardView view = root.AddComponent<GuideCardView>();
+                BuilderUtil.SetRef(view, "canvas", canvas);
+                BuilderUtil.SetRef(view, "group", group);
+                BuilderUtil.SetRef(view, "chipSmall", chipLarge);
+                BuilderUtil.SetRef(view, "buttonLabel", label);
+                BuilderUtil.SetRef(view, "title", title);
+                BuilderUtil.SetRef(view, "mainLine", main);
+                BuilderUtil.SetRef(view, "subLine", sub);
+                BuilderUtil.SetRef(view, "chipLarge", chipLarge);
+                BuilderUtil.SetRef(view, "chipLargeRoot", chipBg.gameObject);
+                BuilderUtil.SetRef(view, "art", art);
+                SavePrefab(root, CardPrefabPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        // ------------------------------------------------------------------ pause menu
+
+        private static void BuildMenuPrefab()
+        {
+            var root = new GameObject("PauseMenu");
+            try
+            {
+                PauseMenuView view = root.AddComponent<PauseMenuView>();
+                var panelGo = new GameObject("Panel", typeof(RectTransform));
+                panelGo.transform.SetParent(root.transform, false);
+                MakeCanvas(panelGo, new Vector2(1200f, 680f));
+                Transform p = panelGo.transform;
+                var controls = new System.Collections.Generic.List<MenuControl>();
+
+                Img(p, "Glow", Vector2.zero, new Vector2(1248f, 728f), glowSprite, Glow, 1f);
+                Img(p, "Background", Vector2.zero, new Vector2(1200f, 680f), roundSprite, PanelBg, 1f);
+                Img(p, "Border", Vector2.zero, new Vector2(1200f, 680f), outlineSprite, PanelBorder, 1.5f);
+
+                // Left column: title and navigation (Menu1.png, Map → Controls).
+                TextMeshProUGUI gameTitle = Txt(p, "Title", new Vector2(-385f, 260f), new Vector2(400f, 60f), "THE SEVEN LIGHTS", 44f, Cream, TextAlignmentOptions.Center, 2f, FontStyles.Bold);
+                gameTitle.textWrappingMode = TextWrappingModes.NoWrap;
+                gameTitle.enableAutoSizing = true;
+                gameTitle.fontSizeMin = 32f;
+                gameTitle.fontSizeMax = 44f;
+                Txt(p, "Subtitle", new Vector2(-385f, 214f), new Vector2(420f, 34f), "A KEEPER'S STORY", 22f, Gold, TextAlignmentOptions.Center, 12f, FontStyles.Normal);
+                Divider(p, new Vector2(-385f, 182f), 340f, 0.8f);
+                string[] nav = { "Continue", "New Journey", "Controls", "Settings", "Quit" };
+                MenuControlId[] navIds = { MenuControlId.Continue, MenuControlId.NewJourney, MenuControlId.Controls, MenuControlId.Settings, MenuControlId.Quit };
+                for (int i = 0; i < nav.Length; i++)
+                {
+                    controls.Add(Button(p, navIds[i], new Vector2(-385f, 110f - 85f * i), new Vector2(360f, 72f), nav[i], 32f, 1f));
+                }
+                Img(p, "Separator", new Vector2(-165f, 0f), new Vector2(2f, 560f), null, Faint, 1f);
+
+                // Right pane header.
+                TextMeshProUGUI header = Txt(p, "PageHeader", new Vector2(40f, 266f), new Vector2(320f, 56f), "Settings", 42f, Cream, TextAlignmentOptions.Left, 2f, FontStyles.Bold);
+                Img(p, "HeaderRule", new Vector2(390f, 262f), new Vector2(330f, 2f), null, Gold, 1f);
+                Divider(p, new Vector2(215f, -278f), 700f, 0.6f);
+                TextMeshProUGUI status = Txt(p, "Status", new Vector2(215f, -308f), new Vector2(700f, 28f), "", 20f, Gold, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+
+                // Settings page.
+                GameObject settingsPage = Group(p, "SettingsPage");
+                Transform s = settingsPage.transform;
+                string[] sliderNames = { "Master Volume", "Music", "Effects", "Voice" };
+                MenuControlId[] sliderIds = { MenuControlId.MasterVolume, MenuControlId.MusicVolume, MenuControlId.EffectsVolume, MenuControlId.VoiceVolume };
+                for (int i = 0; i < sliderNames.Length; i++)
+                {
+                    controls.Add(Slider(s, sliderIds[i], 196f - 54f * i, sliderNames[i]));
+                }
+                Img(s, "AudioRule", new Vector2(215f, 2f), new Vector2(680f, 2f), null, Faint, 1f);
+                RowLabel(s, "Rowing", -44f);
+                controls.Add(Button(s, MenuControlId.RowingEasy, new Vector2(282f, -44f), new Vector2(186f, 50f), "Easy", 26f, 1.5f));
+                controls.Add(Button(s, MenuControlId.RowingRealistic, new Vector2(472f, -44f), new Vector2(186f, 50f), "Realistic", 26f, 1.5f));
+                RowLabel(s, "Boat motion", -104f);
+                controls.Add(Button(s, MenuControlId.BoatMotionNone, new Vector2(282f, -104f), new Vector2(186f, 50f), "None", 26f, 1.5f));
+                controls.Add(Button(s, MenuControlId.BoatMotionSubtle, new Vector2(472f, -104f), new Vector2(186f, 50f), "Subtle", 26f, 1.5f));
+                RowLabel(s, "Walking vignette", -164f);
+                controls.Add(Button(s, MenuControlId.VignettePrevious, new Vector2(212f, -164f), new Vector2(54f, 50f), "<", 28f, 1.5f));
+                TextMeshProUGUI vignetteValue = Txt(s, "VignetteValue", new Vector2(377f, -164f), new Vector2(220f, 44f), "Low", 26f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+                controls.Add(Button(s, MenuControlId.VignetteNext, new Vector2(542f, -164f), new Vector2(54f, 50f), ">", 28f, 1.5f));
+                RowLabel(s, "Height & recenter", -224f);
+                controls.Add(Button(s, MenuControlId.Calibrate, new Vector2(377f, -224f), new Vector2(384f, 50f), "Calibrate", 26f, 1.5f));
+
+                // Controls page: the guide cards seen this run.
+                GameObject controlsPage = Group(p, "ControlsPage");
+                const int rowCount = 9;
+                var rows = new GameObject[rowCount];
+                var rowLabels = new TMP_Text[rowCount];
+                var rowTitles = new TMP_Text[rowCount];
+                var rowLines = new TMP_Text[rowCount];
+                for (int i = 0; i < rowCount; i++)
+                {
+                    RectTransform row = Rect(controlsPage.transform, "Row" + (i + 1), new Vector2(215f, 205f - 54f * i), new Vector2(700f, 50f));
+                    rows[i] = row.gameObject;
+                    rowLabels[i] = Txt(row, "ButtonLabel", new Vector2(-220f, 11f), new Vector2(250f, 24f), "", 16f, Gold, TextAlignmentOptions.Left, 6f, FontStyles.Bold);
+                    rowTitles[i] = Txt(row, "Title", new Vector2(130f, 11f), new Vector2(440f, 28f), "", 24f, Cream, TextAlignmentOptions.Left, 1f, FontStyles.Bold);
+                    rowLines[i] = Txt(row, "MainLine", new Vector2(0f, -13f), new Vector2(700f, 24f), "", 19f, Grey, TextAlignmentOptions.Left, 0f, FontStyles.Normal);
+                }
+                TextMeshProUGUI empty = Txt(controlsPage.transform, "Empty", new Vector2(215f, 120f), new Vector2(640f, 80f), "", 24f, Grey, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+
+                // Confirm question (New Journey, Quit).
+                GameObject confirmPage = Group(p, "ConfirmPage");
+                TextMeshProUGUI confirm = Txt(confirmPage.transform, "Question", new Vector2(215f, 70f), new Vector2(640f, 120f), "", 30f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+                controls.Add(Button(confirmPage.transform, MenuControlId.ConfirmYes, new Vector2(110f, -40f), new Vector2(200f, 70f), "Yes", 30f, 1f));
+                controls.Add(Button(confirmPage.transform, MenuControlId.ConfirmNo, new Vector2(320f, -40f), new Vector2(200f, 70f), "No", 30f, 1f));
+
+                // Footer pill under the panel (Menu1.png "A Select · B Back", ray input).
+                Img(p, "FooterBg", new Vector2(0f, -385f), new Vector2(460f, 60f), roundSprite, PanelBg, 1f);
+                Img(p, "FooterBorder", new Vector2(0f, -385f), new Vector2(460f, 60f), outlineSprite, PanelBorder, 1.5f);
+                Txt(p, "Footer", new Vector2(0f, -385f), new Vector2(440f, 44f), "<color=#F4C66B>Trigger</color>  Select      <color=#F4C66B>B</color>  Back", 26f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+
+                Image cursor = Img(p, "Cursor", Vector2.zero, new Vector2(16f, 16f), circleSprite, Cream, 1f);
+                cursor.gameObject.SetActive(false); // shown by the view only while the ray is on the panel
+
+                // Ray: thin gold line from the controller.
+                var rayGo = new GameObject("Ray");
+                rayGo.transform.SetParent(root.transform, false);
+                LineRenderer ray = rayGo.AddComponent<LineRenderer>();
+                ray.useWorldSpace = true;
+                ray.positionCount = 2;
+                ray.startWidth = 0.004f;
+                ray.endWidth = 0.002f;
+                ray.sharedMaterial = panelMaterial;
+                ray.startColor = new Color(Gold.r, Gold.g, Gold.b, 0.9f);
+                ray.endColor = new Color(Gold.r, Gold.g, Gold.b, 0.35f);
+                ray.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ray.receiveShadows = false;
+                ray.enabled = false;
+
+                var so = new SerializedObject(view);
+                so.FindProperty("panel").objectReferenceValue = panelGo;
+                so.FindProperty("canvasRect").objectReferenceValue = panelGo.transform;
+                SetArray(so.FindProperty("controls"), controls.ToArray());
+                so.FindProperty("settingsPage").objectReferenceValue = settingsPage;
+                so.FindProperty("controlsPage").objectReferenceValue = controlsPage;
+                so.FindProperty("confirmPage").objectReferenceValue = confirmPage;
+                so.FindProperty("pageHeader").objectReferenceValue = header;
+                so.FindProperty("confirmText").objectReferenceValue = confirm;
+                so.FindProperty("vignetteValue").objectReferenceValue = vignetteValue;
+                so.FindProperty("controlsEmpty").objectReferenceValue = empty;
+                SetArray(so.FindProperty("controlsRows"), rows);
+                SetArray(so.FindProperty("controlsRowLabel"), rowLabels);
+                SetArray(so.FindProperty("controlsRowTitle"), rowTitles);
+                SetArray(so.FindProperty("controlsRowLine"), rowLines);
+                so.FindProperty("ray").objectReferenceValue = ray;
+                so.FindProperty("cursor").objectReferenceValue = cursor.rectTransform;
+                so.FindProperty("text").objectReferenceValue = AssetDatabase.LoadAssetAtPath<UiText>(UiTextPath);
+                so.FindProperty("menuOpenChanged").objectReferenceValue = Channel<BoolEventChannel>("MenuOpenChanged");
+                so.FindProperty("recenterRequested").objectReferenceValue = Channel<VoidEventChannel>("RecenterRequested");
+                so.FindProperty("loadSceneRequested").objectReferenceValue = Channel<StringEventChannel>("LoadSceneRequested");
+                so.FindProperty("sceneLoaded").objectReferenceValue = Channel<StringEventChannel>("SceneLoaded");
+                so.FindProperty("recenterApplied").objectReferenceValue = Channel<VoidEventChannel>("RecenterApplied");
+                so.FindProperty("statusText").objectReferenceValue = status;
+                so.FindProperty("hapticRequested").objectReferenceValue = Channel<HapticRequestEventChannel>("HapticRequested");
+                so.FindProperty("rowFill").colorValue = RowFill;
+                so.FindProperty("rowBorder").colorValue = RowBorder;
+                so.FindProperty("gold").colorValue = Gold;
+                so.FindProperty("cream").colorValue = Cream;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                SavePrefab(root, MenuPrefabPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static MenuControl Button(Transform parent, MenuControlId id, Vector2 pos, Vector2 size, string label, float fontSize, float ppuMultiplier)
+        {
+            RectTransform rt = Rect(parent, id.ToString(), pos, size);
+            Image fill = Img(rt, "Fill", Vector2.zero, size, roundSprite, RowFill, ppuMultiplier);
+            Image outline = Img(rt, "Outline", Vector2.zero, size, outlineSprite, RowBorder, ppuMultiplier);
+            TextMeshProUGUI text = Txt(rt, "Label", Vector2.zero, size - new Vector2(16f, 8f), label, fontSize, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+            MenuControl c = rt.gameObject.AddComponent<MenuControl>();
+            var so = new SerializedObject(c);
+            so.FindProperty("id").enumValueIndex = (int)id;
+            so.FindProperty("fill").objectReferenceValue = fill;
+            so.FindProperty("outline").objectReferenceValue = outline;
+            so.FindProperty("label").objectReferenceValue = text;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return c;
+        }
+
+        /// <summary>Label on the left, track 155–445 mm, value on the right; the hit area covers the track only.</summary>
+        private static MenuControl Slider(Transform parent, MenuControlId id, float y, string name)
+        {
+            TextMeshProUGUI label = RowLabel(parent, name, y);
+            RectTransform rt = Rect(parent, id.ToString(), new Vector2(300f, y), new Vector2(310f, 46f));
+            RectTransform track = Img(rt, "Track", Vector2.zero, new Vector2(290f, 10f), roundSprite, TrackBg, 4f).rectTransform;
+            Image fill = Img(track, "Fill", Vector2.zero, Vector2.zero, roundSprite, Gold, 4f);
+            RectTransform fillRt = fill.rectTransform;
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = new Vector2(0.8f, 1f);
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+            RectTransform knob = Img(track, "Knob", Vector2.zero, new Vector2(28f, 28f), circleSprite, Cream, 1f).rectTransform;
+            knob.anchorMin = new Vector2(0.8f, 0.5f);
+            knob.anchorMax = new Vector2(0.8f, 0.5f);
+            knob.anchoredPosition = Vector2.zero;
+            TextMeshProUGUI value = Txt(rt, "Value", new Vector2(220f, 0f), new Vector2(90f, 40f), "80%", 24f, Grey, TextAlignmentOptions.Right, 0f, FontStyles.Normal);
+            MenuControl c = rt.gameObject.AddComponent<MenuControl>();
+            var so = new SerializedObject(c);
+            so.FindProperty("id").enumValueIndex = (int)id;
+            so.FindProperty("label").objectReferenceValue = label;
+            so.FindProperty("track").objectReferenceValue = track;
+            so.FindProperty("trackFill").objectReferenceValue = fillRt;
+            so.FindProperty("knob").objectReferenceValue = knob;
+            so.FindProperty("valueLabel").objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return c;
+        }
+
+        private static TextMeshProUGUI RowLabel(Transform parent, string text, float y)
+        {
+            return Txt(parent, "Label_" + text.Replace(' ', '_'), new Vector2(20f, y), new Vector2(280f, 44f), text, 28f, Cream, TextAlignmentOptions.Left, 0f, FontStyles.Normal);
+        }
+
+        private static void Divider(Transform parent, Vector2 pos, float width, float alpha)
+        {
+            Img(parent, "Divider", pos, new Vector2(width, 2f), null, new Color(Gold.r, Gold.g, Gold.b, alpha), 1f);
+            Image diamond = Img(parent, "Diamond", pos, new Vector2(12f, 12f), null, Gold, 1f);
+            diamond.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        private static Canvas MakeCanvas(GameObject go, Vector2 size)
+        {
+            Canvas canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = 100;
+            var rt = (RectTransform)go.transform;
+            rt.sizeDelta = size;
+            rt.localScale = Vector3.one * CanvasScale;
+            return canvas;
+        }
+
+        private static GameObject Group(Transform parent, string name)
+        {
+            RectTransform rt = Rect(parent, name, Vector2.zero, Vector2.zero);
+            return rt.gameObject;
+        }
+
+        private static RectTransform Rect(Transform parent, string name, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        private static Image Img(Transform parent, string name, Vector2 pos, Vector2 size, Sprite sprite, Color color, float ppuMultiplier)
+        {
+            RectTransform rt = Rect(parent, name, pos, size);
+            Image img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            img.pixelsPerUnitMultiplier = ppuMultiplier;
+            img.color = color;
+            img.material = panelMaterial;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        private static TextMeshProUGUI Txt(Transform parent, string name, Vector2 pos, Vector2 size, string text, float fontSize,
+            Color color, TextAlignmentOptions align, float spacing, FontStyles style)
+        {
+            RectTransform rt = Rect(parent, name, pos, size);
+            TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            t.font = font;
+            t.fontSharedMaterial = textMaterial;
+            t.text = text;
+            t.fontSize = fontSize;
+            t.color = color;
+            t.alignment = align;
+            t.characterSpacing = spacing;
+            t.fontStyle = style;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.overflowMode = TextOverflowModes.Overflow;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        private static void SetArray(SerializedProperty prop, Object[] values)
+        {
+            prop.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+        }
+
+        private static void SavePrefab(GameObject root, string path)
+        {
+            BuilderUtil.EnsureFolder(PrefabDir);
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path, out bool ok);
+            if (!ok || saved == null)
+            {
+                throw new System.InvalidOperationException($"Could not save {path}.");
+            }
+        }
+
+        private static Color Hex(string rgb, float alpha)
+        {
+            ColorUtility.TryParseHtmlString("#" + rgb, out Color c);
+            c.a = alpha;
+            return c;
+        }
+    }
+}

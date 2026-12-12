@@ -1,0 +1,341 @@
+# The father's radio lines, English (translated 2026-12-12 from the team sheet tabs O5 Radio AI, O6, O7).
+# Format: one line per take: <pool>/<n><TAB><text>. A pool is every take of one situation; the radio picks a take
+# from the pool and never repeats the one it just said. Keys are also the recorded audio file names
+# (pool/n -> "<pool>_<n>.wav"). Lines starting with # are comments. Edit the text freely; keep the keys.
+# Rules (O5): max 2 sentences / about 8 s, hint but never give the answer, no modern words, the father calls the
+# player "kid" or nothing (never a name), never says "AI", never tells the storm night, the other six lights or the
+# ending.
+
+# ---- Scene lines that play on their own (O7) ----
+SCENE.Intro/1	Welcome home, kid.
+SCENE.Intro/2	All seven lights out there have gone dark. The ships have nothing left to guide them home.
+SCENE.Intro/3	Carry on my work for me, will you?
+SCENE.Intro/4	Keep the radio with you. Ask me whenever you need.
+SCENE.RowTutorial/1	Both hands are on the oars already. Good.
+SCENE.RowTutorial/2	When the blades are in the water, push both hands forward, nice and even. That keeps her straight.
+SCENE.RowTutorial/3	To turn one way, push harder with the other hand.
+SCENE.RowTutorial/4	That's it. When you were small, you sat at the bow and watched me row, remember?
+SCENE.RowTutorial/5	To turn her around, push with one hand and pull with the other.
+SCENE.Crossing/1	Hear that bell? That's where the lighthouse is.
+SCENE.Crossing/2	Follow the bell, kid. It won't lead you wrong.
+SCENE.Crossing/3	Rocks ahead. Slow down and go around them.
+SCENE.Crossing/4	Every night I rowed this very way.
+SCENE.Crossing/5	Almost there now.
+SCENE.Dock/1	The first light. This one I always lit before all the others.
+SCENE.LampRoom/1	The room's just as it was. Only the flame... that went out long ago.
+SCENE.PuzzleStart/1	Nobody has lit this lamp in a long time. The lens frame is empty, too.
+SCENE.MatchesDamp/1	The matches have gone damp, sitting here so long. But there's still sun this evening.
+SCENE.WickLit/1	There's your flame.
+SCENE.RingLocked/1	That one's in.
+SCENE.RingLocked/2	Good. One more done.
+SCENE.RingsDone/1	Now remember, a light has to look out to sea.
+SCENE.LampLit/1	The light is burning, kid.
+SCENE.LampLit/2	I left something for you in this room.
+SCENE.MusicBox/1	Do you remember this little music box?
+SCENE.MusicBox/2	Wind the key, one full turn.
+SCENE.Memory/1	You were five, the first night you climbed up to the lamp room with me. I wound the music box for you.
+SCENE.Memory/2	You sat by the window and counted all seven lights out at sea. Then you asked why I had to go every night.
+SCENE.Memory/3	I said: so the people out at sea can find their way home. You fell asleep on my shoulder before the music stopped.
+SCENE.Memory/4	Since you went away, every time I light the lamp... I think of you.
+SCENE.Ending/1	See that? That ship missed the rocks... because of the light you just lit. Keeping the flame is keeping people safe.
+SCENE.Ending/2	Six more to go. I know you can light them.
+
+# ---- Hints by step (O6). Given only when asked; each ask in the same step goes one level up, then L3 repeats in
+# other words. Two or more takes per level so a repeat never sounds the same. ----
+HINT.RowStraight.L1/1	The blades have to touch the water, or she won't move.
+HINT.RowStraight.L1/2	Get the blades into the water first, kid.
+HINT.RowStraight.L2/1	Lift the handles so the blades sink, then push both hands evenly.
+HINT.RowStraight.L2/2	Raise the handles, let the blades go under, and push with both hands together.
+HINT.RowStraight.L3/1	Lift the handles to sink the blades, push forward evenly, press down to lift them out, bring them back, and again.
+HINT.RowStraight.L3/2	Blades down, push, blades up, come back. Over and over, both hands together.
+HINT.RowStraight.L3/3	Sink the blades, push, lift them clear, draw back. That's all rowing is.
+HINT.RowTurn.L1/1	The bow is drifting off, kid.
+HINT.RowTurn.L1/2	She's starting to swing.
+HINT.RowTurn.L2/1	To go left, row harder with your right hand. And the other way round.
+HINT.RowTurn.L2/2	Pull hard on one side and the bow swings to the other.
+HINT.RowTurn.L3/1	Row with one side only. Right hand turns the bow left, left hand turns it right.
+HINT.RowTurn.L3/2	Just one oar, kid. The right oar brings her left, the left oar brings her right.
+HINT.RowTurn.L3/3	Rest one hand and row with the other. The bow goes the opposite way.
+HINT.RowTurnAround.L1/1	Your back is to the lighthouse now.
+HINT.RowTurnAround.L1/2	The lighthouse is behind you, kid.
+HINT.RowTurnAround.L2/1	Push with one hand, pull with the other, and she'll come around.
+HINT.RowTurnAround.L2/2	One oar forward, one oar back. That turns her round.
+HINT.RowTurnAround.L3/1	Push one handle forward, pull the other back, both blades in the water. She'll spin right where she is.
+HINT.RowTurnAround.L3/2	Both blades in, one hand pushes, the other pulls. She turns on the spot.
+HINT.RowTurnAround.L3/3	Keep both blades under. Push one side, pull the other, until the light is in front of you.
+HINT.FindMatches.L1/1	The lamp's gone out. To light it, you need fire first.
+HINT.FindMatches.L1/2	No flame, no light, kid. Start with fire.
+HINT.FindMatches.L2/1	I left a box of matches on the table.
+HINT.FindMatches.L2/2	Look on the table. The matches are there.
+HINT.FindMatches.L3/1	Reach over and pick up the matchbox on the table.
+HINT.FindMatches.L3/2	The matchbox, right there on the table. Take it in your hand.
+HINT.FindMatches.L3/3	Pick up that little box on the table, kid. That's the matches.
+HINT.OpenBox.L1/1	The matches are inside the tray. You have to slide it out.
+HINT.OpenBox.L1/2	The tray has to come out before you can get a match.
+HINT.OpenBox.L2/1	Hold the box in one hand and slide the tray all the way out with the other.
+HINT.OpenBox.L2/2	One hand on the box, the other pulls the tray right out.
+HINT.OpenBox.L3/1	Hold the side button to grip the box, squeeze the trigger with your other hand to pull the tray, then take a match.
+HINT.OpenBox.L3/2	Side button holds the box. Trigger on the other hand pulls the tray. Then pinch one match.
+HINT.OpenBox.L3/3	Grip the box, pull the tray with the trigger, and pick out a single match.
+HINT.StrikeMatch.L1/1	Those matches sat in the lamp room too long. Damp, I'd say.
+HINT.StrikeMatch.L1/2	Damp matches, kid. The sea air gets into everything.
+HINT.StrikeMatch.L2/1	If the matches won't light, borrow fire from the sky. The evening sun still reaches this room.
+HINT.StrikeMatch.L2/2	There's another fire in here. The sun is still coming through the window.
+HINT.StrikeMatch.L3/1	Fire doesn't have to come from a match. Look at the window. The sun is shining on that mirror.
+HINT.StrikeMatch.L3/2	Forget the matches. See the sunlight on the mirror by the window?
+HINT.StrikeMatch.L3/3	The sun is falling on the mirror, kid. That's your fire.
+HINT.Mirror.L1/1	The evening sun is still strong. Gather it, and you'll have fire.
+HINT.Mirror.L1/2	There's plenty of fire left in that sunlight.
+HINT.Mirror.L2/1	The mirror by the window turns. Send the patch of sunlight onto the wick.
+HINT.Mirror.L2/2	Turn the mirror and bring the bright spot over to the wick.
+HINT.Mirror.L3/1	Hold the edge of the mirror, turn and tilt it slowly until the bright spot rests on the wick. Then let go.
+HINT.Mirror.L3/2	Take the mirror by its edge and tip it bit by bit, until the sunlight sits still on the wick.
+HINT.Mirror.L3/3	Turn the mirror slowly. Keep the bright spot on the wick a little while, and it will catch.
+HINT.Fresnel1.L1/1	A flame that small won't reach far. It needs glass to gather the light.
+HINT.Fresnel1.L1/2	Fire alone won't carry to the ships. It needs the glass.
+HINT.Fresnel1.L2/1	The glass rings are in the tray by the lamp. The frame has a groove for each one.
+HINT.Fresnel1.L2/2	Look in the tray beside the lamp. Each ring has its own groove in the frame.
+HINT.Fresnel1.L3/1	Hold a ring by its rim, turn it the right way round, fit it in its groove, and only then let go.
+HINT.Fresnel1.L3/2	Take a ring by the edge, line it up with the groove, set it in, then open your hand.
+HINT.Fresnel1.L3/3	Rim in your hand, turn it until it matches the groove, press it in, let go.
+HINT.Fresnel2.L1/1	Two more rings to go.
+HINT.Fresnel2.L1/2	Good. Two left, kid.
+HINT.Fresnel2.L2/1	The next ring is in the tray. Set it in an empty groove.
+HINT.Fresnel2.L2/2	Take the next ring and find the empty groove for it.
+HINT.Fresnel2.L3/1	Rim in your hand, turn it the right way, fit it in the groove, let go. If it won't sit, turn it a little.
+HINT.Fresnel2.L3/2	Line the ring up with the empty groove and let go. Not sitting? Turn it a touch and try again.
+HINT.Fresnel3.L1/1	Last ring now.
+HINT.Fresnel3.L1/2	Just the one left, kid.
+HINT.Fresnel3.L2/1	The last ring is in the tray. There's only one empty groove left.
+HINT.Fresnel3.L2/2	Only one groove left in the frame, and one ring in the tray.
+HINT.Fresnel3.L3/1	Same as the others. Line it up with the last groove and let go. Turn it a little if it won't sit.
+HINT.Fresnel3.L3/2	Fit the last ring like the first two. If it doesn't lock, turn it a touch and set it again.
+HINT.RotateLens.L1/1	A light has to look out to sea, or it can't guide anyone.
+HINT.RotateLens.L1/2	Where is the light pointing, kid? It belongs to the sea.
+HINT.RotateLens.L2/1	The lens frame turns. Swing it round toward the sea.
+HINT.RotateLens.L2/2	Turn the whole frame so it faces the water.
+HINT.RotateLens.L3/1	Take hold of the lens frame and turn it slowly until the beam falls on the sea.
+HINT.RotateLens.L3/2	Hold the frame and swing it, slow, until the light goes out over the water.
+HINT.RotateLens.L3/3	Turn the frame bit by bit. When the beam is on the sea, you're done.
+HINT.LensNoFlame/1	The glass is all in, but the lamp has no flame yet.
+HINT.FindMusicBox.L3/1	Look down at the foot of the wall, right under the window. There's a little wooden box.
+HINT.FindMusicBox.L3/2	Under the window, kid, down by the wall. A small wooden box.
+HINT.FindMusicBox.L3/3	Look down below the window. The little box is sitting against the wall.
+
+# ---- Check-ins after 20 s without progress (O5/O6): no hint, just a word, so the player asks. ----
+CHECKIN/1	You still there, kid?
+CHECKIN/2	Need a hand with anything?
+CHECKIN/3	If you're stuck, just ask me.
+
+# ---- Answers by intent (O5, I01-I22) ----
+I01/1	I'm here. Tell me what you need.
+I01/2	That you calling me? Go on, I'm listening.
+I01/3	I hear you clear. Ask me anything.
+I01/4	You call, I'm here. What can I help with?
+I01/5	I'm here. Good to hear your voice. What is it?
+I01/6	The sea is calm today, I hear you just fine. Go on.
+
+# I02 is also the fallback when the radio gets no answer (no network or too slow): the line for the current step.
+I02.Rowing/1	Just row toward the bell. As long as you hear it clear, you're going the right way.
+I02.Rowing/2	Listen for the bell. The louder it gets, the closer you are.
+I02.Rowing/3	Wherever the bell rings, point the bow that way. Steady hands, no hurry.
+I02.Rowing/4	Not far now. Follow the bell, keep her straight, and you'll get there.
+I02.Rowing/5	Don't look too far ahead. Follow the bell. The sea is gentle today.
+I02.Matches/1	Look on the table. I left the matches there. Pick one up and try.
+I02.Matches/2	The matches are on the table. Start with a match.
+I02.Matches/3	A lamp needs a spark to start. Look on the table.
+I02.Matches/4	First thing is fire. The matches are right there on the table.
+I02.Matches/5	Have a look around the table. I'm sure I left the matches there.
+I02.Sunlight/1	The matches are damp, never mind. Look at the sunlight out there, then at the mirror.
+I02.Sunlight/2	Fire doesn't only come from matches. Evening sun and a mirror can light a wick too.
+I02.Sunlight/3	Don't keep striking, they're damp. See what the sun does with that mirror.
+I02.Sunlight/4	The sun can light a fire too, kid. Turn the mirror to catch it.
+I02.Sunlight/5	I lit it that way once. Sun at the window, the mirror... think how to join them.
+I02.Rings/1	You've got fire. Good. Now the glass rings, fit them in the frame one at a time.
+I02.Rings/2	The wick is burning. Now the light needs glass to carry it far.
+I02.Rings/3	Well done. Next are the glass rings on the tray, one by one.
+I02.Rings/4	A small flame, the ships won't see it. Find the glass rings and fit them.
+I02.Rings/5	All right. Now the glass rings, each one in its own place.
+I02.Lens/1	Nearly done. Now turn the lens frame so the light faces the sea.
+I02.Lens/2	The glass is all in. The light has to face the sea, so the ships can see it.
+I02.Lens/3	A lamp is lit for the people at sea. Turn the frame toward the water.
+I02.Lens/4	Just a little more. Send the light out to sea, I'm watching.
+I02.Lens/5	Well done. Now turn the lens toward the sea and that's it.
+I02.MusicBox/1	Look down under the window. There's something by the wall I kept for you.
+I02.MusicBox/2	The music box is by the wall, right under the window. Go and see.
+I02.MusicBox/3	Bend down a little, under the window. It's been there a long time.
+I02.MusicBox/4	I put something by the wall. Under the window, have a look.
+I02.MusicBox/5	Don't look far. It's right against the wall, under the window frame.
+I02.WindKey/1	The music box needs winding. Turn the key once, gently.
+I02.WindKey/2	That little key, turn it one full turn. The music will start by itself.
+I02.WindKey/3	If you want it to sing, wind it up. One turn of the key is enough.
+I02.WindKey/4	I wound it just like that every night. Turn the key once, then listen.
+I02.WindKey/5	Gently now. One turn of the key, and sit and listen.
+
+I03.Straight/1	Push both hands evenly once the blades are under water. Even hands keep her straight.
+I03.Straight/2	To go straight, use the same strength on both sides. Not one strong and one weak.
+I03.Straight/3	Get the blades in the water first, then push. Even hands, straight boat.
+I03.Straight/4	Slow and even. Push with both hands and she goes on her own.
+I03.Straight/5	She's going straight now, see? Keep your hands even, just like that.
+I03.Turn/1	To turn left, push harder with your right hand. To turn right, the other way round.
+I03.Turn/2	Turn toward a side by pushing harder with the other hand. I taught you that when you were little.
+I03.Turn/3	The stronger hand swings the bow away from it. Try a little at a time.
+I03.Turn/4	Don't turn too sharp. Push harder on the far side and she'll come round slowly.
+I03.Turn/5	Left turn, stronger right hand. Right turn, stronger left hand. That's all.
+I03.TurnAround/1	To turn her around, push with one hand and pull with the other. She'll spin on the spot.
+I03.TurnAround/2	Don't push with both hands to turn around. One pushes, the other pulls.
+I03.TurnAround/3	One hand forward, one hand back. She turns like a leaf.
+I03.TurnAround/4	Take it slow. One hand pushes, one pulls, and the bow comes round.
+I03.TurnAround/5	Hands working against each other spin her round. Once she's facing right, row even again.
+I03.Stuck/1	If she won't move, check the blades are in the water. Then push with even hands.
+I03.Stuck/2	Easy now. Let the blades go deep, then push.
+I03.Stuck/3	Going in circles means one hand is stronger. I did the same once. Even hands and it stops.
+I03.Stuck/4	Uneven rowing spins a boat, it happens to everyone. Even out your hands.
+I03.Stuck/5	If you're stuck, rest a moment. Then row again slowly, the water will carry you.
+
+I04.Dropped/1	Don't worry, it goes back to the tray. Pick it up and carry on.
+I04.Dropped/2	Dropped it? Pick it up. Nothing here breaks that easily.
+I04.Dropped/3	I dropped things all the time when I was young. It finds its way back to the tray.
+I04.Dropped/4	Don't be hard on yourself. It goes back to its place, carry on.
+I04.Dropped/5	Nothing's gone wrong. Dropped is just a try again. The lamp isn't going anywhere.
+
+# I05 openers are followed by the next hint level of the current step.
+I05.Hint/1	Take your time, you can do it. Here's a little more:
+I05.Hint/2	Don't give up. I'll say it plainer:
+I05.Hint/3	I got stuck there too, once. Listen:
+I05.Hint/4	Slow and sure. Just a little more from me:
+I05.Hint/5	You're close now. Here's another hint:
+I05.Skip/1	We can't skip this one. Just a little further, listen:
+I05.Skip/2	Every road has to be walked to the end. Almost there, here's a bit more:
+I05.Skip/3	I won't give you the answer. You'll remember it longer if you find it. But I'll make it plainer:
+I05.Skip/4	Don't give up yet. You're close, listen:
+I05.Skip/5	Every light goes one step at a time. I'm here, I'll show you a bit more:
+I05.DoForMe/1	I can't touch things anymore. Only your hands can do it now.
+I05.DoForMe/2	I wish I could do it for you. Your hands will have to, and I'll talk you through.
+I05.DoForMe/3	All I have left is my voice. The hands are yours, and I know they can do it.
+I05.DoForMe/4	This is your turn now. I'll show the way, you take the steps.
+I05.DoForMe/5	I can't reach things anymore. Go on, I'm right here with you.
+
+I06.Correct/1	That's right. I knew you could.
+I06.Correct/2	That's it. Nicely done.
+I06.Correct/3	That's right, I'm glad. Carry on like that.
+I06.Correct/4	Well done. That's just how I did it.
+I06.Correct/5	Good. Watching you puts my mind at rest.
+# I06.NotYet openers are followed by the next hint level of the current step.
+I06.NotYet/1	Not yet, but close. Listen:
+I06.NotYet/2	Not quite, try again. A little plainer:
+I06.NotYet/3	Something's still missing. Here:
+I06.NotYet/4	Easy, it's not there yet. Listen:
+I06.NotYet/5	Not right yet, but that's all right. Here's more:
+
+I07/1	To hold something, keep the side button down. To pull the tray or strike a match, squeeze the trigger.
+I07/2	To talk to me, hold the A button, and let go when you're done. I'll hear it all.
+I07/3	Squeeze the trigger to pull the tray and strike a match. The side button is for holding.
+I07/4	If you're tired or want a rest, press the menu button. I can't do it for you.
+I07/5	Side button to hold, trigger to strike, A to talk to me. That's all you need.
+I07/6	To make things louder or softer, press the menu button. I can only talk, I can't change it for you.
+
+I08/1	That music box, I used to wind it to sing you to sleep in the lamp room. Wind it and see.
+I08/2	I wound it up for you when you were little. Turn the key.
+I08/3	It's yours, you know. Wind it and the music will start.
+I08/4	This goes with your first night in the lamp room. Wind it if you want to hear it again.
+I08/5	That child in the memory is you, your first night up here. So small, asleep on my shoulder.
+I08/6	A little box that holds a lot. Wind it, listen, and you'll remember.
+
+I09/1	A light guides ships at night. Keeping the flame is keeping people safe.
+I09/2	This is the first light, the one I lit before all the others. The rest come one at a time.
+I09/3	A ship lost in fog sees the light and knows the way home. That's why I never let it go out.
+I09/4	Each light looks a different way. Look after this one first, the others can wait.
+I09/5	When this one is burning, I'm at peace. The others, you'll see in time.
+I09/6	Where there's a light, someone finds their way home. That's why I kept it.
+
+I10/1	My diary stops before that night. The last page only says I meant to fix the farthest light before the storms.
+I10/2	That's as far as I wrote. After that the page is blank. Let's mind the lamp in front of us.
+I10/3	I never could write that down. Carry on with what you were doing.
+I10/4	The diary ends before storm season. All I remember is worrying about the farthest light.
+I10/5	That night... I have no lines to read you. Let's get back to this lamp.
+
+I11/1	I'm not on the island anymore. What you hear are the lines I wrote down for you.
+I11/2	I can't be beside you like before. But I'm in the light you're lighting.
+I11/3	Think of me in the sound of the waves, if you like. I'm in this light.
+I11/4	My voice is only the pages you still have. But I'm in the light you light.
+I11/5	I'm not on the island anymore, kid. But when you light the lamp, I feel warm.
+
+# I12.Memories plays in order, a different memory each time; I12.Father answers questions about the father himself.
+I12.Memories/1	I remember your first night in the lamp room. You counted all seven lights, then fell asleep on my shoulder.
+I12.Memories/2	When you learned to row, you pulled crooked and the boat went round and round. I couldn't stop laughing.
+I12.Memories/3	One foggy night, a lost ship found its way in by the light. The captain came to thank me. That's why I kept it.
+I12.Memories/4	The day you were born, I lit the lamp early. Couldn't tell you why. I was in a hurry that day.
+I12.Memories/5	The day you left, I just stood on the dock until your boat was gone. I never knew what to say.
+I12.Memories/6	All the years you were away, every night I lit the lamp, I thought it was showing you the way.
+I12.Father/1	I like the wind, and watching the light from far off. The sea at night scares me, less when the light is on.
+I12.Father/2	Me? I'm happiest up in the lamp room with the wind outside. Night at sea frightens me, but not with the light on.
+
+I13/1	It's a small island. Just our house and the dock.
+I13/2	There's no one else. The sea is calm this evening, just follow the bell.
+I13/3	The sea is gentle today, no storm. Go on, don't worry.
+I13/4	If the fog comes up, follow the bell. It will lead you right.
+I13/5	This is our home, kid. A small island, only the light and the sea.
+
+I14/1	I don't blame you. I let you go because you needed to go.
+I14/2	Every night I lit the lamp, I thought of you. You're home, and that's enough for me.
+I14/3	Of course I miss you. A lot. But I was never good with words, you know that.
+I14/4	Don't be sorry. You came back, and I'm glad.
+I14/5	Angry at you? Never. Every night the lamp burned, I thought about the road you were on.
+I14/6	If you miss me, I know. Me too. I just never knew how to say it.
+
+I15/1	Carry on, then. I'm here.
+I15/2	Good. I'm waiting to see that light burn.
+I15/3	It's nothing. I'm here if you need me.
+I15/4	Go careful. Call me whenever you need.
+I15/5	All right. Do the next thing, I'm right behind you.
+I15/6	I'm glad you said that. Now, the lamp first.
+
+I16/1	I don't understand that. All I know is the lamp is waiting for you.
+I16/2	I've been on this island too long, I don't know about such things. Let's see to the lamp.
+I16/3	I can't make that out. Go on with what you were doing.
+I16/4	That's far from me. Let's get back to the light.
+I16/5	I'm only a lighthouse keeper. I don't know about that, but the lamp I can help with.
+
+I17/1	The signal's weak, I can't hear you. Say it again for me.
+I17/2	All I'm getting is crackle. Say that again?
+I17/3	The wind is in the signal. Say it slower, I'm listening.
+I17/4	You still there? The signal's weak, I can't make you out.
+I17/5	I didn't catch a word, kid. Once more for me.
+I17/6	You're breaking up. Try saying it again.
+
+# I18 openers are followed by the last thing the father said, played again.
+I18/1	I'll say it again.
+I18/2	All right, listen close.
+I18/3	Once more, slowly.
+I18/4	Here it is again.
+I18/5	Listen.
+
+I19/1	What you hear are the lines I wrote down for you. I saved them.
+I19/2	It's just my diary. I wrote it down and sent it into the airwaves for you.
+I19/3	I'm your father. I wrote these lines sitting up in the lamp room.
+I19/4	Funny question. I'm the lighthouse keeper, and I wrote these words for you.
+I19/5	Every word I wrote myself, and meant it. You're hearing them now.
+
+I20.Sad/1	Sit and listen to the waves a while. I'm here, I'm not going anywhere.
+I20.Sad/2	If you're sad, be sad. Listen to the waves a bit and it'll ease.
+I20.Sad/3	I'm here. Breathe slow, listen to the wind for a moment.
+I20.Sad/4	I know it's heavy. Rest a little, and we'll go on when you're ready.
+I20.Sad/5	Tears are like rain at sea. They pass. I'm here with you.
+I20.Happy/1	Well done! I'm proud. I was just as happy, back then.
+I20.Happy/2	Lit, is it? I'm so glad. The first time I lit it, I felt the same.
+I20.Happy/3	I see it, you did it. I'm so happy.
+I20.Happy/4	The light is on, and I feel it inside too. Well done.
+I20.Happy/5	I couldn't be gladder. This light is burning because of your hands.
+
+I21/1	I wrote about that on another page. Let's see to the lamp first.
+I21/2	I left that for a later page, kid. The lamp comes first.
+I21/3	Family things, I haven't written yet. Let's finish what we started.
+I21/4	I'll tell you another time. Right now the lamp needs you.
+I21/5	Let's leave that for later. For now, you and I light the lamp.
+
+I22/1	Stop rowing and sit still. Look at the horizon, breathe slowly. I'm here.
+I22/2	Rest a moment. Look far out, where the sea meets the sky. You'll feel better.
+I22/3	If you're tired, don't push. Stop, look at the horizon, and we'll carry on when you're ready.
+I22/4	Sit back. Fix your eyes on something far away until the dizziness goes.
+I22/5	If your arms ache, stop and rest. Row again when you're ready, I'll wait.

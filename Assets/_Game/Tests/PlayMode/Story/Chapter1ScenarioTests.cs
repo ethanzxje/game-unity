@@ -43,9 +43,32 @@ namespace MyVrGame.Story.Tests
 
         private ChapterState Current => states.Count == 0 ? ChapterState.None : states[states.Count - 1].Key;
 
+        private readonly List<string> otherErrors = new List<string>();
+
+        // The Linux Editor has no OVRPlugin native library (docs/agent memory: Linux machine): the real XR rig in the
+        // Persistent scene logs DllNotFoundException there. On Linux only that exact error is tolerated; any other error
+        // or exception still fails the run (checked in TearDown). Other platforms keep Unity's default log check.
+        private void OnLog(string message, string stack, LogType type)
+        {
+            if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert)
+            {
+                return;
+            }
+            if (message.Contains("DllNotFoundException: OVRPlugin"))
+            {
+                return;
+            }
+            otherErrors.Add(message);
+        }
+
         [SetUp]
         public void ResetRun()
         {
+            otherErrors.Clear();
+            if (Application.platform == RuntimePlatform.LinuxEditor)
+            {
+                Application.logMessageReceived += OnLog;
+            }
             states.Clear();
             memoryShown = -1f;
             radio = null;
@@ -102,6 +125,12 @@ namespace MyVrGame.Story.Tests
         public void TearDown()
         {
             Time.timeScale = 1f;
+            if (Application.platform == RuntimePlatform.LinuxEditor)
+            {
+                Application.logMessageReceived -= OnLog;
+                LogAssert.ignoreFailingMessages = false;
+                Assert.IsEmpty(otherErrors, "errors other than the Linux OVRPlugin one: " + string.Join(" | ", otherErrors));
+            }
             if (channel != null)
             {
                 channel.Raised -= OnState;
@@ -116,6 +145,11 @@ namespace MyVrGame.Story.Tests
         [Timeout(1800000)]
         public IEnumerator Chapter1_OneRun_StatesInOrderAndDurationsInBands()
         {
+            // Set in the test body: the test's log scope starts after [SetUp] and would reset it there.
+            if (Application.platform == RuntimePlatform.LinuxEditor)
+            {
+                LogAssert.ignoreFailingMessages = true;
+            }
             InputGatewayAnchor anchor = null;
 #if UNITY_EDITOR
             channel = UnityEditor.AssetDatabase.LoadAssetAtPath<IntEventChannel>(ChannelPath);

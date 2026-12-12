@@ -13,6 +13,7 @@
         "MyVrGame.Rowing",
         "MyVrGame.Story",
         "MyVrGame.Shore",
+        "MyVrGame.UI",
         "MyVrGame.Water"
     ],
     "includePlatforms": [

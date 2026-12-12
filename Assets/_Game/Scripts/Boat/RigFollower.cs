@@ -28,6 +28,8 @@ namespace MyVrGame.Boat
         [SerializeField] private VoidEventChannel recenterRequested;
         [Tooltip("From PauseController: false = resumed → recenter behind a fade.")]
         [SerializeField] private BoolEventChannel pauseChanged;
+        [Tooltip("Raised right after a recenter was applied (open panels re-place themselves, 06-ui-ux.md).")]
+        [SerializeField] private VoidEventChannel recenterApplied;
         [SerializeField] private BoatMotionInView boatMotion = BoatMotionInView.None;
         [Tooltip("Rig height used while no boat seat is registered (standing test eye point), world Y.")]
         [SerializeField] private float noSeatEyeY = 0.9f;
@@ -264,6 +266,10 @@ namespace MyVrGame.Boat
             RigPoseMath.RecenterOffset(headLocal, headRotation, out Vector3 offsetPos, out Quaternion offsetRot);
             recenterOffset.SetLocalPositionAndRotation(offsetPos, offsetRot);
             RecenterCount++;
+            if (recenterApplied != null)
+            {
+                recenterApplied.Raise();
+            }
         }
     }
 }
