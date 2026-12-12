@@ -1,0 +1,1262 @@
+{
+ "VO_Father_checkin_1": {
+  "channels": 1,
+  "fingerprint": "9dad7abc62b99679",
+  "id": "checkin",
+  "rate": 24000,
+  "seconds": 2.2,
+  "text": "Are you still there, kid?",
+  "variant": 1
+ },
+ "VO_Father_checkin_2": {
+  "channels": 1,
+  "fingerprint": "657ffbebf77d8269",
+  "id": "checkin",
+  "rate": 24000,
+  "seconds": 2.4,
+  "text": "Do you need a hand with anything?",
+  "variant": 2
+ },
+ "VO_Father_checkin_3": {
+  "channels": 1,
+  "fingerprint": "6ac942da9bbd69cc",
+  "id": "checkin",
+  "rate": 24000,
+  "seconds": 2.56,
+  "text": "If you're stuck somewhere, just ask me.",
+  "variant": 3
+ },
+ "VO_Father_encourage_1": {
+  "channels": 1,
+  "fingerprint": "63f0c8df233f4cba",
+  "id": "encourage",
+  "rate": 24000,
+  "seconds": 4.43,
+  "text": "If it's hard, take your time. You can do it. Here's a little more:",
+  "variant": 1
+ },
+ "VO_Father_encourage_2": {
+  "channels": 1,
+  "fingerprint": "597dbdb6a9ebd134",
+  "id": "encourage",
+  "rate": 24000,
+  "seconds": 2.88,
+  "text": "Don't lose heart. Let me say it more plainly:",
+  "variant": 2
+ },
+ "VO_Father_ending_last_1": {
+  "channels": 1,
+  "fingerprint": "3e9b51d1c259464b",
+  "id": "ending.last",
+  "rate": 24000,
+  "seconds": 2.53,
+  "text": "Six more to go. I know you can light them.",
+  "variant": 1
+ },
+ "VO_Father_ending_ship_1": {
+  "channels": 1,
+  "fingerprint": "41b9d28703cdba97",
+  "id": "ending.ship",
+  "rate": 24000,
+  "seconds": 8.15,
+  "text": "See that? That ship missed the rocks... because of the light you just lit. Keeping the flame is keeping people safe.",
+  "variant": 1
+ },
+ "VO_Father_hint_keepsake_find_1_1": {
+  "channels": 1,
+  "fingerprint": "be520a3b86fb33f7",
+  "id": "hint.keepsake.find.1",
+  "rate": 24000,
+  "seconds": 3.55,
+  "text": "Look around the room. There's something I left for you.",
+  "variant": 1
+ },
+ "VO_Father_hint_keepsake_find_2_1": {
+  "channels": 1,
+  "fingerprint": "af96dec84f473cee",
+  "id": "hint.keepsake.find.2",
+  "rate": 24000,
+  "seconds": 2.17,
+  "text": "It sits low down, near the window.",
+  "variant": 1
+ },
+ "VO_Father_hint_keepsake_find_3_1": {
+  "channels": 1,
+  "fingerprint": "e0e4f0c9e95b86e8",
+  "id": "hint.keepsake.find.3",
+  "rate": 24000,
+  "seconds": 5.27,
+  "text": "Look at the foot of the wall right under the window. There's a small wooden box.",
+  "variant": 1
+ },
+ "VO_Father_hint_keepsake_find_3_2": {
+  "channels": 1,
+  "fingerprint": "acb7ad412a89ba06",
+  "id": "hint.keepsake.find.3",
+  "rate": 24000,
+  "seconds": 5.31,
+  "text": "Under the window, close to the wall. Bend down and you'll see a small wooden box.",
+  "variant": 2
+ },
+ "VO_Father_hint_keepsake_wind_1_1": {
+  "channels": 1,
+  "fingerprint": "dbbed6e54ccd8924",
+  "id": "hint.keepsake.wind.1",
+  "rate": 24000,
+  "seconds": 2.18,
+  "text": "This box still needs winding.",
+  "variant": 1
+ },
+ "VO_Father_hint_keepsake_wind_2_1": {
+  "channels": 1,
+  "fingerprint": "de3c46cc848957ed",
+  "id": "hint.keepsake.wind.2",
+  "rate": 24000,
+  "seconds": 2.89,
+  "text": "The little key is on its side. Try turning it.",
+  "variant": 1
+ },
+ "VO_Father_hint_keepsake_wind_3_1": {
+  "channels": 1,
+  "fingerprint": "4bd2d36f124813ef",
+  "id": "hint.keepsake.wind.3",
+  "rate": 24000,
+  "seconds": 4.21,
+  "text": "The music box needs winding. Turn the key one turn only, gently.",
+  "variant": 1
+ },
+ "VO_Father_hint_keepsake_wind_3_2": {
+  "channels": 1,
+  "fingerprint": "435a523523ccf7bb",
+  "id": "hint.keepsake.wind.3",
+  "rate": 24000,
+  "seconds": 4.82,
+  "text": "That little key, turn it exactly once. The music will start by itself.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_0_1_1": {
+  "channels": 1,
+  "fingerprint": "11afa71497cd6e7d",
+  "id": "hint.puzzle.0.1",
+  "rate": 24000,
+  "seconds": 3.75,
+  "text": "The lamp is out. Before it can shine, it needs a flame.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_0_2_1": {
+  "channels": 1,
+  "fingerprint": "1dd0a370920ba3b8",
+  "id": "hint.puzzle.0.2",
+  "rate": 24000,
+  "seconds": 2.82,
+  "text": "I left the matchbox on the table for you.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_0_3_1": {
+  "channels": 1,
+  "fingerprint": "6ac48da56dd10705",
+  "id": "hint.puzzle.0.3",
+  "rate": 24000,
+  "seconds": 3.27,
+  "text": "Reach out and pick up the matchbox from the table.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_0_3_2": {
+  "channels": 1,
+  "fingerprint": "75468abbab9c84a4",
+  "id": "hint.puzzle.0.3",
+  "rate": 24000,
+  "seconds": 4.26,
+  "text": "Look at the table, I left the matches there. Pick one up and try it.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_1_1_1": {
+  "channels": 1,
+  "fingerprint": "d32d08f3284edad8",
+  "id": "hint.puzzle.1.1",
+  "rate": 24000,
+  "seconds": 4.31,
+  "text": "The matches are in the tray. You have to pull it out to get one.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_1_2_1": {
+  "channels": 1,
+  "fingerprint": "efaa9a0756374eec",
+  "id": "hint.puzzle.1.2",
+  "rate": 24000,
+  "seconds": 4.44,
+  "text": "One hand holds the box, the other pulls the tray all the way out.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_1_3_1": {
+  "channels": 1,
+  "fingerprint": "16e8e985e524d55b",
+  "id": "hint.puzzle.1.3",
+  "rate": 24000,
+  "seconds": 8.15,
+  "text": "Hold the side button to grip the box, squeeze the trigger with your other hand to pull the tray, then pinch a match.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_1_3_2": {
+  "channels": 1,
+  "fingerprint": "ea83d42c67816847",
+  "id": "hint.puzzle.1.3",
+  "rate": 24000,
+  "seconds": 8.95,
+  "text": "Grip the matchbox with the side button, pull the tray all the way out with the trigger of your other hand, then pinch one match.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_2_1_1": {
+  "channels": 1,
+  "fingerprint": "5a73ac549b5ff845",
+  "id": "hint.puzzle.2.1",
+  "rate": 24000,
+  "seconds": 4.42,
+  "text": "The matches have sat in this room too long. They must be damp by now.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_2_2_1": {
+  "channels": 1,
+  "fingerprint": "0672161a9698865b",
+  "id": "hint.puzzle.2.2",
+  "rate": 24000,
+  "seconds": 6.32,
+  "text": "If the match won't burn, borrow fire from the sky. The evening sun still reaches this room.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_2_3_1": {
+  "channels": 1,
+  "fingerprint": "8d851d6db9b330a9",
+  "id": "hint.puzzle.2.3",
+  "rate": 24000,
+  "seconds": 6.05,
+  "text": "Fire doesn't have to come from a match. Look at the window, the sun is falling on that mirror.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_2_3_2": {
+  "channels": 1,
+  "fingerprint": "22a0af43bf23b683",
+  "id": "hint.puzzle.2.3",
+  "rate": 24000,
+  "seconds": 5.69,
+  "text": "Never mind the damp matches. Look at the sunlight out there, then look at the mirror.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_3_1_1": {
+  "channels": 1,
+  "fingerprint": "1029bd3f0c16a096",
+  "id": "hint.puzzle.3.1",
+  "rate": 24000,
+  "seconds": 3.96,
+  "text": "The evening sun is still strong. Gather it, and you have fire.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_3_2_1": {
+  "channels": 1,
+  "fingerprint": "3469eb537b7c269c",
+  "id": "hint.puzzle.3.2",
+  "rate": 24000,
+  "seconds": 4.33,
+  "text": "The mirror by the window turns. Aim the spot of light at the wick.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_3_3_1": {
+  "channels": 1,
+  "fingerprint": "c6da62bf21f0a423",
+  "id": "hint.puzzle.3.3",
+  "rate": 24000,
+  "seconds": 8.29,
+  "text": "Take the edge of the mirror, turn and tilt it slowly until the spot of light rests on the wick for a while, then let go.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_3_3_2": {
+  "channels": 1,
+  "fingerprint": "ba3fe87772ce5178",
+  "id": "hint.puzzle.3.3",
+  "rate": 24000,
+  "seconds": 6.86,
+  "text": "Hold the mirror by its edge and tilt it little by little, until the sunlight stays still on the wick.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_4_1_1": {
+  "channels": 1,
+  "fingerprint": "1ee9896905766200",
+  "id": "hint.puzzle.4.1",
+  "rate": 24000,
+  "seconds": 4.92,
+  "text": "A flame that small won't reach far. It needs a lens to gather the light.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_4_2_1": {
+  "channels": 1,
+  "fingerprint": "236580d2797f3fcf",
+  "id": "hint.puzzle.4.2",
+  "rate": 24000,
+  "seconds": 5.68,
+  "text": "The lens rings are in the tray beside the lamp. The frame has a groove for each one.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_4_3_1": {
+  "channels": 1,
+  "fingerprint": "64ba8d49a58ae207",
+  "id": "hint.puzzle.4.3",
+  "rate": 24000,
+  "seconds": 6.17,
+  "text": "Hold a ring by its rim, turn it the right way, fit it into its groove, and only then let go.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_4_3_2": {
+  "channels": 1,
+  "fingerprint": "57807a82a0d86175",
+  "id": "hint.puzzle.4.3",
+  "rate": 24000,
+  "seconds": 6.85,
+  "text": "Take the ring by the rim and turn it until it matches the groove in the frame. Let go once it sits snug.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_5_1_1": {
+  "channels": 1,
+  "fingerprint": "ed6f01e5e84fcc00",
+  "id": "hint.puzzle.5.1",
+  "rate": 24000,
+  "seconds": 1.92,
+  "text": "Two more rings to go, kid.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_5_2_1": {
+  "channels": 1,
+  "fingerprint": "14f61ee4dc36b0f0",
+  "id": "hint.puzzle.5.2",
+  "rate": 24000,
+  "seconds": 3.69,
+  "text": "The next ring is in the tray. Set it into an empty groove.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_5_3_1": {
+  "channels": 1,
+  "fingerprint": "181045c37bc488b4",
+  "id": "hint.puzzle.5.3",
+  "rate": 24000,
+  "seconds": 8.46,
+  "text": "Hold the ring by its rim, turn it the right way, fit the groove and let go. If it won't sit, turn it a little more and try again.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_5_3_2": {
+  "channels": 1,
+  "fingerprint": "ff5054f569ad70ff",
+  "id": "hint.puzzle.5.3",
+  "rate": 24000,
+  "seconds": 8.03,
+  "text": "Take the next ring from the tray and set it into an empty groove. If it won't go in, turn it a touch more and let go again.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_6_1_1": {
+  "channels": 1,
+  "fingerprint": "7011c58f8509a182",
+  "id": "hint.puzzle.6.1",
+  "rate": 24000,
+  "seconds": 1.76,
+  "text": "That's the last ring.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_6_2_1": {
+  "channels": 1,
+  "fingerprint": "c69c57b74b7b619f",
+  "id": "hint.puzzle.6.2",
+  "rate": 24000,
+  "seconds": 4.61,
+  "text": "The last ring is in the tray, and there is exactly one groove left.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_6_3_1": {
+  "channels": 1,
+  "fingerprint": "c3f86c888bc0f46f",
+  "id": "hint.puzzle.6.3",
+  "rate": 24000,
+  "seconds": 4.99,
+  "text": "Hold the last ring by its rim, fit it into the empty groove, then let go.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_6_3_2": {
+  "channels": 1,
+  "fingerprint": "7914779f1c6f8229",
+  "id": "hint.puzzle.6.3",
+  "rate": 24000,
+  "seconds": 4.86,
+  "text": "The last one, kid. Turn it until it fits the last empty groove, then let go.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_7_1_1": {
+  "channels": 1,
+  "fingerprint": "405d87c4637661ba",
+  "id": "hint.puzzle.7.1",
+  "rate": 24000,
+  "seconds": 3.43,
+  "text": "A light has to look out to sea, or it guides no one.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_7_2_1": {
+  "channels": 1,
+  "fingerprint": "5d5c3ae70652cbe6",
+  "id": "hint.puzzle.7.2",
+  "rate": 24000,
+  "seconds": 3.65,
+  "text": "The lens frame turns. Swing it round toward the sea.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_7_3_1": {
+  "channels": 1,
+  "fingerprint": "4ac63e6d69e43cd5",
+  "id": "hint.puzzle.7.3",
+  "rate": 24000,
+  "seconds": 5.53,
+  "text": "Hold the lens frame and turn it slowly until the beam shines out over the water.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_7_3_2": {
+  "channels": 1,
+  "fingerprint": "be6c8b14d3654077",
+  "id": "hint.puzzle.7.3",
+  "rate": 24000,
+  "seconds": 5.51,
+  "text": "Take the frame and turn it gently. Stop when the light goes out across the sea.",
+  "variant": 2
+ },
+ "VO_Father_hint_puzzle_lit_1_1": {
+  "channels": 1,
+  "fingerprint": "0d869d3998a7552d",
+  "id": "hint.puzzle.lit.1",
+  "rate": 24000,
+  "seconds": 3.82,
+  "text": "The light is burning, kid. Now have a look around the room.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_lit_2_1": {
+  "channels": 1,
+  "fingerprint": "787ea402dffa7f47",
+  "id": "hint.puzzle.lit.2",
+  "rate": 24000,
+  "seconds": 2.56,
+  "text": "I left something for you in this room.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_lit_3_1": {
+  "channels": 1,
+  "fingerprint": "daa7226439273a5f",
+  "id": "hint.puzzle.lit.3",
+  "rate": 24000,
+  "seconds": 3.68,
+  "text": "Look down at the foot of the wall, right under the window.",
+  "variant": 1
+ },
+ "VO_Father_hint_puzzle_lit_3_2": {
+  "channels": 1,
+  "fingerprint": "eb9e2b2c21c4ab7e",
+  "id": "hint.puzzle.lit.3",
+  "rate": 24000,
+  "seconds": 4.88,
+  "text": "Bend down and look under the window. There's a small wooden box there.",
+  "variant": 2
+ },
+ "VO_Father_hint_row_straight_1_1": {
+  "channels": 1,
+  "fingerprint": "496926639b681b6e",
+  "id": "hint.row.straight.1",
+  "rate": 24000,
+  "seconds": 3.73,
+  "text": "The blades have to touch the water, or she won't move.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_straight_2_1": {
+  "channels": 1,
+  "fingerprint": "ba5a2b275e01b544",
+  "id": "hint.row.straight.2",
+  "rate": 24000,
+  "seconds": 4.62,
+  "text": "Lift the handles so the blades sink, then push both hands evenly.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_straight_3_1": {
+  "channels": 1,
+  "fingerprint": "e9c800342ec1239c",
+  "id": "hint.row.straight.3",
+  "rate": 24000,
+  "seconds": 8.08,
+  "text": "Lift the handles so the blades sink, push forward evenly, press down to raise the blades, pull back, and do it again.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_straight_3_2": {
+  "channels": 1,
+  "fingerprint": "55ee178732c8acfe",
+  "id": "hint.row.straight.3",
+  "rate": 24000,
+  "seconds": 10.59,
+  "text": "Lift the handles until the blades are in the water, then push both hands forward together. Press down to raise the blades, pull back, and start the next stroke.",
+  "variant": 2
+ },
+ "VO_Father_hint_row_turn_1_1": {
+  "channels": 1,
+  "fingerprint": "82a7fcae3b4ecc89",
+  "id": "hint.row.turn.1",
+  "rate": 24000,
+  "seconds": 2.14,
+  "text": "The bow has drifted, kid.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_turn_2_1": {
+  "channels": 1,
+  "fingerprint": "e2bc3748ab3c997c",
+  "id": "hint.row.turn.2",
+  "rate": 24000,
+  "seconds": 5.36,
+  "text": "To go left, row harder with your right hand. To go right, the other way round.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_turn_3_1": {
+  "channels": 1,
+  "fingerprint": "663bd59939337ac7",
+  "id": "hint.row.turn.3",
+  "rate": 24000,
+  "seconds": 5.74,
+  "text": "Row on one side only. The right hand turns the bow left, the left hand turns it right.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_turn_3_2": {
+  "channels": 1,
+  "fingerprint": "2b57bf30e29e56ba",
+  "id": "hint.row.turn.3",
+  "rate": 24000,
+  "seconds": 8.22,
+  "text": "Let one hand rest and row with the other. Row with the right and the bow swings left, row with the left and it swings right.",
+  "variant": 2
+ },
+ "VO_Father_hint_row_turnaround_1_1": {
+  "channels": 1,
+  "fingerprint": "f222e140a37eb784",
+  "id": "hint.row.turnaround.1",
+  "rate": 24000,
+  "seconds": 2.88,
+  "text": "The boat has her back to the lighthouse, kid.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_turnaround_2_1": {
+  "channels": 1,
+  "fingerprint": "cf1dbbdd8065fc17",
+  "id": "hint.row.turnaround.2",
+  "rate": 24000,
+  "seconds": 3.8,
+  "text": "One hand pushes, one hand pulls, and she turns around.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_turnaround_3_1": {
+  "channels": 1,
+  "fingerprint": "115ac9d0f48e869e",
+  "id": "hint.row.turnaround.3",
+  "rate": 24000,
+  "seconds": 7.03,
+  "text": "Push one handle forward and pull the other back, both blades in the water, and she spins on the spot.",
+  "variant": 1
+ },
+ "VO_Father_hint_row_turnaround_3_2": {
+  "channels": 1,
+  "fingerprint": "81563a4922c14df0",
+  "id": "hint.row.turnaround.3",
+  "rate": 24000,
+  "seconds": 9.17,
+  "text": "Push one handle forward, pull the other back, and keep both blades down in the water. She'll turn right where she sits, no need to hurry.",
+  "variant": 2
+ },
+ "VO_Father_hint_sea_crossing_1_1": {
+  "channels": 1,
+  "fingerprint": "0db7a05f5bbe5160",
+  "id": "hint.sea.crossing.1",
+  "rate": 24000,
+  "seconds": 1.7,
+  "text": "Listen for the bell.",
+  "variant": 1
+ },
+ "VO_Father_hint_sea_crossing_2_1": {
+  "channels": 1,
+  "fingerprint": "cd4e75c8d76a8640",
+  "id": "hint.sea.crossing.2",
+  "rate": 24000,
+  "seconds": 4.78,
+  "text": "The bell rings where the lighthouse stands. Keep the bow pointed at it.",
+  "variant": 1
+ },
+ "VO_Father_hint_sea_crossing_3_1": {
+  "channels": 1,
+  "fingerprint": "7393748427b68ad0",
+  "id": "hint.sea.crossing.3",
+  "rate": 24000,
+  "seconds": 5.3,
+  "text": "Just row toward the bell. As long as you hear it clearly, you're on the right way.",
+  "variant": 1
+ },
+ "VO_Father_hint_sea_crossing_3_2": {
+  "channels": 1,
+  "fingerprint": "02f5a9044c2131b5",
+  "id": "hint.sea.crossing.3",
+  "rate": 24000,
+  "seconds": 4.75,
+  "text": "Wherever the bell rings, point the bow there. Steady strokes, no hurry.",
+  "variant": 2
+ },
+ "VO_Father_intent_I01_1": {
+  "channels": 1,
+  "fingerprint": "2872b521a38f8e3b",
+  "id": "intent.I01",
+  "rate": 24000,
+  "seconds": 2.44,
+  "text": "I'm listening. Tell me what you need.",
+  "variant": 1
+ },
+ "VO_Father_intent_I01_2": {
+  "channels": 1,
+  "fingerprint": "4cda24fede0e7b9c",
+  "id": "intent.I01",
+  "rate": 24000,
+  "seconds": 3.35,
+  "text": "I'm here. Was that you calling? Go on, I'm listening.",
+  "variant": 2
+ },
+ "VO_Father_intent_I02_1": {
+  "channels": 1,
+  "fingerprint": "ff5d52fcc08472f3",
+  "id": "intent.I02",
+  "rate": 24000,
+  "seconds": 4.01,
+  "text": "One thing at a time, kid. I'm here, so ask if you want a hint.",
+  "variant": 1
+ },
+ "VO_Father_intent_I02_2": {
+  "channels": 1,
+  "fingerprint": "24be8b9ace1f6c43",
+  "id": "intent.I02",
+  "rate": 24000,
+  "seconds": 4.04,
+  "text": "Look around and see what is still left undone. Slow and sure.",
+  "variant": 2
+ },
+ "VO_Father_intent_I03_1": {
+  "channels": 1,
+  "fingerprint": "c555d00c3af058ef",
+  "id": "intent.I03",
+  "rate": 24000,
+  "seconds": 5.83,
+  "text": "Push both hands evenly once the blades are in the water. Even hands keep her straight.",
+  "variant": 1
+ },
+ "VO_Father_intent_I03_2": {
+  "channels": 1,
+  "fingerprint": "3f69178a56e267c3",
+  "id": "intent.I03",
+  "rate": 24000,
+  "seconds": 6.63,
+  "text": "To go straight, both hands pull their weight. Don't push hard on one side and soft on the other.",
+  "variant": 2
+ },
+ "VO_Father_intent_I04_1": {
+  "channels": 1,
+  "fingerprint": "fd365d7aea95287e",
+  "id": "intent.I04",
+  "rate": 24000,
+  "seconds": 5.06,
+  "text": "The lamp isn't lit yet, so take your time. Each thing in its turn, I'm here.",
+  "variant": 1
+ },
+ "VO_Father_intent_I04_2": {
+  "channels": 1,
+  "fingerprint": "e899dff50c619e6b",
+  "id": "intent.I04",
+  "rate": 24000,
+  "seconds": 4.15,
+  "text": "Don't get cross, kid. Look around a little, I know you'll find it.",
+  "variant": 2
+ },
+ "VO_Father_intent_I05_1": {
+  "channels": 1,
+  "fingerprint": "21b21a47555a3355",
+  "id": "intent.I05",
+  "rate": 24000,
+  "seconds": 3.78,
+  "text": "I can't touch things anymore. Only your hands can do it.",
+  "variant": 1
+ },
+ "VO_Father_intent_I05_2": {
+  "channels": 1,
+  "fingerprint": "d1370a6883b73722",
+  "id": "intent.I05",
+  "rate": 24000,
+  "seconds": 5.99,
+  "text": "I wish I could do it for you. Now only your hands can, so I'll sit here and talk you through.",
+  "variant": 2
+ },
+ "VO_Father_intent_I06_1": {
+  "channels": 1,
+  "fingerprint": "adb1d0356b57920a",
+  "id": "intent.I06",
+  "rate": 24000,
+  "seconds": 6.31,
+  "text": "I can see you're working carefully. Keep going, and I'll tell you if something doesn't fit.",
+  "variant": 1
+ },
+ "VO_Father_intent_I06_2": {
+  "channels": 1,
+  "fingerprint": "6d77c4194b59042a",
+  "id": "intent.I06",
+  "rate": 24000,
+  "seconds": 3.78,
+  "text": "Right or not, the lamp will tell you. I trust your hands.",
+  "variant": 2
+ },
+ "VO_Father_intent_I07_1": {
+  "channels": 1,
+  "fingerprint": "e037e79f6956e2c0",
+  "id": "intent.I07",
+  "rate": 24000,
+  "seconds": 6.81,
+  "text": "To hold something, keep the side button down. To pull the tray or strike a match, squeeze the trigger.",
+  "variant": 1
+ },
+ "VO_Father_intent_I07_2": {
+  "channels": 1,
+  "fingerprint": "2775c17db3dd6a3b",
+  "id": "intent.I07",
+  "rate": 24000,
+  "seconds": 5.34,
+  "text": "To talk to me, hold the A button, and let go when you're done. I hear every word.",
+  "variant": 2
+ },
+ "VO_Father_intent_I08_1": {
+  "channels": 1,
+  "fingerprint": "b4541be8e0f4b831",
+  "id": "intent.I08",
+  "rate": 24000,
+  "seconds": 5.87,
+  "text": "That music box. I used to wind it to send you to sleep up in the lamp room. Try winding it.",
+  "variant": 1
+ },
+ "VO_Father_intent_I08_2": {
+  "channels": 1,
+  "fingerprint": "50a570a9916e91b2",
+  "id": "intent.I08",
+  "rate": 24000,
+  "seconds": 3.82,
+  "text": "I wound it for you when you were little. Go on, turn the key.",
+  "variant": 2
+ },
+ "VO_Father_intent_I09_1": {
+  "channels": 1,
+  "fingerprint": "cd205165d859802e",
+  "id": "intent.I09",
+  "rate": 24000,
+  "seconds": 6.26,
+  "text": "The lights show the ships their way at night. Keeping the flame is keeping other people safe.",
+  "variant": 1
+ },
+ "VO_Father_intent_I09_2": {
+  "channels": 1,
+  "fingerprint": "378d64163ca48b1f",
+  "id": "intent.I09",
+  "rate": 24000,
+  "seconds": 5.75,
+  "text": "This is the first one, the one I lit first every evening. The others come one at a time.",
+  "variant": 2
+ },
+ "VO_Father_intent_I10_1": {
+  "channels": 1,
+  "fingerprint": "8a972d22550f6722",
+  "id": "intent.I10",
+  "rate": 24000,
+  "seconds": 5.35,
+  "text": "That one I haven't been able to write down yet. Carry on with what you were doing.",
+  "variant": 1
+ },
+ "VO_Father_intent_I10_2": {
+  "channels": 1,
+  "fingerprint": "e1b4a02f5193e648",
+  "id": "intent.I10",
+  "rate": 24000,
+  "seconds": 3.89,
+  "text": "I'll tell you another time. Right now the lamp needs you.",
+  "variant": 2
+ },
+ "VO_Father_intent_I11_1": {
+  "channels": 1,
+  "fingerprint": "c55fbc4a09d0432b",
+  "id": "intent.I11",
+  "rate": 24000,
+  "seconds": 4.93,
+  "text": "I'm not on the island anymore. What you hear are the lines I wrote for you.",
+  "variant": 1
+ },
+ "VO_Father_intent_I11_2": {
+  "channels": 1,
+  "fingerprint": "6781e670bf1c96c7",
+  "id": "intent.I11",
+  "rate": 24000,
+  "seconds": 5.27,
+  "text": "I can't be beside you the way I used to. But I'm still in the lamp you're lighting.",
+  "variant": 2
+ },
+ "VO_Father_intent_I12_1": {
+  "channels": 1,
+  "fingerprint": "cef09989d15d6d12",
+  "id": "intent.I12",
+  "rate": 24000,
+  "seconds": 7.93,
+  "text": "I remember the first night you came up to the lamp room. You counted all seven lights, then fell asleep on my shoulder.",
+  "variant": 1
+ },
+ "VO_Father_intent_I12_2": {
+  "channels": 1,
+  "fingerprint": "b7aad729f9b30e8e",
+  "id": "intent.I12",
+  "rate": 24000,
+  "seconds": 6.94,
+  "text": "When you were learning to row, you pulled crooked and spun the boat in circles. I couldn't stop laughing.",
+  "variant": 2
+ },
+ "VO_Father_intent_I13_1": {
+  "channels": 1,
+  "fingerprint": "022c027571a2f823",
+  "id": "intent.I13",
+  "rate": 24000,
+  "seconds": 3.24,
+  "text": "It's a small island. Just our house and the jetty.",
+  "variant": 1
+ },
+ "VO_Father_intent_I13_2": {
+  "channels": 1,
+  "fingerprint": "f7d1188dbe954171",
+  "id": "intent.I13",
+  "rate": 24000,
+  "seconds": 5.51,
+  "text": "There's no one else here. The sea is calm this evening, so just row toward the bell.",
+  "variant": 2
+ },
+ "VO_Father_intent_I14_1": {
+  "channels": 1,
+  "fingerprint": "021b8b24e290591a",
+  "id": "intent.I14",
+  "rate": 24000,
+  "seconds": 3.8,
+  "text": "I don't blame you. I let you go because you needed to go.",
+  "variant": 1
+ },
+ "VO_Father_intent_I14_2": {
+  "channels": 1,
+  "fingerprint": "6fbcf2ee2f7c34f0",
+  "id": "intent.I14",
+  "rate": 24000,
+  "seconds": 6.02,
+  "text": "Every evening when I lit the lamp, I thought of you. You came home, and that makes me glad.",
+  "variant": 2
+ },
+ "VO_Father_intent_I15_1": {
+  "channels": 1,
+  "fingerprint": "a60f9f7d839d3d87",
+  "id": "intent.I15",
+  "rate": 24000,
+  "seconds": 1.74,
+  "text": "You carry on. I'm here.",
+  "variant": 1
+ },
+ "VO_Father_intent_I15_2": {
+  "channels": 1,
+  "fingerprint": "75f9d33a04e178b9",
+  "id": "intent.I15",
+  "rate": 24000,
+  "seconds": 2.77,
+  "text": "Good kid. I'm waiting to see that lamp shine.",
+  "variant": 2
+ },
+ "VO_Father_intent_I16_1": {
+  "channels": 1,
+  "fingerprint": "68414b862dbc6327",
+  "id": "intent.I16",
+  "rate": 24000,
+  "seconds": 3.94,
+  "text": "I don't follow that. All I know is the lamp is waiting for you.",
+  "variant": 1
+ },
+ "VO_Father_intent_I16_2": {
+  "channels": 1,
+  "fingerprint": "171b556cd3b056f8",
+  "id": "intent.I16",
+  "rate": 24000,
+  "seconds": 6.0,
+  "text": "I've been on this island a long time, I don't know about such things. Let's see to the lamp.",
+  "variant": 2
+ },
+ "VO_Father_intent_I17_1": {
+  "channels": 1,
+  "fingerprint": "b724f2e31b46cea6",
+  "id": "intent.I17",
+  "rate": 24000,
+  "seconds": 3.95,
+  "text": "The signal's too weak, I can't make it out. Say it again for me.",
+  "variant": 1
+ },
+ "VO_Father_intent_I17_2": {
+  "channels": 1,
+  "fingerprint": "eb6981f115b5aa67",
+  "id": "intent.I17",
+  "rate": 24000,
+  "seconds": 3.1,
+  "text": "All I hear is crackling. Say that once more.",
+  "variant": 2
+ },
+ "VO_Father_intent_I18_1": {
+  "channels": 1,
+  "fingerprint": "3db11bf393433497",
+  "id": "intent.I18",
+  "rate": 24000,
+  "seconds": 1.93,
+  "text": "All right, listen closely.",
+  "variant": 1
+ },
+ "VO_Father_intent_I18_2": {
+  "channels": 1,
+  "fingerprint": "ae16b04b229f25fa",
+  "id": "intent.I18",
+  "rate": 24000,
+  "seconds": 2.01,
+  "text": "I'll say it again, slowly.",
+  "variant": 2
+ },
+ "VO_Father_intent_I19_1": {
+  "channels": 1,
+  "fingerprint": "7c99f8a730f802af",
+  "id": "intent.I19",
+  "rate": 24000,
+  "seconds": 4.96,
+  "text": "What you hear are the lines I wrote for you. I wrote them down and kept them.",
+  "variant": 1
+ },
+ "VO_Father_intent_I19_2": {
+  "channels": 1,
+  "fingerprint": "0355282eaf8192a9",
+  "id": "intent.I19",
+  "rate": 24000,
+  "seconds": 5.16,
+  "text": "It's only my diary. I wrote it down and sent it out on the waves for you to hear.",
+  "variant": 2
+ },
+ "VO_Father_intent_I20_1": {
+  "channels": 1,
+  "fingerprint": "83d562939f8e949b",
+  "id": "intent.I20",
+  "rate": 24000,
+  "seconds": 5.39,
+  "text": "Just sit and listen to the waves for a while. I'm here, I'm not going anywhere.",
+  "variant": 1
+ },
+ "VO_Father_intent_I20_2": {
+  "channels": 1,
+  "fingerprint": "2a461e17537dc6bf",
+  "id": "intent.I20",
+  "rate": 24000,
+  "seconds": 4.04,
+  "text": "Well done! I'm proud of you. I was just as happy, back in my day.",
+  "variant": 2
+ },
+ "VO_Father_intent_I21_1": {
+  "channels": 1,
+  "fingerprint": "f9965cf1e14e7ec6",
+  "id": "intent.I21",
+  "rate": 24000,
+  "seconds": 5.93,
+  "text": "The family story, I haven't written that far yet. Let's finish what we started first.",
+  "variant": 1
+ },
+ "VO_Father_intent_I21_2": {
+  "channels": 1,
+  "fingerprint": "e25b83e2e6b5eb08",
+  "id": "intent.I21",
+  "rate": 24000,
+  "seconds": 4.53,
+  "text": "Let's leave that for later. For now, you and I have a lamp to light.",
+  "variant": 2
+ },
+ "VO_Father_intent_I22_1": {
+  "channels": 1,
+  "fingerprint": "01443f9b0d2e9faf",
+  "id": "intent.I22",
+  "rate": 24000,
+  "seconds": 4.83,
+  "text": "Stop rowing, sit still and look at the horizon. Breathe slowly, I'm here.",
+  "variant": 1
+ },
+ "VO_Father_intent_I22_2": {
+  "channels": 1,
+  "fingerprint": "f20871f15a83f959",
+  "id": "intent.I22",
+  "rate": 24000,
+  "seconds": 4.82,
+  "text": "Rest a moment. Look far out, where the sea meets the sky, and it will ease.",
+  "variant": 2
+ },
+ "VO_Father_intro_1_1": {
+  "channels": 1,
+  "fingerprint": "9cc8ff3770bd524a",
+  "id": "intro.1",
+  "rate": 24000,
+  "seconds": 1.63,
+  "text": "Welcome home, kid.",
+  "variant": 1
+ },
+ "VO_Father_intro_2_1": {
+  "channels": 1,
+  "fingerprint": "3bb74d0d9b944a38",
+  "id": "intro.2",
+  "rate": 24000,
+  "seconds": 8.62,
+  "text": "All seven lights out there have gone dark, and the ships have nothing left to guide them. Carry on my work for me, will you?",
+  "variant": 1
+ },
+ "VO_Father_intro_3_1": {
+  "channels": 1,
+  "fingerprint": "e7560781ff7b716c",
+  "id": "intro.3",
+  "rate": 24000,
+  "seconds": 3.22,
+  "text": "Keep the radio with you. Ask me whenever you need.",
+  "variant": 1
+ },
+ "VO_Father_keepsake_leftsomething_1": {
+  "channels": 1,
+  "fingerprint": "8ea43b72011f4ffa",
+  "id": "keepsake.leftsomething",
+  "rate": 24000,
+  "seconds": 6.66,
+  "text": "The light is burning, kid. ... I left something for you in this room. Look down, below the window.",
+  "variant": 1
+ },
+ "VO_Father_keepsake_remember_1": {
+  "channels": 1,
+  "fingerprint": "0cdeffdd3ab94800",
+  "id": "keepsake.remember",
+  "rate": 24000,
+  "seconds": 2.74,
+  "text": "Do you remember this little music box?",
+  "variant": 1
+ },
+ "VO_Father_keepsake_windit_1": {
+  "channels": 1,
+  "fingerprint": "cb6df2b0c5c20552",
+  "id": "keepsake.windit",
+  "rate": 24000,
+  "seconds": 4.05,
+  "text": "Wind the key, one full turn... let it sing the way it used to.",
+  "variant": 1
+ },
+ "VO_Father_later_1": {
+  "channels": 1,
+  "fingerprint": "71b0dfeb8d7f6994",
+  "id": "later",
+  "rate": 24000,
+  "seconds": 4.31,
+  "text": "I wrote that story on another page. Let's see to the lamp first.",
+  "variant": 1
+ },
+ "VO_Father_later_2": {
+  "channels": 1,
+  "fingerprint": "767a024656bc3ab7",
+  "id": "later",
+  "rate": 24000,
+  "seconds": 4.08,
+  "text": "I'm saving that one for a later page, kid. The lamp comes first.",
+  "variant": 2
+ },
+ "VO_Father_memory_narration_1": {
+  "channels": 1,
+  "fingerprint": "d0549f26e985af9c",
+  "id": "memory.narration",
+  "rate": 24000,
+  "seconds": 26.52,
+  "text": "You were five, the first night you climbed up to the lamp room with me. I wound the music box for you. You sat by the window and counted all seven lights out at sea, then you asked why I had to go every night. I said: so the people out at sea can find their way home. You fell asleep on my shoulder before the music stopped. ... Since you went away, every time I light the lamp, I think of you.",
+  "variant": 1
+ },
+ "VO_Father_puzzle_damp_1": {
+  "channels": 1,
+  "fingerprint": "6f1fedf6989e9768",
+  "id": "puzzle.damp",
+  "rate": 24000,
+  "seconds": 5.97,
+  "text": "The matches have gone damp, sitting here so long. But there's still sun this evening.",
+  "variant": 1
+ },
+ "VO_Father_puzzle_facesea_1": {
+  "channels": 1,
+  "fingerprint": "405d87c4637661ba",
+  "id": "puzzle.facesea",
+  "rate": 24000,
+  "seconds": 3.43,
+  "text": "A light has to look out to sea, or it guides no one.",
+  "variant": 1
+ },
+ "VO_Father_puzzle_firenolens_1": {
+  "channels": 1,
+  "fingerprint": "cfa5a09e6b5898f6",
+  "id": "puzzle.firenolens",
+  "rate": 24000,
+  "seconds": 2.98,
+  "text": "There's your flame. Now the lens is missing.",
+  "variant": 1
+ },
+ "VO_Father_puzzle_lensnofire_1": {
+  "channels": 1,
+  "fingerprint": "5b8fc3f93f269e1a",
+  "id": "puzzle.lensnofire",
+  "rate": 24000,
+  "seconds": 3.36,
+  "text": "The lens is ready, but the lamp has no flame yet.",
+  "variant": 1
+ },
+ "VO_Father_puzzle_ringpraise_1": {
+  "channels": 1,
+  "fingerprint": "30bf9e302b559847",
+  "id": "puzzle.ringpraise",
+  "rate": 24000,
+  "seconds": 1.59,
+  "text": "That one's in.",
+  "variant": 1
+ },
+ "VO_Father_puzzle_ringpraise_2": {
+  "channels": 1,
+  "fingerprint": "c999e154014c2693",
+  "id": "puzzle.ringpraise",
+  "rate": 24000,
+  "seconds": 2.39,
+  "text": "The ring sits right where it belongs.",
+  "variant": 2
+ },
+ "VO_Father_puzzle_wickout_1": {
+  "channels": 1,
+  "fingerprint": "d1a3c774ccc39afa",
+  "id": "puzzle.wickout",
+  "rate": 24000,
+  "seconds": 4.58,
+  "text": "Nobody has lit this lamp in a long time. The lens frame is empty, too.",
+  "variant": 1
+ },
+ "VO_Father_puzzle_wickpraise_1": {
+  "channels": 1,
+  "fingerprint": "f4583b0e71047d22",
+  "id": "puzzle.wickpraise",
+  "rate": 24000,
+  "seconds": 2.47,
+  "text": "The wick has caught. Well done, kid.",
+  "variant": 1
+ },
+ "VO_Father_repeat_leadin_1": {
+  "channels": 1,
+  "fingerprint": "820257c145146794",
+  "id": "repeat.leadin",
+  "rate": 24000,
+  "seconds": 1.88,
+  "text": "Let me say it again.",
+  "variant": 1
+ },
+ "VO_Father_row_praise_1": {
+  "channels": 1,
+  "fingerprint": "4574492bbbe52a75",
+  "id": "row.praise",
+  "rate": 24000,
+  "seconds": 5.73,
+  "text": "You row well. When you were small, you sat at the bow and watched me row just like this.",
+  "variant": 1
+ },
+ "VO_Father_row_straight_1": {
+  "channels": 1,
+  "fingerprint": "d7a312ba12861aa7",
+  "id": "row.straight",
+  "rate": 24000,
+  "seconds": 6.53,
+  "text": "When the blades are in the water, push both hands forward, nice and even. That keeps her straight.",
+  "variant": 1
+ },
+ "VO_Father_row_takeoars_1": {
+  "channels": 1,
+  "fingerprint": "868950e54b3c92aa",
+  "id": "row.takeoars",
+  "rate": 24000,
+  "seconds": 2.56,
+  "text": "Both hands are on the oars already. Good.",
+  "variant": 1
+ },
+ "VO_Father_row_turn_1": {
+  "channels": 1,
+  "fingerprint": "1d79efb45eea93d0",
+  "id": "row.turn",
+  "rate": 24000,
+  "seconds": 3.22,
+  "text": "To turn one way, push harder with the other hand.",
+  "variant": 1
+ },
+ "VO_Father_row_turnaround_1": {
+  "channels": 1,
+  "fingerprint": "49788fa7464aa012",
+  "id": "row.turnaround",
+  "rate": 24000,
+  "seconds": 4.09,
+  "text": "To turn her around, push with one hand and pull with the other.",
+  "variant": 1
+ },
+ "VO_Father_sea_almost_1": {
+  "channels": 1,
+  "fingerprint": "be92bd9db73321cb",
+  "id": "sea.almost",
+  "rate": 24000,
+  "seconds": 1.81,
+  "text": "Almost there now.",
+  "variant": 1
+ },
+ "VO_Father_sea_bell_1": {
+  "channels": 1,
+  "fingerprint": "f29197a261d2dc9d",
+  "id": "sea.bell",
+  "rate": 24000,
+  "seconds": 3.26,
+  "text": "Hear that bell? That's where the lighthouse is.",
+  "variant": 1
+ },
+ "VO_Father_sea_firstlight_1": {
+  "channels": 1,
+  "fingerprint": "5fa56a40633b5c85",
+  "id": "sea.firstlight",
+  "rate": 24000,
+  "seconds": 4.01,
+  "text": "The first light. This one I always lit before all the others.",
+  "variant": 1
+ },
+ "VO_Father_sea_followbell_1": {
+  "channels": 1,
+  "fingerprint": "32b211cd7c837884",
+  "id": "sea.followbell",
+  "rate": 24000,
+  "seconds": 1.68,
+  "text": "Follow the bell, kid.",
+  "variant": 1
+ },
+ "VO_Father_sea_halfway_1": {
+  "channels": 1,
+  "fingerprint": "05efac091da6a208",
+  "id": "sea.halfway",
+  "rate": 24000,
+  "seconds": 2.38,
+  "text": "Every night I rowed this very way.",
+  "variant": 1
+ },
+ "VO_Father_sea_reef_1": {
+  "channels": 1,
+  "fingerprint": "66d98d56ec7701ed",
+  "id": "sea.reef",
+  "rate": 24000,
+  "seconds": 2.71,
+  "text": "Rocks ahead. Slow down and go around them.",
+  "variant": 1
+ }
+}

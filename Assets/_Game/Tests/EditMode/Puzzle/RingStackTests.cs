@@ -4,69 +4,95 @@ using UnityEngine;
 namespace MyVrGame.Puzzle.Tests
 {
     /// <summary>
-    /// Lens panels on their sockets (02-gameplay.md §5 parameter table, user 2026-12-12): a held panel is taken when its
-    /// centre is within 10 cm of ITS socket and its outward normal (+Z) within 40° of the socket's; slide 0.3 s.
+    /// The three nested lens pieces L, M, S on their own slots (02-gameplay.md §5 parameter table, lamp room v4; user
+    /// 2026-12-12: any order, any facing, 15 cm, preview 30 cm, slide 0.3 s). The three slots share the hole centre, so a
+    /// piece is only ever compared with the slot of its own index.
     /// </summary>
     public sealed class RingStackTests
     {
-        private static readonly RingCaptureZone Zone = new RingCaptureZone { Radius = 0.10f, MaxAngleDegrees = 40f };
+        private const float Capture = 0.15f;
+        private const float Preview = 0.30f;
 
-        // A socket on the lens' front: outward normal +Z, 1.2 m above the floor, half a metre from the axis.
-        private static readonly Vector3 Socket = new Vector3(0.2f, 1.2f, 0.5f);
+        // The hole centre on the lens surface: 0.72 m from the axis, 1.86 m up; the slots' axis faces the door (+Z here).
+        private static readonly Vector3 Hole = new Vector3(0f, 1.86f, 0.72f);
 
-        private static bool In(Vector3 centre, Vector3 normal) => RingStack.InCaptureZone(centre, normal, Socket, Vector3.forward, Zone);
-
-        [Test]
-        public void InCaptureZone_NineCmFromTheSocketNormalAligned_True()
+        private static RingProximity Near(Vector3 piece, Vector3 axis, float angle = 180f)
         {
-            Assert.IsTrue(In(Socket + new Vector3(0.09f, 0f, 0f), Vector3.forward));
+            return RingStack.Proximity(piece, axis, Hole, Vector3.forward, Capture, Preview, angle);
         }
 
         [Test]
-        public void InCaptureZone_ElevenCmFromTheSocket_False()
+        public void Proximity_FourteenCmFromItsSlot_Capture()
         {
-            Assert.IsFalse(In(Socket + new Vector3(0f, 0.11f, 0f), Vector3.forward));
+            Assert.AreEqual(RingProximity.Capture, Near(Hole + new Vector3(0.14f, 0f, 0f), Vector3.forward));
         }
 
         [Test]
-        public void InCaptureZone_DistanceCountsInEveryDirection_False()
+        public void Proximity_SixteenCmFromItsSlot_PreviewNotCapture()
         {
-            Assert.IsFalse(In(Socket + new Vector3(0f, 0f, 0.11f), Vector3.forward), "11 cm out along the normal");
-            Assert.IsFalse(In(Socket + new Vector3(0.07f, 0.07f, 0.07f), Vector3.forward), "12 cm diagonal");
+            Assert.AreEqual(RingProximity.Preview, Near(Hole + new Vector3(0f, 0.16f, 0f), Vector3.forward));
         }
 
         [Test]
-        public void InCaptureZone_FivecmOutAlongTheNormal_True()
+        public void Proximity_DistanceCountsInEveryDirection()
         {
-            // The scenario seam SimulatePlaceRing releases a panel 5 cm out from its socket along +Z.
-            Assert.IsTrue(In(Socket + Vector3.forward * 0.05f, Vector3.forward));
+            Assert.AreEqual(RingProximity.Preview, Near(Hole + new Vector3(0f, 0f, 0.16f), Vector3.forward), "16 cm out along the axis");
+            Assert.AreEqual(RingProximity.Preview, Near(Hole + new Vector3(0.1f, 0.1f, 0.1f), Vector3.forward), "17 cm diagonal");
         }
 
         [Test]
-        public void InCaptureZone_NormalTurnedThirtyNineDegrees_True()
+        public void Proximity_FiveCmFromItsSlot_Capture()
         {
-            Assert.IsTrue(In(Socket, Quaternion.Euler(0f, 39f, 0f) * Vector3.forward));
+            // The scenario seam SimulatePlaceRing releases a piece 5 cm from its slot.
+            Assert.AreEqual(RingProximity.Capture, Near(Hole + Vector3.up * 0.05f, Vector3.forward));
         }
 
         [Test]
-        public void InCaptureZone_NormalTurnedFortyOneDegrees_False()
+        public void Proximity_ThirtyOneCmAway_Far()
         {
-            Assert.IsFalse(In(Socket, Quaternion.Euler(41f, 0f, 0f) * Vector3.forward));
+            Assert.AreEqual(RingProximity.Far, Near(Hole + Vector3.down * 0.31f, Vector3.forward));
+            Assert.AreEqual(RingProximity.Preview, Near(Hole + Vector3.down * 0.29f, Vector3.forward), "just inside the ghost radius");
         }
 
         [Test]
-        public void InCaptureZone_PanelBackToFront_False()
+        public void Proximity_AnyFacingAt180Degrees_StillCapture()
         {
-            // Unlike the old symmetric ring, a panel has an outside: facing inward never seats.
-            Assert.IsFalse(In(Socket, Vector3.back));
+            // User 2026-12-12: any facing. A flipped piece and a sideways one both go in; the slide turns them.
+            Assert.AreEqual(RingProximity.Capture, Near(Hole, Vector3.back));
+            Assert.AreEqual(RingProximity.Capture, Near(Hole, Vector3.up));
         }
 
         [Test]
-        public void InCaptureZone_SocketTurnedWithTheLens_UsesTheSocketsNormal()
+        public void Proximity_AngleLimit_StillApplies()
         {
-            Vector3 normal = Quaternion.Euler(0f, 90f, 0f) * Vector3.forward;
-            Assert.IsTrue(RingStack.InCaptureZone(Socket, normal, Socket, normal, Zone));
-            Assert.IsFalse(RingStack.InCaptureZone(Socket, Vector3.forward, Socket, normal, Zone));
+            Assert.AreEqual(RingProximity.Capture, Near(Hole, Quaternion.Euler(0f, 39f, 0f) * Vector3.forward, 40f));
+            Assert.AreEqual(RingProximity.Far, Near(Hole, Quaternion.Euler(41f, 0f, 0f) * Vector3.forward, 40f));
+            Assert.AreEqual(RingProximity.Far, Near(Hole, Vector3.back, 40f));
+        }
+
+        [Test]
+        public void Proximity_SlotTurnedWithTheLens_UsesTheSlotsAxis()
+        {
+            Vector3 axis = Quaternion.Euler(0f, 90f, 0f) * Vector3.forward;
+            Assert.AreEqual(RingProximity.Capture, RingStack.Proximity(Hole, axis, Hole, axis, Capture, Preview, 40f));
+            Assert.AreEqual(RingProximity.Far, RingStack.Proximity(Hole, Vector3.forward, Hole, axis, Capture, Preview, 40f));
+        }
+
+        [Test]
+        public void Proximity_ThreePiecesAtTheHoleCentre_EachOnlyAgainstItsOwnSlot()
+        {
+            // Every slot is at the same hole centre, so which piece is "near" depends only on the index it is tested
+            // with: piece i is compared with slot i alone (no nearest-free-slot swap), in any order.
+            var slotCentres = new[] { Hole, Hole, Hole };
+            var pieceCentres = new[] { Hole + Vector3.up * 0.4f, Hole + Vector3.up * 0.05f, Hole + Vector3.down * 0.4f };
+            var states = new RingProximity[3];
+            for (int i = 0; i < 3; i++)
+            {
+                states[i] = RingStack.Proximity(pieceCentres[i], Vector3.forward, slotCentres[i], Vector3.forward, Capture, Preview, 180f);
+            }
+            Assert.AreEqual(RingProximity.Far, states[0], "L is held 40 cm away: not captured by M's or S's slot either");
+            Assert.AreEqual(RingProximity.Capture, states[1], "M is in the hole");
+            Assert.AreEqual(RingProximity.Far, states[2]);
         }
 
         [Test]
@@ -100,64 +126,6 @@ namespace MyVrGame.Puzzle.Tests
             Pose p = RingStack.SlidePose(from, seat, 0.31f, 0.3f);
             Assert.AreEqual(seat.position, p.position);
             Assert.AreEqual(0f, Quaternion.Angle(seat.rotation, p.rotation), 1e-3f);
-        }
-
-        // Headset feedback 2026-12-12 ("when it is close, let it go in"): PuzzleTuning capture 15 cm, any facing (180°).
-        private static readonly Vector3[] Centres =
-        {
-            new Vector3(0f, 1.2f, 0.75f), new Vector3(0.75f, 1.4f, 0f), new Vector3(-0.75f, 1.0f, 0f),
-        };
-
-        private static readonly Vector3[] Normals = { Vector3.forward, Vector3.right, Vector3.left };
-
-        private static int Nearest(Vector3 panel, Vector3 normal, bool[] free, float radius = 0.15f, float angle = 180f)
-        {
-            return RingStack.NearestFreeSocket(panel, normal, Centres, Normals, free, Centres.Length, radius, angle);
-        }
-
-        [Test]
-        public void NearestFreeSocket_AnyPanelNearAnyGap_TakesThatGap()
-        {
-            var free = new[] { true, true, true };
-            Assert.AreEqual(1, Nearest(Centres[1] + new Vector3(0.1f, 0f, 0.05f), Vector3.up, free));
-        }
-
-        [Test]
-        public void NearestFreeSocket_FlippedPanel_StillTaken()
-        {
-            var free = new[] { true, true, true };
-            Assert.AreEqual(0, Nearest(Centres[0] + Vector3.forward * 0.05f, Vector3.back, free));
-        }
-
-        [Test]
-        public void NearestFreeSocket_SixteenCmAway_None()
-        {
-            var free = new[] { true, true, true };
-            Assert.AreEqual(-1, Nearest(Centres[0] + Vector3.up * 0.16f, Vector3.forward, free));
-        }
-
-        [Test]
-        public void NearestFreeSocket_FilledGap_Skipped()
-        {
-            var free = new[] { false, true, true };
-            Assert.AreEqual(-1, Nearest(Centres[0] + Vector3.forward * 0.02f, Vector3.forward, free));
-        }
-
-        [Test]
-        public void NearestFreeSocket_TwoInRange_TheCloserWins()
-        {
-            var centres = new[] { new Vector3(0f, 1f, 0f), new Vector3(0.2f, 1f, 0f) };
-            var normals = new[] { Vector3.forward, Vector3.forward };
-            var free = new[] { true, true };
-            Assert.AreEqual(1, RingStack.NearestFreeSocket(new Vector3(0.12f, 1f, 0f), Vector3.forward, centres, normals, free,
-                2, 0.15f, 180f));
-        }
-
-        [Test]
-        public void NearestFreeSocket_AngleLimit_StillApplies()
-        {
-            var free = new[] { true, true, true };
-            Assert.AreEqual(-1, Nearest(Centres[0], Vector3.back, free, 0.15f, 40f));
         }
     }
 }

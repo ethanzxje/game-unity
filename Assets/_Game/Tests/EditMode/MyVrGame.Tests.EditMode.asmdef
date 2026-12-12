@@ -11,10 +11,12 @@
         "MyVrGame.Puzzle",
         "MyVrGame.Radio",
         "MyVrGame.Rowing",
-        "MyVrGame.Story",
         "MyVrGame.Shore",
+        "MyVrGame.Story",
         "MyVrGame.UI",
-        "MyVrGame.Water"
+        "MyVrGame.Voice",
+        "MyVrGame.Water",
+        "MyVrGame.EditorTools"
     ],
     "includePlatforms": [
         "Editor"

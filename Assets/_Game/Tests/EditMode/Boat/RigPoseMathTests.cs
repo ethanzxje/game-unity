@@ -80,6 +80,51 @@ namespace MyVrGame.Boat.Tests
         }
 
         [Test]
+        public void FollowHeight_StepUp_GlidesAtMaxSpeed()
+        {
+            // 07-comfort.md "Eye height on foot": a 0.14 m sill or step rises at ≤ 0.6 m/s, not in one frame.
+            float y = RigPoseMath.FollowHeight(0f, 0.14f, 0.6f, 0.35f, 1f / 72f);
+            Assert.AreEqual(0.6f / 72f, y, Eps);
+        }
+
+        [Test]
+        public void FollowHeight_ReachesTargetAndStays()
+        {
+            float y = 0f;
+            for (int i = 0; i < 72; i++)
+            {
+                y = RigPoseMath.FollowHeight(y, 0.14f, 0.6f, 0.35f, 1f / 72f);
+            }
+            Assert.AreEqual(0.14f, y, Eps);
+        }
+
+        [Test]
+        public void FollowHeight_NeverLagsMoreThanMaxLag()
+        {
+            Assert.AreEqual(0.65f, RigPoseMath.FollowHeight(0f, 1f, 0.6f, 0.35f, 1f / 72f), Eps);
+            Assert.AreEqual(0.35f, RigPoseMath.FollowHeight(1f, 0f, 0.6f, 0.35f, 1f / 72f), Eps);
+        }
+
+        [Test]
+        public void FollowHeight_NaNTarget_KeepsCurrent()
+        {
+            Assert.AreEqual(0.9f, RigPoseMath.FollowHeight(0.9f, float.NaN, 0.6f, 0.35f, 1f / 72f), Eps);
+            Assert.AreEqual(0f, RigPoseMath.FollowHeight(float.NaN, float.PositiveInfinity, 0.6f, 0.35f, 1f / 72f), Eps);
+        }
+
+        [Test]
+        public void FollowHeight_ZeroDt_Holds()
+        {
+            Assert.AreEqual(0.2f, RigPoseMath.FollowHeight(0.2f, 0.3f, 0.6f, 0.35f, 0f), Eps);
+        }
+
+        [Test]
+        public void FollowHeight_NaNCurrent_SnapsToTarget()
+        {
+            Assert.AreEqual(0.76f, RigPoseMath.FollowHeight(float.NaN, 0.76f, 0.6f, 0.35f, 1f / 72f), Eps);
+        }
+
+        [Test]
         public void PassedTilt_None_IsZero()
         {
             Assert.AreEqual(0f, RigPoseMath.PassedTilt(5f, false), Eps);

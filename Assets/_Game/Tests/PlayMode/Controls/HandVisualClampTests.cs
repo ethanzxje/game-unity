@@ -118,6 +118,41 @@ namespace MyVrGame.Controls.Tests
         }
 
         [UnityTest]
+        public IEnumerator HandHiddenByTheGateway_IsNotDrawn_NoGhost_DrawnAgainWhenCleared()
+        {
+            // User 2026-12-12: the hand that holds an oar is not drawn (InputGateway.SetVisualHidden), not even as a ghost.
+            yield return Build(SurfaceLayer);
+            // Awake has copied the fields: a second clamp wired with the hand's renderer takes over.
+            Object.DestroyImmediate(clampGo);
+            SkinnedMeshRenderer source = visual.gameObject.AddComponent<SkinnedMeshRenderer>();
+            clampGo = new GameObject("Clamp");
+            clampGo.SetActive(false);
+            clamp = clampGo.AddComponent<HandVisualClamp>();
+            SetField(clamp, "gateway", gateway);
+            SetField(clamp, "leftVisual", visual);
+            SetField(clamp, "leftSource", source);
+            SetField(clamp, "surfaces", (LayerMask)(1 << SurfaceLayer));
+            clampGo.SetActive(true);
+            var above = new Vector3(0f, TableTop + 0.2f, 0f);
+            var inside = new Vector3(0f, TableTop - 0.05f, 0f);
+            yield return MoveHand(above, inside, 10);
+            Assert.IsTrue(clamp.GhostVisible(Hand.Left), "setup: ghost past 30 mm");
+            Assert.IsFalse(source.forceRenderingOff);
+
+            gateway.SetVisualHidden(Hand.Left, true);
+            yield return MoveHand(inside, inside, 2);
+            Assert.IsTrue(clamp.Hidden(Hand.Left));
+            Assert.IsTrue(source.forceRenderingOff, "the hand's renderer draws nothing");
+            Assert.IsFalse(clamp.GhostVisible(Hand.Left), "no ghost for a hidden hand");
+            Assert.AreEqual(Vector3.zero, visual.localPosition, "hidden hand sits on its anchor");
+
+            gateway.SetVisualHidden(Hand.Left, false);
+            yield return MoveHand(above, above, 2);
+            Assert.IsFalse(clamp.Hidden(Hand.Left));
+            Assert.IsFalse(source.forceRenderingOff, "drawn again");
+        }
+
+        [UnityTest]
         public IEnumerator ColliderOffTheHandSurfaceLayer_NeverShiftsTheVisual()
         {
             // Boat, oars, grabbable props and the walking body are on other layers: rowing and grabbing look as before.

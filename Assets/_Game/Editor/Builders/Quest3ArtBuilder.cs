@@ -105,12 +105,17 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly Package RowBoat = new Package { Name = "RowBoat", Fbx = "RowBoat_Quest3.fbx", Clip = "Row", ClipLoop = true, DefaultSmoothness = 0.5f };
         private static readonly Package LightHouse = new Package { Name = "LightHouse", Fbx = "LightHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.9f };
         /// <summary>
-        /// The lamp room is our widened rework of the vendor room (Art/blender/lamproom_wide.py: interior radius 1.8 → 3.0 m so
-        /// the player can walk round the lens, user 2026-12-12). Same package folder, nodes, materials and textures; the
-        /// export is copied next to the vendor file by <see cref="ImportOwnArt"/> and imported like a package model.
+        /// The modeler's lamp room v3 (user 2026-12-12: "use LampRoom_Quest3_v3 and redo everything to fit it"): interior Ø 4.4 m,
+        /// a display table (<c>LR_TableWood</c>) and a shelf with <c>MusicBox_Socket</c>, 12 materials, ~47 k tris. It replaces
+        /// our own Ø 6 m widening (Art/blender/lamproom_wide.py, no longer imported). The FBX and the new LR_TableWood textures
+        /// were copied over the delivered ones in place; the other LR_* textures are the packs' originals, replaced at build
+        /// time by the weathered ones of Art/textures/LampRoom (<see cref="ImportOwnArt"/>).
+        /// Lamp room v4 (user 2026-12-12: "use v4"): only the FBX was copied over (the v4 textures are byte-identical to the
+        /// delivered originals in Art/textures/LampRoom/original, so the weathered set still applies): the lens has a Ø 45 cm
+        /// hole, <c>LensSlot_L/M/S</c> under <c>Lens_Pivot</c>, the three <c>Prop_SpareLens_*</c> pieces nest into it, the
+        /// display table is 1.1 × 0.52 m. The vendor Scripts/ and Editor/ are not imported.
         /// </summary>
-        private static readonly Package LampRoom = new Package { Name = "LampRoom", Fbx = LampRoomWideFbx, Readable = true, DefaultSmoothness = 0.3f };
-        public const string LampRoomWideFbx = "LampRoom_Wide.fbx";
+        private static readonly Package LampRoom = new Package { Name = "LampRoom", Fbx = "LampRoom_Quest3.fbx", Readable = true, DefaultSmoothness = 0.3f };
         private static readonly Package MusicBox = new Package { Name = "MusicBox", Fbx = "Music_Box_Quest3.fbx", Clip = "LidOpen", ClipLoop = false, DefaultSmoothness = 0.5f };
         private static readonly Package WoodHouse = new Package { Name = "WoodHouse", Fbx = "WoodHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f };
         private static readonly Package FloorCrack = new Package { Name = "FloorCrack", Fbx = "FloorCrack_Quest3.fbx", DefaultSmoothness = 0.5f };
@@ -216,6 +221,7 @@ namespace MyVrGame.EditorTools.Builders
             }
             BuilderUtil.EnsureFolder(PrefabsDir);
 
+            RetireLampRoomWide(log);
             ImportOwnArt(log);
             int texturesChanged = ConfigureTextures();
             foreach (Package p in Packages)
@@ -1030,6 +1036,47 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>
+        /// Lamp room v3 replaces the old room models: drops the widened copy (<c>LampRoom_Wide.fbx</c>, nothing references it
+        /// once <see cref="BuildLampRoom"/> re-saves the prefab from <c>LampRoom_Quest3.fbx</c>) and the floor rug that v3
+        /// no longer has (<c>LR_Cloth</c>: its remap on the FBX, the material and the three textures; no other model uses it).
+        /// Idempotent: does nothing when they are gone.
+        /// </summary>
+        private static void RetireLampRoomWide(StringBuilder log)
+        {
+            int removed = 0;
+            string wide = ModelPath("LampRoom", "LampRoom_Wide.fbx");
+            if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(wide) != null)
+            {
+                removed += AssetDatabase.DeleteAsset(wide) ? 1 : 0;
+            }
+            var imp = AssetImporter.GetAtPath(ModelPath(LampRoom)) as ModelImporter;
+            if (imp != null)
+            {
+                var stale = new AssetImporter.SourceAssetIdentifier(typeof(Material), "LR_Cloth");
+                if (imp.GetExternalObjectMap().ContainsKey(stale))
+                {
+                    imp.RemoveRemap(stale);
+                    imp.SaveAndReimport();
+                }
+            }
+            string texDir = $"{ModelsRoot}/LampRoom/Textures/LR_Cloth";
+            foreach (string path in new[]
+            {
+                $"{MaterialsRoot}/LampRoom/LR_Cloth.mat", texDir + "_Albedo.png", texDir + "_Normal.png", texDir + "_MetallicSmoothness.png",
+            })
+            {
+                if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(path) != null)
+                {
+                    removed += AssetDatabase.DeleteAsset(path) ? 1 : 0;
+                }
+            }
+            if (removed > 0)
+            {
+                log.AppendLine($"[Quest3Art] lamp room v3: {removed} old asset(s) removed (LampRoom_Wide.fbx, LR_Cloth material + textures)");
+            }
+        }
+
+        /// <summary>
         /// Own art made in Blender (scripts in Art/blender): copies the exported Sea1 props and the repainted rowboat
         /// albedo into Assets when the bytes differ, and sets the prop models' import (meters, no materials: the
         /// builder assigns the lighthouse pack's LH_Wood / LH_Rock).
@@ -1050,9 +1097,6 @@ namespace MyVrGame.EditorTools.Builders
             {
                 copied += CopyIfChanged(projectRoot, PropsExportDir + "/" + export, target) ? 1 : 0;
             }
-            // The widened lamp room is a package model (materials remapped by ConfigureModel), so it is copied here but not
-            // given the prop import settings of OwnModels().
-            copied += CopyIfChanged(projectRoot, PropsExportDir + "/" + LampRoomWideFbx, ModelPath("LampRoom", LampRoomWideFbx)) ? 1 : 0;
             int textures = 0;
             string[] packDirs = Directory.GetDirectories(Path.Combine(projectRoot, OwnTexturesDir));
             Array.Sort(packDirs, StringComparer.Ordinal);

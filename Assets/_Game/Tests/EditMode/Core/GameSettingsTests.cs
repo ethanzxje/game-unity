@@ -33,6 +33,16 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
+        public void Sanitize_InvalidWalkDirection_BecomesLook()
+        {
+            GameSettings s = GameSettings.CreateDefault();
+            Assert.AreEqual(WalkDirection.Look, s.walkDirection, "07-comfort.md: walk where the head looks by default");
+            s.walkDirection = (WalkDirection)7;
+            s.Sanitize();
+            Assert.AreEqual(WalkDirection.Look, s.walkDirection);
+        }
+
+        [Test]
         public void Sanitize_InvalidOnFootVignette_BecomesLow()
         {
             GameSettings s = GameSettings.CreateDefault();

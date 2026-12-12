@@ -110,6 +110,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(radio, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
             BuilderUtil.SetRef(radio, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
             BuilderUtil.SetRef(radio, "radioFadeRequested", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.RadioFadeRequested));
+            BuildRadioVoice(radio, log);
 
             BuildShore(eye, fader);
             // Pause menu, settings and guide cards (06-ui-ux.md).
@@ -133,6 +134,29 @@ namespace MyVrGame.EditorTools.Builders
                 throw new System.InvalidOperationException($"Could not save {path}.");
             }
             log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow (Chapter 1), FatherRadio, PlayerBody, ShoreController, TelemetryRecorder, SettingsService, GuideCardDirector, PauseMenu, CaptureView_Start");
+        }
+
+        /// <summary>Path of the Wit app asset (Meta → Voice SDK → Get Started; client token only).</summary>
+        public const string WitConfigurationPath = "Assets/WitConfiguration.asset";
+
+        /// <summary>
+        /// The radio's microphone (docs/game/radio/README.md): Voice SDK AppVoiceExperience + WitRadioVoice, push-to-talk
+        /// timings, registered for FatherRadio through the VoiceInputAnchor. Without the Wit asset the radio keeps its
+        /// offline stub (A = "hint").
+        /// </summary>
+        private static void BuildRadioVoice(FatherRadio radio, StringBuilder log)
+        {
+            var anchor = BuilderUtil.LoadOrCreate<VoiceInputAnchor>(ChapterAssetsBuilder.VoiceAnchorPath);
+            BuilderUtil.SetRef(radio, "voiceAnchor", anchor);
+            var go = new GameObject("RadioVoice");
+            MyVrGame.Voice.WitRadioVoice mic = go.AddComponent<MyVrGame.Voice.WitRadioVoice>();
+            BuilderUtil.SetRef(mic, "anchor", anchor);
+            var wit = AssetDatabase.LoadAssetAtPath<ScriptableObject>(WitConfigurationPath);
+            BuilderUtil.SetRef(mic, "witConfiguration", wit);
+            mic.ApplyPushToTalkSettings();
+            log.AppendLine(wit != null
+                ? $"radio voice: Wit app {WitConfigurationPath}, push-to-talk on A"
+                : $"radio voice: WARNING no {WitConfigurationPath}; the radio uses its offline stub");
         }
 
         /// <summary>
@@ -162,6 +186,10 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(body, "inputAnchor", inputAnchor);
             BuilderUtil.SetRef(body, "head", eye.transform);
             BuilderUtil.SetRef(body, "motionChanged", motion);
+            // "Walk direction" setting (07-comfort.md): Look (default) or LookAtStart.
+            var walkSettings = bodyGo.AddComponent<MyVrGame.Shore.WalkSettingsApplier>();
+            BuilderUtil.SetRef(walkSettings, "settings", BuilderUtil.LoadOrCreate<MyVrGame.Core.Settings.GameSettingsAnchor>(RigBuilder.SettingsAnchorPath));
+            BuilderUtil.SetRef(walkSettings, "walkBody", body);
 
             var shoreGo = new GameObject("ShoreController");
             var shore = shoreGo.AddComponent<MyVrGame.Shore.ShoreController>();

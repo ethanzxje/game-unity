@@ -8,8 +8,8 @@ namespace MyVrGame.Rowing.Tests
 {
     /// <summary>
     /// 02-gameplay.md "Rowing" (player action, rule 3) and "Controls": left hand = left oar, right hand = right oar,
-    /// each held only while that hand's Grip is held (user decision 2026-12-12; was "always held, no button"): release
-    /// the Grip and the oar rests, blade out, rowing nothing; the oars never leave their oarlocks; a hand off the handle's sphere only shows the
+    /// each held only while that hand's Grip is held (user 2026-12-12, kept after "keep the Grip, but the virtual hand
+    /// sticks to the oar"): release the Grip and the oar rests, blade out, rowing nothing (GripToHold off = always held); the oars never leave their oarlocks; a hand off the handle's sphere only shows the
     /// ghost hand; an untracked or broken hand pose lets its oar rest. On the shipped BoatRig prefab with a real
     /// InputGateway registered in the shipped anchor (hands through <c>SimulateHand</c>), own physics scene, 1/72 s.
     /// </summary>
@@ -121,6 +121,47 @@ namespace MyVrGame.Rowing.Tests
             Assert.IsFalse(rig.Oars.GhostVisible(Hand.Left));
             Assert.Less(HandleInBoat(Hand.Left).x, 0f, "left hand holds the port oar");
             Assert.Greater(HandleInBoat(Hand.Right).x, 0f, "right hand holds the starboard oar");
+        }
+
+        [Test]
+        public void HandHoldingAnOar_IsNotDrawn_ReleasedHandIsDrawnAgain_NeverPinned()
+        {
+            // User 2026-12-12: "no virtual hand while rowing" — the hand that holds an oar is hidden (no hand on the
+            // handle, no ghost); a hand that lets go is drawn again at its tracked pose.
+            OarGeometry right = rig.Oars.Geometry(Hand.Right);
+            Vector3 target = OarMath.HandlePoint(right, 0.2f, -0.1f);
+            Run(1f, () =>
+            {
+                PlaceInBoat(Hand.Left, OarMath.HandlePoint(rig.Oars.Geometry(Hand.Left), 0.2f, -0.1f), 0f);
+                PlaceInBoat(Hand.Right, target);
+            });
+            rig.Oars.ApplyHandVisuals();
+            Assert.IsTrue(gateway.IsVisualHidden(Hand.Right), "right hand grips its oar: not drawn");
+            Assert.IsFalse(gateway.IsVisualHidden(Hand.Left), "left hand does not grip: drawn");
+            Assert.IsFalse(gateway.TryGetVisualAttach(Hand.Right, out _), "no hand pinned on the handle");
+
+            Run(1f, () => PlaceInBoat(Hand.Right, target, 0f));
+            rig.Oars.ApplyHandVisuals();
+            Assert.IsFalse(gateway.IsVisualHidden(Hand.Right), "Grip released: the hand is drawn again");
+        }
+
+        [Test]
+        public void GripToHoldOff_NoGrip_OarsHeld_HandleAtTheHand()
+        {
+            OarGeometry right = rig.Oars.Geometry(Hand.Right);
+            Vector3 target = OarMath.HandlePoint(right, 0.4f, -0.3f);
+            Assert.IsTrue(rig.Oars.GripToHold, "shipped BoatRig: Grip to hold (user 2026-12-12)");
+            rig.Oars.GripToHold = false;
+
+            Run(1.5f, () =>
+            {
+                PlaceInBoat(Hand.Left, OarMath.HandlePoint(rig.Oars.Geometry(Hand.Left), 0.4f, -0.3f), 0f);
+                PlaceInBoat(Hand.Right, target, 0f);
+            });
+
+            Assert.IsTrue(rig.Oars.IsHeld(Hand.Left), "tracked hand = held, no Grip");
+            Assert.IsTrue(rig.Oars.IsHeld(Hand.Right));
+            Assert.Less((HandleInBoat(Hand.Right) - target).magnitude, 0.03f, "the handle follows the hand without a Grip");
         }
 
         [Test]

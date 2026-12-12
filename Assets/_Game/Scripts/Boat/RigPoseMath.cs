@@ -18,6 +18,33 @@ namespace MyVrGame.Boat
         /// <summary>Max camera heave from the boat with "Subtle", meters.</summary>
         public const float SubtleHeaveMaxMeters = 0.03f;
 
+        /// <summary>On foot: largest vertical speed of the eye, m/s (07-comfort.md "Eye height on foot").</summary>
+        public const float FootEyeMaxVerticalSpeed = 0.6f;
+
+        /// <summary>On foot: the eye never lags the walking body's height by more than this, m.</summary>
+        public const float FootEyeMaxLag = 0.35f;
+
+        /// <summary>
+        /// On foot: the feet height the eye is placed over this frame — moves toward <paramref name="target"/> at no
+        /// more than <paramref name="maxSpeed"/> (a step or a bump becomes a short glide, not a pop) and never lags it by
+        /// more than <paramref name="maxLag"/>. A non-finite current height snaps to the target; a non-finite target
+        /// keeps the current height (the rig never gets a NaN).
+        /// </summary>
+        public static float FollowHeight(float current, float target, float maxSpeed, float maxLag, float dt)
+        {
+            if (float.IsNaN(target) || float.IsInfinity(target))
+            {
+                return float.IsNaN(current) || float.IsInfinity(current) ? 0f : current;
+            }
+            if (float.IsNaN(current) || float.IsInfinity(current))
+            {
+                return target;
+            }
+            float next = dt > 0f ? Mathf.MoveTowards(current, target, Mathf.Max(0f, maxSpeed) * dt) : current;
+            float lag = Mathf.Max(0f, maxLag);
+            return Mathf.Clamp(next, target - lag, target + lag);
+        }
+
         /// <summary>Yaw (degrees, -180..180] of a rotation: the heading of its forward vector on the XZ plane.</summary>
         public static float Yaw(Quaternion rotation)
         {

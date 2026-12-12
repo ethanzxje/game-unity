@@ -17,14 +17,19 @@ namespace MyVrGame.EditorTools.Builders
     public static class ChapterAssetsBuilder
     {
         public const string AudioDir = SceneBuilder.CodeRoot + "/Audio/Placeholder/Chapter1";
+        /// <summary>The father's recorded lines (tools/audio/make_father_voice.py; 05-audio.md, Voice production).</summary>
+        public const string VoiceDir = SceneBuilder.CodeRoot + "/" + FatherVoiceFiles.Folder;
         public const string RadioDir = SceneBuilder.CodeRoot + "/Data/Radio";
         public const string LinesTsv = RadioDir + "/father_lines.tsv";
         public const string LinesAsset = RadioDir + "/FatherLines.asset";
-        /// <summary>father_lines.tsv: id, step, level, variants, length, meaning, status, text_vi.</summary>
-        private const int LineColumns = 8;
+        /// <summary>father_lines.tsv: id, step, level, variants, length, meaning, status, text_vi, text_en (the recorded words).</summary>
+        private const int LineColumns = 9;
         private static readonly string[] TextSeparator = { " | " };
         public const string PuzzleTuningPath = SceneBuilder.CodeRoot + "/Data/Tuning/PuzzleTuning.asset";
         public const string SpeakerAnchorPath = RigBuilder.AnchorsDir + "/RadioSpeakerAnchor.asset";
+
+        /// <summary>The radio's microphone bridge (Wit.ai, persistent scene) registers here.</summary>
+        public const string VoiceAnchorPath = RigBuilder.AnchorsDir + "/VoiceInputAnchor.asset";
 
         public const string IntroFinished = "IntroFinished";
         public const string TutorialFinished = "TutorialFinished";
@@ -67,6 +72,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.LoadOrCreate<StringEventChannel>(Channel(RadioLineRequested));
             BuilderUtil.LoadOrCreate<StringEventChannel>(Channel(HintContextChanged));
             BuilderUtil.LoadOrCreate<RadioSpeakerAnchor>(SpeakerAnchorPath);
+            BuilderUtil.LoadOrCreate<VoiceInputAnchor>(VoiceAnchorPath);
             // Values are the class defaults (02-gameplay.md §5–6); a tuned asset is kept as it is until the defaults'
             // version changes (PuzzleTuning.CurrentVersion), then it is reset so the new numbers reach the scenes.
             var tuning = BuilderUtil.LoadOrCreate<PuzzleTuning>(PuzzleTuningPath);
@@ -80,9 +86,14 @@ namespace MyVrGame.EditorTools.Builders
                 log.AppendLine($"[Chapter1] PuzzleTuning reset to the defaults of version {PuzzleTuning.CurrentVersion}");
             }
             int clips = ImportAudio();
-            int lines = BuildLines();
+            int voiceClips = ImportVoice();
+            int lines = BuildLines(out int recorded, out int placeholders);
             AssetDatabase.SaveAssets();
-            log.AppendLine($"[Chapter1] channels {VoidChannels.Length + 5}, PuzzleTuning, RadioSpeakerAnchor, {clips} placeholder clips, {lines} father lines");
+            log.AppendLine($"[Chapter1] channels {VoidChannels.Length + 5}, PuzzleTuning, RadioSpeakerAnchor, {clips} placeholder clips, {voiceClips} voice clips, {lines} father lines ({recorded} recordings, {placeholders} placeholder tones)");
+            if (placeholders > 0)
+            {
+                log.AppendLine($"[Chapter1] WARNING {placeholders} father recordings missing in {VoiceDir}: run python3 -I tools/audio/make_father_voice.py");
+            }
         }
 
         public static string Channel(string name) => SceneBuilder.EventsDir + "/" + name + ".asset";
@@ -134,8 +145,43 @@ namespace MyVrGame.EditorTools.Builders
             return count;
         }
 
-        private static int BuildLines()
+        /// <summary>
+        /// Import settings of the father's recordings: mono, Vorbis kept compressed in memory (140 clips of 2–15 s are
+        /// all referenced by the line table of the persistent scene; decompressed they would hold ~30 MB), loaded in
+        /// the background. One line plays at a time, so decoding costs one voice.
+        /// </summary>
+        private static int ImportVoice()
         {
+            if (!AssetDatabase.IsValidFolder(VoiceDir))
+            {
+                return 0;
+            }
+            int count = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { VoiceDir }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+                AudioImporterSampleSettings s = importer.defaultSampleSettings;
+                if (s.loadType != AudioClipLoadType.CompressedInMemory || s.compressionFormat != AudioCompressionFormat.Vorbis ||
+                    !importer.forceToMono || !importer.loadInBackground)
+                {
+                    s.loadType = AudioClipLoadType.CompressedInMemory;
+                    s.compressionFormat = AudioCompressionFormat.Vorbis;
+                    s.quality = 0.6f;
+                    importer.defaultSampleSettings = s;
+                    importer.forceToMono = true;
+                    importer.loadInBackground = true;
+                    importer.SaveAndReimport();
+                }
+                count++;
+            }
+            return count;
+        }
+
+        private static int BuildLines(out int recorded, out int placeholders)
+        {
+            recorded = 0;
+            placeholders = 0;
             string[] rows = File.ReadAllLines(LinesTsv);
             var entries = new List<RadioLineEntry>();
             AudioClip shortClip = Clip("VO_Placeholder_Short");
@@ -158,13 +204,28 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     throw new System.InvalidOperationException($"{LinesTsv}:{i + 1}: '{c[0]}' has {variants} variants but {wordings.Length} wordings in text_vi (separator \" | \").");
                 }
+                string[] wordingsEn = c[8].Split(TextSeparator, System.StringSplitOptions.None);
+                if (wordingsEn.Length != variants)
+                {
+                    throw new System.InvalidOperationException($"{LinesTsv}:{i + 1}: '{c[0]}' has {variants} variants but {wordingsEn.Length} wordings in text_en (separator \" | \").");
+                }
                 AudioClip clip = c[4] == "short" ? shortClip : c[4] == "long" ? longClip : mediumClip;
                 var clipsArr = new AudioClip[variants];
                 for (int v = 0; v < variants; v++)
                 {
-                    clipsArr[v] = clip;
+                    // The recording of this wording, or the placeholder tone of its length while it is not recorded.
+                    AudioClip voice = AssetDatabase.LoadAssetAtPath<AudioClip>(VoiceDir + "/" + FatherVoiceFiles.Name(c[0], v) + ".wav");
+                    clipsArr[v] = voice != null ? voice : clip;
+                    if (voice != null)
+                    {
+                        recorded++;
+                    }
+                    else
+                    {
+                        placeholders++;
+                    }
                 }
-                entries.Add(new RadioLineEntry { id = c[0], step = c[1], level = int.Parse(c[2]), clips = clipsArr, meaning = c[5], status = c[6], text = wordings });
+                entries.Add(new RadioLineEntry { id = c[0], step = c[1], level = int.Parse(c[2]), clips = clipsArr, meaning = c[5], status = c[6], text = wordings, textEn = wordingsEn });
             }
             RadioLineTable table = BuilderUtil.LoadOrCreate<RadioLineTable>(LinesAsset);
             table.Configure(entries.ToArray(), Clip("SFX_RadioStatic"), Clip("SFX_RadioClick"));

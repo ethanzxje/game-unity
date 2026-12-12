@@ -17,16 +17,18 @@ MonoBehaviour:
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 4f5a718181a944a35aac7a7b74c68a9d, type: 3}
     meaning: 'Intro, scene 1: welcome home (the father''s first words from the radio).'
     status: DRAFT
     text:
     - "Ch\xE0o m\u1EEBng con v\u1EC1 nh\xE0."
+    textEn:
+    - Welcome home, kid.
   - id: intro.2
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    - {fileID: 8300000, guid: 9877d265e37714d50930cdd154f0564a, type: 3}
     meaning: 'Intro, scene 1: the seven lights out at sea are all dark and ships
       have no guide; carry on his work.'
     status: DRAFT
@@ -35,228 +37,280 @@ MonoBehaviour:
       t\u1EAFt, t\xE0u b\xE8 \u0111i bi\u1EC3n kh\xF4ng c\xF2n \xE1nh s\xE1ng d\u1EABn
       \u0111\u01B0\u1EDDng. Con h\xE3y ti\u1EBFp n\u1ED1i c\xF4ng vi\u1EC7c c\u1EE7a
       cha."
+    textEn:
+    - All seven lights out there have gone dark, and the ships have nothing left
+      to guide them. Carry on my work for me, will you?
   - id: intro.3
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: a92d7ec468bd2455e9042902f8c7d350, type: 3}
     meaning: 'Intro, scene 1: take the radio with you; ask when you need anything.'
     status: DRAFT
     text:
     - "Con nh\u1EDB mang radio theo nh\xE9. C\u1EA7n g\xEC th\xEC c\u1EE9 h\u1ECFi
       cha."
+    textEn:
+    - Keep the radio with you. Ask me whenever you need.
   - id: row.takeoars
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 6b5adf4b190a446978e19535dd490046, type: 3}
     meaning: Both your hands already hold the two oars (no button needed).
     status: DRAFT
     text:
     - "Hai tay con \u0111ang c\u1EA7m s\u1EB5n hai m\xE1i ch\xE8o r\u1ED3i \u0111\u1EA5y."
+    textEn:
+    - Both hands are on the oars already. Good.
   - id: row.straight
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 1cf2a8356b698400d81cab34b89d5e41, type: 3}
     meaning: With the blades in the water, push both hands forward evenly to go straight.
     status: DRAFT
     text:
     - "Khi m\xE1i ch\xE8o \u0111\xE3 ch\xECm d\u01B0\u1EDBi n\u01B0\u1EDBc, con \u0111\u1EA9y
       \u0111\u1EC1u hai tay v\u1EC1 ph\xEDa tr\u01B0\u1EDBc, thuy\u1EC1n s\u1EBD
       \u0111i th\u1EB3ng."
+    textEn:
+    - When the blades are in the water, push both hands forward, nice and even. That
+      keeps her straight.
   - id: row.turn
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 27b713adcba654d4e8a419e7fe2de396, type: 3}
     meaning: To turn to a side, push harder with the other hand.
     status: DRAFT
     text:
     - "Mu\u1ED1n r\u1EBD b\xEAn n\xE0o th\xEC con \u0111\u1EA9y m\u1EA1nh tay b\xEAn
       kia."
+    textEn:
+    - To turn one way, push harder with the other hand.
   - id: row.praise
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    - {fileID: 8300000, guid: 2ceb180fa09c34e6ea3ea98bd07378eb, type: 3}
     meaning: Praise; as a small child you used to sit at the bow and watch me row.
     status: DRAFT
     text:
     - "Con ch\xE8o kh\xE1 l\u1EAFm. H\u1ED3i nh\u1ECF con hay ng\u1ED3i \u1EDF m\u0169i
       thuy\u1EC1n, ng\u1EAFm cha ch\xE8o nh\u01B0 th\u1EBF n\xE0y \u0111\u1EA5y."
+    textEn:
+    - You row well. When you were small, you sat at the bow and watched me row just
+      like this.
   - id: row.turnaround
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 578d8375da3754c53b973696c40eb8ff, type: 3}
     meaning: To turn around, one hand pushes and one hand pulls.
     status: DRAFT
     text:
     - "Mu\u1ED1n quay \u0111\u1EA7u th\xEC m\u1ED9t tay con \u0111\u1EA9y, m\u1ED9t
       tay con k\xE9o."
+    textEn:
+    - To turn her around, push with one hand and pull with the other.
   - id: sea.bell
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: e01534861a879467d8158c46c7f31b19, type: 3}
     meaning: Listen to the bell; that is where the lighthouse is.
     status: DRAFT
     text:
     - "Con nghe th\u1EA5y ti\u1EBFng chu\xF4ng kh\xF4ng? H\u1EA3i \u0111\u0103ng
       \u1EDF ph\xEDa \u0111\xF3 \u0111\u1EA5y."
+    textEn:
+    - Hear that bell? That's where the lighthouse is.
   - id: sea.followbell
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 7cdb36fa0a5bc4d9a90cf2fe4386329d, type: 3}
     meaning: Follow the bell.
     status: DRAFT
     text:
     - "\u0110i theo ti\u1EBFng chu\xF4ng nh\xE9 con."
+    textEn:
+    - Follow the bell, kid.
   - id: sea.reef
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 47e26af619ec147bab87d2da7354f620, type: 3}
     meaning: Row slowly and go around the rocks.
     status: DRAFT
     text:
     - "Ph\xEDa tr\u01B0\u1EDBc c\xF3 \u0111\xE1 ng\u1EA7m. Ch\xE8o ch\u1EADm th\xF4i,
       v\xF2ng qua n\xF3 nh\xE9 con."
+    textEn:
+    - Rocks ahead. Slow down and go around them.
   - id: sea.halfway
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 23fe7ec30ad73401da8b560b4d62da86, type: 3}
     meaning: Every night I rowed this very route.
     status: DRAFT
     text:
     - "\u0110\xEAm n\xE0o cha c\u0169ng ch\xE8o \u0111\xFAng con \u0111\u01B0\u1EDDng
       n\xE0y."
+    textEn:
+    - Every night I rowed this very way.
   - id: sea.almost
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 945b4e24e68e341c89f2030fbe34c45d, type: 3}
     meaning: Almost there.
     status: DRAFT
     text:
     - "S\u1EAFp t\u1EDBi r\u1ED3i con."
+    textEn:
+    - Almost there now.
   - id: sea.firstlight
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 0f786a66847a84339943c1d72581ce63, type: 3}
     meaning: This is the first light, the one I lit first every evening.
     status: FINAL
     text:
     - "Ng\u1ECDn \u0111\u1EA7u ti\xEAn \u0111\xE2y r\u1ED3i. Ng\u1ECDn n\xE0y l\xFAc
       n\xE0o c\u0169ng l\xE0 ng\u1ECDn cha th\u1EAFp tr\u01B0\u1EDBc ti\xEAn."
+    textEn:
+    - The first light. This one I always lit before all the others.
   - id: puzzle.wickout
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 986ed980ede6c40258e42cd806e15dfb, type: 3}
     meaning: The wick is out and the frame is empty.
     status: FINAL
     text:
     - "C\u0103n ph\xF2ng n\xE0y l\xE2u r\u1ED3i kh\xF4ng c\xF3 ai th\u1EAFp \u0111\xE8n
       con \u1EA1. Khung k\xEDnh c\u0169ng tr\u1ED1ng tr\u01A1n."
+    textEn:
+    - Nobody has lit this lamp in a long time. The lens frame is empty, too.
   - id: puzzle.damp
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 87175f5a688eb44afb103c7f04581d81, type: 3}
     meaning: The matches are damp, but the afternoon sun is still there.
     status: DRAFT
     text:
     - "Di\xEAm \u0111\u1EC3 l\xE2u \u1EA9m h\u1EBFt r\u1ED3i con \u1EA1. Nh\u01B0ng
       n\u1EAFng chi\u1EC1u v\u1EABn c\xF2n \u0111\xF3."
+    textEn:
+    - The matches have gone damp, sitting here so long. But there's still sun this
+      evening.
   - id: puzzle.wickpraise
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 062f64be6dbf64201afda23f79ea25e8, type: 3}
     meaning: 'Short praise: the wick caught.'
     status: DRAFT
     text:
     - "B\u1EA5c b\xE9n l\u1EEDa r\u1ED3i. Kh\xE1 l\u1EAFm con."
+    textEn:
+    - The wick has caught. Well done, kid.
   - id: puzzle.ringpraise
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: f51e937ad54e04052be6f3d562e1c0ca, type: 3}
+    - {fileID: 8300000, guid: 82928efe2712d4687b0ed7ba214124d0, type: 3}
     meaning: Short praise for a ring.
     status: DRAFT
     text:
     - "Kh\u1EDBp r\u1ED3i \u0111\u1EA5y."
     - "V\xF2ng k\xEDnh v\xE0o \u0111\xFAng ch\u1ED7 r\u1ED3i con."
+    textEn:
+    - That one's in.
+    - The ring sits right where it belongs.
   - id: puzzle.facesea
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 0e533a8af0bcf49cfb9251e4f14d642b, type: 3}
     meaning: The lamp must face the sea.
     status: SHEET
     text:
     - "\u0110\xE8n ph\u1EA3i nh\xECn ra bi\u1EC3n m\u1EDBi d\u1EABn \u0111\u01B0\u1EDDng
       \u0111\u01B0\u1EE3c con \u1EA1."
+    textEn:
+    - A light has to look out to sea, or it guides no one.
   - id: puzzle.lensnofire
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: e86c4e4c087a2448a88979814451dace, type: 3}
     meaning: The lens is ready, but the lamp has no fire.
     status: SHEET
     text:
     - "K\xEDnh \u0111\u1EE7 r\u1ED3i, m\xE0 \u0111\xE8n ch\u01B0a c\xF3 l\u1EEDa
       con \u1EA1."
+    textEn:
+    - The lens is ready, but the lamp has no flame yet.
   - id: puzzle.firenolens
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 801538041d5df488db947c1504d473d0, type: 3}
     meaning: There is fire, but the lens is missing.
     status: SHEET
     text:
     - "C\xF3 l\u1EEDa r\u1ED3i, c\xF2n thi\u1EBFu k\xEDnh."
+    textEn:
+    - There's your flame. Now the lens is missing.
   - id: keepsake.leftsomething
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    - {fileID: 8300000, guid: 9dadfa6cb3a9e4f498c8a1834d3d29b8, type: 3}
     meaning: I left something for you in this room; look below the window.
     status: FINAL
     text:
     - "\u0110\xE8n s\xE1ng r\u1ED3i \u0111\u1EA5y con. ... Cha c\xF3 \u0111\u1EC3
       l\u1EA1i cho con m\u1ED9t th\u1EE9 trong ph\xF2ng n\xE0y, con h\xE3y nh\xECn
       xu\u1ED1ng b\xEAn d\u01B0\u1EDBi c\u1EEDa s\u1ED5 xem."
+    textEn:
+    - The light is burning, kid. ... I left something for you in this room. Look
+      down, below the window.
   - id: keepsake.remember
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: aaf9ba0ecdc1d4b2e8f3631597a02379, type: 3}
     meaning: Do you remember this music box?
     status: FINAL
     text:
     - "Con c\xF2n nh\u1EDB chi\u1EBFc h\u1ED9p nh\u1EA1c n\xE0y kh\xF4ng?"
+    textEn:
+    - Do you remember this little music box?
   - id: keepsake.windit
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: c2e05f30b9e904ad8b6189f1e1f5acd5, type: 3}
     meaning: Wind it up.
     status: FINAL
     text:
     - "Con v\u1EB7n ch\xECa d\xE2y c\xF3t m\u1ED9t v\xF2ng... cho n\xF3 h\xE1t l\u1EA1i
       nh\u01B0 h\u1ED3i \u0111\xF3."
+    textEn:
+    - Wind the key, one full turn... let it sing the way it used to.
   - id: memory.narration
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    - {fileID: 8300000, guid: bacdd263c402240c0b4a5e7393e0cc6d, type: 3}
     meaning: 'Memory, scene 8: the first night the child came up to the lamp room,
       the music box, the seven lights, the answer about why he goes out every night,
       falling asleep on his shoulder; since you left, every lighting he thought of
@@ -272,11 +326,18 @@ MonoBehaviour:
       ch\u01B0a d\u1EE9t, con \u0111\xE3 ng\u1EE7 tr\xEAn vai cha. ... T\u1EEB ng\xE0y
       con \u0111i xa, m\u1ED7i l\u1EA7n th\u1EAFp \u0111\xE8n, cha l\u1EA1i ngh\u0129
       \u0111\u1EBFn con."
+    textEn:
+    - 'You were five, the first night you climbed up to the lamp room with me. I
+      wound the music box for you. You sat by the window and counted all seven lights
+      out at sea, then you asked why I had to go every night. I said: so the people
+      out at sea can find their way home. You fell asleep on my shoulder before the
+      music stopped. ... Since you went away, every time I light the lamp, I think
+      of you.'
   - id: ending.ship
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    - {fileID: 8300000, guid: e520a01414e0e465b993095bf4e9412b, type: 3}
     meaning: The ship avoided the reef thanks to the light you lit; keeping the flame
       means keeping others safe.
     status: FINAL
@@ -285,41 +346,50 @@ MonoBehaviour:
       l\xE0 nh\u1EDD ng\u1ECDn \u0111\xE8n con v\u1EEBa th\u1EAFp. Gi\u1EEF l\u1EEDa
       cho \u0111\xE8n, l\xE0 gi\u1EEF b\xECnh y\xEAn cho ng\u01B0\u1EDDi ta \u0111\u1EA5y
       con."
+    textEn:
+    - See that? That ship missed the rocks... because of the light you just lit.
+      Keeping the flame is keeping people safe.
   - id: ending.last
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: b086cc38bbb63482295181625d4846bf, type: 3}
+    - {fileID: 8300000, guid: e02efb8649bb7413aa3608260af3c36e, type: 3}
     meaning: Six more lights to go, and I believe you can light them.
     status: FINAL
     text:
     - "C\xF2n s\xE1u ng\u1ECDn n\u1EEFa. Cha tin con th\u1EAFp \u0111\u01B0\u1EE3c."
+    textEn:
+    - Six more to go. I know you can light them.
   - id: hint.row.straight.1
     step: row.straight
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 626d7cd92d3b5489c892225613153a13, type: 3}
     meaning: The blades must touch the water.
     status: SHEET
     text:
     - "L\u01B0\u1EE1i ch\xE8o ph\u1EA3i ch\u1EA1m n\u01B0\u1EDBc th\xEC thuy\u1EC1n
       m\u1EDBi \u0111i."
+    textEn:
+    - The blades have to touch the water, or she won't move.
   - id: hint.row.straight.2
     step: row.straight
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 4da0b54ce7774450799362b96bcc6789, type: 3}
     meaning: Raise the handles so the blades sink, then push evenly.
     status: SHEET
     text:
     - "N\xE2ng c\xE1n cho l\u01B0\u1EE1i ch\xECm xu\u1ED1ng r\u1ED3i \u0111\u1EA9y
       \u0111\u1EC1u hai tay."
+    textEn:
+    - Lift the handles so the blades sink, then push both hands evenly.
   - id: hint.row.straight.3
     step: row.straight
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: edf09f10529154bc1ad6fbf471536d6a, type: 3}
+    - {fileID: 8300000, guid: eddd360d76c71428f895037139f2a273, type: 3}
     meaning: Raise, push forward, press down to lift, pull back, repeat.
     status: DRAFT
     text:
@@ -330,31 +400,40 @@ MonoBehaviour:
       r\u1ED3i \u0111\u1EA9y \u0111\u1EC1u hai tay v\u1EC1 tr\u01B0\u1EDBc. Xong
       th\xEC \u1EA5n c\xE1n cho l\u01B0\u1EE1i nh\u1EA5c l\xEAn, k\xE9o v\u1EC1 v\xE0
       l\xE0m nh\u1ECBp m\u1EDBi."
+    textEn:
+    - Lift the handles so the blades sink, push forward evenly, press down to raise
+      the blades, pull back, and do it again.
+    - Lift the handles until the blades are in the water, then push both hands forward
+      together. Press down to raise the blades, pull back, and start the next stroke.
   - id: hint.row.turn.1
     step: row.turn
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: f5b03ec8e1505430e80f39a96dc541b4, type: 3}
     meaning: The bow has drifted.
     status: SHEET
     text:
     - "M\u0169i thuy\u1EC1n l\u1EC7ch r\u1ED3i con."
+    textEn:
+    - The bow has drifted, kid.
   - id: hint.row.turn.2
     step: row.turn
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 41d88214ea3da4620963ee4399271a8f, type: 3}
     meaning: To go left row harder on the right, and the other way round.
     status: SHEET
     text:
     - "Mu\u1ED1n sang tr\xE1i th\xEC ch\xE8o m\u1EA1nh tay ph\u1EA3i, v\xE0 ng\u01B0\u1EE3c
       l\u1EA1i."
+    textEn:
+    - To go left, row harder with your right hand. To go right, the other way round.
   - id: hint.row.turn.3
     step: row.turn
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 59156f4cf88eb4fe980df3d82cd2dbf8, type: 3}
+    - {fileID: 8300000, guid: 374068fc0a23b4e67aa66f173952da6c, type: 3}
     meaning: 'Row one side only: right hand turns the bow left, left hand turns it
       right.'
     status: DRAFT
@@ -364,32 +443,41 @@ MonoBehaviour:
     - "Con c\u1EE9 \u0111\u1EC3 m\u1ED9t tay ngh\u1EC9, ch\u1EC9 ch\xE8o b\u1EB1ng
       tay kia. Ch\xE8o tay ph\u1EA3i th\xEC m\u0169i thuy\u1EC1n quay sang tr\xE1i,
       ch\xE8o tay tr\xE1i th\xEC quay sang ph\u1EA3i."
+    textEn:
+    - Row on one side only. The right hand turns the bow left, the left hand turns
+      it right.
+    - Let one hand rest and row with the other. Row with the right and the bow swings
+      left, row with the left and it swings right.
   - id: hint.row.turnaround.1
     step: row.turnaround
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: fde157346d35d408e8eef4b73ec258b7, type: 3}
     meaning: You are facing away from the lighthouse.
     status: SHEET
     text:
     - "Thuy\u1EC1n \u0111ang quay l\u01B0ng v\u1EDBi h\u1EA3i \u0111\u0103ng r\u1ED3i
       con."
+    textEn:
+    - The boat has her back to the lighthouse, kid.
   - id: hint.row.turnaround.2
     step: row.turnaround
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 134201dd8de3e42b499ac4e4a1d05041, type: 3}
     meaning: One push, one pull turns the boat.
     status: SHEET
     text:
     - "M\u1ED9t tay \u0111\u1EA9y, m\u1ED9t tay k\xE9o l\xE0 thuy\u1EC1n quay \u0111\u1EA7u
       \u0111\u01B0\u1EE3c."
+    textEn:
+    - One hand pushes, one hand pulls, and she turns around.
   - id: hint.row.turnaround.3
     step: row.turnaround
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 97fd39fc5311d48f4a5a9bdffa4e2c15, type: 3}
+    - {fileID: 8300000, guid: 7854fede4331341009afb4bac694636c, type: 3}
     meaning: One handle forward, the other back, both blades in the water.
     status: DRAFT
     text:
@@ -399,31 +487,40 @@ MonoBehaviour:
     - "Con \u0111\u1EA9y m\u1ED9t c\xE1n v\u1EC1 tr\u01B0\u1EDBc, k\xE9o c\xE1n kia
       v\u1EC1 sau, gi\u1EEF c\u1EA3 hai l\u01B0\u1EE1i ch\xECm trong n\u01B0\u1EDBc.
       Thuy\u1EC1n s\u1EBD xoay ngay t\u1EA1i ch\u1ED7, kh\xF4ng c\u1EA7n v\u1ED9i."
+    textEn:
+    - Push one handle forward and pull the other back, both blades in the water,
+      and she spins on the spot.
+    - Push one handle forward, pull the other back, and keep both blades down in
+      the water. She'll turn right where she sits, no need to hurry.
   - id: hint.sea.crossing.1
     step: sea.crossing
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 53ecf474be84942cdbf8c697b0da44b2, type: 3}
     meaning: Listen for the bell.
     status: DRAFT
     text:
     - "Con l\u1EAFng nghe ti\u1EBFng chu\xF4ng xem."
+    textEn:
+    - Listen for the bell.
   - id: hint.sea.crossing.2
     step: sea.crossing
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: c468f5a6fe0924afe84febe24b8e37a1, type: 3}
     meaning: The bell is where the lighthouse is; keep the bow toward it.
     status: DRAFT
     text:
     - "Chu\xF4ng ng\xE2n \u1EDF ph\xEDa h\u1EA3i \u0111\u0103ng \u0111\u1EA5y con,
       gi\u1EEF m\u0169i thuy\u1EC1n h\u01B0\u1EDBng v\u1EC1 ph\xEDa \u0111\xF3."
+    textEn:
+    - The bell rings where the lighthouse stands. Keep the bow pointed at it.
   - id: hint.sea.crossing.3
     step: sea.crossing
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 327d1235c072344c09b5da466c79cb60, type: 3}
+    - {fileID: 8300000, guid: a6d0b98729dc544baa51dc247b33ee40, type: 3}
     meaning: Row toward the bell with even strokes, keeping the bow toward the sound.
     status: SHEET
     text:
@@ -431,61 +528,76 @@ MonoBehaviour:
       con c\xF2n \u0111i \u0111\xFAng."
     - "Chu\xF4ng ng\xE2n ph\xEDa n\xE0o th\xEC con h\u01B0\u1EDBng m\u0169i thuy\u1EC1n
       v\u1EC1 ph\xEDa \u0111\xF3. C\u1EE9 \u0111\u1EC1u tay, kh\xF4ng v\u1ED9i."
+    textEn:
+    - Just row toward the bell. As long as you hear it clearly, you're on the right
+      way.
+    - Wherever the bell rings, point the bow there. Steady strokes, no hurry.
   - id: hint.puzzle.0.1
     step: puzzle.0
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 439a95351303a4c889b8fed1cee98507, type: 3}
     meaning: The lamp is out; to light it you need fire first.
     status: SHEET
     text:
     - "\u0110\xE8n t\u1EAFt r\u1ED3i, mu\u1ED1n s\xE1ng th\xEC ph\u1EA3i c\xF3 l\u1EEDa
       tr\u01B0\u1EDBc \u0111\xE3 con."
+    textEn:
+    - The lamp is out. Before it can shine, it needs a flame.
   - id: hint.puzzle.0.2
     step: puzzle.0
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: b39dc9a25b7a64ee08ad8bdf971ce368, type: 3}
     meaning: The matchbox is already on the table.
     status: SHEET
     text:
     - "Cha \u0111\u1EC3 s\u1EB5n h\u1ED9p di\xEAm tr\xEAn b\xE0n \u0111\u1EA5y."
+    textEn:
+    - I left the matchbox on the table for you.
   - id: hint.puzzle.0.3
     step: puzzle.0
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 45aab04a98b1c42e793025f6d2527a30, type: 3}
+    - {fileID: 8300000, guid: 68abfe53d4e444d31bb8914e2ef1a439, type: 3}
     meaning: Reach out and pick up the matchbox from the table.
     status: SHEET
     text:
     - "Con v\u1EDBi tay l\u1EA5y h\u1ED9p di\xEAm tr\xEAn b\xE0n l\xEAn."
     - "Con nh\xECn l\xEAn b\xE0n xem, cha \u0111\u1EC3 di\xEAm \u1EDF \u0111\xF3.
       C\u1EA7m que di\xEAm l\xEAn th\u1EED xem sao."
+    textEn:
+    - Reach out and pick up the matchbox from the table.
+    - Look at the table, I left the matches there. Pick one up and try it.
   - id: hint.puzzle.1.1
     step: puzzle.1
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 3f6118bd887e6466b97a0d6ed38ee683, type: 3}
     meaning: The matches are in the tray; it has to be pulled out.
     status: SHEET
     text:
     - "Di\xEAm n\u1EB1m trong khay, ph\u1EA3i k\xE9o ra m\u1EDBi l\u1EA5y \u0111\u01B0\u1EE3c."
+    textEn:
+    - The matches are in the tray. You have to pull it out to get one.
   - id: hint.puzzle.1.2
     step: puzzle.1
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 30ae75222aa1245deaccd01a8b101fb3, type: 3}
     meaning: One hand holds the box, the other pulls the tray all the way out.
     status: SHEET
     text:
     - "M\u1ED9t tay gi\u1EEF h\u1ED9p, tay kia k\xE9o khay ra cho h\u1EBFt."
+    textEn:
+    - One hand holds the box, the other pulls the tray all the way out.
   - id: hint.puzzle.1.3
     step: puzzle.1
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 14b2cfec160a2445d9489cb872d9f51c, type: 3}
+    - {fileID: 8300000, guid: db5b0cc22970d4a9895fea13c6750205, type: 3}
     meaning: Grip the box with the side button, pull the tray with the trigger of
       the other hand, then pinch a match.
     status: DRAFT
@@ -494,33 +606,43 @@ MonoBehaviour:
       c\xF2 k\xE9o khay ra, r\u1ED3i nh\xF3n l\u1EA5y m\u1ED9t que."
     - "Con gi\u1EEF h\u1ED9p di\xEAm b\u1EB1ng n\xFAt b\xEAn h\xF4ng, tay kia b\xF3p
       c\xF2 k\xE9o khay ra cho h\u1EBFt, r\u1ED3i nh\xF3n l\u1EA5y m\u1ED9t que."
+    textEn:
+    - Hold the side button to grip the box, squeeze the trigger with your other hand
+      to pull the tray, then pinch a match.
+    - Grip the matchbox with the side button, pull the tray all the way out with
+      the trigger of your other hand, then pinch one match.
   - id: hint.puzzle.2.1
     step: puzzle.2
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 41b9715adbb794df3bd73b4c92a84469, type: 3}
     meaning: The matches sat too long and are damp.
     status: SHEET
     text:
     - "Di\xEAm \u0111\u1EC3 l\xE2u trong ph\xF2ng \u0111\xE8n, ch\u1EAFc \u1EA9m
       h\u1EBFt r\u1ED3i con \u1EA1."
+    textEn:
+    - The matches have sat in this room too long. They must be damp by now.
   - id: hint.puzzle.2.2
     step: puzzle.2
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: ac26379d996ff4292960b0f4b70256a6, type: 3}
     meaning: 'If the match will not burn, borrow fire from the sky: the afternoon
       sun still reaches the room.'
     status: SHEET
     text:
     - "Di\xEAm kh\xF4ng ch\xE1y th\xEC m\u01B0\u1EE3n l\u1EEDa c\u1EE7a tr\u1EDDi,
       n\u1EAFng chi\u1EC1u c\xF2n chi\u1EBFu v\xE0o ph\xF2ng \u0111\u1EA5y."
+    textEn:
+    - If the match won't burn, borrow fire from the sky. The evening sun still reaches
+      this room.
   - id: hint.puzzle.2.3
     step: puzzle.2
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 3b1e90a512f27499ca7c7bbf9f1e803a, type: 3}
+    - {fileID: 8300000, guid: 0fe2d4d256817402d865d634a24db49e, type: 3}
     meaning: Fire need not come from a match; look at the window, the sun falls on
       the mirror.
     status: SHEET
@@ -530,32 +652,41 @@ MonoBehaviour:
       g\u01B0\u01A1ng kia."
     - "Di\xEAm \u1EA9m r\u1ED3i th\xEC th\xF4i. Con nh\xECn ra \xE1nh n\u1EAFng ngo\xE0i
       kia, r\u1ED3i nh\xECn t\u1EA5m g\u01B0\u01A1ng xem."
+    textEn:
+    - Fire doesn't have to come from a match. Look at the window, the sun is falling
+      on that mirror.
+    - Never mind the damp matches. Look at the sunlight out there, then look at the
+      mirror.
   - id: hint.puzzle.3.1
     step: puzzle.3
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 5656655e6422c4c20b6cf75548943df6, type: 3}
     meaning: The afternoon sun is strong; gather it and you have fire.
     status: SHEET
     text:
     - "N\u1EAFng chi\u1EC1u c\xF2n m\u1EA1nh l\u1EAFm, gom n\xF3 l\u1EA1i l\xE0 c\xF3
       l\u1EEDa."
+    textEn:
+    - The evening sun is still strong. Gather it, and you have fire.
   - id: hint.puzzle.3.2
     step: puzzle.3
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: a574d988b5ad14b87a00d24a9c3bb2ed, type: 3}
     meaning: The mirror by the window turns; aim the light spot at the wick.
     status: SHEET
     text:
     - "T\u1EA5m g\u01B0\u01A1ng c\u1EA1nh c\u1EEDa s\u1ED5 xoay \u0111\u01B0\u1EE3c,
       h\u01B0\u1EDBng v\u1EC7t n\u1EAFng v\xE0o b\u1EA5c."
+    textEn:
+    - The mirror by the window turns. Aim the spot of light at the wick.
   - id: hint.puzzle.3.3
     step: puzzle.3
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: f09d7fe912b654a5a8ea982091b98fe5, type: 3}
+    - {fileID: 8300000, guid: cd0d7a0a82e1741b0bce2ce13505d938, type: 3}
     meaning: Grip the mirror edge, turn and tilt slowly until the light spot rests
       on the wick, then let go.
     status: SHEET
@@ -565,33 +696,43 @@ MonoBehaviour:
       bu\xF4ng tay."
     - "Con c\u1EA7m l\u1EA5y m\xE9p g\u01B0\u01A1ng, nghi\xEAng d\u1EA7n t\u1EDBi
       khi v\u1EC7t n\u1EAFng \u0111\u1EE9ng y\xEAn tr\xEAn b\u1EA5c."
+    textEn:
+    - Take the edge of the mirror, turn and tilt it slowly until the spot of light
+      rests on the wick for a while, then let go.
+    - Hold the mirror by its edge and tilt it little by little, until the sunlight
+      stays still on the wick.
   - id: hint.puzzle.4.1
     step: puzzle.4
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: ed0f90e8a0b684157816b7426aeaf0e2, type: 3}
     meaning: A small flame will not light the far sea; a lens must gather the light.
     status: SHEET
     text:
     - "L\u1EEDa nh\u1ECF th\u1EBF ch\u01B0a soi \u0111\u01B0\u1EE3c xa, ph\u1EA3i
       c\xF3 k\xEDnh gom \xE1nh s\xE1ng l\u1EA1i."
+    textEn:
+    - A flame that small won't reach far. It needs a lens to gather the light.
   - id: hint.puzzle.4.2
     step: puzzle.4
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 59bc192124138439eafa2cb359230a55, type: 3}
     meaning: The lens rings are in the tray beside the lamp; the frame has a groove
       for each.
     status: SHEET
     text:
     - "M\u1EA5y v\xF2ng k\xEDnh n\u1EB1m trong khay c\u1EA1nh \u0111\xE8n, khung
       c\xF3 r\xE3nh cho t\u1EEBng v\xF2ng."
+    textEn:
+    - The lens rings are in the tray beside the lamp. The frame has a groove for
+      each one.
   - id: hint.puzzle.4.3
     step: puzzle.4
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: e19f5a2297f2e45a7b26015515452f60, type: 3}
+    - {fileID: 8300000, guid: bc6910c0af4e040ec9dff191a89fd07d, type: 3}
     meaning: Hold the rim of a ring, turn it the right way, fit it into the groove,
       then let go.
     status: DRAFT
@@ -600,30 +741,39 @@ MonoBehaviour:
       v\xE0o r\xE3nh r\u1ED3i m\u1EDBi th\u1EA3 tay."
     - "Con n\u1EAFm l\u1EA5y v\xE0nh v\xF2ng k\xEDnh, xoay sao cho kh\u1EDBp r\xE3nh
       tr\xEAn khung, v\u1EEBa kh\xEDt r\u1ED3i h\xE3y bu\xF4ng tay."
+    textEn:
+    - Hold a ring by its rim, turn it the right way, fit it into its groove, and
+      only then let go.
+    - Take the ring by the rim and turn it until it matches the groove in the frame.
+      Let go once it sits snug.
   - id: hint.puzzle.5.1
     step: puzzle.5
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: c1a885f644c6c4d6dac6b2521a067986, type: 3}
     meaning: Two more rings to go.
     status: SHEET
     text:
     - "C\xF2n hai v\xF2ng n\u1EEFa con \u1EA1."
+    textEn:
+    - Two more rings to go, kid.
   - id: hint.puzzle.5.2
     step: puzzle.5
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: fc8abe743e96545ef9b1e6e8f18b4269, type: 3}
     meaning: The next ring is in the tray; set it in a free groove.
     status: SHEET
     text:
     - "V\xF2ng ti\u1EBFp theo trong khay, \u0111\u1EB7t v\xE0o r\xE3nh c\xF2n tr\u1ED1ng."
+    textEn:
+    - The next ring is in the tray. Set it into an empty groove.
   - id: hint.puzzle.5.3
     step: puzzle.5
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: c980bb75722344549a399ea6b273885b, type: 3}
+    - {fileID: 8300000, guid: 3e1b2af81a0c84c0d92588c27614510f, type: 3}
     meaning: Hold the rim, turn it, fit the groove, let go; if it does not fit, turn
       a little more and retry.
     status: DRAFT
@@ -634,30 +784,39 @@ MonoBehaviour:
     - "Con l\u1EA5y v\xF2ng k\u1EBF ti\u1EBFp trong khay, \u0111\u1EB7t v\xE0o r\xE3nh
       c\xF2n tr\u1ED1ng. Kh\xF4ng v\xE0o th\xEC xoay nh\u1EB9 th\xEAm ch\xFAt n\u1EEFa,
       r\u1ED3i th\u1EA3 l\u1EA1i."
+    textEn:
+    - Hold the ring by its rim, turn it the right way, fit the groove and let go.
+      If it won't sit, turn it a little more and try again.
+    - Take the next ring from the tray and set it into an empty groove. If it won't
+      go in, turn it a touch more and let go again.
   - id: hint.puzzle.6.1
     step: puzzle.6
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 095b37ae9e04443039a4681398ac07bd, type: 3}
     meaning: The last ring.
     status: SHEET
     text:
     - "V\xF2ng cu\u1ED1i r\u1ED3i \u0111\u1EA5y."
+    textEn:
+    - That's the last ring.
   - id: hint.puzzle.6.2
     step: puzzle.6
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 23b5c6663f9df4ebf84d0f325d874db6, type: 3}
     meaning: The last ring is in the tray; exactly one groove is free.
     status: SHEET
     text:
     - "V\xF2ng cu\u1ED1i trong khay, c\xF2n \u0111\xFAng m\u1ED9t r\xE3nh tr\u1ED1ng."
+    textEn:
+    - The last ring is in the tray, and there is exactly one groove left.
   - id: hint.puzzle.6.3
     step: puzzle.6
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 0fa1b1a2c23d6441d81380fd7e6a2cc2, type: 3}
+    - {fileID: 8300000, guid: 1b72bc2368cb942de83e7278dac9f0b0, type: 3}
     meaning: Fit the last ring into the free groove, then let go.
     status: DRAFT
     text:
@@ -665,31 +824,38 @@ MonoBehaviour:
       tr\u1ED1ng r\u1ED3i th\u1EA3 tay."
     - "V\xF2ng cu\u1ED1i con \u1EA1. Xoay cho kh\u1EDBp r\xE3nh tr\u1ED1ng cu\u1ED1i
       c\xF9ng, r\u1ED3i bu\xF4ng tay."
+    textEn:
+    - Hold the last ring by its rim, fit it into the empty groove, then let go.
+    - The last one, kid. Turn it until it fits the last empty groove, then let go.
   - id: hint.puzzle.7.1
     step: puzzle.7
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 4255bcd6fc72d497fb2e5500ff9e8031, type: 3}
     meaning: The light must face the sea to guide ships.
     status: SHEET
     text:
     - "\u0110\xE8n ph\u1EA3i nh\xECn ra bi\u1EC3n m\u1EDBi d\u1EABn \u0111\u01B0\u1EDDng
       \u0111\u01B0\u1EE3c con \u1EA1."
+    textEn:
+    - A light has to look out to sea, or it guides no one.
   - id: hint.puzzle.7.2
     step: puzzle.7
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: ec5d591c5bc0c4af4b457cc107713aa8, type: 3}
     meaning: The lens frame turns; turn it toward the sea.
     status: SHEET
     text:
     - "Khung k\xEDnh xoay \u0111\u01B0\u1EE3c, quay n\xF3 v\u1EC1 ph\xEDa bi\u1EC3n."
+    textEn:
+    - The lens frame turns. Swing it round toward the sea.
   - id: hint.puzzle.7.3
     step: puzzle.7
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 493597b17c0f640529ad2628d81a6d88, type: 3}
+    - {fileID: 8300000, guid: d927ba5f7500c4003bf934333808226d, type: 3}
     meaning: Grip the frame and turn it slowly until the beam points out to sea.
     status: DRAFT
     text:
@@ -697,30 +863,38 @@ MonoBehaviour:
       ra m\u1EB7t bi\u1EC3n."
     - "Con c\u1EA7m khung k\xEDnh m\xE0 xoay t\u1EEB t\u1EEB, \u0111\u1EBFn khi \xE1nh
       s\xE1ng \u0111i ra ngo\xE0i m\u1EB7t bi\u1EC3n th\xEC th\xF4i."
+    textEn:
+    - Hold the lens frame and turn it slowly until the beam shines out over the water.
+    - Take the frame and turn it gently. Stop when the light goes out across the
+      sea.
   - id: hint.puzzle.lit.1
     step: puzzle.lit
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 61041cbfb44f5408e9a58fae9130601e, type: 3}
     meaning: The lamp is lit; look around the room.
     status: DRAFT
     text:
     - "\u0110\xE8n s\xE1ng r\u1ED3i con. Gi\u1EDD nh\xECn quanh ph\xF2ng xem."
+    textEn:
+    - The light is burning, kid. Now have a look around the room.
   - id: hint.puzzle.lit.2
     step: puzzle.lit
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 0a92e9fb9e6ce49d797589569cbceabd, type: 3}
     meaning: Father left something in this room.
     status: DRAFT
     text:
     - "Cha c\xF3 \u0111\u1EC3 l\u1EA1i cho con m\u1ED9t th\u1EE9 trong ph\xF2ng n\xE0y."
+    textEn:
+    - I left something for you in this room.
   - id: hint.puzzle.lit.3
     step: puzzle.lit
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: df9397f534f7e4fa9b1ff0bf4049a835, type: 3}
+    - {fileID: 8300000, guid: 70f4888d942fc4fe382fee2b4f150101, type: 3}
     meaning: Look at the foot of the wall right under the window; there is a small
       wooden box.
     status: DRAFT
@@ -729,30 +903,37 @@ MonoBehaviour:
       s\u1ED5."
     - "Con c\xFAi xu\u1ED1ng nh\xECn d\u01B0\u1EDBi c\u1EEDa s\u1ED5 nh\xE9, c\xF3
       m\u1ED9t chi\u1EBFc h\u1ED9p g\u1ED7 nh\u1ECF \u1EDF \u0111\xF3."
+    textEn:
+    - Look down at the foot of the wall, right under the window.
+    - Bend down and look under the window. There's a small wooden box there.
   - id: hint.keepsake.find.1
     step: keepsake.find
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: b2cf70e5e7c494fd8b612df9fac382c4, type: 3}
     meaning: Look around the room.
     status: DRAFT
     text:
     - "Con nh\xECn quanh ph\xF2ng xem, c\xF3 th\u1EE9 cha \u0111\u1EC3 l\u1EA1i \u0111\u1EA5y."
+    textEn:
+    - Look around the room. There's something I left for you.
   - id: hint.keepsake.find.2
     step: keepsake.find
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: c17eb03729b6746de900b68aa1ed3de4, type: 3}
     meaning: It sits low, near the window.
     status: DRAFT
     text:
     - "Th\u1EE9 \u0111\xF3 n\u1EB1m th\u1EA5p th\xF4i, g\u1EA7n c\u1EEDa s\u1ED5."
+    textEn:
+    - It sits low down, near the window.
   - id: hint.keepsake.find.3
     step: keepsake.find
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: da4e034cdd23d4956a187bc56c4a6b4b, type: 3}
+    - {fileID: 8300000, guid: 3013d7559be1d4b338f05de22cb8fd82, type: 3}
     meaning: Look at the foot of the wall right under the window; there is a small
       wooden box.
     status: DRAFT
@@ -761,30 +942,39 @@ MonoBehaviour:
       s\u1ED5, c\xF3 chi\u1EBFc h\u1ED9p g\u1ED7 nh\u1ECF."
     - "D\u01B0\u1EDBi c\u1EEDa s\u1ED5, s\xE1t ch\xE2n t\u01B0\u1EDDng \u1EA5y. Con
       c\xFAi xu\u1ED1ng s\u1EBD th\u1EA5y m\u1ED9t chi\u1EBFc h\u1ED9p g\u1ED7 nh\u1ECF."
+    textEn:
+    - Look at the foot of the wall right under the window. There's a small wooden
+      box.
+    - Under the window, close to the wall. Bend down and you'll see a small wooden
+      box.
   - id: hint.keepsake.wind.1
     step: keepsake.wind
     level: 1
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 7078bb8bbee5e43e6a779bd41e62ca66, type: 3}
     meaning: It needs winding.
     status: DRAFT
     text:
     - "H\u1ED9p n\xE0y c\xF2n c\u1EA7n l\xEAn d\xE2y."
+    textEn:
+    - This box still needs winding.
   - id: hint.keepsake.wind.2
     step: keepsake.wind
     level: 2
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: f5e46562f2230475f8972f8137cf7787, type: 3}
     meaning: The key is on its side.
     status: DRAFT
     text:
     - "C\xE1i ch\xECa nh\u1ECF b\xEAn h\xF4ng h\u1ED9p, con th\u1EED xoay xem."
+    textEn:
+    - The little key is on its side. Try turning it.
   - id: hint.keepsake.wind.3
     step: keepsake.wind
     level: 3
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 2af57fabaefeb4f859004705760c1630, type: 3}
+    - {fileID: 8300000, guid: 8df00edc62dcd4a1a9aa0a3576990f4e, type: 3}
     meaning: Hold the box and turn the key one full turn with the trigger.
     status: SHEET
     text:
@@ -792,13 +982,16 @@ MonoBehaviour:
       th\xF4i, nh\u1EB9 tay."
     - "Chi\u1EBFc ch\xECa nh\u1ECF \u0111\xF3, con xoay \u0111\xFAng m\u1ED9t v\xF2ng.
       Nh\u1EA1c s\u1EBD t\u1EF1 c\u1EA5t l\xEAn."
+    textEn:
+    - The music box needs winding. Turn the key one turn only, gently.
+    - That little key, turn it exactly once. The music will start by itself.
   - id: checkin
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: bbfcd2467b44d4abaa619f0555960862, type: 3}
+    - {fileID: 8300000, guid: 918ca2d1da3094f04802f86d0502ca88, type: 3}
+    - {fileID: 8300000, guid: 446062ebd4e0b468e98ab6e975e7a7fe, type: 3}
     meaning: Are you still there? / Do you need help? / If you are stuck, just ask
       me.
     status: SHEET
@@ -806,12 +999,16 @@ MonoBehaviour:
     - "Con c\xF2n \u0111\xF3 kh\xF4ng?"
     - "Con c\xF3 c\u1EA7n cha gi\xFAp g\xEC kh\xF4ng?"
     - "B\xED ch\u1ED7 n\xE0o th\xEC c\u1EE9 h\u1ECFi cha nh\xE9."
+    textEn:
+    - Are you still there, kid?
+    - Do you need a hand with anything?
+    - If you're stuck somewhere, just ask me.
   - id: later
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 6e6e67184be944c89a8a322c306dc53c, type: 3}
+    - {fileID: 8300000, guid: 33d508573cac34fcb9e8714dc4ecf7e2, type: 3}
     meaning: That is a story for another page.
     status: SHEET
     text:
@@ -819,45 +1016,56 @@ MonoBehaviour:
       m\xECnh lo ng\u1ECDn \u0111\xE8n tr\u01B0\u1EDBc nh\xE9."
     - "Cha \u0111\u1EC3 chuy\u1EC7n \u1EA5y cho trang sau, con \u1EA1. Vi\u1EC7c
       tr\u01B0\u1EDBc m\u1EAFt l\xE0 ng\u1ECDn \u0111\xE8n."
+    textEn:
+    - I wrote that story on another page. Let's see to the lamp first.
+    - I'm saving that one for a later page, kid. The lamp comes first.
   - id: encourage
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: a55824299df934e89abf4e4bedf7c9f9, type: 3}
+    - {fileID: 8300000, guid: 8bbe3fd5dd4a24608a0eec72297dc1fc, type: 3}
     meaning: You can do it; here is a little more help.
     status: SHEET
     text:
     - "Kh\xF3 th\xEC c\u1EE9 t\u1EEB t\u1EEB, con l\xE0m \u0111\u01B0\u1EE3c m\xE0.
       Cha g\u1EE3i th\xEAm m\u1ED9t ch\xFAt nh\xE9:"
     - "\u0110\u1EEBng n\u1EA3n. Cha n\xF3i r\xF5 h\u01A1n m\u1ED9t ch\xFAt \u0111\xE2y:"
+    textEn:
+    - 'If it''s hard, take your time. You can do it. Here''s a little more:'
+    - 'Don''t lose heart. Let me say it more plainly:'
   - id: repeat.leadin
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: 43dd5a31cb6d94afb81f42528fcc10f4, type: 3}
+    - {fileID: 8300000, guid: 1834e61efcc69433f96218f02e719bc2, type: 3}
     meaning: Let me say it again.
     status: SHEET
     text:
     - "Cha n\xF3i l\u1EA1i nh\xE9."
+    textEn:
+    - Let me say it again.
   - id: intent.I01
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 2d9bc6a627a2a4841a3c2348fea9240d, type: 3}
+    - {fileID: 8300000, guid: d50c62f2e2e974135bcfeab2f4ae1ca1, type: 3}
     meaning: Greeting
     status: SHEET
     text:
     - "Cha nghe \u0111\xE2y. Con c\u1EA7n g\xEC c\u1EE9 n\xF3i cha nghe."
     - "Cha \u0111\xE2y, con g\u1ECDi cha \u0111\u1EA5y \xE0? N\xF3i \u0111i, cha
       \u0111ang nghe."
+    textEn:
+    - I'm listening. Tell me what you need.
+    - I'm here. Was that you calling? Go on, I'm listening.
   - id: intent.I02
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: e4dbe0b45fa4a41949c31badab1177dd, type: 3}
+    - {fileID: 8300000, guid: fafa2164850f443d1997c8726b9e5f06, type: 3}
     meaning: What next
     status: DRAFT
     text:
@@ -865,12 +1073,15 @@ MonoBehaviour:
       c\u1EA7n g\u1EE3i \xFD th\xEC con c\u1EE9 h\u1ECFi."
     - "Nh\xECn quanh xem c\xF2n vi\u1EC7c g\xEC dang d\u1EDF. Ch\u1EADm m\xE0 ch\u1EAFc,
       con nh\xE9."
+    textEn:
+    - One thing at a time, kid. I'm here, so ask if you want a hint.
+    - Look around and see what is still left undone. Slow and sure.
   - id: intent.I03
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 28aaa03f1906d471ba4adc77d8e938d4, type: 3}
+    - {fileID: 8300000, guid: 7ee31aa70135649bf96c9a80b6aed867, type: 3}
     meaning: How to row
     status: SHEET
     text:
@@ -878,12 +1089,17 @@ MonoBehaviour:
       xu\u1ED1ng n\u01B0\u1EDBc. \u0110\u1EC1u tay th\xEC thuy\u1EC1n \u0111i th\u1EB3ng."
     - "Mu\u1ED1n \u0111i th\u1EB3ng th\xEC hai tay c\xF9ng s\u1EE9c. \u0110\u1EEBng
       \u0111\u1EA9y b\xEAn m\u1EA1nh b\xEAn nh\u1EB9."
+    textEn:
+    - Push both hands evenly once the blades are in the water. Even hands keep her
+      straight.
+    - To go straight, both hands pull their weight. Don't push hard on one side and
+      soft on the other.
   - id: intent.I04
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: ad23fa5d71e114defb4310316e325887, type: 3}
+    - {fileID: 8300000, guid: a52b5c353906d494dbe612426cdfd061, type: 3}
     meaning: Puzzle help
     status: DRAFT
     text:
@@ -891,12 +1107,15 @@ MonoBehaviour:
       \u0111\u1EBFn l\u01B0\u1EE3t vi\u1EC7c \u1EA5y, cha \u1EDF \u0111\xE2y."
     - "\u0110\u1EEBng b\u1EF1c con. Nh\xECn quanh m\u1ED9t ch\xFAt, cha tin con t\xECm
       ra."
+    textEn:
+    - The lamp isn't lit yet, so take your time. Each thing in its turn, I'm here.
+    - Don't get cross, kid. Look around a little, I know you'll find it.
   - id: intent.I05
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: a37bfa3d36fbf41c88dfebb06c83b970, type: 3}
+    - {fileID: 8300000, guid: c414597e899424070a176f13b88755fa, type: 3}
     meaning: Hint or skip
     status: SHEET
     text:
@@ -904,12 +1123,16 @@ MonoBehaviour:
       c\xF3 tay con l\xE0m \u0111\u01B0\u1EE3c th\xF4i."
     - "Gi\xE1 m\xE0 cha l\xE0m gi\xFAp con \u0111\u01B0\u1EE3c. Gi\u1EDD ch\u1EC9
       tay con l\xE0m n\u1ED5i, cha ng\u1ED3i \u0111\xE2y n\xF3i cho con nghe."
+    textEn:
+    - I can't touch things anymore. Only your hands can do it.
+    - I wish I could do it for you. Now only your hands can, so I'll sit here and
+      talk you through.
   - id: intent.I06
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: a460f1e6d5340467f93b19a256a49547, type: 3}
+    - {fileID: 8300000, guid: 250585174782a4abbb9681cab3897f77, type: 3}
     meaning: Did I do it right
     status: DRAFT
     text:
@@ -917,12 +1140,16 @@ MonoBehaviour:
       ch\u1ED7 n\xE0o ch\u01B0a kh\u1EDBp th\xEC cha nh\u1EAFc."
     - "\u0110\xFAng hay ch\u01B0a, con nh\xECn ng\u1ECDn \u0111\xE8n l\xE0 bi\u1EBFt.
       Cha tin \u0111\xF4i tay con."
+    textEn:
+    - I can see you're working carefully. Keep going, and I'll tell you if something
+      doesn't fit.
+    - Right or not, the lamp will tell you. I trust your hands.
   - id: intent.I07
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: adbbf7181e40e473a9e493525fe3b9be, type: 3}
+    - {fileID: 8300000, guid: 8e2f5c5ba20ca4e87a58a79dce5f2745, type: 3}
     meaning: Controls
     status: SHEET
     text:
@@ -930,12 +1157,17 @@ MonoBehaviour:
       k\xE9o khay hay qu\u1EB9t di\xEAm th\xEC b\xF3p c\xF2 tr\u01B0\u1EDBc."
     - "Mu\u1ED1n n\xF3i v\u1EDBi cha th\xEC gi\u1EEF n\xFAt A, n\xF3i xong th\xEC
       th\u1EA3 ra. Cha nghe h\u1EBFt."
+    textEn:
+    - To hold something, keep the side button down. To pull the tray or strike a
+      match, squeeze the trigger.
+    - To talk to me, hold the A button, and let go when you're done. I hear every
+      word.
   - id: intent.I08
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 9dbd69ecb4dfb43049619b4543ec6fec, type: 3}
+    - {fileID: 8300000, guid: 144f984f3755b4464ad1c2c2d6d3fd1f, type: 3}
     meaning: Keepsake
     status: SHEET
     text:
@@ -943,12 +1175,16 @@ MonoBehaviour:
       tr\xEAn ph\xF2ng \u0111\xE8n. Con th\u1EED l\xEAn d\xE2y c\xF3t xem."
     - "Cha hay l\xEAn d\xE2y cho n\xF3 h\xE1t khi con c\xF2n b\xE9. Con xoay ch\xECa
       th\u1EED \u0111i."
+    textEn:
+    - That music box. I used to wind it to send you to sleep up in the lamp room.
+      Try winding it.
+    - I wound it for you when you were little. Go on, turn the key.
   - id: intent.I09
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: be5284b1a89c24b798146f38ac301f6f, type: 3}
+    - {fileID: 8300000, guid: 9d6487bbffad748acb8cba33c4037f0c, type: 3}
     meaning: The lighthouses
     status: SHEET
     text:
@@ -958,12 +1194,17 @@ MonoBehaviour:
     - "\u0110\xE2y l\xE0 ng\u1ECDn \u0111\u1EA7u ti\xEAn, cha th\u1EAFp tr\u01B0\u1EDBc
       ti\xEAn m\u1ED7i t\u1ED1i. C\xE1c ng\u1ECDn kia t\u1EEBng ng\u1ECDn m\u1ED9t
       th\xF4i."
+    textEn:
+    - The lights show the ships their way at night. Keeping the flame is keeping
+      other people safe.
+    - This is the first one, the one I lit first every evening. The others come one
+      at a time.
   - id: intent.I10
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 1f76c31e273b54e548b1e24a56d4da39, type: 3}
+    - {fileID: 8300000, guid: 389542f7b7edd484cb026564ca0d27af, type: 3}
     meaning: The stormy night
     status: SHEET
     text:
@@ -971,12 +1212,16 @@ MonoBehaviour:
       l\xE0m ti\u1EBFp vi\u1EC7c \u0111ang d\u1EDF nh\xE9."
     - "\u0110\u1EC3 d\u1ECBp kh\xE1c cha k\u1EC3. Gi\u1EDD ng\u1ECDn \u0111\xE8n
       c\u1EA7n con."
+    textEn:
+    - That one I haven't been able to write down yet. Carry on with what you were
+      doing.
+    - I'll tell you another time. Right now the lamp needs you.
   - id: intent.I11
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 14fdd8fb4b752450cb32a5a25b810377, type: 3}
+    - {fileID: 8300000, guid: c85d9ed4e3fa9467b9bc40c5f24fa62c, type: 3}
     meaning: Where is father
     status: SHEET
     text:
@@ -984,12 +1229,15 @@ MonoBehaviour:
       l\xE0 nh\u1EEFng d\xF2ng cha \u0111\xE3 vi\u1EBFt cho con."
     - "Cha kh\xF4ng \u1EDF b\xEAn con nh\u01B0 x\u01B0a \u0111\u01B0\u1EE3c. Nh\u01B0ng
       cha v\u1EABn \u1EDF trong ng\u1ECDn \u0111\xE8n con \u0111ang th\u1EAFp."
+    textEn:
+    - I'm not on the island anymore. What you hear are the lines I wrote for you.
+    - I can't be beside you the way I used to. But I'm still in the lamp you're lighting.
   - id: intent.I12
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 32ec373f406b4491ab6116159887931a, type: 3}
+    - {fileID: 8300000, guid: e257d58fdfaf444f89ad724d7d254429, type: 3}
     meaning: Memories
     status: SHEET
     text:
@@ -998,12 +1246,17 @@ MonoBehaviour:
       vai cha."
     - "H\u1ED3i con h\u1ECDc ch\xE8o, ch\xE8o l\u1EC7ch l\xE0m thuy\u1EC1n xoay v\xF2ng.
       Cha b\u1EADt c\u01B0\u1EDDi m\xE3i."
+    textEn:
+    - I remember the first night you came up to the lamp room. You counted all seven
+      lights, then fell asleep on my shoulder.
+    - When you were learning to row, you pulled crooked and spun the boat in circles.
+      I couldn't stop laughing.
   - id: intent.I13
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 80fbf22008247463290085e3fc9aa256, type: 3}
+    - {fileID: 8300000, guid: 42768f9f75ab84b5dbcdccef282f2816, type: 3}
     meaning: Island and weather
     status: SHEET
     text:
@@ -1011,12 +1264,16 @@ MonoBehaviour:
       thuy\u1EC1n th\xF4i."
     - "Kh\xF4ng c\xF2n ai kh\xE1c \u0111\xE2u. Chi\u1EC1u nay bi\u1EC3n l\u1EB7ng,
       c\u1EE9 ch\xE8o theo ti\u1EBFng chu\xF4ng."
+    textEn:
+    - It's a small island. Just our house and the jetty.
+    - There's no one else here. The sea is calm this evening, so just row toward
+      the bell.
   - id: intent.I14
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 21503228fd53b4ec485fb8af66379797, type: 3}
+    - {fileID: 8300000, guid: d1d2941b7385f486d8405be06290dd15, type: 3}
     meaning: Feelings
     status: SHEET
     text:
@@ -1024,23 +1281,30 @@ MonoBehaviour:
       \u0111i."
     - "T\u1ED1i n\xE0o th\u1EAFp \u0111\xE8n cha c\u0169ng ngh\u0129 \u0111\u1EBFn
       con. Con v\u1EC1 l\xE0 cha vui r\u1ED3i."
+    textEn:
+    - I don't blame you. I let you go because you needed to go.
+    - Every evening when I lit the lamp, I thought of you. You came home, and that
+      makes me glad.
   - id: intent.I15
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 9598861d781244cc29f56345b4b9008e, type: 3}
+    - {fileID: 8300000, guid: 99cc7481940294981af91f501ec5b9cc, type: 3}
     meaning: Thanks and goodbye
     status: SHEET
     text:
     - "Con l\xE0m ti\u1EBFp nh\xE9. Cha \u1EDF \u0111\xE2y."
     - "Con ngoan. Cha ch\u1EDD xem ng\u1ECDn \u0111\xE8n s\xE1ng."
+    textEn:
+    - You carry on. I'm here.
+    - Good kid. I'm waiting to see that lamp shine.
   - id: intent.I16
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 2aa098cba8178441daf2aece8afe3f60, type: 3}
+    - {fileID: 8300000, guid: dd8ff25d275eb4acaa618ee95e2d3926, type: 3}
     meaning: Off-topic
     status: SHEET
     text:
@@ -1048,12 +1312,16 @@ MonoBehaviour:
       \u0111\xE8n \u0111ang ch\u1EDD con th\xF4i."
     - "Cha \u1EDF \u0111\u1EA3o l\xE2u r\u1ED3i, m\u1EA5y chuy\u1EC7n \u1EA5y cha
       kh\xF4ng r\xE0nh. M\xECnh lo vi\u1EC7c \u0111\xE8n nh\xE9."
+    textEn:
+    - I don't follow that. All I know is the lamp is waiting for you.
+    - I've been on this island a long time, I don't know about such things. Let's
+      see to the lamp.
   - id: intent.I17
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 632ffc82196c54bf8a2c6a2033397a33, type: 3}
+    - {fileID: 8300000, guid: bd2ba0f4a8c9c4076b67d356b25bb7cc, type: 3}
     meaning: 'Unclear: the signal is weak, say it again'
     status: SHEET
     text:
@@ -1061,23 +1329,29 @@ MonoBehaviour:
       cha nghe nh\xE9."
     - "Cha nghe ch\u1EC9 th\u1EA5y ti\u1EBFng r\xE8 r\xE8 th\xF4i. N\xF3i l\u1EA1i
       gi\xFAp cha."
+    textEn:
+    - The signal's too weak, I can't make it out. Say it again for me.
+    - All I hear is crackling. Say that once more.
   - id: intent.I18
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 95fcec0281e9b4d1cbe98fd30421028f, type: 3}
+    - {fileID: 8300000, guid: 42fc86f97ab114f88a75ce89f36072e7, type: 3}
     meaning: Repeat
     status: SHEET
     text:
     - "\u0110\u01B0\u1EE3c, con nghe cho k\u1EF9."
     - "Cha nh\u1EAFc l\u1EA1i, ch\u1EADm th\xF4i."
+    textEn:
+    - All right, listen closely.
+    - I'll say it again, slowly.
   - id: intent.I19
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 2a3d0a59d893d4b099e2bdd8c129e1dd, type: 3}
+    - {fileID: 8300000, guid: 5aa9278a37c8d4cf3b9a1d36d5cb29c6, type: 3}
     meaning: 'Are you AI: what you hear are the lines I wrote for you'
     status: SHEET
     text:
@@ -1085,12 +1359,16 @@ MonoBehaviour:
       cho con. Cha vi\u1EBFt \u0111\u1EC3 d\xE0nh \u0111\xF3."
     - "L\xE0 nh\u1EADt k\xFD c\u1EE7a cha th\xF4i. Cha vi\u1EBFt xu\u1ED1ng r\u1ED3i
       g\u1EEDi v\xE0o s\xF3ng cho con nghe."
+    textEn:
+    - What you hear are the lines I wrote for you. I wrote them down and kept them.
+    - It's only my diary. I wrote it down and sent it out on the waves for you to
+      hear.
   - id: intent.I20
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 7ae37321810504ed5834ee095fc14282, type: 3}
+    - {fileID: 8300000, guid: c74d27d526c0f4fd8a18362a55813f52, type: 3}
     meaning: Player's emotions
     status: SHEET
     text:
@@ -1098,12 +1376,15 @@ MonoBehaviour:
       \u0111i \u0111\xE2u c\u1EA3."
     - "Gi\u1ECFi l\u1EAFm! Cha t\u1EF1 h\xE0o, ng\xE0y x\u01B0a cha c\u0169ng vui
       y nh\u01B0 v\u1EADy."
+    textEn:
+    - Just sit and listen to the waves for a while. I'm here, I'm not going anywhere.
+    - Well done! I'm proud of you. I was just as happy, back in my day.
   - id: intent.I21
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: b17c44d3212794729914b6b1d0aaccc4, type: 3}
+    - {fileID: 8300000, guid: b37d5f0cf8ecc4192be7a9caf1ae42ac, type: 3}
     meaning: Mother and family
     status: SHEET
     text:
@@ -1111,12 +1392,16 @@ MonoBehaviour:
       vi\u1EC7c \u0111ang d\u1EDF \u0111\xE3."
     - "Chuy\u1EC7n \u0111\xF3 \u0111\u1EC3 sau nh\xE9. Gi\u1EDD cha v\u1EDBi con
       th\u1EAFp \u0111\xE8n \u0111\xE3."
+    textEn:
+    - The family story, I haven't written that far yet. Let's finish what we started
+      first.
+    - Let's leave that for later. For now, you and I have a lamp to light.
   - id: intent.I22
     step: 
     level: 0
     clips:
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
-    - {fileID: 8300000, guid: bfec9525e95c2488d96c1776b40fb7b2, type: 3}
+    - {fileID: 8300000, guid: 7b5acc20f4ab74bf7ae2b6d0cb9eecd9, type: 3}
+    - {fileID: 8300000, guid: 12a856b521ce542dbb59b6c04c9c5bcd, type: 3}
     meaning: 'Dizzy or tired: stop rowing, look at the horizon, rest'
     status: SHEET
     text:
@@ -1124,5 +1409,8 @@ MonoBehaviour:
       ch\xE2n tr\u1EDDi. H\xEDt th\u1EDF ch\u1EADm th\xF4i, cha \u1EDF \u0111\xE2y."
     - "Ngh\u1EC9 m\u1ED9t ch\xFAt. Nh\xECn ra xa ch\u1ED7 bi\u1EC3n g\u1EB7p tr\u1EDDi,
       ng\u01B0\u1EDDi s\u1EBD d\u1ECBu l\u1EA1i."
+    textEn:
+    - Stop rowing, sit still and look at the horizon. Breathe slowly, I'm here.
+    - Rest a moment. Look far out, where the sea meets the sky, and it will ease.
   staticBurst: {fileID: 8300000, guid: 133cba74a47fd478daf26781c6091625, type: 3}
   click: {fileID: 8300000, guid: 3b4aeb73647e64a70949179aa35fe8ed, type: 3}

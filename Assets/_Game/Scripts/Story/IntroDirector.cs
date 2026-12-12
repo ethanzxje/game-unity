@@ -6,13 +6,12 @@ namespace MyVrGame.Story
 {
     /// <summary>
     /// Plays the Chapter 1 intro as a cut scene built in Unity (16-scene-script.md scene 1, user decision 2026-12-12):
-    /// fixed viewpoints joined by fades, seen in third person; the player only looks and listens. Runs
+    /// fixed viewpoints joined by fades; the player only looks and listens (no character figure, user decision 2026-12-12). Runs
     /// <see cref="ChapterTimelines.Intro"/> on game time: a FadeOut / FadeIn cue asks <c>GameFlow</c> for a cut fade
     /// (<c>cutFadeRequested</c>, 1 = black, 0 = clear); a shot cue moves the viewpoint (the seat the rig follows) only
     /// while the screen is black (<see cref="CutSceneMath.CutsHappenInBlack"/>). The head stays tracked; the camera
-    /// never moves in view. The child figure lifts the radio (an object moves), the radio clicks, static, the father's
-    /// three lines from the radio, the floor cracks, then the jump into the boat (black, thud, light pulse). Raises
-    /// <c>finished</c> once at the end (48 s). Pause (focus loss) stops the timeline. 0 allocations per frame.
+    /// never moves in view. The radio on the desk clicks, static, the father's three lines from the radio, the floor cracks, then the jump into the boat (black, thud, light pulse). Raises
+    /// <c>finished</c> once at the end (<see cref="ChapterTimelines.IntroSeconds"/>). Pause (focus loss) stops the timeline. 0 allocations per frame.
     /// </summary>
     public sealed class IntroDirector : MonoBehaviour
     {
@@ -23,16 +22,12 @@ namespace MyVrGame.Story
 
         [Header("Viewpoints (the rig follows the seat on 'viewpoint')")]
         [SerializeField] private Transform viewpoint;
-        [Tooltip("Pose of the viewpoint for the room shot (third person, the child at the desk).")]
+        [Tooltip("Pose of the viewpoint for the room shot (the desk with the radio, seen from the side).")]
         [SerializeField] private Transform shotRoom;
         [Tooltip("Pose of the viewpoint for the floor-crack shot.")]
         [SerializeField] private Transform shotCrack;
 
         [Header("Actors")]
-        [SerializeField] private Transform radio;
-        [SerializeField] private Transform radioOnDesk;
-        [SerializeField] private Transform radioInHand;
-        [SerializeField] private float radioLiftSeconds = 1.2f;
         [Tooltip("Floor crack stages in order (0 = intact): stage 0 shown at start, each later stage after the crack cue.")]
         [SerializeField] private GameObject[] crackStages = new GameObject[0];
         [Tooltip("Seconds between crack stages after the crack cue.")]
@@ -54,8 +49,6 @@ namespace MyVrGame.Story
         private System.Action<bool> onPause;
         private bool paused;
         private bool done;
-        private bool lifting;
-        private float liftTime;
         private int crackStage;
         private bool cracking;
         private float crackTimer;
@@ -92,10 +85,6 @@ namespace MyVrGame.Story
         private void Start()
         {
             ShowCrackStage(0);
-            if (radio != null && radioOnDesk != null)
-            {
-                radio.SetPositionAndRotation(radioOnDesk.position, radioOnDesk.rotation);
-            }
             StartAudio();
         }
 
@@ -115,17 +104,6 @@ namespace MyVrGame.Story
             // of the cut fade, so a viewpoint cut never lands before the screen is black.
             float dt = Mathf.Min(Time.deltaTime, Core.Flow.ScreenFader.MaxFadeStep);
             timeline.Advance(dt);
-            if (lifting)
-            {
-                liftTime += dt;
-                float k = CutSceneMath.Ease(liftTime, radioLiftSeconds);
-                if (radio != null && radioOnDesk != null && radioInHand != null)
-                {
-                    radio.SetPositionAndRotation(Vector3.Lerp(radioOnDesk.position, radioInHand.position, k),
-                        Quaternion.Slerp(radioOnDesk.rotation, radioInHand.rotation, k));
-                }
-                lifting = k < 1f;
-            }
             if (cracking)
             {
                 crackTimer -= dt;
@@ -161,10 +139,6 @@ namespace MyVrGame.Story
                     break;
                 case ChapterTimelines.ShotCrack:
                     MoveViewpoint(shotCrack);
-                    break;
-                case ChapterTimelines.RadioPickUp:
-                    lifting = true;
-                    liftTime = 0f;
                     break;
                 case ChapterTimelines.RadioClick:
                     PlayOn(voice, radioClick);

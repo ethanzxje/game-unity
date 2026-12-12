@@ -232,6 +232,93 @@ namespace MyVrGame.Art.Tests
             Assert.AreEqual(PrefabsDir + "MusicBox.prefab", PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(box.gameObject));
         }
 
+        [Test]
+        public void LampRoom_IsTheModelersV3Or4_WithTheDisplayTableAndNoRug()
+        {
+            // The modeler's lamp room v3 (user 2026-12-12; README): 12 materials, LR_TableWood new, LR_Cloth gone, interior
+            // Ø 4.4 m; our own Ø 6 m widening (LampRoom_Wide.fbx) is no longer imported.
+            GameObject root = Open(LampRoom);
+            var names = new HashSet<string>();
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                foreach (Material m in r.sharedMaterials)
+                {
+                    if (m != null)
+                    {
+                        names.Add(m.name);
+                    }
+                }
+            }
+            Assert.IsTrue(names.Contains("LR_TableWood"), "display table material missing");
+            Assert.IsFalse(names.Contains("LR_Cloth"), "the rug is not in v3");
+            string wide = TexturesRoot + "/LampRoom/Models/LampRoom_Wide.fbx";
+            Assert.IsNull(AssetDatabase.LoadAssetAtPath<Object>(wide), "the widened copy must be gone");
+            var table = AssetDatabase.LoadAssetAtPath<Material>(TexturesRoot.Replace("Models", "Materials") + "/LampRoom/LR_TableWood.mat");
+            Assert.IsNotNull(table, "LR_TableWood.mat not built");
+            Assert.IsNotNull(table.GetTexture("_BaseMap"), "LR_TableWood has no albedo");
+            Assert.IsNotNull(table.GetTexture("_BumpMap"), "LR_TableWood has no normal map");
+        }
+
+        [Test]
+        public void LampRoom_SpawnAndSocketAreWhereTheLayoutHasThem()
+        {
+            // MyVrGame.Puzzle.LampRoomLayout holds the numbers measured on the FBX (the import mirrors Blender X).
+            GameObject root = Open(LampRoom);
+            Vector3 spawn = Find(root, "Spawn_Point").position;
+            Assert.AreEqual(0f, Vector2.Distance(new Vector2(spawn.x, spawn.z), new Vector2(MyVrGame.Puzzle.LampRoomLayout.ModelSpawn.x, MyVrGame.Puzzle.LampRoomLayout.ModelSpawn.z)), 0.1f, "Spawn_Point");
+            Vector3 socket = Find(root, "MusicBox_Socket").position;
+            Assert.AreEqual(0f, Vector3.Distance(socket, MyVrGame.Puzzle.LampRoomLayout.MusicBox), 0.1f, "MusicBox_Socket");
+            Vector3 pivot = Find(root, "Lens_Pivot").position;
+            Assert.AreEqual(0f, Vector2.Distance(new Vector2(pivot.x, pivot.z), Vector2.zero), 0.01f, "Lens_Pivot on the axis");
+            Transform wall = Find(root, "Collider_Room");
+            Assert.IsNotNull(wall.GetComponent<MeshCollider>(), "room collider");
+        }
+
+        [Test]
+        public void LampRoom_V4_HasTheVendorLensWithItsHoleSlotsAndTheThreeSparePieces()
+        {
+            // The modeler's v4 (README ban 4): Lens_Glass/Lens_Frame with a Ø 45 cm hole, LensSlot_L/M/S under Lens_Pivot at the hole
+            // centre, three nested pieces on the display table whose pivots are the hole centres of each piece.
+            GameObject root = Open(LampRoom);
+            Transform pivot = Find(root, "Lens_Pivot");
+            Assert.IsNotNull(Find(root, "Lens_Glass"), "Lens_Glass missing");
+            Assert.IsNotNull(Find(root, "Lens_Frame"), "Lens_Frame missing");
+            Vector3 hole = Find(root, "LensSlot_L").position;
+            Assert.AreEqual(MyVrGame.Puzzle.LampRoomLayout.LensHoleHeight, hole.y, 0.02f, "hole height");
+            Assert.AreEqual(MyVrGame.Puzzle.LampRoomLayout.LensHoleRadius, Vector2.Distance(new Vector2(hole.x, hole.z), Vector2.zero), 0.02f, "hole distance from the axis");
+            Assert.AreEqual(0f, hole.x, 0.02f, "the hole faces the door (+Z) at the start");
+            Assert.Greater(hole.z, 0f, "door side");
+            string[] slotNames = { "LensSlot_L", "LensSlot_M", "LensSlot_S" };
+            string[] pieceNames = { "Prop_SpareLens_L", "Prop_SpareLens_M", "Prop_SpareLens_S" };
+            for (int i = 0; i < 3; i++)
+            {
+                Transform slot = Find(root, slotNames[i]);
+                Assert.IsNotNull(slot, $"{slotNames[i]} missing");
+                Assert.IsTrue(slot.IsChildOf(pivot), $"{slotNames[i]} must turn with the lens (under Lens_Pivot)");
+                Assert.AreEqual(0f, Vector3.Distance(slot.position, hole), 0.005f, $"{slotNames[i]} at the hole centre");
+                Transform piece = Find(root, pieceNames[i]);
+                Assert.IsNotNull(piece, $"{pieceNames[i]} missing");
+                float d = MyVrGame.Puzzle.LampRoomLayout.SpareLensDiameters[i];
+                // Lying on the display table: pivot where the layout says, disc of Ø d flat on the 0.52 m top.
+                Assert.AreEqual(0f, Vector3.Distance(piece.position, MyVrGame.Puzzle.LampRoomLayout.SpareLensHomes[i]), 0.02f, $"{pieceNames[i]} home on the table");
+                Bounds lying = piece.GetComponent<Renderer>().bounds;
+                // Diameter from the mesh's own bounds (the two largest local extents): the world box of a disc turned about Y
+                // on the table is wider than the disc (Ø 0.443 at 45° gave 0.627, 2026-12-12).
+                Vector3 local = Vector3.Scale(piece.GetComponent<MeshFilter>().sharedMesh.bounds.size, piece.lossyScale);
+                float[] ext = { Mathf.Abs(local.x), Mathf.Abs(local.y), Mathf.Abs(local.z) };
+                System.Array.Sort(ext);
+                Assert.AreEqual(d, ext[2], 0.02f, $"{pieceNames[i]} diameter");
+                Assert.AreEqual(d, ext[1], 0.02f, $"{pieceNames[i]} diameter (round)");
+                Assert.Less(lying.size.y, 0.5f * d, $"{pieceNames[i]} lies flat");
+                Assert.AreEqual(0.52f, lying.min.y, 0.01f, $"{pieceNames[i]} rests on the table top");
+                // Pivot = hole centre, so taking the slot's pose seats it: the disc then faces the door like the hole, centred on it.
+                piece.SetPositionAndRotation(slot.position, slot.rotation);
+                Bounds seated = piece.GetComponent<Renderer>().bounds;
+                Assert.Less(seated.size.z, 0.6f * Mathf.Min(seated.size.x, seated.size.y), $"{pieceNames[i]} seated: a disc facing the door");
+                Assert.AreEqual(0f, Vector3.Distance(seated.center, slot.position), 0.05f, $"{pieceNames[i]} seated: centred on the hole");
+            }
+        }
+
         private static Bounds RenderBounds(GameObject root, string nameStartsWith)
         {
             bool any = false;
@@ -367,7 +454,7 @@ namespace MyVrGame.Art.Tests
                 Assert.LessOrEqual(a.maxTextureSize, 2048, path);
                 count++;
             }
-            // 66 (RowBoat, Radio, LightHouse, LampRoom, MusicBox) + WoodHouse 42 + Ship1 30 + FloorCrack 3 (FC_RawWood;
+            // 66 (RowBoat, Radio, LightHouse, LampRoom, MusicBox; lamp room v3: LR_Cloth out, LR_TableWood in, still 9 sets) + WoodHouse 42 + Ship1 30 + FloorCrack 3 (FC_RawWood;
             // its WH_Floor copy is not imported, WoodHouse's is reused) + second delivery 45 (Hands 3, OilLantern 6,
             // Matchstick 6, Matchbox 3, Mirror 12, Rock1 3, RowBoatEdit1 12) + own RepairTable 3 (RT_Wood, baked by
             // Art/blender/repair_table.py, 2026-12-12).

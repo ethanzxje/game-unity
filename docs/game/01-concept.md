@@ -154,7 +154,7 @@ light of the seven lit lighthouses converges and lights up the whole sea.
 
 ## Support feature: the father's radio (AI)
 
-- The child picks up the radio in the intro and carries it from then on. **Hold A to talk, release to send.** The
+- The radio stands on the father's desk in the intro (nobody lifts it); from the boat on it stays with the player. **Hold A to talk, release to send.** The
   player does not need to hold the radio, and it works from scene 2 onward.
 - **Flow:** speech to text (Voice SDK) → an LLM classifies the line into one of **22 intents** (I01–I22: greeting,
   what next, how to row, puzzle help, asking for a hint or skip, "did I do it right", controls, keepsake, the
@@ -206,11 +206,11 @@ its oarlock.
 | 5 minutes | reach a lighthouse → solve its lighting puzzle → the beam sweeps the sea → find the keepsake → 360° memory |
 | Full game | seven lighthouses, alternating rock-in-the-sea tasks and island landings, through changing weather; hints thin out; the last light is lit alone; the seven beams converge |
 
-## Demo (24-hour hackathon build, 5–7 min in the submission; target 6–8.5 min, user decision 2026-12-12)
+## Demo (24-hour hackathon build, 5–7 min in the submission; target 5.75–8.5 min, user decision 2026-12-12)
 
 | # | Scene | What happens | Time |
 |---|---|---|---|
-| 1 | Intro | sunset cutscene with fixed angles joined by fades: seven dark lights at sea → the father's room, the child picks up the radio (third person) → static, the father's 3 lines (welcome home; the seven lights are dark, carry on my work; take the radio and ask me if you need anything) → floor cracks (optional) → jump into the boat. No player input | 45–50 s |
+| 1 | Intro | sunset cutscene with fixed angles joined by fades: seven dark lights at sea → the father's room, seen from a fixed viewpoint beside the desk with the radio (no figure; nobody lifts the radio) → radio click, static, the father's 3 lines (welcome home; the seven lights are dark, carry on my work; take the radio and ask me if you need anything) → floor cracks (optional) → jump into the boat. No player input | 33–37 s (timeline 35 s) |
 | 2 | Into the boat | the father teaches rowing step by step instead of a tutorial screen: grip the oars → push evenly → turn → praise ("you used to sit at the bow and watch me row") → how to turn around (only if heading far off) | 30–45 s |
 | 3 | Row to lighthouse 1 | follow the bell, avoid reefs; few lines so the player can focus ("every night I rowed this very route") | 60–90 s |
 | 4 | Dock, enter the lamp room | automatic docking and jump; "this is the first light, the one I lit first every evening" | 10 s |

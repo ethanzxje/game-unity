@@ -26,6 +26,9 @@ namespace MyVrGame.Puzzle
         private readonly bool[] gripDown = new bool[2];
         private readonly bool[] triggerDown = new bool[2];
         private readonly Grabbable[] hovered = new Grabbable[2];
+        private readonly Vector3[] rimContact = new Vector3[2];
+        private readonly bool[] pinned = new bool[2];
+        private InputGateway lastGateway;
 
         /// <summary>Object held by <paramref name="hand"/>, or null.</summary>
         public Grabbable Held(Hand hand) => held[(int)hand];
@@ -40,7 +43,18 @@ namespace MyVrGame.Puzzle
                     held[i].EndGrab();
                     held[i] = null;
                 }
+                Unpin(i);
             }
+        }
+
+        /// <summary>Stop drawing hand <paramref name="i"/> on a rim.</summary>
+        private void Unpin(int i)
+        {
+            if (pinned[i] && lastGateway != null)
+            {
+                lastGateway.ClearVisualAttach((Hand)i);
+            }
+            pinned[i] = false;
         }
 
         private void Update()
@@ -50,6 +64,7 @@ namespace MyVrGame.Puzzle
             {
                 return;
             }
+            lastGateway = gateway;
             UpdateHand(Hand.Left, gateway.GetHand(Hand.Left));
             UpdateHand(Hand.Right, gateway.GetHand(Hand.Right));
         }
@@ -72,9 +87,15 @@ namespace MyVrGame.Puzzle
                 {
                     current.EndGrab();
                     held[i] = null;
+                    Unpin(i);
                     return;
                 }
                 current.Follow(pose);
+                if (pinned[i])
+                {
+                    // Held by the rim: the drawn hand stays on the rim point it took (ghost hand past 30 mm).
+                    lastGateway.SetVisualAttach(hand, current.transform.TransformPoint(rimContact[i]));
+                }
                 SetHover(i, null);
                 return;
             }
@@ -160,6 +181,12 @@ namespace MyVrGame.Puzzle
             }
             held[(int)hand] = pick;
             pick.BeginGrab(hand, pose);
+            if (pick.HeldAtRim && lastGateway != null)
+            {
+                rimContact[(int)hand] = pick.RimContactLocal(palm);
+                pinned[(int)hand] = true;
+                lastGateway.SetVisualAttach(hand, pick.transform.TransformPoint(rimContact[(int)hand]));
+            }
             if (hapticRequested != null && tuning != null)
             {
                 hapticRequested.Raise(new HapticRequest(hand, tuning.grabHaptic.x, tuning.grabHaptic.y));

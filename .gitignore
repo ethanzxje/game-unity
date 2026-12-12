@@ -25,3 +25,11 @@
 /.vscode/
 /.idea/
 .DS_Store
+
+# Wit.ai secrets (server/client tokens) — never commit
+ProjectSettings/wit.config
+Assets/WitConfiguration.asset
+Assets/WitConfiguration.asset.meta
+# Unity Test Runner temp scenes
+Assets/InitTestScene*.unity
+Assets/InitTestScene*.unity.meta

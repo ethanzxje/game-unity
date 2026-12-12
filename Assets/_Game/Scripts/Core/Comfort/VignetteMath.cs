@@ -4,8 +4,9 @@ using UnityEngine;
 namespace MyVrGame.Core.Comfort
 {
     /// <summary>
-    /// Comfort vignette numbers (07-comfort.md "Vignette on foot"): strength follows the share of full walk speed;
-    /// the clear and fully dark angles (degrees from the view centre) depend on the level.
+    /// Comfort vignette numbers (07-comfort.md "Vignette on foot"): strength follows the motion share (1 at any walking
+    /// speed); the clear and fully dark angles (degrees from the view centre) depend on the level. Low 30° → 45° sits
+    /// inside the Quest 3 per-eye field of view (≈ 45–55° half-angles), so it is seen; High 22° → 36°.
     /// </summary>
     public static class VignetteMath
     {
@@ -24,12 +25,12 @@ namespace MyVrGame.Core.Comfort
         {
             if (level == VignetteLevel.High)
             {
-                clearDegrees = 28f;
-                darkDegrees = 42f;
+                clearDegrees = 22f;
+                darkDegrees = 36f;
                 return;
             }
-            clearDegrees = 40f;
-            darkDegrees = 55f;
+            clearDegrees = 30f;
+            darkDegrees = 45f;
         }
     }
 }

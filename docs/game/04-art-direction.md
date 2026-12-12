@@ -58,7 +58,7 @@ Tràng An, and stylized painterly landscape / water from free-license (Commons) 
 | Interactive props (gate, wheel, lantern, crate) | 1–3 k | 2 | 512² | ~256 px/m | ASTC |
 | Karst tower / cliff | 2–8 k | 3 + impostor beyond 200 m | 1024² tiling + trim | tiling | ASTC |
 | Lighthouse (beacon, user model `LightHouse_Quest3`) | LOD0 ≤ 35 k (delivered ~33 k), LOD1 ≤ 16 k (~15 k), LOD2 ≤ 8 k (~7.5 k) (+ impostor beyond 200 m, later) | 3 | tiling 1024, rock 2048, 13 materials, PBR URP Lit; one transparent `LH_Glass` (24 tris) | tiling | ASTC; island ~31 × 20 m, ~20.4 m total; GPU ms unmeasured ([Quest] pass) |
-| Lamp Room (own scene `LampRoom`, incl. Fresnel lens) | ≤ 48 k (delivered ~46 k), only the interior on screen | 1 (no LODs) | 12 materials, tiling PBR URP Lit; `LR_Glass` + `LR_LensGlass` (starts opaque, high smoothness) | tiling | ASTC; Ø 3.6 m, lens 2.0 m tall Ø 1.5 m; GPU ms unmeasured ([Quest] pass) |
+| Lamp Room (own scene `LampRoom`, incl. Fresnel lens) | ≤ 48 k (delivered v3 ~47 k), only the interior on screen | 1 (no LODs) | 12 materials, tiling PBR URP Lit; `LR_Glass` + `LR_LensGlass` (starts opaque, high smoothness) | tiling | ASTC; v3 Ø 4.4 m, lens 2.0 m tall Ø 1.5 m (our `PuzzleLens` replaces it); GPU ms unmeasured ([Quest] pass) |
 | Radio (on the boat) | ~1.2 k (body LOD 860 / 430 / 214) | 3 | `RD_Atlas` 1024 + `RD_Screen` + `RD_LED` | atlas | ASTC; placed unscaled at `Radio_Socket` |
 | MusicBox (LampRoom prop) | LOD0 ≤ 10 k, LOD1 ≤ 5 k, LOD2 ≤ 2 k | 3 | `MB_Atlas` 2048 | atlas | ASTC; ~22 cm, `LidOpen` clip |
 | Plants / clutter | ≤ 500 | 1–2 | atlas 1024² | — | ASTC, alpha-tested sparingly |

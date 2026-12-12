@@ -15,6 +15,12 @@ namespace MyVrGame.Puzzle
         [SerializeField] private GrabButton button = GrabButton.Grip;
         [Tooltip("Point the hand must be near to grab (default: this transform).")]
         [SerializeField] private Transform grabPoint;
+        [Tooltip("Renderers that count for reach and highlight instead of the children (a visual that is not a child, e.g. the mirror stand model).")]
+        [SerializeField] private Renderer[] reachRenderers;
+        [Tooltip("> 0: taken only by its rim, a circle of this radius in the local XY plane (the round mirror's frame), m.")]
+        [SerializeField] private float rimRadius;
+        [Tooltip("How near the palm must be to the rim, m.")]
+        [SerializeField] private float rimReach = 0.08f;
         [Tooltip("Slide mode: travel along local +Z, m.")]
         [SerializeField] private float slideTravel = 0.06f;
         [SerializeField] private bool canGrab = true;
@@ -73,7 +79,7 @@ namespace MyVrGame.Puzzle
         {
             home = new Pose(transform.position, transform.rotation);
             slideZero = transform.localPosition;
-            renderers = GetComponentsInChildren<Renderer>(true);
+            renderers = reachRenderers != null && reachRenderers.Length > 0 ? reachRenderers : GetComponentsInChildren<Renderer>(true);
             baseColors = new Color[renderers.Length][];
             for (int r = 0; r < renderers.Length; r++)
             {
@@ -93,6 +99,12 @@ namespace MyVrGame.Puzzle
         /// </summary>
         public float ReachDistanceSq(Vector3 point)
         {
+            if (rimRadius > 0f)
+            {
+                // Rim-held (user 2026-12-12: "the mirror only by its edge"): out of reach unless near the frame.
+                float rim = GrabReach.RimDistance(transform.InverseTransformPoint(point), rimRadius);
+                return rim <= rimReach ? rim * rim : float.MaxValue;
+            }
             if (grabPoint != null || renderers == null)
             {
                 return (GrabPoint - point).sqrMagnitude;
@@ -113,6 +125,12 @@ namespace MyVrGame.Puzzle
             }
             return best < float.MaxValue ? best : (transform.position - point).sqrMagnitude;
         }
+
+        /// <summary>True when the object is taken by its rim (the hand is drawn on the rim while it holds it).</summary>
+        public bool HeldAtRim => rimRadius > 0f;
+
+        /// <summary>The rim point nearest <paramref name="world"/>, in the object's local frame.</summary>
+        public Vector3 RimContactLocal(Vector3 world) => GrabReach.RimPoint(transform.InverseTransformPoint(world), rimRadius);
 
         /// <summary>
         /// Show or hide the highlight (brighter base colour through a property block, cleared again when off so the

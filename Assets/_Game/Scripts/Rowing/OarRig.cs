@@ -9,7 +9,9 @@ namespace MyVrGame.Rowing
     /// The two oars on their oarlocks and the hands that row them (02-gameplay.md "Rowing" rule 3, skill vr-hands).
     /// Oarlock = one joint per oar on the boat: position locked at the pin, roll about the shaft locked, sweep about
     /// the pin and lift about the blade normal free inside the limits — the oar can never leave its oarlock, and the
-    /// blade force reaches the hull through this joint.
+    /// blade force reaches the hull through this joint. While a hand holds its oar (Grip held, <c>gripToHold</c>) that
+    /// hand is not drawn at all: no hand on the handle and no ghost (user 2026-12-12 "no virtual hand while rowing",
+    /// replaces the hand pinned on the handle; <see cref="InputGateway.SetVisualHidden"/>).
     /// Hand = a capped spring-damper joint between the oar's handle and the BOAT, anchored on the boat where the hand
     /// wants the handle: the tracked hand projected on the handle's sphere around the pin, inside the limits. The force
     /// a hand puts on its oar is, by the joint, the opposite force on the boat (closed system — hands pushing with the
@@ -30,11 +32,19 @@ namespace MyVrGame.Rowing
         [SerializeField] private OarBody rightOar;
         [Tooltip("Where the InputGateway (persistent scene) registers; read while no script drives the hands.")]
         [SerializeField] private InputGatewayAnchor inputAnchor;
+        [Tooltip("On (user 2026-12-12): a hand holds its oar only while its Grip is held. Off: a tracked hand always holds it.")]
+        [SerializeField] private bool gripToHold = true;
+        [Tooltip("On (user 2026-12-12): the hand that holds an oar is not drawn (no hand on the handle, no ghost).")]
+        [SerializeField] private bool hideHandVisuals = true;
+        [Tooltip("Only while hideHandVisuals is off: draw the hands on the oar handles while they hold them.")]
+        [SerializeField] private bool pinHandVisuals;
         [Tooltip("Easy (default): blades dip themselves on the push, course held. Realistic: the hands lift the blades.")]
         [SerializeField] private RowingStyle style = RowingStyle.Easy;
 
         // Indexed by (int)Hand: 0 = left hand and port oar, 1 = right hand and starboard oar.
         private readonly OarBody[] oars = new OarBody[2];
+        private readonly bool[] handPinned = new bool[2];
+        private readonly bool[] handHidden = new bool[2];
         private readonly Rigidbody[] oarBodies = new Rigidbody[2];
         private readonly OarGeometry[] geometry = new OarGeometry[2];
         private readonly ConfigurableJoint[] pinJoints = new ConfigurableJoint[2];
@@ -106,7 +116,14 @@ namespace MyVrGame.Rowing
         /// <summary>The oar of <paramref name="hand"/> as plain geometry (boat frame).</summary>
         public OarGeometry Geometry(Hand hand) => geometry[(int)hand];
 
-        /// <summary>True while <paramref name="hand"/> drives its oar (tracked controller with its Grip held, or script).</summary>
+        /// <summary>Whether a hand needs its Grip held to hold its oar (off: tracked = held).</summary>
+        public bool GripToHold
+        {
+            get => gripToHold;
+            set => gripToHold = value;
+        }
+
+        /// <summary>True while <paramref name="hand"/> drives its oar (tracked controller in the boat, or script).</summary>
         public bool IsHeld(Hand hand) => tracked[(int)hand];
 
         /// <summary>
@@ -496,9 +513,10 @@ namespace MyVrGame.Rowing
             for (int i = 0; i < 2; i++)
             {
                 HandState state = gateway.GetHand((Hand)i);
-                // The hand holds its oar only while its Grip is held (GripLatch hysteresis: a relaxed hand does not
-                // drop it); the Trigger is the easy-rowing reverse / brake hold.
-                SetRigLocal(i, state.RigLocalPosition, state.Tracked && state.GripHeld, state.Trigger > 0.5f, rigPosition, rigRotation, inverse);
+                // A tracked hand holds its oar (with gripToHold only while its Grip is held, GripLatch hysteresis); the
+                // Trigger is the easy-rowing reverse / brake hold.
+                bool holds = state.Tracked && (!gripToHold || state.GripHeld);
+                SetRigLocal(i, state.RigLocalPosition, holds, state.Trigger > 0.5f, rigPosition, rigRotation, inverse);
             }
         }
 
@@ -533,6 +551,67 @@ namespace MyVrGame.Rowing
             if (!ManualStepping)
             {
                 Step(Time.fixedDeltaTime);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            ApplyHandVisuals();
+        }
+
+        /// <summary>
+        /// Tell the gateway how to draw each hand this frame: hidden while it holds its oar (or pinned on the handle when
+        /// hiding is off), as tracked otherwise. Called every LateUpdate; public for the scripted tests.
+        /// </summary>
+        public void ApplyHandVisuals()
+        {
+            InputGateway gateway = input != null ? input : (inputAnchor != null ? inputAnchor.Gateway : null);
+            if (gateway == null)
+            {
+                return;
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                OarBody oar = oars[i];
+                bool holds = tracked[i] && oar != null;
+                bool hide = hideHandVisuals && holds;
+                if (hide != handHidden[i])
+                {
+                    // Only our own flag: ashore nothing else hides the hands this way.
+                    gateway.SetVisualHidden((Hand)i, hide);
+                    handHidden[i] = hide;
+                }
+                if (pinHandVisuals && !hideHandVisuals && holds)
+                {
+                    // The drawn (interpolated) oar's handle: the hand sits on what the player sees.
+                    Transform t = oar.transform;
+                    gateway.SetVisualAttach((Hand)i, t.position + t.rotation * new Vector3(0f, geometry[i].Inboard, 0f));
+                    handPinned[i] = true;
+                }
+                else if (handPinned[i])
+                {
+                    // Only undo our own pin (ashore the puzzle grabber may pin the hand on a mirror rim).
+                    gateway.ClearVisualAttach((Hand)i);
+                    handPinned[i] = false;
+                }
+            }
+        }
+
+        private void OnDisable()
+        {
+            InputGateway gateway = input != null ? input : (inputAnchor != null ? inputAnchor.Gateway : null);
+            for (int i = 0; i < 2; i++)
+            {
+                if (gateway != null && handPinned[i])
+                {
+                    gateway.ClearVisualAttach((Hand)i);
+                }
+                if (gateway != null && handHidden[i])
+                {
+                    gateway.SetVisualHidden((Hand)i, false);
+                }
+                handPinned[i] = false;
+                handHidden[i] = false;
             }
         }
     }

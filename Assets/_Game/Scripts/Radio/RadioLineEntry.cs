@@ -17,7 +17,9 @@ namespace MyVrGame.Radio
         public string meaning = "";
         [Tooltip("Wording status in father_lines.tsv: FINAL (16-scene-script), SHEET (team sheet O5/O6) or DRAFT (to approve).")]
         public string status = "";
-        [Tooltip("Vietnamese wording, one per recorded variant (same order as clips); data only, never shown on screen yet.")]
+        [Tooltip("Vietnamese wording, one per variant (same order as clips); data only, never shown on screen yet.")]
         public string[] text = new string[0];
+        [Tooltip("English wording, one per variant (same order as clips): the words of the recordings (the father speaks English).")]
+        public string[] textEn = new string[0];
     }
 }

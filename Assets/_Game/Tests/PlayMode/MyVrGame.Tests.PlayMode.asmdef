@@ -13,9 +13,10 @@
         "MyVrGame.Puzzle",
         "MyVrGame.Radio",
         "MyVrGame.Rowing",
-        "MyVrGame.Story",
         "MyVrGame.Shore",
+        "MyVrGame.Story",
         "MyVrGame.UI",
+        "MyVrGame.Voice",
         "MyVrGame.Water"
     ],
     "includePlatforms": [],

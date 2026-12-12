@@ -39,6 +39,11 @@ namespace MyVrGame.Controls
         [SerializeField] private Transform head;
 
         private readonly HandState[] hands = new HandState[2];
+
+        private readonly Vector3[] attachPoint = new Vector3[2];
+
+        private readonly bool[] attached = new bool[2];
+        private readonly bool[] visualHidden = new bool[2];
         private readonly HandState[] simulated = new HandState[2];
         private readonly bool[] isSimulated = new bool[2];
         private readonly Vector2[] simulatedStick = new Vector2[2];
@@ -82,6 +87,46 @@ namespace MyVrGame.Controls
         public HandState GetHand(Hand hand)
         {
             return hands[(int)hand];
+        }
+
+        /// <summary>
+        /// Pin <paramref name="hand"/>'s drawn hand to <paramref name="palmWorld"/> (the oar handle while rowing, user
+        /// 2026-12-12 "attach the virtual hands to the oars"). Visual only: <see cref="HandVisualClamp"/> draws the palm
+        /// there, grabbing and the oars keep reading the tracked pose. Set every frame by its owner; cleared with
+        /// <see cref="ClearVisualAttach"/>.
+        /// </summary>
+        public void SetVisualAttach(Hand hand, Vector3 palmWorld)
+        {
+            attachPoint[(int)hand] = palmWorld;
+            attached[(int)hand] = true;
+        }
+
+        public void ClearVisualAttach(Hand hand)
+        {
+            attached[(int)hand] = false;
+        }
+
+        /// <summary>True with the pinned palm position while <paramref name="hand"/>'s drawn hand is attached to something.</summary>
+        public bool TryGetVisualAttach(Hand hand, out Vector3 palmWorld)
+        {
+            palmWorld = attachPoint[(int)hand];
+            return attached[(int)hand];
+        }
+
+        /// <summary>
+        /// Stop drawing <paramref name="hand"/>'s hand (and its ghost) while <paramref name="hidden"/>: the oars hide the
+        /// hand that holds them (user 2026-12-12 "no virtual hand while rowing"). Visual only, applied by
+        /// <see cref="HandVisualClamp"/>; the owner sets it back to false when it lets go.
+        /// </summary>
+        public void SetVisualHidden(Hand hand, bool hidden)
+        {
+            visualHidden[(int)hand] = hidden;
+        }
+
+        /// <summary>True while <paramref name="hand"/>'s drawn hand is hidden by <see cref="SetVisualHidden"/>.</summary>
+        public bool IsVisualHidden(Hand hand)
+        {
+            return visualHidden[(int)hand];
         }
 
         /// <summary>Current haptic amplitude sent to <paramref name="hand"/> (tests, latency checks).</summary>

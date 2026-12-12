@@ -9,7 +9,7 @@ using UnityEngine;
 namespace MyVrGame.Radio.Tests
 {
     /// <summary>
-    /// Data/Radio/father_lines.tsv (id, step, level, variants, length, meaning, status, text_vi): shape, wording counts,
+    /// Data/Radio/father_lines.tsv (id, step, level, variants, length, meaning, status, text_vi, text_en): shape, wording counts,
     /// hint levels per context and every line id the code asks for. Reads the file straight from the project folder.
     /// </summary>
     public sealed class FatherLinesTableTests
@@ -22,6 +22,7 @@ namespace MyVrGame.Radio.Tests
             public int Variants;
             public string Status;
             public string[] Wordings;
+            public string[] WordingsEn;
         }
 
         private static readonly string[] Statuses = { "FINAL", "SHEET", "DRAFT" };
@@ -35,7 +36,7 @@ namespace MyVrGame.Radio.Tests
         public void SetUp()
         {
             string[] lines = File.ReadAllLines(TsvPath);
-            Assert.AreEqual("id\tstep\tlevel\tvariants\tlength\tmeaning\tstatus\ttext_vi", lines[0], "header");
+            Assert.AreEqual("id\tstep\tlevel\tvariants\tlength\tmeaning\tstatus\ttext_vi\ttext_en", lines[0], "header");
             rows = new List<Row>();
             byId = new Dictionary<string, Row>();
             for (int i = 1; i < lines.Length; i++)
@@ -45,7 +46,7 @@ namespace MyVrGame.Radio.Tests
                     continue;
                 }
                 string[] c = lines[i].Split('\t');
-                Assert.AreEqual(8, c.Length, "line " + (i + 1) + " column count");
+                Assert.AreEqual(9, c.Length, "line " + (i + 1) + " column count");
                 var row = new Row
                 {
                     Id = c[0],
@@ -54,6 +55,7 @@ namespace MyVrGame.Radio.Tests
                     Variants = int.Parse(c[3]),
                     Status = c[6],
                     Wordings = c[7].Split(Separator, StringSplitOptions.None),
+                    WordingsEn = c[8].Split(Separator, StringSplitOptions.None),
                 };
                 rows.Add(row);
                 if (!byId.ContainsKey(row.Id))
@@ -142,6 +144,24 @@ namespace MyVrGame.Radio.Tests
             }
         }
 
+        /// <summary>The recorded language is English: one English wording per variant, plain ASCII letters only.</summary>
+        [Test]
+        public void EnglishWordings_CountMatchesVariants_NoneEmpty_NoVietnameseLetters()
+        {
+            foreach (Row row in rows)
+            {
+                Assert.AreEqual(row.Variants, row.WordingsEn.Length, row.Id + " English wording count");
+                foreach (string wording in row.WordingsEn)
+                {
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(wording), row.Id + " has an empty English wording");
+                    foreach (char ch in wording)
+                    {
+                        Assert.IsTrue(ch < 128, $"{row.Id}: '{ch}' in the English wording \"{wording}\"");
+                    }
+                }
+            }
+        }
+
         [Test]
         public void HintContexts_UsedByCode_HaveLevelsOneToThree()
         {
@@ -222,6 +242,64 @@ namespace MyVrGame.Radio.Tests
                 Assert.AreEqual(1, row.Variants, id);
             }
             Assert.AreEqual("FINAL", byId["memory.narration"].Status);
+        }
+
+        [Test]
+        public void VoiceFileName_DotsBecomeUnderscores_VariantsCountFromOne()
+        {
+            Assert.AreEqual("VO_Father_intro_1_1", FatherVoiceFiles.Name("intro.1", 0));
+            Assert.AreEqual("VO_Father_hint_row_straight_3_2", FatherVoiceFiles.Name("hint.row.straight.3", 1));
+        }
+
+        [Test]
+        public void VoiceFileNames_AreUniqueAcrossTheTable()
+        {
+            var seen = new HashSet<string>();
+            foreach (Row row in rows)
+            {
+                for (int v = 0; v < row.Variants; v++)
+                {
+                    Assert.IsTrue(seen.Add(FatherVoiceFiles.Name(row.Id, v)), $"{row.Id} variant {v + 1}: file name already used");
+                }
+            }
+        }
+
+        /// <summary>Every wording has its recording on disk (tools/audio/make_father_voice.py), not the placeholder tone.</summary>
+        [Test]
+        public void EveryWording_HasItsRecording()
+        {
+            string folder = Path.Combine(Application.dataPath, "_Game", FatherVoiceFiles.Folder);
+            var missing = new List<string>();
+            foreach (Row row in rows)
+            {
+                for (int v = 0; v < row.Variants; v++)
+                {
+                    string name = FatherVoiceFiles.Name(row.Id, v) + ".wav";
+                    if (!File.Exists(Path.Combine(folder, name)))
+                    {
+                        missing.Add(name);
+                    }
+                }
+            }
+            Assert.IsEmpty(missing, $"{missing.Count} recordings missing in {folder}: run python3 -I tools/audio/make_father_voice.py");
+        }
+
+        /// <summary>The built line table plays the recordings: each clip is the file named after its line and variant.</summary>
+        [Test]
+        public void LineTable_ClipsAreTheRecordings()
+        {
+            var table = UnityEditor.AssetDatabase.LoadAssetAtPath<RadioLineTable>("Assets/_Game/Data/Radio/FatherLines.asset");
+            Assert.IsNotNull(table, "FatherLines.asset");
+            Assert.AreEqual(rows.Count, table.Count, "lines in the asset");
+            for (int i = 0; i < table.Count; i++)
+            {
+                RadioLineEntry entry = table.Entry(i);
+                for (int v = 0; v < entry.clips.Length; v++)
+                {
+                    Assert.IsNotNull(entry.clips[v], $"{entry.id} variant {v + 1}: no clip");
+                    Assert.AreEqual(FatherVoiceFiles.Name(entry.id, v), entry.clips[v].name, $"{entry.id} variant {v + 1}");
+                }
+            }
         }
     }
 }

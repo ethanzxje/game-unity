@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fast scenario: in the Meta XR Simulator, RowingPool opened as GameFlow has it (Persistent + content), the two oars
 # rest in their oarlocks until the player holds Grip (02-gameplay.md "Rowing" / "Controls and interactions": left hand
-# = left oar, right hand = right oar, each held while its Grip is held; decision log 2026-12-12): the InputGateway is registered in its
+# = left oar, right hand = right oar, decision log 2026-12-12): the InputGateway is registered in its
 # anchor, both controllers are tracked, each hand holds its oar, the oars sit on their oarlock pins (drift <= 5 mm), the
 # handles are where the hands want them on their sphere (<= 30 mm), and a scripted normal stroke through
 # OarRig.DriveHands moves the boat forward. 0 console errors.

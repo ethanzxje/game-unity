@@ -2,12 +2,12 @@
 
 ## Structure
 
-The demo is one continuous run of about 6–8.5 min (total length target, user 2026-12-12; the submission text says 5–7 min, and slow players overrun in levels 2 and 3). Its levels follow the full game's
+The demo is one continuous run of about 5.75–8.5 min (total length target, user 2026-12-12, intro cut to 35 s; the submission text says 5–7 min, and slow players overrun in levels 2 and 3). Its levels follow the full game's
 loop once: row to a lighthouse, light it, open the keepsake, live the memory.
 
 | # | Level / chapter | Goal | New mechanic or twist | Length (min) | Status (todo / greybox / art / final) |
 |---|---|---|---|---|---|
-| 1 | Intro: the father's house at sunset | understand the goal: the 7 lights are dark, carry on the father's work, the radio can be asked | the radio comes alive with the father's voice; a cut scene in third person, the player watches their character pick up the radio | 0.75–0.85 | greybox |
+| 1 | Intro: the father's house at sunset | understand the goal: the 7 lights are dark, carry on the father's work, the radio can be asked | the radio comes alive with the father's voice; a cut scene with fixed viewpoints and no figure, the radio on the father's desk comes alive | 0.75–0.85 | greybox |
 | 2 | Open sea: home jetty → lighthouse 1 | row to lighthouse 1 and dock | two-hand rowing taught by the father's voice; navigation by a bell, not a marker; the AI radio opens | 1.7–2.4 | todo |
 | 3 | Lamp room of lighthouse 1 | light the lamp, then find and wind the music box | the damp match (red herring) → sunlight through a mirror; Fresnel rings; the light reveals a hidden keepsake | 2.75–4.5 | todo |
 | 4 | Memory: the lamp room, years ago | live the first 360° memory of the father | 360° memory with his voice in 3D, clear of radio static | 0.25 | todo |
@@ -26,15 +26,15 @@ player stands and walks (user 2026-12-12).
 
 ### 1. Intro: the father's house at sunset
 
-- **Path and sightlines:** there is no player path. The intro is a **cut scene built in Unity**, seen in **third
-  person** (user decision 2026-12-12; not a 360° video, not first person): the player watches their character, an
-  adult figure, pick up the radio. It is a short sequence of fixed viewpoints joined by fades. The player's head
+- **Path and sightlines:** there is no player path. The intro is a **cut scene built in Unity**, seen from
+  **fixed viewpoints** (user decisions 2026-12-12; not a 360° video, not first person, no character figure; nobody
+  lifts the radio). It is a short sequence of fixed viewpoints joined by fades. The player's head
   stays tracked so they can look around freely, their virtual hands are hidden, and the camera never moves, rotates
   or pans on its own. The viewpoint changes only while the screen is black.
   1. From the house's porch: the sea at sunset, with all **7 lighthouses** visible on the horizon (170–300 m, inside
      the fog end) and all dark.
-  2. Inside the father's room, third person (1.7 m off the figure's side): the character at the father's desk picks
-     up the old radio and presses a button.
+  2. Inside the father's room, a fixed viewpoint 1.7 m from the desk front, from the side: the old radio on the
+     desk clicks on by itself.
   3. (Optional) a crack opens in the floor.
   4. Fade to black with a light vibration: the jump into the boat.
 - **Beats:**
@@ -43,10 +43,10 @@ player stands and walks (user 2026-12-12).
   3. Take the radio with you and ask me if you need anything.
 - **Ends when:** the player is seated in the boat. From now on the radio stays with the player; there is no separate
   pick-up step.
-- **Length:** 45–50 s. Target: the player understands the goal within 60 s.
+- **Length:** 33–37 s (timeline 35 s: lines back to back, limited by 20 s of placeholder voice). Target: the player understands the goal within 60 s.
 - **Checkpoint:** none (the demo has no save, see Checkpoints and save points).
 - **Art:** sunset, warm low sun, cold sea; the father's room in weathered wood with the radio on the desk; the 7
-  lighthouses as dark silhouettes; the player's character as a greybox adult figure for now (model to come).
+  lighthouses as dark silhouettes; no character figure.
 - **Audio:** distant waves heard from inside the house, a soft sunset wind, slow quiet intro music (guitar or piano),
   the radio click, static then the father's voice, wood cracking (optional), a thud and creaking wood on the jump.
 
@@ -99,19 +99,19 @@ docking thresholds are in the gameplay doc.
 
 ### 3. Lamp room of lighthouse 1
 
-- **Layout (player on foot in the widened room, interior Ø 6 m, starting 2.3 m from the lens axis facing it; Unity metres, lens on
+- **Layout (player on foot in the modeler's lamp room v4, interior Ø 4.4 m, starting 1.55 m from the lens axis facing it; Unity metres, lens on
   the axis, door on +Z, angle from +X toward +Z, `LampRoomLayout`):**
 
 | Object | Position | Notes |
 |---|---|---|
-| Player start | on the axis' +Z side, 2.3 m out (0, 0, 2.3), facing the lens; the door is behind them (r 3.0 m) | walks with the left stick, 1.4 m/s (`02-gameplay.md` 4b) |
-| Lamp with wick, inside the rotating lens frame | on the axis, lens Ø 1.6 m, wick 1.86 m above the floor | wick dead, frame empty at the start; the lens column (r 0.85 m) is solid |
-| Fresnel panel tray | 60°, r 2.1 m (1.05, 1.82), on a leg, top 0.75 m (0.52 × 0.42 m); 1.2 m left-front of the start | 3 loose glass panels of the big lens (random 3 of 60 each load, 20 – 40 cm long); they lie side by side, outward face up, and are set back into the lens where their glass is missing (user 2026-12-12, no spindle) |
-| Repair table: matchbox, radio, keeper's notebook | 220°, r 2.35 m (−1.80, −1.51), top 0.74 m, front toward the lens | the oil can on the table is decoration only |
-| Mirror on a swivel stand | 187°, r 2.35 m (−2.33, −0.29), mirror centre 1.1 m | in the beam of the west window: catches the low sunset sun |
-| West window | the pane centred on 180° (1.15 m wide, 0.93 – 2.94 m) | lets the sunset light in |
+| Player start | the model's `Spawn_Point`: on the axis' +Z side, 1.55 m out (0, 0, 1.55), facing the lens; the door is behind them (r 2.2 m) | walks with the left stick, 1.4 m/s (`02-gameplay.md` 4b) |
+| Lamp with wick, inside the rotating lens frame | on the axis, the vendor lens Ø 1.5 m (0.86 – 2.86 m), wick 1.86 m above the floor | wick dead at the start; the lens has a Ø 45 cm hole (centre 0.72 m from the axis, 1.86 m up) that faces a random direction around the room at load (`lensHoleRandom`; off = the door); the lens column (r 0.85 m) is solid |
+| Display table (model, `LR_TableWood`) | 51°, r 1.81 m (1.14, 1.41), top 0.52 m, 1.1 × 0.52 m, against the wall left of the door; front edge 1.55 m from the axis | holds the 3 nested lens pieces `Prop_SpareLens_L/M/S` (Ø 45 / 31 / 18 cm) in a row along its length, where the model puts them; each is set into the lens' hole, into its own slot, in any order (lamp room v4, user 2026-12-12). `PuzzleLens` is no longer placed |
+| Repair table: matchbox, radio, keeper's notebook | 330°, r 1.86 m (1.61, −0.93), top 0.74 m, 0.6 × 0.5 m, front toward the lens | the oil can on the table is decoration only; 0.79 m between its front and the lens column |
+| Mirror on a swivel stand | 203°, r 1.9 m (−1.75, −0.74), mirror centre 1.1 m | in the beam of the window pane centred on 202.5°: catches the low sunset sun |
+| Sun window | the pane centred on 202.5° (0.86 m wide, 0.93 – 2.94 m) | lets the sunset light in |
 | Sea-facing window | the panes behind the lamp (−Z), facing the ending reef | the beam goes out through it |
-| Music box | on the wall desk (0.8 m) under the window at 163°, r 2.88 m (−2.75, 0.85) | in darkness and not grabbable until the light comes on |
+| Music box | on the model's shelf (1.2 × 0.3 m, top 0.8 m, centre 149°) at `MusicBox_Socket`: 160°, r 2.07 m (−1.95, 0.70) | in darkness and not grabbable until the light comes on |
 
 - **Puzzle beats in order** (steps 1–3 and 4–6 can be done in either order):
   0. Enter: the father notices the wick is out and the frame is empty.
@@ -119,13 +119,13 @@ docking thresholds are in the gameplay doc.
   2. Strike the match: sparks, no flame (red herring). After 2 strikes the father says the matches are damp but the
      afternoon sun is still there.
   3. Tilt the mirror so the sunlight rests on the wick for 2 s: the wick catches fire. A short praise.
-  4–6. Set the 3 Fresnel panels back into the lens. A short praise after panels 1 and 2; after panel 3 the father reminds the player that
+  4–6. Set the 3 Fresnel pieces (L, M, S, in any order) into the hole of the lens. A short praise after pieces 1 and 2; after piece 3 the father reminds the player that
      the lamp must face the sea.
   7. Turn the lens frame so the beam points at the sea. The father stays silent.
 - **Light comes on (15–20 s):** the flame flares, the beam sweeps out to sea through the window, the music swells,
   and the sea and light shift from cold to warm. After a few seconds of silence the father says he left something
   for the player in this room and to look below the window.
-- **Transition (0–40 s):** the beam reveals a small wooden box on the desk under the window. The father says nothing unless
+- **Transition (0–40 s):** the beam reveals a small wooden box on the shelf. The father says nothing unless
   asked. The level moves on when the box has been in view for ~1 s: the **look at keepsake** event (`KeepsakeSeen`)
   moves the chapter from finding the keepsake to the keepsake scene.
 - **Keepsake (30 s):** the father: "Do you remember this music box?" Then, 3 s later, "Wind it up." One full turn of
@@ -166,7 +166,7 @@ docking thresholds are in the gameplay doc.
 
 ## Checkpoints and save points
 
-- **Demo:** no save. It is one 6–8.5 min run. The Menu button pauses, and taking the headset off pauses too.
+- **Demo:** no save. It is one 5.75–8.5 min run. The Menu button pauses, and taking the headset off pauses too.
 - **Full game:** the game saves each time a lighthouse is lit. Continuing resumes in the boat at that lighthouse's
   jetty.
 
@@ -220,7 +220,7 @@ ending.
   the scene. The camera is never moved.
 - **The sea:** the 7 lighthouses dark in the present and burning in the memory; a cold sea that warms when a light
   comes on; the ending's ship.
-- **No camera takeover:** the intro (a Unity cut scene in third person) and the ending are fixed viewpoints joined by
+- **No camera takeover:** the intro (a Unity cut scene with fixed viewpoints) and the ending are fixed viewpoints joined by
   fades, always head-tracked, never panned or rotated for the player.
 - **Subtitles (should):** the father's lines as subtitles anchored in the world, never stuck to the player's face.
 
