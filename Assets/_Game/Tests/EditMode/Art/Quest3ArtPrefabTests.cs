@@ -185,6 +185,102 @@ namespace MyVrGame.Art.Tests
             Assert.AreEqual(PrefabsDir + "MusicBox.prefab", PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(box.gameObject));
         }
 
+        private static Bounds RenderBounds(GameObject root, string nameStartsWith)
+        {
+            bool any = false;
+            var b = new Bounds();
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.name.StartsWith(nameStartsWith))
+                {
+                    continue;
+                }
+                if (!any)
+                {
+                    b = r.bounds;
+                    any = true;
+                }
+                else
+                {
+                    b.Encapsulate(r.bounds);
+                }
+            }
+            Assert.IsTrue(any, $"no renderer named {nameStartsWith}* under {root.name}");
+            return b;
+        }
+
+        // User report 2026-12-12: the island is a thin slab whose flat bottom sits exactly on the water. The rock apron
+        // (Art/blender/sea1_props.py) must take it under the surface all around and stay on the lighthouse rock material.
+        [Test]
+        public void Beacon_IslandBaseGoesUnderTheWaterAllAroundTheIsland()
+        {
+            GameObject root = Open(Beacon);
+            Bounds island = RenderBounds(root, "Island_LOD0");
+            Bounds apron = RenderBounds(root, "IslandApron_LOD0");
+            Assert.LessOrEqual(apron.min.y, -2f, "the apron ends well under the still water (y = 0)");
+            Assert.Greater(apron.size.x, island.size.x + 2f, "the apron is wider than the island");
+            Assert.Greater(apron.size.z, island.size.z + 2f, "the apron is longer than the island");
+            Assert.AreEqual("LH_Rock", Find(root, "IslandApron_LOD0").GetComponent<Renderer>().sharedMaterial.name);
+            Assert.IsNotNull(Find(root, "IslandBoulders_LOD0").GetComponent<MeshCollider>(), "the shore boulders collide");
+            Assert.IsNull(Find(root, "IslandApron_LOD0").GetComponent<Collider>(), "the apron does not collide (boat lane at the jetty)");
+        }
+
+        // The jetty model keeps the frame the docking logic uses (SeaJourneyDirector: tip at the origin, 10 m along +Z,
+        // 1 m half width) and the old deck height (top 0.56 m).
+        [Test]
+        public void Jetty_KeepsTheDockingFrame_TipAtOriginTenMetresAlongZ()
+        {
+            GameObject root = Open(PrefabsDir + "Jetty.prefab");
+            Bounds b = RenderBounds(root, "Jetty_LOD0");
+            Assert.AreEqual(0f, b.min.z, 0.3f, "tip at z = 0");
+            Assert.AreEqual(10f, b.max.z, 0.3f, "10 m long");
+            Assert.AreEqual(0f, b.center.x, 0.1f, "centred");
+            Assert.AreEqual(2.4f, b.size.x, 0.3f, "2 m deck + piles");
+            Assert.Less(b.min.y, -1.5f, "piles go under the water");
+            BoxCollider deck = root.GetComponent<BoxCollider>();
+            Assert.IsNotNull(deck, "deck collider");
+            Assert.AreEqual(0.56f, deck.center.y + deck.size.y * 0.5f, 1e-3f, "deck top");
+            Assert.AreEqual(2, root.GetComponentInChildren<LODGroup>().lodCount);
+        }
+
+        [Test]
+        public void Reef_IsLowRocksAroundTheOriginWithACollider()
+        {
+            GameObject root = Open(PrefabsDir + "Reef.prefab");
+            Bounds b = RenderBounds(root, "Reef_LOD0");
+            Assert.Less(b.max.y, 0.8f, "low rocks (the boat's eye is at 0.9 m)");
+            Assert.Greater(b.max.y, 0.15f, "they break the surface");
+            Assert.Less(b.min.y, -0.3f, "and go under it");
+            Assert.Less(Mathf.Max(b.extents.x, b.extents.z), 4f, "inside the 8 m reef warning distance");
+            Assert.IsNotNull(root.GetComponentInChildren<MeshCollider>());
+        }
+
+        // User request 2026-12-12: the models look old (stains, bleached wood, moss, rust). The weathered textures are made
+        // outside Assets (Art/blender/weather_textures.py, rowboat_albedo.py); the game must use those, not the delivery.
+        [Test]
+        public void WeatheredTextures_InAssetsAreTheOnesMadeInArtTextures()
+        {
+            string projectRoot = System.IO.Directory.GetParent(Application.dataPath).FullName;
+            string own = System.IO.Path.Combine(projectRoot, "Art/textures");
+            int checkedFiles = 0;
+            foreach (string packDir in System.IO.Directory.GetDirectories(own))
+            {
+                string pack = System.IO.Path.GetFileName(packDir);
+                foreach (string file in System.IO.Directory.GetFiles(packDir, "*.png"))
+                {
+                    string inAssets = System.IO.Path.Combine(projectRoot, TexturesRoot, pack, "Textures", System.IO.Path.GetFileName(file));
+                    if (!System.IO.File.Exists(inAssets))
+                    {
+                        continue;
+                    }
+                    CollectionAssert.AreEqual(System.IO.File.ReadAllBytes(file), System.IO.File.ReadAllBytes(inAssets),
+                        $"{pack}/{System.IO.Path.GetFileName(file)}: run the scene builder (Quest3ArtBuilder.ImportOwnArt)");
+                    checkedFiles++;
+                }
+            }
+            Assert.GreaterOrEqual(checkedFiles, 40, "weathered textures of the packs + the rowboat albedo");
+        }
+
         [Test]
         public void Beacon_HasLensBeaconDoorAndNoOldLampRoom()
         {

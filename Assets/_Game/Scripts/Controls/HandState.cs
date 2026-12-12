@@ -21,7 +21,7 @@ namespace MyVrGame.Controls
         /// <summary>Thumbstick, each axis -1..1 (left stick walks on foot, 02-gameplay.md 4b).</summary>
         public Vector2 Stick;
 
-        /// <summary>Primary face button held (A on the right controller, X on the left).</summary>
+        /// <summary>Primary face button held (A on the right controller, X on the left): talk to the radio.</summary>
         public bool Primary;
 
         /// <summary>Secondary face button held (B on the right controller, Y on the left): Back in menus.</summary>

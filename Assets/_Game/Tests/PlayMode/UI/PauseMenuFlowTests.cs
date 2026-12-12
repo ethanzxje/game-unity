@@ -139,8 +139,16 @@ namespace MyVrGame.UI.Tests
         [UnityTest]
         public IEnumerator Ray_RowingRealistic_AppliesToOarsAndSaves()
         {
+            // The chapter opens on the 360 intro (no boat): bring in the sea scene, which carries BoatRig.
+            yield return SceneManager.LoadSceneAsync("Sea1", LoadSceneMode.Additive);
+            // The rig moves onto the boat seat over the next frames: let it settle before the menu is placed.
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+            }
+            head = Camera.main != null ? Camera.main.transform : head;
             OarRig oars = Object.FindFirstObjectByType<OarRig>();
-            Assert.IsNotNull(oars, "first content scene has the boat");
+            Assert.IsNotNull(oars, "the sea scene has the boat");
             settings.Current.rowing = RowingStyle.Easy;
             settings.NotifyChanged();
             pause.SetReason(PauseReason.Menu, true);

@@ -22,21 +22,107 @@ Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
   the Editor / freeing RAM. xr-visibility console error = Input System USB keyboard device (machine), not code.
 - Nothing committed. PENDING [Quest]: ray feel, text readability, overlay UI GPU ms; [User]: open the menu on focus loss?
 
-## Linux 2026-12-12 — Radio AI logic (English) + Voice SDK installed (read first)
-- User decided: the game is in **English**; Wit.ai via Meta Voice SDK does speech-to-text + intents, replies are
-  prewritten takes (no LLM). Installed `com.meta.xr.sdk.voice` **85.0.1** (Meta registry; Voice SDK has its own
-  version line, there is no 210). New module `MyVrGame.Radio`: `RadioBrain` (O6 hint ladder 1→2→3→3, no repeated take,
-  check-ins 20 s / +40 s max 2, I18 replay, I02 fallback), `IntentResolver` (floor 0.6, I22 > I04 > I02 > best),
-  `RadioTopics`, `RadioSteps`, `LampPuzzleSteps`, `RadioLineBook`. Lines (translated O5/O6/O7):
-  `Assets/_Game/Data/Radio/RadioLines.en.txt`; Wit training set `docs/game/radio/wit-utterances.en.json` (22
-  intents, 234 examples); setup steps `docs/game/radio/README.md`; decision log row.
-- **VERIFY OK 2026-12-12** (EditMode 474). vr-code-reviewer: 0 BLOCKING, 3 SHOULD FIX fixed (check-in now replayable,
-  missing pool → I17 not silence, check-in budget kept when the pool is missing) + nits (curly apostrophe / hyphen,
-  2nd I12.Father take).
-- Another session works in parallel on the pause menu / `MyVrGame.UI` / TextMesh Pro (uncommitted); not touched.
-- NEXT: [User] create the Wit app (English) + server token outside the repo, import the utterances; then the Unity
-  bridge (`AppVoiceExperience`, hold A via `InputGateway`, AudioSource on the radio, subtitles); [User] father's voice:
-  Wit TTS or a voice actor. Nothing committed.
+## Linux 2026-12-12 — merge main (Chapter 1) into radio + pause menu branch (read first)
+- User asked to merge into main. main had its own radio (`FatherRadio`, `HintSystem`, `father_lines.tsv`, stubs for STT
+  and intents). User chose: keep main's radio, add only the Wit part. Dropped my `RadioBrain`, `RadioLineBook`,
+  `RadioTopics`, `RadioStep`, `LampPuzzleSteps`, `RadioIntent`; kept `IntentResolver`, now returning main's `Intent`
+  (Wit names ↔ I01–I22, floor 0.6, ranked by `IntentPriority`). My ~300 English takes moved to
+  `docs/game/radio/father-lines-draft.en.txt` (script draft for the voice recording, not loaded by the game).
+- `HandState.PrimaryButton` (main) and `HandState.Primary` (UI branch) were the same button: unified to `Primary`.
+- Scenes and prefabs rebuilt by the builders after the merge (no YAML hand-merge).
+- Voice SDK `com.meta.xr.sdk.voice` 85.0.1 stays installed. NEXT: [User] Wit app (English) + server token outside the
+  repo + import `docs/game/radio/wit-utterances.en.json`; then a Wit `ISpeechToText`/classifier behind `FatherRadio`.
+  Open: A is both talk (radio) and step ashore (`ShoreController`).
+
+## Mac 2026-12-12 — RowingGame sky / fog / light port, all 7 looks (session sky-port; IN PROGRESS)
+- User asked: take RowingGame's sky, fog and light over as they are, every scene (day and night), no changes to the sky.
+- Plan: presets `Rain`, `Fog`, `Wind`, `Storm`, `ClearNight`, `StarryNight` = RowingGame `WeatherBuilder.Region02…07`
+  (region 1 = existing `Sunset`); one HDRI cloud sky per preset (`TimeOfDayPreset.CloudSky`; copy `Noon (Overcast)`,
+  `Noon (Cloudy)`, `Night`, `NightGalaxy` .exr from `../RowingGame/Packages/xyz.staggartcreations.skyboxes/Skyboxes/HDRI`
+  to `Art/Textures/Sky/Sky_NoonOvercast|NoonCloudy|Night|NightGalaxy.exr`); `EnvironmentState` + `CloudSpeed`,
+  `CloudHideDir/Radius/Fill` (paint over the HDRI's own sun/moon, shader `_CloudHole*`), `StarDome`, `MoonDisc`;
+  new `NightSky` component + `MyVrGame/SkyProp` shader + `StarDome.fbx`, `Moon.fbx` (→ `Art/Models/Sky`), palette
+  (→ `Art/Textures/Sky/Sky_Palette.png`) from RowingGame, group scaled 0.6 (far plane 600 m); `Sea1` preset
+  Afternoon → Sunset (03-content §2 says sunset; one line in `Sea1Builder`, re-read it first: model-fix session edits it).
+  `LampRoom` stays Afternoon (mirror puzzle needs sun 20° / az 270°, f1's answer). `RowingPool`: `Install(…, nightSky: true)`.
+- State: all code staged OUTSIDE the repo in `/private/tmp/claude-502/s/163462112692/scratchpad/stage/Assets/_Game/…`
+  (same relative paths; originals' checksums in `…/scratchpad/orig.md5`), nothing written under `Assets/` yet: session
+  f1 holds the Editor (PlayMode run) and sends "done" when free. Then: copy staged files + assets in, lint, BuildAll,
+  verify (EditMode + `MyVrGame.Environment` PlayMode), XR captures of the 7 looks via `TimeOfDayBuilder.Preview(name)`
+  (restore with `Preview("Sunset")`), `vr-code-reviewer`, docs (04 mood table, decision log, 13-assets-list, roadmap note).
+- Not ported (not sky / fog / light): rain particles, lightning flash + thunder, ambience loops, sea colors and waves per
+  region, the Poly cloud banks + birds (`SkyDressingBuilder`: paid pack, 800 m out = past the far plane).
+
+## Mac 2026-12-12 — weathering + knocks pass, NOT YET IN THE GAME (session model fix; read first)
+- User asked (2026-12-12): models must look old, with traces of time (stains, bleached wood, moss, rust) and knocks
+  (dents, chips, gouges). Done in Blender only, outputs under `Art/` (outside Assets):
+  `Art/blender/weather_textures.py` → `Art/textures/<Pack>/*_Albedo|_Normal|_MetallicSmoothness.png` (43 materials of
+  LightHouse, WoodHouse, Ship1, LampRoom, MusicBox, Radio, FloorCrack; deliveries kept in `Art/textures/<Pack>/original/`);
+  `Art/blender/rowboat_albedo.py` → `Art/textures/RowBoat/RB_Atlas_Albedo.png` + `RB_Atlas_Normal.png` (geometry-aware
+  wear, chips on 0.8 % of the atlas); `Art/blender/sea1_props.py` re-exported the jetties with missing / snapped /
+  warped planks and split pile heads (`Art/models/export/Jetty.fbx`, `JettyHome.fbx`).
+- PENDING, in this order, when the Editor is free (session f1 held it for PlayMode runs; wait for its "done"):
+  1. `python3 -I /private/tmp/claude-502/s/379787443462/scratchpad/apply_weather_patch.py` from the repo root (generalises
+     `Quest3ArtBuilder.ImportOwnArt` to copy every `Art/textures/<Pack>/<file>.png` over the pack texture of the same
+     name + adds `WeatheredTextures_InAssetsAreTheOnesMadeInArtTextures`). If the scratchpad is gone: redo that from
+     this description.
+  2. `SceneBuilder.BuildAll` → `verify.sh` until VERIFY OK.
+  3. XR captures of Sea1, RowingPool, LampRoom (`capture-xr.sh --out modelfix/weathered-<scene>`), look at them, tune
+     the strengths in `weather_textures.py` (tables `DAMAGE`, recipe amounts) if a material reads as noise in VR.
+  4. Decision log row + `13-assets-list.md` rows (textures weathered, originals kept), then `art-reviewer`.
+- Not checked: normal-map green direction of the packs (dents assume Unity / OpenGL +Y); if dents look like bumps in
+  the captures, flip the sign of `sy` in `bend_normal`.
+
+## Mac 2026-12-12 — Sea1 art pass + lighthouse "flying" fix (session model fix; read first)
+- Lighthouse "flying": real cause = RowingPool current lane (shared `T_WaterLagoon`) drawn as a pale stripe across Sea1.
+  Fix: shader global `_WaterCurrent` pushed by `WaterSurfaceApplier` (`WaterSource.HasCurrent`). Decision log 2026-12-12.
+- Blender MCP art (scripts `Art/blender/rowboat_albedo.py`, `sea1_props.py`; exports in `Art/models/export`): rowboat
+  albedo repaint; `Jetty.prefab`, `Jetty_Home.prefab`, `Reef.prefab`; island apron + boulders in `Beacon_Lighthouse.prefab`.
+  `Quest3ArtBuilder.ImportOwnArt` copies them in. Lighthouse 1 moved to (50.25, 50.25) (jetty tip unchanged).
+- Evidence: VERIFY OK (EditMode 410) after BuildAll; XR captures `docs/captures/modelfix/after/xr` (S1_Start, S2_Jetty).
+- PlayMode (run by session f1 after BuildAll with these changes): VERIFY OK, EditMode 410, PlayMode 46 passed + 1 old
+  inconclusive, xr-visibility 9, oars-in-hands 12; Chapter1Scenario docked at the new jetty after 86 s of rowing
+  (crossing 68 s, band 60-90); the home-jetty pile colliders do not hold the boat at the start.
+- NOT run: art-reviewer, [Quest] GPU ms (island +5 k tris at LOD0). Nothing committed.
+- Incident: this session's patch of `Sea1Builder.cs` deleted the f1 session's `BuildHomeJetty` (two sessions edited the
+  file at once); restored as the same placement (tip `HomeJettyTip`, yaw +180°) but with the 6 m jetty model instead of
+  the greybox. f1 session: check it still matches what you intended.
+
+## Mac 2026-12-12 — open sea, RowingGame sunset sky, water anti-repetition (session water/sky; read first)
+- User asked (all done, decision log rows 2026-12-12): no lagoon bed/bank (open sea, baked depth 30 m everywhere,
+  `WaterSurfaceBuilder`); no drifting leaves/flecks (`WaterLeaves` not added); no orange `HandleMarker` ball on the oars
+  (`BoatBuilder`); RowingGame sunset sky = new preset `Sunset` (`TimeOfDayBuilder`, RowingPool only) + `SkyGradient`
+  variant `_CLOUDS_PHOTO` sampling `Sky_Sunset.exr` (+~2.8 MB); water rim 80 → 580 m (`WaterMeshSettings`, distant
+  objects floated); ripple anti-repetition in `Water.shader` (2nd layer per cascade, fetches 9 → 13 / 17 → 25).
+- VERIFY OK 2026-12-12: EditMode 394; PlayMode filter `MyVrGame.Rowing.Tests` 27 + xr-visibility + oars-in-hands.
+  Unfiltered --playmode gave "Unknown error" (long Chapter1ScenarioTests of the f1 session). Captures (scratch, not kept).
+  BuildAll ran before the last Water.shader edit (shader only, no rebuild needed). Nothing committed.
+- Open: user has not seen the anti-repetition result in the headset; macro layer (17 m) may still read as a pattern.
+  Sea1 shows RowingPool's current-lane stripe (shared T_WaterLagoon) though its lane is off — told f1, not fixed.
+  M_Sky is shared: Editor views show the last-built preset; runtime applier is correct (capture with CaptureViewsPreset).
+- PENDING [Quest]: water GPU ms with 13/25 fetches; Sunset HDRI cost.
+
+## Mac 2026-12-12 — Chapter 1 vertical slice (session game-unity-f1; read first)
+- Goal (/goal): Chapter 1 playable start→end. Plan + progress: `docs/agent/chapter1-plan.md`; roadmap Phase 2/3 Chapter 1 lines (6 ticked, 2 code-done with PENDING User).
+- Built (uncommitted): modules Puzzle / Radio / Story + Core/Flow `ChapterFlow`; builders `ChapterAssetsBuilder`,
+  `LampRoomBuilder`, `Sea1Builder`, `Video360Builder` (scenes Intro360, Sea1, LampRoom, Memory360; Persistent runs the chapter);
+  shader `MyVrGame/Skybox360`; `tools/audio/make_placeholders.py`; `Data/Radio/father_lines.tsv` (94 lines).
+- Evidence: VERIFY OK --playmode 2026-12-12 after BuildAll (incl. model-fix session's jetty/reef/lighthouse): EditMode 410,
+  PlayMode 46 + 1 old inconclusive, xr-visibility 9, oars-in-hands 12. `Chapter1ScenarioTests` (timeScale 1): intro 48.5,
+  crossing 70.1, dock 1.1, puzzle 166.4, light 18.0, keepsake 12.5, tune 5.5, memory 25.0, ending 30.0, TOTAL 397.8 s (6–7.5 min) — all
+  PASS with a first-time player model (obeys each line; each puzzle step at the 20 s idle check-in). Scene 2 = 25.1 s, under the
+  30 s doc estimate → open question (needs a human playtest); test bands only its 45 s upper bound.
+- Fixes this round: test loads Persistent additively (Single load killed the CLI test bridge → "Unknown error"); GameFlow adopts
+  only chapter scenes; docking measures bow → jetty deck segment (`DockingCheck.BowToJetty`, tests); Sea1 reef at 55 m / 6 m left,
+  home jetty; Video360Player sets the sky only while its scene is active, no audio while paused.
+- vr-code-reviewer round 2: 0 BLOCKING; SHOULD FIX skybox → fixed; light music after memory → not applicable (music under
+  Logic, one-shot); ChapterStateVisibility has no EditMode test (covered by the scenario: visible at Memory, hidden once the overlay loads).
+- Peers: run only ONE Editor driver; a parallel verify wipes a PlayMode run's results (happened once).
+### Next
+1. Human playtest: confirm scene 2 (30–45 s) and the puzzle (2–3 min) with a real first-time player.
+2. [Quest] 72 Hz run + lamp room ≤ 48 k tris on device. [User] father's voice lines, intro/memory `.mp4`.
+### Open decisions
+- ISDK grab vs own HandGrabber; memory 25 s vs 15 s; Sea1 route — all in 11-open-questions.
 
 ## Mac 2026-12-12 — 4 more Quest3 model packs in the game; rowing tests (read first)
 - User asked: bring all models from `~/Desktop/drive-download-20261211T205341Z-1-001 2` (9 zips) into the game, arranged

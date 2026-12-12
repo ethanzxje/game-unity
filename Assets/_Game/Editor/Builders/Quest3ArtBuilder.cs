@@ -34,6 +34,22 @@ namespace MyVrGame.EditorTools.Builders
         public const string LampRoomPrefab = PrefabsDir + "/LampRoom_Interior.prefab";
         public const string WoodHousePrefab = PrefabsDir + "/WoodHouse.prefab";
         public const string ShipPrefab = PrefabsDir + "/Ship1.prefab";
+        public const string JettyPrefab = PrefabsDir + "/Jetty.prefab";
+        public const string ReefPrefab = PrefabsDir + "/Reef.prefab";
+        public const string HomeJettyPrefab = PrefabsDir + "/Jetty_Home.prefab";
+
+        /// <summary>Own Sea1 props (Art/blender/sea1_props.py): jetty, reef, the lighthouse island's rock base.</summary>
+        public const string PropsModelsDir = "Assets/_Game/Art/Models/Sea1Props";
+        private const string PropsExportDir = "Art/models/export";
+        private const string LightHouseMaterialsDir = "Assets/_Game/Art/Materials/Quest3/LightHouse";
+        private static readonly string[] PropModels = { "Jetty.fbx", "JettyHome.fbx", "Reef.fbx", "IslandBase.fbx" };
+        /// <summary>Own texture work (Art/blender/rowboat_albedo.py, weather_textures.py): Art/textures/&lt;Pack&gt;/&lt;file&gt;.png
+        /// replaces the delivered file of the same name in the pack's Textures folder; the delivery is kept in
+        /// Art/textures/&lt;Pack&gt;/original.</summary>
+        public const string OwnTexturesDir = "Art/textures";
+        private static readonly float[] JettyLods = { 0.3f, 0.01f };
+        private static readonly float[] ReefLods = { 0.25f, 0.01f };
+        private static readonly float[] IslandBaseLods = { 0.35f, 0.01f };
         public static readonly string[] FresnelLensPieces = { "FL_Lens_L", "FL_Lens_M", "FL_Lens_S" };
 
         /// <summary>FloorCrack stages in order (0 = intact). Only stage 0 is active in the prefab.</summary>
@@ -134,6 +150,7 @@ namespace MyVrGame.EditorTools.Builders
             }
             BuilderUtil.EnsureFolder(PrefabsDir);
 
+            ImportOwnArt(log);
             int texturesChanged = ConfigureTextures();
             foreach (Package p in Packages)
             {
@@ -147,6 +164,9 @@ namespace MyVrGame.EditorTools.Builders
             BuildLampRoom(log);
             BuildRowboatVisual(log);
             BuildBeacon(log);
+            BuildJetty(log, "Jetty", "Jetty.fbx", JettyPrefab, 10f, new[] { 0.15f, 2.6f, 5.05f });
+            BuildJetty(log, "Jetty_Home", "JettyHome.fbx", HomeJettyPrefab, 6f, new[] { 0.15f, 2.95f, 5.85f });
+            BuildReef(log);
             BuildWoodHouse(log);
             BuildShip(log);
             BuildFresnelLenses(log);
@@ -639,7 +659,184 @@ namespace MyVrGame.EditorTools.Builders
             AddBox(Find(inst, "Door_Mesh"));
             AddLods(inst, Find(inst, "Lighthouse"), TowerLods);
             AddLods(Find(inst, "Island").gameObject, Find(inst, "Island"), IslandLods);
+            // The island is a 1.7 m slab whose flat bottom sits on the water: the rock apron takes it under the
+            // surface (to -2.2 m) and the shore boulders break the rim (same frame as the lighthouse, same LH_Rock).
+            // Only the boulders collide; the apron stays under the boat's draft next to the jetty.
+            GameObject islandBase = PlaceProp("IslandBase.fbx", root.transform, "IslandBase", "LH_Rock", IslandBaseLods);
+            AddMeshCollider(islandBase, "IslandBoulders_LOD0", "IslandBoulders_LOD1");
             Save(root, ArtImportBuilder.BeaconPrefab, log);
+        }
+
+        /// <summary>
+        /// Jetty (lighthouse, 10 m) and Jetty_Home (start, 6 m): origin = the tip on the still water, the 2 m wide deck
+        /// (top 0.56 m) runs along +Z. Colliders: the deck box of the old greybox plus a capsule on each pile row given
+        /// (the rows standing in the water).
+        /// </summary>
+        private static void BuildJetty(StringBuilder log, string name, string fbx, string prefabPath, float length, float[] pileRows)
+        {
+            var root = new GameObject(name);
+            try
+            {
+                PlaceProp(fbx, root.transform, "Jetty_Model", "LH_Wood", JettyLods);
+                BoxCollider deck = root.AddComponent<BoxCollider>();
+                deck.center = new Vector3(0f, 0.5f, length * 0.5f);
+                deck.size = new Vector3(2f, 0.12f, length);
+                foreach (float z in pileRows)
+                {
+                    foreach (float x in new[] { -1.06f, 1.06f })
+                    {
+                        var pile = new GameObject("PileCollider");
+                        pile.transform.SetParent(root.transform, false);
+                        pile.transform.localPosition = new Vector3(x, -0.5f, z);
+                        CapsuleCollider c = pile.AddComponent<CapsuleCollider>();
+                        c.radius = 0.12f;
+                        c.height = 3.2f;
+                        c.direction = 1;
+                    }
+                }
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(root); // a throw before Save must not leave it in the scene
+                throw;
+            }
+            Save(root, prefabPath, log);
+        }
+
+        /// <summary>Reef: six low rocks around the origin on the still water (about 5 × 4 m), MeshCollider of LOD1.</summary>
+        private static void BuildReef(StringBuilder log)
+        {
+            var root = new GameObject("Reef");
+            try
+            {
+                GameObject inst = PlaceProp("Reef.fbx", root.transform, "Reef_Model", "LH_Rock", ReefLods);
+                AddMeshCollider(inst, "Reef_LOD0", "Reef_LOD1");
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                throw;
+            }
+            Save(root, ReefPrefab, log);
+        }
+
+        /// <summary>Instance of an own prop model with one material of the lighthouse pack on every renderer and its LODs.</summary>
+        private static GameObject PlaceProp(string fbx, Transform parent, string name, string materialName, float[] lods)
+        {
+            string path = PropsModelsDir + "/" + fbx;
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (asset == null)
+            {
+                throw new InvalidOperationException($"Model {path} did not import.");
+            }
+            string matPath = LightHouseMaterialsDir + "/" + materialName + ".mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                throw new InvalidOperationException($"Material {matPath} missing (lighthouse pack not configured).");
+            }
+            GameObject inst = Place(asset, parent, name);
+            foreach (Renderer r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                r.sharedMaterial = mat;
+            }
+            AddLods(inst, inst.transform, lods);
+            return inst;
+        }
+
+        /// <summary>
+        /// Own art made in Blender (scripts in Art/blender): copies the exported Sea1 props and the repainted rowboat
+        /// albedo into Assets when the bytes differ, and sets the prop models' import (meters, no materials: the
+        /// builder assigns the lighthouse pack's LH_Wood / LH_Rock).
+        /// </summary>
+        private static void ImportOwnArt(StringBuilder log)
+        {
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            BuilderUtil.EnsureFolder(PropsModelsDir);
+            int copied = 0;
+            foreach (string fbx in PropModels)
+            {
+                copied += CopyIfChanged(projectRoot, PropsExportDir + "/" + fbx, PropsModelsDir + "/" + fbx) ? 1 : 0;
+            }
+            int textures = 0;
+            string[] packDirs = Directory.GetDirectories(Path.Combine(projectRoot, OwnTexturesDir));
+            Array.Sort(packDirs, StringComparer.Ordinal);
+            foreach (string packDir in packDirs)
+            {
+                string pack = Path.GetFileName(packDir);
+                string target = ModelsRoot + "/" + pack + "/Textures";
+                string[] files = Directory.GetFiles(packDir, "*.png");
+                Array.Sort(files, StringComparer.Ordinal);
+                foreach (string file in files)
+                {
+                    string name = Path.GetFileName(file);
+                    if (!File.Exists(Path.Combine(projectRoot, target, name)))
+                    {
+                        continue; // only replaces a delivered texture, never adds one
+                    }
+                    textures++;
+                    copied += CopyIfChanged(projectRoot, OwnTexturesDir + "/" + pack + "/" + name, target + "/" + name) ? 1 : 0;
+                }
+            }
+            foreach (string fbx in PropModels)
+            {
+                string path = PropsModelsDir + "/" + fbx;
+                var imp = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (imp == null)
+                {
+                    throw new FileNotFoundException($"Missing model {path}.");
+                }
+                string before = ModelSignature(imp) + imp.materialImportMode;
+                imp.useFileScale = true;
+                imp.globalScale = 1f;
+                imp.bakeAxisConversion = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.importVisibility = false;
+                imp.importBlendShapes = false;
+                imp.importConstraints = false;
+                imp.isReadable = false;
+                imp.addCollider = false;
+                imp.meshCompression = ModelImporterMeshCompression.Off;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.importTangents = ModelImporterTangents.CalculateMikk;
+                imp.generateSecondaryUV = false;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.importAnimation = false;
+                imp.animationType = ModelImporterAnimationType.None;
+                if (ModelSignature(imp) + imp.materialImportMode != before)
+                {
+                    imp.SaveAndReimport();
+                }
+            }
+            log.AppendLine($"[Quest3Art] own art: {PropModels.Length} prop models + {textures} repainted / weathered textures ({copied} file(s) copied)");
+        }
+
+        private static bool CopyIfChanged(string projectRoot, string sourceRel, string targetRel)
+        {
+            string src = Path.Combine(projectRoot, sourceRel);
+            if (!File.Exists(src))
+            {
+                throw new FileNotFoundException($"Missing {src}; run the Blender script in Art/blender first.");
+            }
+            string dst = Path.Combine(projectRoot, targetRel);
+            if (File.Exists(dst))
+            {
+                byte[] a = File.ReadAllBytes(src);
+                byte[] b = File.ReadAllBytes(dst);
+                bool same = a.Length == b.Length;
+                for (int i = 0; same && i < a.Length; i++)
+                {
+                    same = a[i] == b[i];
+                }
+                if (same)
+                {
+                    return false;
+                }
+            }
+            File.Copy(src, dst, true);
+            AssetDatabase.ImportAsset(targetRel, ImportAssetOptions.ForceSynchronousImport);
+            return true;
         }
 
         /// <summary>

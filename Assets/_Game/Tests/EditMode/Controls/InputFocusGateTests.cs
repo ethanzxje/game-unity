@@ -45,7 +45,7 @@ namespace MyVrGame.Controls.Tests
             h.Primary = true;
             h.Secondary = true;
             gate.Apply(ref h);
-            Assert.IsFalse(h.Primary);
+            Assert.IsFalse(h.Primary, "the radio (hold A) must not keep recording while the system menu has focus");
             Assert.IsFalse(h.Secondary, "B (menu Back) must not fire while the system menu has focus");
         }
     }

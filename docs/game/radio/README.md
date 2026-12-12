@@ -10,12 +10,13 @@ The plan comes from the team sheet tab O5 (`team-sheet/03-radio-ai.md`). Hints f
    by stepping ashore (open question in `11-open-questions.md`).
 2. **Wit.ai** (Meta Voice SDK `com.meta.xr.sdk.voice` 85.0.1) turns speech into text and classifies it in one request.
    It returns intents with a confidence (0–1). Radio static plays while the player waits.
-3. `IntentResolver` picks one intent. Candidates below 0.6 are ignored. I22 (discomfort) wins first, then I04 / I02,
-   then the most confident one. If nothing remains → I17 ("the signal's weak, say again").
-4. `RadioBrain` picks the line keys from the current `RadioStep` and the transcript. It follows the hint ladder
-   1 → 2 → 3 → 3 and never repeats the take it just said. After 20 s without progress the father checks in, and
-   again after 40 s more (at most 2 per step). If no answer comes back, it plays the I02 line of the current step.
-5. The game plays the recorded clip of each key from the radio's 3D speaker and shows its text as a subtitle.
+3. `IntentResolver` maps the Wit intent names to `Intent` (I01–I22) and picks one. Candidates below 0.6 are ignored;
+   the rest are ranked by `IntentPriority` (I22 → I04 / I02 → others), ties go to the most confident. If nothing
+   remains → I17 ("the signal's weak, say again").
+4. `FatherRadio.Ask(intent)` → `HintSystem` picks the reply (hint ladder 1 → 2 → 3 → 3, check-ins 20 s / +40 s) and
+   `RadioLineTable` (built from `Assets/_Game/Data/Radio/father_lines.tsv`) gives the clip; `LinePicker` rotates the
+   variants so a line never plays twice in a row.
+5. The clip plays from the loaded scene's `RadioSpeaker` after a burst of static.
 
 No large language model is called at play time. Every reply is a prewritten line, so the father never improvises,
 never gives away an answer or a secret, and still works offline (O5 rules).
@@ -24,17 +25,16 @@ never gives away an answer or a secret, and still works offline (O5 rules).
 
 | What | Where |
 |---|---|
-| Father's lines (EN), one take per line `pool/n<TAB>text` | `Assets/_Game/Data/Radio/RadioLines.en.txt` |
-| Logic (plain C#, no Unity) | `Assets/_Game/Scripts/Radio/` (`RadioBrain`, `IntentResolver`, `RadioTopics`, `RadioSteps`, `LampPuzzleSteps`, `RadioLineBook`) |
-| Tests | `Assets/_Game/Tests/EditMode/Radio/` (they also check the line file: every pool present, replies ≤ 24 words, never "AI") |
+| Father's lines the game loads (id, step, level, variants) | `Assets/_Game/Data/Radio/father_lines.tsv` → `FatherLines.asset` |
+| English script draft (~300 takes from O5/O6/O7) for writing and recording the variants | `docs/game/radio/father-lines-draft.en.txt` |
+| Logic (plain C#) | `Assets/_Game/Scripts/Radio/` (`HintSystem`, `IntentPriority`, `IntentResolver`, `LinePicker`, `RadioQueue`); bridge `FatherRadio` |
+| Tests | `Assets/_Game/Tests/EditMode/Radio/` |
 | Wit training utterances (22 intents, 234 examples) | `docs/game/radio/wit-utterances.en.json` |
-
-Clip names: key `I02.Rowing/3` → `I02_Rowing_3.wav` (`RadioLineBook.ClipName`).
 
 ## Wit.ai setup (team account; user steps)
 
 1. Create an app on wit.ai, language **English**, private.
-2. Create the 22 intents named as in `RadioIntents.WitNames` (`greet`, `what_next`, … `discomfort`).
+2. Create the 22 intents named as in `IntentResolver` (`ToWitName`) (`greet`, `what_next`, … `discomfort`).
 3. Import the examples in `wit-utterances.en.json` with the HTTP API: `POST https://api.wit.ai/utterances?v=20240304`,
    body = the JSON array, header `Authorization: Bearer <SERVER token>`. Or type them into the app's Understanding tab.
    Then wait for training to finish.
@@ -44,13 +44,9 @@ Clip names: key `I02.Rowing/3` → `I02_Rowing_3.wav` (`RadioLineBook.ClipName`)
 
 ## Not done yet
 
-- The Unity bridge: an `AppVoiceExperience` on the radio, hold A → `Activate`, release → `Deactivate`, results →
-  `IntentResolver` → `RadioBrain` → AudioSource. It waits for the Wit app and token. When it loads the line file it
-  must log one error if `RadioLineBook.Errors` is not empty or the `I17` pool is missing. It passes
-  `glassInButNoFlame` on every `SetStep` call, and it calls `Tick` only while the radio is neither listening nor
-  speaking. It needs a request timeout (O4 target: an answer ≤ 5 s); on timeout → `NoAnswer()`.
-- Resolver note: `puzzle_help` beats `ask_hint`, whatever their confidence (review). Test it against real Wit
-  confidences, then decide.
-- Recording or TTS of the about 300 takes. The father's voice: Wit TTS or a real voice actor (user's choice).
-- Not translated, because the logic does not use them: the O5 I04 per-situation lines other than "dropped" (the O6
-  hint ladder answers I04).
+- The Wit bridge: implement `ISpeechToText` + `IIntentClassifier` with an `AppVoiceExperience` (hold A → `Activate`,
+  release → `Deactivate`), results → `IntentResolver.Resolve` → `FatherRadio.Ask`. Today `FatherRadio` uses
+  `StubSpeechToText` / `StubIntentClassifier`. It waits for the Wit app and token. Needs a request timeout (O4: an
+  answer ≤ 5 s); on timeout → I02 of the current step.
+- A is both "talk" and "step ashore" (`ShoreController`): open question.
+- Recording or TTS of the variants. The father's voice: Wit TTS or a real voice actor (user's choice).

@@ -24,6 +24,10 @@ namespace MyVrGame.Water
         private static readonly int TimeId = Shader.PropertyToID(WaterTime.ShaderGlobal);
         private static readonly int LevelId = Shader.PropertyToID("_WaterLevel");
         private static readonly int CenterId = Shader.PropertyToID("_WaterCenter");
+        private static readonly int CurrentId = Shader.PropertyToID(CurrentGlobal);
+
+        /// <summary>Shader global: 1 = draw the baked current (lane tint, streaks, ripple advection), 0 = no current.</summary>
+        public const string CurrentGlobal = "_WaterCurrent";
 
         private readonly WaveTerm[] scratch = new WaveTerm[WaveSet.MaxComponents];
 
@@ -48,6 +52,13 @@ namespace MyVrGame.Water
         public void PushLevel(float levelY)
         {
             Shader.SetGlobalFloat(LevelId, levelY);
+        }
+
+        /// <summary>Push whether the scene's water has a current. The flow texture is shared by every scene, so a scene
+        /// without a current (Sea1) must switch the baked lane off or it shows as a pale stripe across the open sea.</summary>
+        public void PushCurrent(bool hasCurrent)
+        {
+            Shader.SetGlobalFloat(CurrentId, hasCurrent ? 1f : 0f);
         }
 
         /// <summary>Push the wave fade centre (world x, z) and the distances where waves start / finish fading out.</summary>

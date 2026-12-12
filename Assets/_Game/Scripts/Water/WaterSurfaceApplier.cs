@@ -82,6 +82,7 @@ namespace MyVrGame.Water
             }
             shaderParams.PushTime(WaterNow);
             shaderParams.PushLevel(source.LevelY);
+            shaderParams.PushCurrent(source.HasCurrent);
 
             Vector3 c = Vector3.zero;
             if (hasCenter)

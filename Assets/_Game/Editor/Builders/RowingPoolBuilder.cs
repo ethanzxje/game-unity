@@ -25,7 +25,7 @@ namespace MyVrGame.EditorTools.Builders
         public static readonly Color WaterDeep = new Color32(0x1F, 0x5C, 0x5E, 0xFF);
 
         /// <summary>Time-of-day preset of this scene.</summary>
-        public const string ScenePreset = TimeOfDayBuilder.Afternoon;
+        public const string ScenePreset = TimeOfDayBuilder.Sunset;
 
         public static void Build(StringBuilder log)
         {
@@ -36,9 +36,11 @@ namespace MyVrGame.EditorTools.Builders
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
             // Sun, sky, fog, ambient and the environment reflection come from the scene's time-of-day preset
-            // (04-art-direction.md: RowingPool uses the golden Afternoon; its sun = RowingPoolLayout.SunEuler).
+            // (RowingPool uses RowingGame's Sunset since 2026-12-12; its sun stays in the west like RowingPoolLayout.SunEuler).
             TimeOfDayBuilder.BuildPresets(log);
-            TimeOfDayBuilder.Install(sun, ScenePreset, log);
+            // The sandbox also carries the night sky props, so every RowingGame look can be previewed here
+            // (TimeOfDayBuilder.Preview).
+            TimeOfDayBuilder.Install(sun, ScenePreset, log, nightSky: true);
 
             BuildCaptureViews();
 

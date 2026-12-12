@@ -22,7 +22,7 @@ Target app GPU time ≤ 12.5 ms (≈ 10 % headroom under 13.9 ms). Environment (
 
 | Element | GPU ms | Notes |
 |---|---|---|
-| Water surface (incl. currents, shallows tint) | 2.0 | one premultiplied-alpha surface per view, vertex waves; fragment fetches: still water 9 (lagoon data, macro, 2 ripple cascades × 2 frames, world cubemap × 3 taps), current lanes 17 (+ second flow phase 4, foam 4); Low: 1 reflection tap (7 / 15). Textures: ripple arrays 6.3 MB + world cubemap 0.5 MB (ASTC 4×4). Unmeasured on Quest: [Quest] pass before the tier numbers are trusted |
+| Water surface (incl. currents, shallows tint) | 2.0 | one premultiplied-alpha surface per view, vertex waves; fragment fetches: still water 13 (lagoon data, macro, 2 ripple cascades × 2 layers (anti-repetition, 2026-12-12) × 2 frames, world cubemap × 3 taps), current lanes 25 (+ second flow phase 8, foam 4); Low: 1 reflection tap (11 / 23). Textures: ripple arrays 6.3 MB + world cubemap 0.5 MB (ASTC 4×4). Unmeasured on Quest: [Quest] pass before the tier numbers are trusted |
 | Paddle–water VFX (ripples, drips, wake) | 0.5 | ≤ 64 live ripple decals, ≤ 200 particles |
 | Sky + sun | 0.4 | sky shader, horizon haze band |
 | Clouds | 0.4 | 2D noise layer in the sky shader (no volumetrics on Quest) |

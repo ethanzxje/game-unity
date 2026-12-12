@@ -16,44 +16,60 @@ namespace MyVrGame.Radio
     }
 
     /// <summary>
-    /// Picks one intent from what Wit.ai returned (team sheet O5 notes, "priority order"): candidates under the
-    /// confidence floor are ignored; I22 (discomfort) wins over everything, then I04/I02 (the puzzle in hand), then the
-    /// most confident; nothing usable or no words heard → I17 (the father did not hear).
+    /// Turns what Wit.ai returned (Voice SDK, docs/game/radio/README.md) into one <see cref="Intent"/>: candidates under
+    /// the confidence floor or with an unknown name are ignored; the rest are ranked by <see cref="IntentPriority"/>
+    /// (I22 → I04/I02 → others), ties go to the most confident; no words or nothing usable → I17.
     /// </summary>
     public static class IntentResolver
     {
-        /// <summary>Lowest Wit confidence the radio acts on; under it the father asks again (I17).</summary>
+        /// <summary>Lowest Wit confidence the radio acts on (team sheet O5); under it the father asks again (I17).</summary>
         public const float MinConfidence = 0.6f;
 
-        /// <summary>The intent to answer.</summary>
-        public static RadioIntent Resolve(string transcript, IReadOnlyList<IntentCandidate> candidates)
+        /// <summary>Wit intent names, index = (int)<see cref="Intent"/> (index 0 = None, never sent by Wit).</summary>
+        private static readonly string[] WitNames =
         {
-            if (string.IsNullOrWhiteSpace(transcript) || candidates == null) return RadioIntent.Unclear;
+            "", "greet", "what_next", "rowing_help", "puzzle_help", "ask_hint", "check_progress", "controls",
+            "keepsake", "lighthouses", "storm_night", "where_father", "memories", "island", "feelings", "acknowledge",
+            "off_topic", "unclear", "repeat", "who_are_you", "player_emotion", "family", "discomfort",
+        };
 
-            RadioIntent best = RadioIntent.None;
+        /// <summary>Wit intent name of <paramref name="intent"/> ("" for None).</summary>
+        public static string ToWitName(Intent intent) => WitNames[(int)intent];
+
+        /// <summary>The intent named <paramref name="witName"/> in the Wit app, or None.</summary>
+        public static Intent FromWitName(string witName)
+        {
+            if (string.IsNullOrEmpty(witName)) return Intent.None;
+            for (int i = 1; i < WitNames.Length; i++)
+            {
+                if (WitNames[i] == witName) return (Intent)i;
+            }
+            return Intent.None;
+        }
+
+        /// <summary>The intent to answer.</summary>
+        public static Intent Resolve(string transcript, IReadOnlyList<IntentCandidate> candidates)
+        {
+            if (string.IsNullOrWhiteSpace(transcript) || candidates == null) return Intent.I17Unclear;
+
+            Intent best = Intent.None;
             float bestConfidence = -1f;
-            bool puzzle = false;
-            bool whatNext = false;
             for (int i = 0; i < candidates.Count; i++)
             {
                 IntentCandidate c = candidates[i];
                 // NaN compares false: a broken confidence is ignored.
                 if (!(c.Confidence >= MinConfidence)) continue;
-                RadioIntent intent = RadioIntents.FromWitName(c.WitName);
-                if (intent == RadioIntent.None) continue;
-                if (intent == RadioIntent.Discomfort) return RadioIntent.Discomfort;
-                if (intent == RadioIntent.PuzzleHelp) puzzle = true;
-                if (intent == RadioIntent.WhatNext) whatNext = true;
-                if (c.Confidence > bestConfidence)
+                Intent intent = FromWitName(c.WitName);
+                if (intent == Intent.None) continue;
+                int rank = IntentPriority.Rank(intent);
+                int bestRank = IntentPriority.Rank(best);
+                if (rank < bestRank || (rank == bestRank && c.Confidence > bestConfidence))
                 {
                     best = intent;
                     bestConfidence = c.Confidence;
                 }
             }
-
-            if (puzzle) return RadioIntent.PuzzleHelp;
-            if (whatNext) return RadioIntent.WhatNext;
-            return best == RadioIntent.None ? RadioIntent.Unclear : best;
+            return best == Intent.None ? Intent.I17Unclear : best;
         }
     }
 }

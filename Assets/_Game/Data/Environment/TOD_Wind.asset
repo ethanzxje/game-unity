@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c8095b368998f0d8e1dcb05f4599fb, type: 3}
+  m_Name: TOD_Wind
+  m_EditorClassIdentifier: MyVrGame.Environment::MyVrGame.Environment.TimeOfDayPreset
+  values:
+    SunElevation: 25
+    SunAzimuth: 120
+    SunLightColor: {r: 0.9490196, g: 0.9411765, b: 0.9019608, a: 1}
+    SunIntensity: 1
+    ShadowStrength: 1
+    SkyTop: {r: 0.30980393, g: 0.39607844, b: 0.5294118, a: 1}
+    SkyHorizon: {r: 0.7764706, g: 0.8156863, b: 0.84705883, a: 1}
+    SkyBelowHorizon: {r: 0.24313726, g: 0.3019608, b: 0.3882353, a: 1}
+    HorizonSharpness: 2.5
+    SunGlowColor: {r: 0.9490196, g: 0.9411765, b: 0.9019608, a: 1}
+    SunGlow: 0.35
+    SunGlowSize: 24
+    SunHalo: 0.7
+    SunDiskColor: {r: 0.9490196, g: 0.9411765, b: 0.9019608, a: 1}
+    SunDisk: 0
+    SunDiskSize: 1.1
+    AntiSunColor: {r: 0.7764706, g: 0.8156863, b: 0.84705883, a: 1}
+    AntiSun: 0
+    CloudLit: {r: 0.93333334, g: 0.95686275, b: 1, a: 1}
+    CloudShade: {r: 0.93333334, g: 0.95686275, b: 1, a: 1}
+    CloudCoverage: 1
+    CloudOpacity: 0.9
+    CloudFade: 0.08
+    CloudSilver: 0
+    CloudYaw: 300
+    CloudPhoto: 1
+    CloudExposure: 0.95
+    CloudSaturation: 0.85
+    CloudContrast: 1
+    CloudSpeed: 0.35
+    CloudHideDir: {x: 0, y: 0.909, z: -0.418}
+    CloudHideRadius: 7
+    CloudHideFill: {x: 0.117, y: 0.148, z: 0.246}
+    Stars: 0
+    StarDome: 0
+    MoonDisc: 0
+    FogStart: 70
+    FogEnd: 380
+    AmbientSky: {r: 0.49803922, g: 0.57254905, b: 0.6901961, a: 1}
+    AmbientEquator: {r: 0.6431373, g: 0.68235296, b: 0.72156864, a: 1}
+    AmbientGround: {r: 0.19607843, g: 0.2509804, b: 0.30980393, a: 1}
+  reflection: {fileID: 8900000, guid: 339e6eea04dc24ed5b409a6e5ae55769, type: 3}
+  cloudSky: {fileID: 8900000, guid: 83920a5fb8671419784b4a05a9d40ad7, type: 3}

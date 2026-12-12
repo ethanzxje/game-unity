@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "voicestudio": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://127.0.0.1:3900/mcp/",
+        "--header",
+        "X-OmniVoice-Client-Id:claude"
+      ]
+    }
+  }
+}

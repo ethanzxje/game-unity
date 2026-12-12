@@ -109,6 +109,7 @@ namespace MyVrGame.EditorTools.Builders
                 BuilderUtil.SetRef(gateway, "menuPressed", menu);
                 BuilderUtil.SetRef(gateway, "inputFocusChanged", focus);
                 BuilderUtil.SetRef(gateway, "gatewayAnchor", inputAnchor);
+                BuilderUtil.SetRef(gateway, "head", center);
 
                 RigFollower follower = root.AddComponent<RigFollower>();
                 BuilderUtil.SetRef(follower, "seatAnchor", seatAnchor);

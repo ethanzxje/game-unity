@@ -2,7 +2,8 @@
     "name": "MyVrGame.Radio",
     "rootNamespace": "MyVrGame.Radio",
     "references": [
-        "MyVrGame.Core"
+        "MyVrGame.Core",
+        "MyVrGame.Controls"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

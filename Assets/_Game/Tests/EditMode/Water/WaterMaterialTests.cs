@@ -226,16 +226,46 @@ namespace MyVrGame.Water.Tests
             StringAssert.DoesNotContain("customReflectionTexture =", builder, "the sky owns RenderSettings' cubemap");
         }
 
+        // Open sea (user request 2026-12-12: no ground, only the middle of the sea): no visible bed asset, and the
+        // baked depth is deep everywhere the texture reaches (clamped edges included), with no shore foam.
         [Test]
-        public void LagoonBed_UsesTheCausticsShader()
+        public void OpenSea_NoBedAssets_AndDeepEverywhere()
         {
-            Material m = Load("M_LagoonBed");
-            Assert.AreEqual("MyVrGame/LagoonBed", m.shader.name);
-            Assert.IsNotNull(m.GetTexture("_CausticTex"));
-            Vector4 drift = m.GetVector("_CausticDrift");
-            for (int i = 0; i < 4; i++)
+            foreach (string path in new[]
             {
-                Assert.AreEqual(Mathf.Round(drift[i] * WaterTime.WrapSeconds), drift[i] * WaterTime.WrapSeconds, 1e-3f, "caustic drift n/600");
+                "Assets/_Game/Data/Water/LagoonBed.asset", "Assets/_Game/Art/Textures/Water/T_LagoonBed.png",
+                "Assets/_Game/Art/Textures/Water/T_LagoonCaustics.png", "Assets/_Game/Art/Materials/M_LagoonBed.mat",
+            })
+            {
+                Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(path), path + " should be gone (run the scene builder)");
+            }
+            var lagoon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Textures/Water/T_WaterLagoon.asset");
+            Assert.IsNotNull(lagoon, "T_WaterLagoon missing (run the scene builder)");
+            foreach (Vector2 uv in new[] { new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one, new Vector2(0f, 1f), new Vector2(1f, 0f) })
+            {
+                Color c = lagoon.GetPixelBilinear(uv.x, uv.y);
+                Assert.Less(c.r, -20f, "bed height at " + uv + ": deep water (no shallows, no bank)");
+                Assert.Greater(c.g, 100f, "shore distance at " + uv + ": no shore foam");
+            }
+            Assert.Less(WaterAbsorption.BedVisibility(new Vector3(1.5f, 0.6f, 0.95f), 20f, 0.5f), 1e-4f, "not see-through");
+        }
+
+        // User request 2026-12-12: no white / green / brown strings of leaves and flecks drifting on the current lane.
+        [Test]
+        public void CurrentLane_HasNoDriftingLeavesOrFlecks()
+        {
+            foreach (string name in new[] { "M_WaterLeaf", "M_WaterLeafMoss", "M_WaterLeafWood", "M_WaterFleck" })
+            {
+                Assert.IsNull(AssetDatabase.LoadMainAssetAtPath("Assets/_Game/Art/Materials/" + name + ".mat"),
+                    name + " should be gone (run the scene builder)");
+            }
+            foreach (string scene in new[] { "Assets/_Game/Scenes/RowingPool.unity", "Assets/_Game/Scenes/Sea1.unity" })
+            {
+                if (System.IO.File.Exists(scene))
+                {
+                    // "leafMoss" is a serialized field of WaterLeaves: present only if the component is in the scene.
+                    StringAssert.DoesNotContain("leafMoss:", System.IO.File.ReadAllText(scene), scene + " has WaterLeaves");
+                }
             }
         }
     }

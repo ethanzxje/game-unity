@@ -14,9 +14,17 @@
 // normal only bends the reflection direction and drives the sun glint; the only specular is the sun's (sky light comes
 // through the Fresnel-weighted reflection, no extra sheen).
 //
+// Not plastic (user report 2026-12-12, "nhua nhua"): a uniform mid-bright body with a matt highlight reads as a
+// painted sheet. The body is single scattering in a deep volume: sun part = mu0 / (mu0 + mu) * phase (brighter towards
+// the sun, darker looking away and straight down), sky part = mu_d / (mu_d + mu), plus a look term that darkens steep
+// views into the depth (_BodyScatter). The sun part and the glint take the main-light shadow (the boat's shadow lies
+// in the water; the sky reflection is not shadowed). The glint keeps a soft shoulder but peaks near white with a small
+// saturated area: bright small sparkles, not a grey patch.
+//
 // Mobile / Quest: one premultiplied-alpha surface (Blend One OneMinusSrcAlpha), one forward pass, vertex work = 4
-// Gerstner terms. Texture fetches per fragment: still water 9 = lagoon data 1, macro 1, cascade A 2 (two frames),
-// cascade B 2, reflection 3 (_WATER_REFL_STRETCH; 1 without it = 7 on a Low tier). Inside current lanes +8 = 17
+// Gerstner terms. Texture fetches per fragment: still water 10 = lagoon data 1, macro 1, cascade A 2 (two frames),
+// cascade B 2, main-light shadow map 1 (hard, when the pipeline has main-light shadows), reflection 3
+// (_WATER_REFL_STRETCH; 1 without it = 8 on a Low tier). Inside current lanes +8 = 18
 // (second flow phase of both cascades 4, foam streaks 4). The cascade arrays are ASTC 4x4: A 128^2 x 96, B 256^2 x 48.
 // Keywords (shader_feature_local_fragment): _WATER_OPAQUE = opaque fallback (alpha 1, Blend One Zero, ZWrite On,
 // queue 2490 after the boat water mask); _WATER_WORLD_REFL = a world cubemap is assigned (else the scene's
@@ -37,6 +45,7 @@ Shader "MyVrGame/Water"
         _BedColor ("Lit bed term (linear rgb, from the shallow palette)", Vector) = (0.43, 0.69, 0.66, 0)
         _BedEstimate ("Real bed radiance at the reference light (linear rgb)", Vector) = (0.30, 0.26, 0.17, 0)
         _IrradianceRef ("Reference irradiance (luminance): body, world cubemap bake", Vector) = (1, 1, 0, 0)
+        _BodyScatter ("Body scatter: phase base, forward gain, steep-view shade, 0", Vector) = (0.75, 1.6, 0.6, 0)
 
         [Header(Ripples)]
         [NoScaleOffset] _RippleA ("Ripple cascade A (slope array)", 2DArray) = "" {}
@@ -96,6 +105,8 @@ Shader "MyVrGame/Water"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #pragma multi_compile_fog
+            // Main-light shadow map only (URP global keywords; transparents never use the screen-space variant).
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma shader_feature_local_fragment _WATER_OPAQUE
             #pragma shader_feature_local_fragment _WATER_WORLD_REFL
             #pragma shader_feature_local_fragment _WATER_REFL_STRETCH
@@ -110,6 +121,9 @@ Shader "MyVrGame/Water"
             TEXTURE2D(_LagoonTex);
             TEXTURECUBE(_WorldReflection);
             SAMPLER(sampler_WorldReflection);
+            // Global (WaterShaderParams.PushCurrent): 1 = this scene has the baked current, 0 = none. The lagoon texture
+            // is shared, so without this the RowingPool lane showed as a pale stripe across Sea1's open sea.
+            float _WaterCurrent;
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor;
@@ -119,6 +133,7 @@ Shader "MyVrGame/Water"
                 float4 _BedColor;
                 float4 _BedEstimate;
                 float4 _IrradianceRef;
+                float4 _BodyScatter;
                 float4 _RippleAParams;
                 float4 _RippleBParams;
                 float4 _RippleRot;
@@ -231,7 +246,7 @@ Shader "MyVrGame/Water"
                 half4 lagoon = SAMPLE_TEXTURE2D(_LagoonTex, sampler_LinearClamp, (p - _LagoonRect.xy) * _LagoonRect.zw);
                 float depth = max(_WaterLevel - lagoon.r, 0.0);
                 float shoreDist = lagoon.g;
-                float2 flow = lagoon.ba;
+                float2 flow = lagoon.ba * _WaterCurrent;
                 float speed = length(flow);
                 half laneMask = half(saturate(speed / _ShoreFoam.z));
 
@@ -260,34 +275,57 @@ Shader "MyVrGame/Water"
                 float2 uvA1 = WaterRotate(q1, _RippleRot.x, _RippleRot.y) * _RippleAParams.x;
                 float2 uvB0 = WaterRotate(q0, _RippleRot.z, _RippleRot.w) * _RippleBParams.x;
                 float2 uvB1 = WaterRotate(q1, _RippleRot.z, _RippleRot.w) * _RippleBParams.x;
+                // Anti-repetition (user report 2026-12-12: "the water has only one pattern"): each cascade is read a
+                // second time on another rotation (A: 78 deg, B: 7 deg), another scale (x1.27 / x0.83, not a rational
+                // ratio of the tile), a tile offset and half a loop later in time, and the two uncorrelated fields are
+                // summed with weights 1/sqrt(2) each, so the slope variance (the bookkeeping below) is unchanged while the
+                // 5.3 m / 1.37 m tiles no longer repeat. Cost: +2 fetches per cascade (still water 9 -> 13).
+                float2 uvA20 = WaterRotate(q0, 0.20791, 0.97815) * (_RippleAParams.x * 1.27) + float2(0.37, 0.61);
+                float2 uvA21 = WaterRotate(q1, 0.20791, 0.97815) * (_RippleAParams.x * 1.27) + float2(0.37, 0.61);
+                float2 uvB20 = WaterRotate(q0, 0.99255, 0.12187) * (_RippleBParams.x * 0.83) + float2(0.53, 0.29);
+                float2 uvB21 = WaterRotate(q1, 0.99255, 0.12187) * (_RippleBParams.x * 0.83) + float2(0.53, 0.29);
 
                 // Animation frames: _WaterTime * frames per second wraps to a whole number of loops at 600 s.
                 float frA = _WaterTime * _RippleAParams.w;
                 float iA0 = fmod(floor(frA), _RippleAParams.z);
                 float iA1 = fmod(iA0 + 1.0, _RippleAParams.z);
                 half wA = half(frac(frA));
+                float iA20 = fmod(iA0 + floor(_RippleAParams.z * 0.5), _RippleAParams.z);
+                float iA21 = fmod(iA20 + 1.0, _RippleAParams.z);
                 float frB = _WaterTime * _RippleBParams.w;
                 float iB0 = fmod(floor(frB), _RippleBParams.z);
                 float iB1 = fmod(iB0 + 1.0, _RippleBParams.z);
                 half wB = half(frac(frB));
+                float iB20 = fmod(iB0 + floor(_RippleBParams.z * 0.5), _RippleBParams.z);
+                float iB21 = fmod(iB20 + 1.0, _RippleBParams.z);
 
                 // Derivatives outside the branch so mip selection stays defined; the branch is spatially coherent.
                 float2 gA = ddx(uvA0), hA = ddy(uvA0), gB = ddx(uvB0), hB = ddy(uvB0);
+                float2 gA2 = ddx(uvA20), hA2 = ddy(uvA20), gB2 = ddx(uvB20), hB2 = ddy(uvB20);
                 bool still = dot(flow, flow) < 1e-4;
                 half2 eA;
                 half2 eB;
+                half2 eA2;
+                half2 eB2;
                 [branch] if (still)
                 {
                     eA = WATER_CASCADE(_RippleA, uvA0, gA, hA, iA0, iA1, wA);
                     eB = WATER_CASCADE(_RippleB, uvB0, gB, hB, iB0, iB1, wB);
+                    eA2 = WATER_CASCADE(_RippleA, uvA20, gA2, hA2, iA20, iA21, wA);
+                    eB2 = WATER_CASCADE(_RippleB, uvB20, gB2, hB2, iB20, iB21, wB);
                 }
                 else
                 {
                     eA = WATER_CASCADE(_RippleA, uvA0, gA, hA, iA0, iA1, wA) * w0 + WATER_CASCADE(_RippleA, uvA1, gA, hA, iA0, iA1, wA) * w1;
                     eB = WATER_CASCADE(_RippleB, uvB0, gB, hB, iB0, iB1, wB) * w0 + WATER_CASCADE(_RippleB, uvB1, gB, hB, iB0, iB1, wB) * w1;
+                    eA2 = WATER_CASCADE(_RippleA, uvA20, gA2, hA2, iA20, iA21, wA) * w0 + WATER_CASCADE(_RippleA, uvA21, gA2, hA2, iA20, iA21, wA) * w1;
+                    eB2 = WATER_CASCADE(_RippleB, uvB20, gB2, hB2, iB20, iB21, wB) * w0 + WATER_CASCADE(_RippleB, uvB21, gB2, hB2, iB20, iB21, wB) * w1;
                 }
-                half2 sA = WaterSlopeToWorld((eA * 2.0h - 1.0h) * half(_RippleAParams.y), half(_RippleRot.x), half(_RippleRot.y));
-                half2 sB = WaterSlopeToWorld((eB * 2.0h - 1.0h) * half(_RippleBParams.y), half(_RippleRot.z), half(_RippleRot.w));
+                const half invSqrt2 = 0.70710678h;
+                half2 sA = (WaterSlopeToWorld(eA * 2.0h - 1.0h, half(_RippleRot.x), half(_RippleRot.y))
+                    + WaterSlopeToWorld(eA2 * 2.0h - 1.0h, 0.20791h, 0.97815h)) * (half(_RippleAParams.y) * invSqrt2);
+                half2 sB = (WaterSlopeToWorld(eB * 2.0h - 1.0h, half(_RippleRot.z), half(_RippleRot.w))
+                    + WaterSlopeToWorld(eB2 * 2.0h - 1.0h, 0.99255h, 0.12187h)) * (half(_RippleBParams.y) * invSqrt2);
 
                 // Variance bookkeeping (WaterOptics.SubPixelVariance): the pixel footprint along the view decides which
                 // waves the normal can show. Each cascade keeps waves longer than 4 footprints (2x Nyquist margin against
@@ -327,9 +365,19 @@ Shader "MyVrGame/Water"
                 // reference light of the palette.
                 Light mainLight = GetMainLight();
                 half3 L = half3(mainLight.direction);
-                half3 irradiance = half3(mainLight.color) * saturate(L.y) + max(half3(SampleSH(half3(0.0h, 1.0h, 0.0h))), 0.0h);
-                half3 irr = irradiance / half(max(_IrradianceRef.x, 1e-3));
-                half irrLum = dot(irr, half3(0.2126h, 0.7152h, 0.0722h));
+                // Main-light shadow (the boat, landmarks): it removes the sun's part of the body light and the glint.
+                // The sky reflection is not shadowed.
+            #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+                half sunShadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(positionWS));
+                sunShadow = lerp(sunShadow, 1.0h, GetMainLightShadowFade(positionWS));
+            #else
+                half sunShadow = 1.0h;
+            #endif
+                half invRef = half(1.0 / max(_IrradianceRef.x, 1e-3));
+                half3 irrSun = half3(mainLight.color) * (saturate(L.y) * invRef);
+                half3 irrSky = max(half3(SampleSH(half3(0.0h, 1.0h, 0.0h))), 0.0h) * invRef;
+                half3 irr = irrSun * sunShadow + irrSky;
+                half irrLum = dot(irrSun + irrSky, half3(0.2126h, 0.7152h, 0.0722h));
 
                 // Water body: per-channel Beer-Lambert over the baked depth (WaterAbsorption). Path = depth / cos(refracted
                 // view angle) + depth (down-welling light to the bed). The colour depends on depth, view path and
@@ -339,7 +387,19 @@ Shader "MyVrGame/Water"
                 float path = depth / cosT + depth;
                 half3 T = half3(exp(-_Absorption.xyz * path));
                 half Tbar = dot(T, half3(1.0h / 3.0h, 1.0h / 3.0h, 1.0h / 3.0h));
-                half3 inscatter = _DeepColor.rgb * irr;
+                // Single scattering in a deep volume (float: unit vectors). Sun part: mu0 / (mu0 + mu) times a forward
+                // phase lobe on the angle between the refracted sun ray and the refracted view ray - brighter towards a
+                // low sun, darker looking away and straight down. Sky part: diffuse light from above (mean cosine 0.75).
+                // Both are 1 where mu = mu0 / mu = 0.75. Look term: steep views see into the dark depth.
+                float3 viewRefr = refract(-viewDir, float3(nF), 1.0 / 1.333);
+                float muV = max(-viewRefr.y, 0.05);
+                float3 sunRefr = refract(-normalize(float3(L.x, max(L.y, 0.05), L.z)), float3(0.0, 1.0, 0.0), 1.0 / 1.333);
+                float mu0 = -sunRefr.y;
+                half forward = half(saturate(0.5 - 0.5 * dot(sunRefr, viewRefr)));
+                half sunScatter = half(2.0 * mu0 / (mu0 + muV)) * (half(_BodyScatter.x) + half(_BodyScatter.y) * forward * forward);
+                half skyScatter = half(1.5 / (0.75 + muV));
+                half depthShade = lerp(half(_BodyScatter.z), 1.0h, 1.0h - ndvF);
+                half3 inscatter = _DeepColor.rgb * (irrSun * (sunShadow * sunScatter) + irrSky * skyScatter) * depthShade;
                 half3 bedLit = half3(_BedColor.rgb) * irr;
                 half3 body = inscatter * (1.0h - T) + bedLit * T;
             #if defined(_WATER_OPAQUE)
@@ -390,7 +450,7 @@ Shader "MyVrGame/Water"
                 // Sun glint: GGX on the detailed normal with alpha from the unresolved variance only. Near, the resolved
                 // ripples carry the slope, so the lobe is narrow and the glint breaks into many small irregular sparkles
                 // inside the glitter envelope; far, sigma grows and the path widens. Fresnel at the half vector, soft
-                // shoulder (peak _SunSpec.y ~0.55, no flat cores). Only the sun makes glints - sky / ambient light reaches
+                // shoulder (peak _SunSpec.y; the intensity _SunSpec.x keeps the saturated cores small). Only the sun makes glints - sky / ambient light reaches
                 // the surface through the Fresnel-weighted reflection alone (no extra specular sheen). A high sun glints
                 // less (04-art-direction "Specular": visible at low sun).
                 // n.h in float: the GGX core of smooth water is narrower than fp16 resolution near 1.
@@ -407,6 +467,7 @@ Shader "MyVrGame/Water"
                 half glintMax = half(_SunSpec.y);
                 half glint = glintMax * (1.0h - exp2(-glintRaw / glintMax));
                 glint *= lerp(1.0h, 0.4h, half(smoothstep(0.5, 0.87, L.y))); // full up to 30 deg sun, 40 % at 60 deg
+                glint *= sunShadow;
 
                 // Foam: shore band (solid up to _ShoreFoam.x, noisy fade to _ShoreFoam.y) + streaks inside currents.
                 float2 dir = flow / max(speed, 1e-4);

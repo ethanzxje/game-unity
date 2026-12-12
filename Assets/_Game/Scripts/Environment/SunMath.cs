@@ -25,6 +25,20 @@ namespace MyVrGame.Environment
         }
 
         /// <summary>
+        /// Cosines of the clearing the sky shader paints over an HDRI's own sun / moon: x = inner (fully filled),
+        /// y = outer (untouched), the soft edge reaching 1.6 x the radius (capped at 89 degrees). Off = (3, 2): no
+        /// direction has a cosine that high, so the shader's smoothstep stays 0.
+        /// </summary>
+        public static Vector2 HoleCosines(bool hide, float radiusDeg)
+        {
+            if (!hide)
+            {
+                return new Vector2(3f, 2f);
+            }
+            return new Vector2(Mathf.Cos(radiusDeg * Mathf.Deg2Rad), Mathf.Cos(Mathf.Min(89f, radiusDeg * 1.6f) * Mathf.Deg2Rad));
+        }
+
+        /// <summary>
         /// Cosines of the sun disk edge for the sky shader: x = inner (full brightness), y = outer (zero). The soft
         /// edge is 30 % of the radius on each side so the disk does not alias in the headset.
         /// </summary>

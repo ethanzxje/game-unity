@@ -20,6 +20,8 @@ namespace MyVrGame.Environment
         [SerializeField] private Light sun;
         [Tooltip("M_Sky: copied at runtime, never written in Play mode.")]
         [SerializeField] private Material skyTemplate;
+        [Tooltip("Optional: star dome + moon disc of the night looks (shown / hidden and placed per preset).")]
+        [SerializeField] private NightSky nightSky;
 
         private Material skyInstance;
         private TimeOfDayPreset blendFrom;
@@ -63,6 +65,13 @@ namespace MyVrGame.Environment
                 DestroyInstance();
                 skyTemplate = sky;
             }
+            MarkDirty();
+        }
+
+        /// <summary>Builder seam: the scene's night sky props (may be null).</summary>
+        public void SetNightSky(NightSky value)
+        {
+            nightSky = value;
             MarkDirty();
         }
 
@@ -143,14 +152,18 @@ namespace MyVrGame.Environment
         /// </summary>
         public bool ApplyNow()
         {
-            if (!Resolve(out current, out Cubemap reflection))
+            if (!Resolve(out current, out Cubemap reflection, out Cubemap cloudSky))
             {
                 return false;
             }
             Material sky = Sky;
             if (sky != null)
             {
-                EnvironmentWriter.WriteSky(sky, current);
+                EnvironmentWriter.WriteSky(sky, current, cloudSky);
+            }
+            if (nightSky != null)
+            {
+                nightSky.Apply(current);
             }
             if (sun != null)
             {
@@ -166,22 +179,27 @@ namespace MyVrGame.Environment
             return true;
         }
 
-        private bool Resolve(out EnvironmentState state, out Cubemap reflection)
+        private bool Resolve(out EnvironmentState state, out Cubemap reflection, out Cubemap cloudSky)
         {
             if (blendFrom != null && blendTo != null)
             {
                 state = EnvironmentState.Lerp(blendFrom.Values, blendTo.Values, blendT);
-                reflection = blendT < 0.5f ? blendFrom.Reflection : blendTo.Reflection;
+                // The cubemaps switch at the middle, like the cloud kind in the blended values.
+                TimeOfDayPreset half = blendT < 0.5f ? blendFrom : blendTo;
+                reflection = half.Reflection;
+                cloudSky = half.CloudSky;
                 return true;
             }
             if (preset != null)
             {
                 state = preset.Values;
                 reflection = preset.Reflection;
+                cloudSky = preset.CloudSky;
                 return true;
             }
             state = default;
             reflection = null;
+            cloudSky = null;
             return false;
         }
     }
