@@ -9,6 +9,7 @@
         "MyVrGame.Core",
         "MyVrGame.Environment",
         "MyVrGame.Rowing",
+        "MyVrGame.Shore",
         "MyVrGame.Water"
     ],
     "includePlatforms": [

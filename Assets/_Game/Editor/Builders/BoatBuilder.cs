@@ -502,6 +502,8 @@ namespace MyVrGame.EditorTools.Builders
             var seatSo = new SerializedObject(seat);
             seatSo.FindProperty("waterLevel").floatValue = RowingPoolLayout.WaterLevel;
             seatSo.FindProperty("eyeHeightAboveWater").floatValue = RowingPoolLayout.EyeHeight;
+            // Bow tip on the waterline (the hull outline's stem), for stepping ashore (02-gameplay.md 4b).
+            seatSo.FindProperty("bowLocal").vector3Value = new Vector3(0f, 0f, RowingScenarios.BowAhead);
             seatSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Oars: sibling bodies, never children of the boat body (skill vr-hands: tools on joints).

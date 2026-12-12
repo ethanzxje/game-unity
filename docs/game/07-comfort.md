@@ -18,6 +18,8 @@ Foundation feel check and playtests; they only get stricter without a decision r
 - Scene changes, chapter transitions, loads and graphics quality tier switches happen behind a fade (durations below).
 - Horizon stays level; acceleration is short (one stroke) or absent.
 - The player can always pause, recenter and open comfort settings.
+- On foot (`02-gameplay.md` 4b), the rig follows the walking body rigidly (position + its fixed yaw), moved only by
+  the left stick; stepping between boat and dock happens behind the 0.2 s fade. The body never falls off a ledge.
 
 ## Limits
 
@@ -36,6 +38,12 @@ Foundation feel check and playtests; they only get stricter without a decision r
 | Camera pitch / roll from the boat | 0 (setting: 0 % / 25 %) | ° share | horizon locked by default; "subtle" passes 25 % of the boat's pitch/roll, never > 2° |
 | Camera heave from the boat | 0 (setting: ≤ 0.03) | m | same setting as above |
 | Snap turn / smooth turn | not offered in v1 | — | the boat turns by paddling; recenter covers body rotation in the chair |
+| Walk speed on foot (stick, full) | 1.4 | m/s | user 2026-12-12; on foot only, never on the water (`02-gameplay.md` 4b) |
+| Walk acceleration / deceleration | 7.0 | m/s² | 0 → full speed in 0.2 s; stick release stops in 0.2 s |
+| Vertical speed on foot (stair ramp) | ≤ 1.0 | m/s | ramp ≈ 34° at 1.4 m/s; stairs are ramps (no step pops) |
+| Stick turning on foot | none | — | user 2026-12-12: the player turns their body |
+| Vignette on foot | Low by default (Off / Low / High) | — | user 2026-12-12; strength ∝ speed / walk speed; Low: clear ≤ 40°, dark ≥ 55° from the view centre; High: clear ≤ 28°, dark ≥ 42° (starting point) |
+| Standing eye height on foot | 1.6 | m | starting point; head placed there at recenter, like the seated 0.9 m |
 | Fade duration (out / in), in-chapter | 0.2 / 0.2 | s | kit default |
 | Fade duration (out / in), chapter change | 0.5 / 0.5 | s | time-of-day change happens while black |
 | Fade duration (out / in), quality tier switch | 0.2 / 0.2 | s | tier change (render scale, shadows, water variant) never pops in view (`09-performance.md`) |
