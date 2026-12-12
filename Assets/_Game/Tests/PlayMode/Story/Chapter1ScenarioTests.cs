@@ -1,0 +1,470 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Text;
+using MyVrGame.Boat;
+using MyVrGame.Controls;
+using MyVrGame.Core.Events;
+using MyVrGame.Core.Flow;
+using MyVrGame.Puzzle;
+using MyVrGame.Radio;
+using MyVrGame.Rowing;
+using MyVrGame.Story;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace MyVrGame.Story.Tests
+{
+    /// <summary>
+    /// Milestone 9 of the Chapter 1 plan: one unbroken run from the persistent scene, no manual help — 360° intro →
+    /// boat (rowed by the stroke-table script through <see cref="RowingScenarioRunner"/>, steered toward the jetty) →
+    /// auto-dock → lamp puzzle (the controller's Simulate* seams, in doc order) → light → keepsake (simulated gaze, key
+    /// turn) → memory → ending → title. Asserts the chapter state order and the durations of every part with a doc band
+    /// (02-gameplay.md demo flow, 10-roadmap.md Phase 3 "Full-chapter PlayMode scenario"). Prints CHAPTER lines.
+    /// Runs at Time.timeScale 1: the fades use unscaled time, so a sped-up run would stretch them in game time and the
+    /// spans would no longer be what a player sees (about 4.5 min of real time).
+    /// </summary>
+    public sealed class Chapter1ScenarioTests
+    {
+        private const string ChannelPath = "Assets/_Game/Data/Events/ChapterStateChanged.asset";
+        private const string GatewayAnchorPath = "Assets/_Game/Data/Anchors/InputGatewayAnchor.asset";
+        private const float TimeScale = 1f;
+
+        private readonly List<KeyValuePair<ChapterState, float>> states = new List<KeyValuePair<ChapterState, float>>();
+        private IntEventChannel channel;
+        private float memoryShown = -1f;
+        private InputGateway gateway;
+
+        private void OnState(int state)
+        {
+            states.Add(new KeyValuePair<ChapterState, float>((ChapterState)state, Time.time));
+        }
+
+        private ChapterState Current => states.Count == 0 ? ChapterState.None : states[states.Count - 1].Key;
+
+        [SetUp]
+        public void ResetRun()
+        {
+            states.Clear();
+            memoryShown = -1f;
+            radio = null;
+            gateway = null;
+            diagnostics = null;
+        }
+
+        private static bool IsGameScene(Scene s)
+        {
+            return s.name == "Persistent" || s.name == ChapterScenes.Intro || s.name == ChapterScenes.Sea ||
+                   s.name == ChapterScenes.LampRoom || s.name == ChapterScenes.Memory;
+        }
+
+        [UnityTearDown]
+        public IEnumerator UnloadGameScenes()
+        {
+            Time.timeScale = 1f;
+            // A failure mid-transition can leave a game scene still loading: let it finish (bounded), then unload all.
+            float until = Time.realtimeSinceStartup + 10f;
+            bool loading = true;
+            while (loading && Time.realtimeSinceStartup < until)
+            {
+                loading = false;
+                for (int i = 0; i < SceneManager.sceneCount; i++)
+                {
+                    Scene s = SceneManager.GetSceneAt(i);
+                    loading |= IsGameScene(s) && !s.isLoaded;
+                }
+                if (loading)
+                {
+                    yield return null;
+                }
+            }
+            var toUnload = new List<Scene>();
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                Scene s = SceneManager.GetSceneAt(i);
+                if (s.isLoaded && IsGameScene(s))
+                {
+                    toUnload.Add(s);
+                }
+            }
+            foreach (Scene s in toUnload)
+            {
+                AsyncOperation op = SceneManager.UnloadSceneAsync(s);
+                if (op != null)
+                {
+                    yield return op;
+                }
+            }
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Time.timeScale = 1f;
+            if (channel != null)
+            {
+                channel.Raised -= OnState;
+            }
+            if (gateway != null)
+            {
+                gateway.StopSimulation();
+            }
+        }
+
+        [UnityTest]
+        [Timeout(1800000)]
+        public IEnumerator Chapter1_OneRun_StatesInOrderAndDurationsInBands()
+        {
+            InputGatewayAnchor anchor = null;
+#if UNITY_EDITOR
+            channel = UnityEditor.AssetDatabase.LoadAssetAtPath<IntEventChannel>(ChannelPath);
+            anchor = UnityEditor.AssetDatabase.LoadAssetAtPath<InputGatewayAnchor>(GatewayAnchorPath);
+#else
+            Assert.Ignore("Needs the Editor (loads the channel through the AssetDatabase).");
+#endif
+            Assert.IsNotNull(channel, ChannelPath + " missing: run SceneBuilder.BuildAll.");
+            channel.Raised += OnState;
+            Time.timeScale = TimeScale;
+            Assert.IsFalse(SceneManager.GetSceneByName("Persistent").isLoaded, "Persistent already open: close it before the run.");
+            // Additive: a Single load would also unload the test runner's scene (the CLI then loses the run).
+            yield return SceneManager.LoadSceneAsync("Persistent", LoadSceneMode.Additive);
+
+            // Scene 1: the intro plays by itself.
+            yield return WaitFor(() => Current == ChapterState.IntoBoat, 90f, "intro → boat");
+            radio = InScene<FatherRadio>(SceneManager.GetSceneByName("Persistent"));
+
+            // Scenes 2–3: row from the start to the jetty.
+            yield return WaitFor(() => SceneManager.GetSceneByName(ChapterScenes.Sea).isLoaded, 10f, "Sea1 loaded");
+            Scene sea = SceneManager.GetSceneByName(ChapterScenes.Sea);
+            RowingScenarioRunner runner = InScene<RowingScenarioRunner>(sea);
+            BoatBody boat = InScene<BoatBody>(sea);
+            SeaJourneyDirector director = InScene<SeaJourneyDirector>(sea);
+            Transform jetty = InSceneByName(sea, "Jetty");
+            Transform bow = InSceneByName(sea, "Bow");
+            int linesAtBoat = radio.LinesPlayed;
+            yield return Row(runner, boat, jetty, bow, director);
+            Assert.IsTrue(director.Docked, "boat did not dock");
+            Assert.AreEqual(TutorialStep.Done, director.Tutorial.Step, "tutorial not completed (grip → straight → turn → praise)");
+            // 03-content.md §2 beats: take oars, go straight, turn, praise, listen to the bell — all heard.
+            Assert.GreaterOrEqual(radio.LinesPlayed - linesAtBoat, 5, "tutorial lines missing");
+
+            // Scene 4: the lamp puzzle.
+            yield return WaitFor(() => Current == ChapterState.Puzzle, 20f, "docking → puzzle");
+            Scene room = SceneManager.GetSceneByName(ChapterScenes.LampRoom);
+            LampPuzzleController puzzle = InScene<LampPuzzleController>(room);
+            gateway = anchor != null ? anchor.Gateway : null;
+            Assert.IsNotNull(gateway, "no InputGateway registered");
+            int linesBeforePuzzle = radio.LinesPlayed;
+            yield return SolvePuzzle(puzzle);
+            Debug.Log($"CHAPTER puzzle: {radio.LinesPlayed - linesBeforePuzzle} radio lines (check-ins included)");
+            yield return WaitFor(() => Current == ChapterState.LightOn, 10f, "puzzle → light");
+
+            // Scenes 5–7: light sequence, find the box, wind it.
+            yield return WaitFor(() => Current == ChapterState.FindKeepsake, 30f, "light → find keepsake");
+            Transform box = InSceneByName(room, "Keepsake_MusicBox");
+            Vector3 eye = new Vector3(0f, 1.2f, 1.15f);
+            gateway.SimulateHead(eye, Quaternion.LookRotation(box.position - eye));
+            KeepsakeController keepsake = InScene<KeepsakeController>(room);
+            diagnostics = () => $"box '{box.name}' at {box.position} active={box.gameObject.activeInHierarchy}, head {gateway.HeadPose.position} fwd {gateway.HeadPose.rotation * Vector3.forward}, logic visible={keepsake.Logic.BoxVisible}";
+            yield return WaitFor(() => Current == ChapterState.Keepsake, 10f, "find → keepsake");
+            diagnostics = null;
+            // First-time player: listens to "remember" and "wind it up" (3 s later), then winds.
+            yield return new WaitForSeconds(1f);
+            yield return RadioQuiet();
+            for (int i = 0; i < 12; i++)
+            {
+                keepsake.SimulateTurnKey(30f);
+                yield return null;
+            }
+            yield return WaitFor(() => Current == ChapterState.Memory, 30f, "keepsake → memory");
+            // Comfort (review 2026-12-12): the room must not vanish before the screen is black.
+            GameObject present = InSceneByName(room, "Present").gameObject;
+            Assert.IsTrue(present.activeInHierarchy, "lamp room hidden at the Memory broadcast, before the fade");
+            yield return WaitFor(() => SceneManager.GetSceneByName(ChapterScenes.Memory).isLoaded, 15f, "memory overlay loaded");
+            memoryShown = Time.time;
+            yield return null;
+            Assert.IsFalse(present.activeInHierarchy, "lamp room still shown while the memory plays (15-video-360: present-day geometry hidden)");
+            yield return WaitFor(() => Current == ChapterState.Ending, 40f, "memory → ending");
+            yield return WaitFor(() => Current == ChapterState.Title, 45f, "ending → title");
+
+            AssertRun();
+        }
+
+        private void AssertRun()
+        {
+            ChapterState[] order =
+            {
+                ChapterState.Intro, ChapterState.IntoBoat, ChapterState.RowToLighthouse, ChapterState.Docking,
+                ChapterState.Puzzle, ChapterState.LightOn, ChapterState.FindKeepsake, ChapterState.Keepsake,
+                ChapterState.Memory, ChapterState.Ending, ChapterState.Title,
+            };
+            var log = new StringBuilder("CHAPTER run (game seconds)\n");
+            for (int i = 0; i < states.Count; i++)
+            {
+                float next = i + 1 < states.Count ? states[i + 1].Value : states[i].Value;
+                log.AppendLine($"CHAPTER state {states[i].Key} at {states[i].Value:F1} s, lasted {next - states[i].Value:F1} s");
+            }
+            Debug.Log(log.ToString());
+            Assert.AreEqual(order.Length, states.Count, log.ToString());
+            for (int i = 0; i < order.Length; i++)
+            {
+                Assert.AreEqual(order[i], states[i].Key, log.ToString());
+            }
+            // Bands: 02-gameplay.md demo flow / 15-video-360.md (intro 48 s, memory 25 s), 03-content.md §5 (ending 30 s),
+            // 02-gameplay.md §6 (light sequence), dock ≤ 10 s. Player-paced parts use the first-time player model below
+            // (acts when the father has finished speaking; solves each puzzle step at the first idle check-in, §10).
+            var failures = new StringBuilder();
+            Band(failures, "intro", Span(ChapterState.Intro), 45f, 50f);
+            // Scene 2 is 30–45 s for a first-time player; this model obeys each line at once (measured 25.6 s), so only
+            // the upper bound is checked here. The lower bound needs a human playtest (11-open-questions.md).
+            Band(failures, "into the boat (tutorial, prompt player)", Span(ChapterState.IntoBoat), 0f, 45f);
+            Band(failures, "puzzle", Span(ChapterState.Puzzle), 120f, 180f);
+            Band(failures, "crossing (tutorial end → dock)", Span(ChapterState.RowToLighthouse), 60f, 90f);
+            Band(failures, "dock", Span(ChapterState.Docking), 0f, 10f);
+            Band(failures, "light", Span(ChapterState.LightOn), 15f, 20f);
+            // Keepsake: from the box being seen to the memory on screen (key turn + ~5 s of the tune + the fade).
+            float memoryEntered = Entered(ChapterState.Memory);
+            Band(failures, "keepsake (seen → memory shown)", memoryShown - Entered(ChapterState.Keepsake), 0f, 30f);
+            Band(failures, "tune before the memory", memoryShown - memoryEntered, 4.5f, 7f);
+            Band(failures, "memory (overlay shown → ending)", Entered(ChapterState.Ending) - memoryShown, 15f, 26f);
+            Band(failures, "ending", Span(ChapterState.Ending), 28f, 32f);
+            // 02-gameplay.md demo flow total: ~6–7.5 min.
+            Band(failures, "total (intro → title)", Entered(ChapterState.Title) - Entered(ChapterState.Intro), 360f, 450f);
+            Debug.Log("CHAPTER bands\n" + failures);
+            Assert.IsFalse(failures.ToString().Contains("FAIL"), failures.ToString());
+        }
+
+        private float Entered(ChapterState state)
+        {
+            for (int i = 0; i < states.Count; i++)
+            {
+                if (states[i].Key == state)
+                {
+                    return states[i].Value;
+                }
+            }
+            return -1f;
+        }
+
+        private float Span(ChapterState state)
+        {
+            for (int i = 0; i + 1 < states.Count; i++)
+            {
+                if (states[i].Key == state)
+                {
+                    return states[i + 1].Value - states[i].Value;
+                }
+            }
+            return -1f;
+        }
+
+        private static void Band(StringBuilder log, string name, float value, float min, float max)
+        {
+            bool pass = value >= min && value <= max;
+            log.AppendLine($"CHAPTER {name} value={value:F1} s band=[{min}, {max}] {(pass ? "PASS" : "FAIL")}");
+        }
+
+        /// <summary>Rows with the stroke table: 3 straight strokes, pivots ≥ 35° (the turn lesson), then steers to the jetty with pivots and straight strokes; glides in for the last metres.</summary>
+        private IEnumerator Row(RowingScenarioRunner runner, BoatBody boat, Transform jetty, Transform bow, SeaJourneyDirector director)
+        {
+            float start = Time.time;
+            float startHeading = boat.Heading;
+            int lastStroke = -1;
+            bool turned = false;
+            int straight = 0;
+            float straightDone = float.MaxValue;
+            bool turnLessonLogged = false;
+            float nextLog = start;
+            while (Current != ChapterState.Docking)
+            {
+                Vector3 to = jetty.position - bow.position;
+                to.y = 0f;
+                float distance = to.magnitude;
+                if (Time.time >= nextLog || Time.time - start >= 300f)
+                {
+                    nextLog = Time.time + 15f;
+                    Debug.Log($"CHAPTER rowing t={Time.time - start:F0} s boat {boat.transform.position:F1} heading {boat.Heading:F0} dist {distance:F1} m speed {boat.Speed:F2} playing {runner.Playing} state {Current}");
+                }
+                Assert.Less(Time.time - start, 300f, $"rowing took longer than 300 s of game time: dist {distance:F1} m, boat {boat.transform.position:F1}, speed {boat.Speed:F2}, playing {runner.Playing}");
+                if (distance < 4f)
+                {
+                    // Glide in; one gentle stroke if the boat stops short.
+                    if (runner.Playing && boat.Speed > 0.5f)
+                    {
+                        runner.Stop();
+                    }
+                    else if (!runner.Playing && boat.Speed < 0.2f)
+                    {
+                        runner.Play(RowingStrokeKind.Normal, BoatSide.Right);
+                        lastStroke = runner.Script.StrokeIndex;
+                    }
+                    else if (runner.Playing && runner.Script.StrokeIndex != lastStroke)
+                    {
+                        runner.Stop();
+                    }
+                    yield return null;
+                    continue;
+                }
+                bool boundary = !runner.Playing || runner.Script.StrokeIndex != lastStroke;
+                // First-time player in the tutorial: acts on an instruction once the father has finished it
+                // (grip → straight, after 3 strokes → turn).
+                bool waitTurnLine = straight == 3 && !turned && straightDone != float.MaxValue && Time.time - straightDone < 10f &&
+                                    (director.Tutorial.Step == TutorialStep.Straight || Busy());
+                bool waitFirstLines = straight == 0 && Busy();
+                Assert.Less(Time.time - start, 60f, $"father's first tutorial lines still playing after 60 s (queued {radio.Queued})");
+                if (straight == 3 && !turned && straightDone != float.MaxValue && !turnLessonLogged && Time.time - straightDone >= 10f)
+                {
+                    turnLessonLogged = true;
+                    Debug.Log($"CHAPTER turn lesson: no line within 10 s after the 3rd stroke (step {director.Tutorial.Step}) — pivoting anyway");
+                }
+                bool listen = !director.Tutorial.IsFinished && (waitFirstLines || waitTurnLine);
+                if (boundary && listen)
+                {
+                    if (runner.Playing)
+                    {
+                        runner.Stop();
+                    }
+                    yield return null;
+                    continue;
+                }
+                if (boundary)
+                {
+                    Vector3 forward = boat.transform.forward;
+                    forward.y = 0f;
+                    float angle = Vector3.SignedAngle(forward, to, Vector3.up);
+                    if (straight < 3)
+                    {
+                        straight++;
+                        runner.Play(RowingStrokeKind.Normal, BoatSide.Right);
+                        straightDone = float.MaxValue;
+                    }
+                    else if (!turned && straightDone == float.MaxValue)
+                    {
+                        // The third straight stroke just ended: listen for the turn lesson before pivoting.
+                        straightDone = Time.time;
+                        runner.Stop();
+                        yield return null;
+                        continue;
+                    }
+                    else if (!turned)
+                    {
+                        turned = Mathf.Abs(Mathf.DeltaAngle(startHeading, boat.Heading)) >= 35f;
+                        runner.Play(turned ? RowingStrokeKind.Normal : RowingStrokeKind.Pivot, BoatSide.Right);
+                    }
+                    // Near the jetty a small side offset is a big angle: steer only on large errors there, or the
+                    // pivots alternate in place (seen: 4 min of pivots 6 m from the tip).
+                    else if (Mathf.Abs(angle) > (distance < 20f ? 35f : 12f))
+                    {
+                        runner.Play(RowingStrokeKind.Pivot, angle > 0f ? BoatSide.Right : BoatSide.Left);
+                    }
+                    else
+                    {
+                        runner.Play(RowingStrokeKind.Normal, BoatSide.Right);
+                    }
+                    lastStroke = runner.Script.StrokeIndex;
+                }
+                yield return null;
+            }
+            runner.Stop();
+            Debug.Log($"CHAPTER rowing {Time.time - start:F1} s, boat speed at dock {boat.Speed:F2} m/s");
+        }
+
+        /// <summary>
+        /// First-time player model (02-gameplay.md §5 + §10): looks at the table, then before each of its 8 actions
+        /// (tray, match, strikes, mirror, 3 rings, lens) is stuck
+        /// until the father's first idle check-in (20 s, <see cref="HintRules"/>), hears it out, and does the step.
+        /// </summary>
+        private IEnumerator SolvePuzzle(LampPuzzleController puzzle)
+        {
+            puzzle.SimulateLookAtTable();
+            yield return Stuck();
+            puzzle.SimulateOpenTray();
+            yield return Stuck();
+            Assert.IsTrue(puzzle.SimulateTakeMatch(), "match refused with the tray open");
+            yield return Stuck();
+            puzzle.SimulateStrike();
+            yield return new WaitForSeconds(1.2f);
+            puzzle.SimulateStrike();
+            yield return Stuck();
+            puzzle.SimulateAimMirrorAtWick();
+            // Dwell 2 s on the wick (PuzzleTuning).
+            yield return new WaitForSeconds(2.5f);
+            Assert.IsTrue(puzzle.Puzzle.WickLit, "wick not lit after the mirror dwell");
+            for (int i = 0; i < 3; i++)
+            {
+                yield return Stuck();
+                puzzle.SimulatePlaceRing(i);
+            }
+            yield return Stuck();
+            puzzle.SimulateAimLensAtSea();
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(puzzle.Puzzle.IsLit, "light not lit after step 7");
+        }
+
+        private FatherRadio radio;
+
+        private bool Busy() => radio.IsSpeaking || radio.Queued > 0;
+
+        private IEnumerator RadioQuiet()
+        {
+            yield return null;
+            yield return WaitFor(() => !Busy(), 60f, "radio quiet");
+        }
+
+        /// <summary>Stuck on the step until the father's idle check-in (20 s, §10) has been heard out.</summary>
+        private IEnumerator Stuck()
+        {
+            // Let any reply to the last action finish first, so only the check-in counts as the next line.
+            yield return RadioQuiet();
+            int before = radio.LinesPlayed;
+            yield return WaitFor(() => radio.LinesPlayed > before, HintRules.Default.FirstCheckInSeconds + 5f, "idle check-in (§10: 20 s)");
+            yield return RadioQuiet();
+        }
+
+        private System.Func<string> diagnostics;
+
+        private IEnumerator WaitFor(System.Func<bool> condition, float gameSeconds, string what)
+        {
+            float start = Time.time;
+            while (!condition())
+            {
+                if (Time.time - start > gameSeconds)
+                {
+                    Assert.Fail($"{what}: not reached in {gameSeconds} s (state {Current}) {(diagnostics != null ? diagnostics() : "")}");
+                }
+                yield return null;
+            }
+        }
+
+        private static T InScene<T>(Scene scene) where T : Component
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                T found = root.GetComponentInChildren<T>(true);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+            Assert.Fail($"{scene.name}: no {typeof(T).Name}");
+            return null;
+        }
+
+        private static Transform InSceneByName(Scene scene, string name)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == name)
+                    {
+                        return t;
+                    }
+                }
+            }
+            Assert.Fail($"{scene.name}: no {name}");
+            return null;
+        }
+    }
+}

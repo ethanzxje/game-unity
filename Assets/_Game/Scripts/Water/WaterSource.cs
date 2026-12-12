@@ -21,6 +21,9 @@ namespace MyVrGame.Water
         public float LevelY => levelY;
         public WaterQuery Query => query;
 
+        /// <summary>True when this scene's water has the current lane (physics and the baked flow the shader draws).</summary>
+        public bool HasCurrent => lane.enabled;
+
         /// <summary>The query the anchor holds while enabled (built on demand, so tests can read it without a scene).</summary>
         public WaterQuery BuildQuery()
         {

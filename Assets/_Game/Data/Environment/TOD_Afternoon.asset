@@ -38,10 +38,21 @@ MonoBehaviour:
     CloudFade: 0.14
     CloudSilver: 1.1
     CloudYaw: 0
+    CloudPhoto: 0
+    CloudExposure: 0
+    CloudSaturation: 0
+    CloudContrast: 0
+    CloudSpeed: 0.03
+    CloudHideDir: {x: 0, y: 0, z: 0}
+    CloudHideRadius: 0
+    CloudHideFill: {x: 0, y: 0, z: 0}
     Stars: 0
+    StarDome: 0
+    MoonDisc: 0
     FogStart: 50
     FogEnd: 400
     AmbientSky: {r: 0.7254902, g: 0.6627451, b: 0.827451, a: 1}
     AmbientEquator: {r: 0.9647059, g: 0.7882353, b: 0.65882355, a: 1}
     AmbientGround: {r: 0.12156863, g: 0.36078432, b: 0.36862746, a: 1}
   reflection: {fileID: 8900000, guid: dfab820e635b97903bc2846c94b2c793, type: 3}
+  cloudSky: {fileID: 0}

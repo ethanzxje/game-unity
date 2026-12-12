@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c8095b368998f0d8e1dcb05f4599fb, type: 3}
+  m_Name: TOD_StarryNight
+  m_EditorClassIdentifier: MyVrGame.Environment::MyVrGame.Environment.TimeOfDayPreset
+  values:
+    SunElevation: 50
+    SunAzimuth: 220
+    SunLightColor: {r: 0.62352943, g: 0.6901961, b: 0.84705883, a: 1}
+    SunIntensity: 0.4
+    ShadowStrength: 1
+    SkyTop: {r: 0.02745098, g: 0.047058824, b: 0.11764706, a: 1}
+    SkyHorizon: {r: 0.10980392, g: 0.15294118, b: 0.28235295, a: 1}
+    SkyBelowHorizon: {r: 0.023529412, g: 0.039215688, b: 0.09411765, a: 1}
+    HorizonSharpness: 2.5
+    SunGlowColor: {r: 0.62352943, g: 0.6901961, b: 0.84705883, a: 1}
+    SunGlow: 0.1
+    SunGlowSize: 24
+    SunHalo: 0
+    SunDiskColor: {r: 0.62352943, g: 0.6901961, b: 0.84705883, a: 1}
+    SunDisk: 0
+    SunDiskSize: 1.1
+    AntiSunColor: {r: 0.10980392, g: 0.15294118, b: 0.28235295, a: 1}
+    AntiSun: 0
+    CloudLit: {r: 0.54901963, g: 0.61960787, b: 0.8784314, a: 1}
+    CloudShade: {r: 0.54901963, g: 0.61960787, b: 0.8784314, a: 1}
+    CloudCoverage: 1
+    CloudOpacity: 0.7
+    CloudFade: 0.05
+    CloudSilver: 0
+    CloudYaw: 0
+    CloudPhoto: 1
+    CloudExposure: 3
+    CloudSaturation: 0.35
+    CloudContrast: 1
+    CloudSpeed: 0.03
+    CloudHideDir: {x: 0, y: 0, z: 0}
+    CloudHideRadius: 0
+    CloudHideFill: {x: 0, y: 0, z: 0}
+    Stars: 0
+    StarDome: 1
+    MoonDisc: 0
+    FogStart: 150
+    FogEnd: 700
+    AmbientSky: {r: 0.17254902, g: 0.22745098, b: 0.38431373, a: 1}
+    AmbientEquator: {r: 0.13333334, g: 0.1764706, b: 0.29803923, a: 1}
+    AmbientGround: {r: 0.039215688, g: 0.0627451, b: 0.13333334, a: 1}
+  reflection: {fileID: 8900000, guid: d1395b085384a4288a24069ec1eade03, type: 3}
+  cloudSky: {fileID: 8900000, guid: 5dd9d8204a1c74adaa8e75b959b691d4, type: 3}

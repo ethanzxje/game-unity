@@ -36,5 +36,16 @@ namespace MyVrGame.Controls.Tests
             Assert.IsFalse(h.GripHeld);
             Assert.IsFalse(gate.AcceptsInput, "menu button and haptics ignored");
         }
+    
+        [Test]
+        public void Apply_FocusLost_PrimaryButtonReleased()
+        {
+            // The radio (hold A) must not keep recording while the system menu has focus.
+            var gate = new InputFocusGate { HasFocus = false };
+            HandState h = Gripping();
+            h.PrimaryButton = true;
+            gate.Apply(ref h);
+            Assert.IsFalse(h.PrimaryButton);
+        }
     }
 }

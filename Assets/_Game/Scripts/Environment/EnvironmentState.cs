@@ -5,7 +5,7 @@ namespace MyVrGame.Environment
 {
     /// <summary>
     /// Everything one time-of-day preset sets (04-art-direction.md "Mood per time of day"): sun, sky gradient, sun
-    /// disk and glow, belt of Venus, relit cloud layer, stars, fog, ambient. Plain values, no Unity objects, so a
+    /// disk and glow, belt of Venus, relit or HDRI cloud layer, stars, night sky meshes, fog, ambient. Plain values, no Unity objects, so a
     /// blend of two presets is a pure function (<see cref="Lerp"/>). Colors are authored in sRGB (Inspector) and
     /// blended in linear space. The fog color is not stored: it is always the horizon color, so the far water meets
     /// the sky without a seam (04 "Mist").
@@ -61,9 +61,30 @@ namespace MyVrGame.Environment
         [Tooltip("Turn of the cloud layer around Y, degrees: each preset shows another part of the sky.")]
         public float CloudYaw;
 
+        [Header("Photo clouds (RowingGame's HDRI cloud layer instead of the relit mask)")]
+        [Tooltip("≥ 0.5 = draw the HDRI cloud sky (tint = Cloud Lit, strength = Cloud Opacity) instead of the relit mask.")]
+        [Range(0f, 1f)] public float CloudPhoto;
+        public float CloudExposure;
+        public float CloudSaturation;
+        public float CloudContrast;
+        [Tooltip("Drift of the cloud layer around the player, degrees per second (kept slow: the sky must never read as the world turning).")]
+        public float CloudSpeed;
+        [Tooltip("Hide the HDRI's painted sun / moon where the preset has its own: its direction in the HDRI's own space (before the yaw). Zero = keep it.")]
+        public Vector3 CloudHideDir;
+        [Tooltip("Radius of the soft clearing over the hidden painted sun / moon, degrees.")]
+        public float CloudHideRadius;
+        [Tooltip("Fill of the clearing: the HDRI sky color around the painted sun / moon (linear, as measured on the HDRI).")]
+        public Vector3 CloudHideFill;
+
         [Header("Stars")]
         [Tooltip("0 = no stars.")]
         public float Stars;
+
+        [Header("Night sky props (RowingGame's star dome and moon disc meshes)")]
+        [Tooltip("≥ 0.5 = show the star dome.")]
+        [Range(0f, 1f)] public float StarDome;
+        [Tooltip("≥ 0.5 = show the moon disc where the light comes from (the directional light is the moon at night).")]
+        [Range(0f, 1f)] public float MoonDisc;
 
         [Header("Fog (color = horizon color)")]
         public float FogStart;
@@ -76,6 +97,15 @@ namespace MyVrGame.Environment
 
         /// <summary>Fog color (sRGB, like RenderSettings.fogColor): the horizon color.</summary>
         public Color FogColor => SkyHorizon;
+
+        /// <summary>The HDRI (photo) cloud layer is drawn instead of the relit mask.</summary>
+        public bool UsesPhotoClouds => CloudPhoto >= 0.5f;
+
+        /// <summary>The star dome mesh is shown.</summary>
+        public bool ShowsStarDome => StarDome >= 0.5f;
+
+        /// <summary>The moon disc mesh is shown.</summary>
+        public bool ShowsMoonDisc => MoonDisc >= 0.5f;
 
         /// <summary>
         /// Blend of <paramref name="a"/> and <paramref name="b"/> at <paramref name="t"/> (clamped to 0..1). t = 0 and
@@ -117,6 +147,20 @@ namespace MyVrGame.Environment
             s.CloudFade = Mathf.Lerp(a.CloudFade, b.CloudFade, t);
             s.CloudSilver = Mathf.Lerp(a.CloudSilver, b.CloudSilver, t);
             s.CloudYaw = Mathf.Repeat(Mathf.LerpAngle(a.CloudYaw, b.CloudYaw, t), 360f);
+            // The cloud kind cannot blend (one shader variant): it switches at the middle of the blend.
+            s.CloudPhoto = t < 0.5f ? a.CloudPhoto : b.CloudPhoto;
+            s.CloudExposure = Mathf.Lerp(a.CloudExposure, b.CloudExposure, t);
+            s.CloudSaturation = Mathf.Lerp(a.CloudSaturation, b.CloudSaturation, t);
+            s.CloudContrast = Mathf.Lerp(a.CloudContrast, b.CloudContrast, t);
+            // Everything tied to one HDRI switches with it: the drift (a blended speed would spin the layer, the
+            // angle is time x speed), the clearing over its painted sun, and the night sky meshes.
+            bool first = t < 0.5f;
+            s.CloudSpeed = first ? a.CloudSpeed : b.CloudSpeed;
+            s.CloudHideDir = first ? a.CloudHideDir : b.CloudHideDir;
+            s.CloudHideRadius = first ? a.CloudHideRadius : b.CloudHideRadius;
+            s.CloudHideFill = first ? a.CloudHideFill : b.CloudHideFill;
+            s.StarDome = first ? a.StarDome : b.StarDome;
+            s.MoonDisc = first ? a.MoonDisc : b.MoonDisc;
             s.Stars = Mathf.Lerp(a.Stars, b.Stars, t);
             s.FogStart = Mathf.Lerp(a.FogStart, b.FogStart, t);
             s.FogEnd = Mathf.Lerp(a.FogEnd, b.FogEnd, t);

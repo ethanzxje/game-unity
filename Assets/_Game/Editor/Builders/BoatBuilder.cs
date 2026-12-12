@@ -360,16 +360,9 @@ namespace MyVrGame.EditorTools.Builders
             so.FindProperty("side").enumValueIndex = (int)side;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // Teaching aid: a ball on the handle where the hand belongs; it swells while the blade is in the water.
-            GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            marker.name = "HandleMarker";
-            UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());
-            marker.transform.SetParent(go.transform, false);
-            marker.transform.localPosition = new Vector3(0f, tuning.Inboard, 0f);
-            MeshRenderer markerRenderer = marker.GetComponent<MeshRenderer>();
-            markerRenderer.sharedMaterial = RowingPoolBuilder.LitMaterial("M_HandleMarker", new Color32(0xF2, 0xA5, 0x41, 0xFF), 0.4f);
-            markerRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            BuilderUtil.SetRef(marker.AddComponent<OarHandleMarker>(), "oar", oar);
+            // No handle ball (user request 2026-12-12: "remove the two lumps at the oar ends"); OarHandleMarker is
+            // kept, unused. The old material is deleted so nothing references it.
+            AssetDatabase.DeleteAsset(RowingPoolBuilder.MaterialsDir + "/M_HandleMarker.mat");
             return oar;
         }
 

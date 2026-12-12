@@ -83,5 +83,26 @@ namespace MyVrGame.Environment.Tests
             Assert.LessOrEqual(c.width, 128);
             StringAssert.Contains(name, AssetDatabase.GetAssetPath(c));
         }
+
+        // User request 2026-12-12: RowingPool takes RowingGame's sunset sky (WeatherBuilder.Region01 values).
+        [Test]
+        public void Sunset_IsRowingGameCalmDusk_WithThePhotoClouds()
+        {
+            EnvironmentState s = Load("Sunset").Values;
+            Assert.AreEqual(1f, s.CloudPhoto, "the HDRI cloud layer, not the relit mask");
+            Assert.AreEqual(14f, s.SunElevation, 0.01f);
+            Assert.AreEqual((Color)new Color32(0x7E, 0x8D, 0xB8, 0xFF), s.SkyTop);
+            Assert.AreEqual((Color)new Color32(0xF4, 0xC9, 0xA6, 0xFF), s.SkyHorizon);
+            Assert.AreEqual(0.8f, s.CloudOpacity, 1e-4f);
+            Assert.AreEqual(0.9f, s.CloudExposure, 1e-4f);
+            Assert.AreEqual(0.7f, s.CloudSaturation, 1e-4f);
+            Assert.AreEqual(60f, s.FogStart, 0.01f);
+            Assert.AreEqual(320f, s.FogEnd, 0.01f);
+            Assert.AreEqual(0f, s.SunDisk, "the HDRI paints the sun: no second disk");
+            // The HDRI's sun (-Z of the cube) sits under the scene sun: yaw = azimuth - 180 (RowingGame).
+            Assert.AreEqual(Mathf.Repeat(s.SunAzimuth - 180f, 360f), s.CloudYaw, 0.01f);
+            Assert.That(s.SunIntensity, Is.InRange(0.05f, 1.3f));
+            Assert.IsNotNull(Load("Sunset").Reflection, "reflection not baked (run the scene builder)");
+        }
     }
 }

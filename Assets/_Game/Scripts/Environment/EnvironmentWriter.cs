@@ -13,6 +13,7 @@ namespace MyVrGame.Environment
         public const string SkyShaderName = "MyVrGame/SkyGradient";
         public const string CloudsKeyword = "_CLOUDS";
         public const string StarsKeyword = "_STARS";
+        public const string PhotoCloudsKeyword = "_CLOUDS_PHOTO";
 
         public static readonly int TopColor = Shader.PropertyToID("_TopColor");
         public static readonly int HorizonColor = Shader.PropertyToID("_HorizonColor");
@@ -33,17 +34,30 @@ namespace MyVrGame.Environment
         public static readonly int CloudSilver = Shader.PropertyToID("_CloudSilver");
         public static readonly int StarBrightness = Shader.PropertyToID("_StarBrightness");
         public static readonly int CloudYaw = Shader.PropertyToID("_CloudYaw");
+        public static readonly int CloudExposure = Shader.PropertyToID("_CloudExposure");
+        public static readonly int CloudSaturation = Shader.PropertyToID("_CloudSaturation");
+        public static readonly int CloudContrast = Shader.PropertyToID("_CloudContrast");
+        public static readonly int CloudSpeed = Shader.PropertyToID("_CloudSpeed");
+        public static readonly int CloudCube = Shader.PropertyToID("_CloudCube");
+        public static readonly int CloudHole = Shader.PropertyToID("_CloudHole");
+        public static readonly int CloudHoleOuter = Shader.PropertyToID("_CloudHoleOuter");
+        public static readonly int CloudHoleColor = Shader.PropertyToID("_CloudHoleColor");
 
         /// <summary>Every property id the writer sets (tests check the shader has each one).</summary>
         public static readonly string[] PropertyNames =
         {
             "_TopColor", "_HorizonColor", "_BottomColor", "_HorizonSharpness", "_SunColor", "_SunDirection", "_SunSize",
             "_SunHalo", "_SunDiskColor", "_SunDiskCos", "_AntiSunColor", "_CloudLit", "_CloudShade", "_CloudCoverage",
-            "_CloudOpacity", "_CloudFade", "_CloudSilver", "_StarBrightness", "_CloudYaw",
+            "_CloudOpacity", "_CloudFade", "_CloudSilver", "_StarBrightness", "_CloudYaw", "_CloudExposure",
+            "_CloudSaturation", "_CloudContrast", "_CloudSpeed", "_CloudCube", "_CloudHole", "_CloudHoleOuter",
+            "_CloudHoleColor",
         };
 
-        /// <summary>Sky material values for <paramref name="s"/>; the stars keyword follows <c>Stars &gt; 0</c>.</summary>
-        public static void WriteSky(Material sky, in EnvironmentState s)
+        /// <summary>
+        /// Sky material values for <paramref name="s"/>; the stars keyword follows <c>Stars &gt; 0</c>.
+        /// <paramref name="cloudSky"/> = the preset's HDRI for the photo cloud layer (null: the material keeps its own).
+        /// </summary>
+        public static void WriteSky(Material sky, in EnvironmentState s, Cubemap cloudSky = null)
         {
             sky.SetColor(TopColor, s.SkyTop);
             sky.SetColor(HorizonColor, s.SkyHorizon);
@@ -71,21 +85,45 @@ namespace MyVrGame.Environment
             sky.SetFloat(CloudFade, s.CloudFade);
             sky.SetFloat(CloudSilver, s.CloudSilver);
             sky.SetFloat(CloudYaw, s.CloudYaw);
-            sky.SetFloat(StarBrightness, s.Stars);
-            if (sky.shader != starsShader)
+            sky.SetFloat(CloudExposure, s.CloudExposure);
+            sky.SetFloat(CloudSaturation, s.CloudSaturation);
+            sky.SetFloat(CloudContrast, s.CloudContrast);
+            sky.SetFloat(CloudSpeed, s.CloudSpeed);
+            // Clearing over the HDRI's painted sun / moon (RowingGame WeatherLook.ApplyClouds): full inside the radius,
+            // soft out to 1.6 x radius; cosines >= 2 switch it off in the shader.
+            bool hide = s.CloudHideDir.sqrMagnitude > 1e-6f;
+            Vector3 holeDir = hide ? s.CloudHideDir.normalized : Vector3.up;
+            Vector2 holeCos = SunMath.HoleCosines(hide, s.CloudHideRadius);
+            sky.SetVector(CloudHole, new Vector4(holeDir.x, holeDir.y, holeDir.z, holeCos.x));
+            sky.SetFloat(CloudHoleOuter, holeCos.y);
+            // A vector, not a color: the fill is linear HDRI data and must not be gamma-converted.
+            sky.SetVector(CloudHoleColor, new Vector4(s.CloudHideFill.x, s.CloudHideFill.y, s.CloudHideFill.z, 0f));
+            if (cloudSky != null && s.UsesPhotoClouds)
             {
-                starsShader = sky.shader;
-                starsKeyword = new LocalKeyword(starsShader, StarsKeyword);
+                sky.SetTexture(CloudCube, cloudSky);
+            }
+            sky.SetFloat(StarBrightness, s.Stars);
+            if (sky.shader != keywordShader)
+            {
+                keywordShader = sky.shader;
+                starsKeyword = new LocalKeyword(keywordShader, StarsKeyword);
+                photoKeyword = new LocalKeyword(keywordShader, PhotoCloudsKeyword);
             }
             bool starsOn = s.Stars > 0f;
             if (sky.IsKeywordEnabled(starsKeyword) != starsOn)
             {
                 sky.SetKeyword(starsKeyword, starsOn);
             }
+            bool photoOn = s.UsesPhotoClouds;
+            if (sky.IsKeywordEnabled(photoKeyword) != photoOn)
+            {
+                sky.SetKeyword(photoKeyword, photoOn);
+            }
         }
 
-        private static Shader starsShader;
+        private static Shader keywordShader;
         private static LocalKeyword starsKeyword;
+        private static LocalKeyword photoKeyword;
 
         /// <summary>Sun light: rotation, color, intensity, shadow strength.</summary>
         public static void WriteSun(Light sun, in EnvironmentState s)

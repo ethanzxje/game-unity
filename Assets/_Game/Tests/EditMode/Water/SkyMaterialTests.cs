@@ -37,6 +37,7 @@ namespace MyVrGame.Water.Tests
             }
             Assert.IsTrue(s.keywordSpace.FindKeyword(EnvironmentWriter.StarsKeyword).isValid, "_STARS");
             Assert.IsTrue(s.keywordSpace.FindKeyword(EnvironmentWriter.CloudsKeyword).isValid, "_CLOUDS");
+            Assert.IsTrue(s.keywordSpace.FindKeyword(EnvironmentWriter.PhotoCloudsKeyword).isValid, "_CLOUDS_PHOTO");
         }
 
         [Test]
@@ -70,6 +71,24 @@ namespace MyVrGame.Water.Tests
             Vector4 d = Sky().GetVector("_SunDirection");
             Assert.Greater(d.y, 0f);
             Assert.AreEqual(1f, new Vector3(d.x, d.y, d.z).magnitude, 1e-3f);
+        }
+
+        // RowingGame's sunset (user request 2026-12-12): the photo cloud layer is the Sunset HDRI on the Quest import
+        // RowingGame used (cube, no mips, <= 1024 per face, ASTC 6x6 on Android).
+        [Test]
+        public void PhotoClouds_UseTheSunsetHdri_WithinTheQuestBudget()
+        {
+            Material m = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Sky.mat");
+            Assert.IsNotNull(m, "M_Sky missing (run the scene builder)");
+            const string hdri = "Assets/_Game/Art/Textures/Sky/Sky_Sunset.exr";
+            Assert.AreEqual(hdri, AssetDatabase.GetAssetPath(m.GetTexture("_CloudCube")));
+            var ti = (TextureImporter)AssetImporter.GetAtPath(hdri);
+            Assert.AreEqual(TextureImporterShape.TextureCube, ti.textureShape);
+            Assert.IsFalse(ti.mipmapEnabled);
+            TextureImporterPlatformSettings android = ti.GetPlatformTextureSettings("Android");
+            Assert.IsTrue(android.overridden);
+            Assert.LessOrEqual(android.maxTextureSize, 1024);
+            Assert.AreEqual(TextureImporterFormat.ASTC_6x6, android.format);
         }
     }
 }

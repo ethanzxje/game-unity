@@ -27,6 +27,10 @@ version pinned at project setup), URP, OpenXR + Meta XR SDK, Input System, Test 
 | Paddle | `BladeForces` (plain C#: drag + lift per blade sample), `PaddleBody`, `PaddleGrip` (two-hand joints, reaction on the seat), `PaddleFeedback` (haptic bite/drag, ripple and drip spawns) | Core, Controls, Water, Boat | raises `BladeEnteredWater(side, speed)`, `StrokeCompleted(side, impulse)`, `HapticRequested` |
 | Environment | `TimeOfDayPreset` (SO: one look per chapter), `EnvironmentState` (plain values + `Lerp`, linear colors), `SunMath`, `EnvironmentWriter` (sky material, sun light, RenderSettings), `EnvironmentApplier` (one per content scene, the only runtime writer of sky / sun / fog / ambient / environment reflection; writes RenderSettings only while its scene is active; runtime copy of `M_Sky`) | Core | — (preset per scene; live blend through `EnvironmentApplier.SetBlend`) |
 | Comfort | vignette, recenter, first-launch comfort panel values | Core, Boat | listens `SettingsChanged` |
+| Core/Flow (Chapter 1) | `ChapterFlow` (plain C# state machine: `ChapterState` × `ChapterSignal` → `ChapterTransition` with scene action, fade, delay), `GameFlow` host (the only scene changer, always behind `ScreenFader.FadeTo(target, seconds)`), `ChapterStateVisibility` | Core | listens `IntroFinished`, `TutorialFinished`, `BoatDocked`, `LightIsLit`, `LightSequenceFinished`, `KeepsakeSeen`, `KeepsakeOpened`, `MemoryFinished`, `EndingFinished`; raises `ChapterStateChanged(int)`, `SceneLoaded` |
+| Puzzle | `LampPuzzle` (steps 0–7, mix-up lines, damp match), `MirrorAim`, `RingFit`, `LensAim`, `StrokeDetector`, `ReturnToPlace`, `TraySlide`, `KeepsakeLogic`, `GrabFollow` (plain C#); `PuzzleTuning` (SO, every §5 number + haptics); bridges `Grabbable`, `HandGrabber` (grab on `InputGateway`, no ISDK interactors — decision log), `LampPuzzleController`, `LampRoomLighting`, `KeepsakeController` | Core, Controls | raises `PuzzleStepChanged(int)`, `LightIsLit`, `LightSequenceFinished`, `KeepsakeSeen`, `KeepsakeOpened`, `RadioLineRequested(id)`, `HintContextChanged(step)`, `HapticRequested`; listens `LightIsLit`, `ChapterStateChanged` |
+| Radio | `HintSystem` (§10: on request, 3 levels, check-ins 20 s / 40 s), `LinePicker`, `IIntentClassifier` + `ISpeechToText` with stubs (no Voice SDK / LLM); `RadioLineTable` (SO from `Data/Radio/father_lines.tsv`), `FatherRadio` (persistent: line queue, static, push-to-talk on A), `RadioSpeaker` + `RadioSpeakerAnchor` (the radio of the loaded scene) | Core, Controls | listens `RadioLineRequested`, `HintContextChanged`, `ChapterStateChanged`, `RadioFadeRequested`; raises `HapticRequested` |
+| Story | `RowingTutorial`, `DockingCheck`, `CueTimeline` + `ChapterTimelines` (intro 48 s, memory 25 s, ending 30 s), `ShipTurn` (plain C#); `SeaJourneyDirector`, `Video360Player`, `EndingDirector` | Core, Controls, Boat, Rowing, Water | raises `TutorialFinished`, `BoatDocked`, `IntroFinished`, `MemoryFinished`, `EndingFinished`, `RadioFadeRequested`, `RadioLineRequested`, `HintContextChanged`; listens `StrokeCompleted`, `ChapterStateChanged` |
 
 ```mermaid
 flowchart LR
@@ -45,6 +49,10 @@ flowchart LR
 | `Persistent` | SceneBuilder | XR rig, fader, audio listener, game flow, settings | always (first in the build list) |
 | `RowingPool` | SceneBuilder | flat-water test lagoon 100 × 100 m, a current lane; no dressing (cleared 2026-12-12 for the user's redraw); fixed capture cameras | Foundation spike (paddle + water) |
 | `Sandbox` | SceneBuilder | karst lagoon + channel + cave mouth in base art | after the rowing check |
+| `Intro360` | `Video360Builder` | `VideoPlayer` → `RT_Video360` → `M_Skybox360` (`MyVrGame/Skybox360`), placeholder stills per shot, Unity-played audio, seat at the origin | chapter start (GameFlow, fade 0.5 s) |
+| `Sea1` | `Sea1Builder` | the rowing water + `BoatRig`, lighthouse 1 at 110 m with greybox jetty and bell, greybox reef, `SeaJourneyDirector`, radio speaker on the boat | after the intro (jump fade 0.5 s) |
+| `LampRoom` | `LampRoomBuilder` | lamp room (unpacked prefab), stool seat, puzzle props, keepsake music box, radio, lights + beam, sea plane + Ship1 for the ending, title card | when the boat docks (fade 0.5 s) |
+| `Memory360` | `Video360Builder` | memory 360 (overlay above `LampRoom`, which hides its `Present` root while it plays) | 5 s after the music box opens; unloaded when it ends |
 
 ## Save data
 
@@ -110,4 +118,9 @@ rules are built:
 | Boat state | `BoatBody.Speed`, `BoatBody.YawRate`, `BoatBody.Pose` |
 | Rig comfort | `RigFollower.CameraPitchRoll` (must be 0 with motion setting None); rig yaw delta = boat yaw delta, position offset constant |
 | Water level | `WaterLevel.LevelAt(x, z)` |
+| Chapter flow | `GameFlow.SimulateChapterState(state)`, `ChapterFlow.JumpTo` / `Handle(signal)` |
+| Lamp puzzle | `LampPuzzleController.SimulateLookAtTable / OpenTray / TakeMatch / Strike / AimMirrorAtWick / PlaceRing(i) / AimLensAtSea` |
+| Keepsake | `InputGateway.SimulateHead(pos, rot)` (gaze), `KeepsakeController.SimulateTurnKey(deg)` |
+| Radio | `InputGateway.SimulateHand(..., primaryButton)` (A = talk), `FatherRadio.Ask(intent)`, `FatherRadio.SimulateChapterState` |
+| Whole chapter | `Chapter1ScenarioTests` (PlayMode): rows with `RowingScenarioRunner`, solves with the seams above, prints `CHAPTER` lines |
 | Time of day | `EnvironmentApplier.SetPreset` / `SetBlend(from, to, t)` + `ApplyNow()`; Editor captures: `ViewCapture.CaptureViewsPreset(scene, dir, preset)` |

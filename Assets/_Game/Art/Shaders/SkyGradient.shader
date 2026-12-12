@@ -5,6 +5,11 @@
 // - cloud layer (_CLOUDS): one cubemap fetch of a cloud mask derived from the Stylized Skyboxes "Sunset" sky
 //   (tools/art/cloud_mask.py: R = density, G = local shading). Clouds are RELIT per preset (lit / shade color + a
 //   silver lining toward the sun), so one texture serves dawn, day, golden hour and night;
+// - photo cloud layer (_CLOUDS + _CLOUDS_PHOTO, RowingGame's region 1 "calm dusk" look, user request 2026-12-12):
+//   the Stylized Skyboxes "Sunset" HDRI itself (RGBM cube), graded (exposure, contrast, saturation, tint = _CloudLit,
+//   strength = _CloudOpacity) and faded into the gradient above the horizon - still 1 cube sample. Every RowingGame
+//   look (regions 1-7, 2026-12-12) uses this layer with its own HDRI (_CloudCube per preset); where a look has its
+//   own sun / moon the HDRI's painted one is painted over (_CloudHole, filled with the HDRI sky color around it);
 // - sun (or moon) disk with a soft edge, hidden behind clouds, plus a wide forward-scatter glow and a tight halo;
 // - stars (_STARS, night only): procedural, one hash per ~1 deg cell, ~2 px points, faded at the horizon and behind
 //   clouds;
@@ -37,6 +42,14 @@ Shader "MyVrGame/SkyGradient"
         _CloudSilver("Silver Lining", Range(0, 2)) = 0.5
         _CloudYaw("Cloud Yaw (deg)", Float) = 0
         _CloudSpeed("Cloud Drift (deg/s)", Range(0, 1)) = 0.03
+        [Toggle(_CLOUDS_PHOTO)] _CloudsPhoto("Photo Clouds (HDRI instead of the relit mask)", Float) = 0
+        [NoScaleOffset] _CloudCube("Photo Cloud Sky (cube, RGBM)", Cube) = "black" {}
+        _CloudExposure("Photo Cloud Exposure", Range(0.2, 8)) = 1
+        _CloudSaturation("Photo Cloud Saturation", Range(0, 1.5)) = 1
+        _CloudContrast("Photo Cloud Contrast (around 0.5, after exposure)", Range(0.5, 4)) = 1
+        _CloudHole("Hidden HDRI Sun/Moon (xyz = dir in HDRI space, w = cos inner radius; off = 3)", Vector) = (0, 1, 0, 3)
+        _CloudHoleOuter("Hidden HDRI Sun/Moon cos outer radius", Float) = 2
+        _CloudHoleColor("Hidden HDRI Sun/Moon fill (linear, HDRI space)", Vector) = (0, 0, 0, 0)
 
         [Toggle(_STARS)] _Stars("Stars", Float) = 0
         _StarBrightness("Star Brightness", Range(0, 2)) = 0
@@ -60,11 +73,15 @@ Shader "MyVrGame/SkyGradient"
             // during a dusk → night blend), so the build must keep every variant whatever state M_Sky was saved in.
             #pragma multi_compile_local _ _CLOUDS
             #pragma multi_compile_local _ _STARS
+            #pragma multi_compile_local _ _CLOUDS_PHOTO
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/EntityLighting.hlsl"
 
             TEXTURECUBE(_CloudMask);
             SAMPLER(sampler_CloudMask);
+            TEXTURECUBE(_CloudCube);
+            SAMPLER(sampler_CloudCube);
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _TopColor;
@@ -87,6 +104,13 @@ Shader "MyVrGame/SkyGradient"
                 float _CloudYaw;
                 float _CloudSpeed;
                 half _StarBrightness;
+                half4 _CloudCube_HDR; // decode instructions Unity fills for the cubemap (RGBM on ASTC)
+                half _CloudExposure;
+                half _CloudSaturation;
+                half _CloudContrast;
+                float4 _CloudHole;
+                float _CloudHoleOuter;
+                float4 _CloudHoleColor;
             CBUFFER_END
 
             struct Attributes
@@ -165,7 +189,22 @@ Shader "MyVrGame/SkyGradient"
             #endif
 
                 half cloudCover = 0.0h;
-            #if defined(_CLOUDS)
+                half glowCover = 0.0h; // how much the clouds dim the glow (the photo HDRI paints its own sun: none)
+            #if defined(_CLOUDS) && defined(_CLOUDS_PHOTO)
+                // RowingGame's cloud layer: the HDRI (its painted sun sits under the scene sun via _CloudYaw), graded on
+                // 0-1 after exposure, tinted, blended over the gradient with a horizon fade (horizon stays the fog color).
+                half3 photo = DecodeHDREnvironment(SAMPLE_TEXTURECUBE_LOD(_CloudCube, sampler_CloudCube, input.cloudDir, 0), _CloudCube_HDR);
+                // The HDRI's own sun / moon would double the preset's: paint it over with the HDRI sky color measured
+                // around it (cos >= 2 = off).
+                float hole = smoothstep(_CloudHoleOuter, _CloudHole.w, dot(normalize(input.cloudDir), _CloudHole.xyz));
+                photo = lerp(photo, (half3)_CloudHoleColor.rgb, (half)hole);
+                photo = saturate(photo * _CloudExposure);
+                photo = saturate((photo - 0.5h) * _CloudContrast + 0.5h);
+                half luma = dot(photo, half3(0.2126h, 0.7152h, 0.0722h));
+                photo = lerp(luma.xxx, photo, _CloudSaturation) * _CloudLit.rgb;
+                cloudCover = _CloudOpacity * smoothstep(0.0h, _CloudFade, up);
+                sky = lerp(sky, photo, cloudCover);
+            #elif defined(_CLOUDS)
                 half2 m = SAMPLE_TEXTURECUBE_LOD(_CloudMask, sampler_CloudMask, input.cloudDir, 0).rg;
                 // Coverage thins the mask from its soft edges inward (1 = the whole mask).
                 half threshold = 1.0h - _CloudCoverage;
@@ -178,6 +217,7 @@ Shader "MyVrGame/SkyGradient"
                 half fade = smoothstep(0.0h, _CloudFade, up);
                 cloudCover = dens * _CloudOpacity * fade;
                 sky = lerp(sky, cloud, cloudCover);
+                glowCover = cloudCover;
             #endif
 
             #if defined(_STARS)
@@ -192,7 +232,7 @@ Shader "MyVrGame/SkyGradient"
                 half glow = (half)(pow(c, (float)_SunSize) * _SunColor.a + pow(c, (float)_SunSize * 16.0) * _SunHalo);
                 half disk = (half)smoothstep(_SunDiskCos.y, _SunDiskCos.x, cosSun) * _SunDiskColor.a;
                 half visible = 1.0h - cloudCover;
-                color += glow * _SunColor.rgb * (1.0h - 0.5h * cloudCover) + disk * visible * _SunDiskColor.rgb;
+                color += glow * _SunColor.rgb * (1.0h - 0.5h * glowCover) + disk * visible * _SunDiskColor.rgb;
 
                 // Interleaved gradient noise, +-0.5 of an 8-bit step of the sRGB framebuffer (linear color space): dithered
                 // in an approximate gamma space (sqrt / square), so dark night skies get one code of noise, not four.

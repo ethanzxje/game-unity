@@ -18,7 +18,12 @@ namespace MyVrGame.Water
         /// <summary>Spacing never exceeds this fraction of the radius (keeps every ring at ≥ minSegments).</summary>
         public float maxSpacingPerRadius;
 
-        /// <summary>Outer radius, m: must cover the lagoon corners (50·√2 = 70.7 m) and reach the bank.</summary>
+        /// <summary>
+        /// Outer radius, m. Open sea (no bed or bank since 2026-12-12): the water must reach past the fog end of every
+        /// time-of-day preset (≤ 400 m), so its rim is fully fogged into the horizon colour, and stay inside the camera
+        /// far clip (600 m). At 80 m the rim was a visible edge: a band of water with sky below a lighthouse 110 m away
+        /// (user report 2026-12-12).
+        /// </summary>
         public float outerRadius;
 
         public int minSegments;
@@ -29,7 +34,7 @@ namespace MyVrGame.Water
             innerSpacing = 0.15f,
             growthLength = 2f,
             maxSpacingPerRadius = 0.39f,
-            outerRadius = 80f,
+            outerRadius = 580f,
             minSegments = 16,
         };
 

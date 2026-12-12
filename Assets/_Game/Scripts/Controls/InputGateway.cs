@@ -34,6 +34,8 @@ namespace MyVrGame.Controls
         [SerializeField] private BoolEventChannel inputFocusChanged;
         [Tooltip("Runtime anchor this gateway registers in, so gameplay in the content scene can read the hands.")]
         [SerializeField] private InputGatewayAnchor gatewayAnchor;
+        [Tooltip("The tracked head (OVRCameraRig CenterEyeAnchor): gameplay reads the gaze (\"in view\" checks) here.")]
+        [SerializeField] private Transform head;
 
         private readonly HandState[] hands = new HandState[2];
         private readonly HandState[] simulated = new HandState[2];
@@ -45,6 +47,29 @@ namespace MyVrGame.Controls
         private readonly InputFocusGate focus = new InputFocusGate();
         private OVRDisplay subscribedDisplay;
         private bool lastXr;
+
+        private bool headSimulated;
+        private Pose simulatedHead;
+
+        /// <summary>World pose of the head (gaze = rotation * forward); identity when no head is wired.</summary>
+        public Pose HeadPose
+        {
+            get
+            {
+                if (headSimulated)
+                {
+                    return simulatedHead;
+                }
+                return head != null ? new Pose(head.position, head.rotation) : new Pose(transform.position, transform.rotation);
+            }
+        }
+
+        /// <summary>Test seam: pose the head (gaze) from a script until <see cref="StopSimulation"/>. Gameplay never calls this.</summary>
+        public void SimulateHead(Vector3 position, Quaternion rotation)
+        {
+            headSimulated = true;
+            simulatedHead = new Pose(position, rotation);
+        }
 
         /// <summary>True while the app has input focus.</summary>
         public bool HasFocus => focus.HasFocus;
@@ -79,11 +104,21 @@ namespace MyVrGame.Controls
         /// </summary>
         public void SimulateHand(Hand hand, Vector3 position, Quaternion rotation, float grip)
         {
+            SimulateHand(hand, position, rotation, grip, 0f, false);
+        }
+
+        /// <summary>
+        /// Test seam: as above with the analog trigger and the primary button (A / X) as well. Gameplay never calls this.
+        /// </summary>
+        public void SimulateHand(Hand hand, Vector3 position, Quaternion rotation, float grip, float trigger, bool primaryButton)
+        {
             int i = (int)hand;
             isSimulated[i] = true;
             simulated[i].Position = position;
             simulated[i].Rotation = rotation;
             simulated[i].Grip = grip;
+            simulated[i].Trigger = trigger;
+            simulated[i].PrimaryButton = primaryButton;
             simulated[i].Tracked = true;
             simulated[i].RigLocalPosition = transform.InverseTransformPoint(position);
             simulated[i].RigLocalRotation = Quaternion.Inverse(transform.rotation) * rotation;
@@ -95,6 +130,7 @@ namespace MyVrGame.Controls
         /// <summary>Hand control goes back to the real controllers.</summary>
         public void StopSimulation()
         {
+            headSimulated = false;
             for (int i = 0; i < 2; i++)
             {
                 if (isSimulated[i])
@@ -104,6 +140,7 @@ namespace MyVrGame.Controls
                     hands[i].Tracked = false;
                     hands[i].Grip = 0f; // readers of the analog values must not see the scripted press either
                     hands[i].Trigger = 0f;
+                    hands[i].PrimaryButton = false;
                     hands[i].GripHeld = latches[i].Update(0f);
                 }
                 isSimulated[i] = false;
@@ -196,6 +233,7 @@ namespace MyVrGame.Controls
             s.Rotation = anchor != null ? anchor.rotation : Quaternion.identity;
             s.Grip = xr ? OVRInput.Get(OVRInput.Axis1D.PrimaryHandTrigger, controller) : 0f;
             s.Trigger = xr ? OVRInput.Get(OVRInput.Axis1D.PrimaryIndexTrigger, controller) : 0f;
+            s.PrimaryButton = xr && focus.AcceptsInput && OVRInput.Get(OVRInput.Button.One, controller);
             s.RigLocalPosition = rig.InverseTransformPoint(s.Position);
             s.RigLocalRotation = Quaternion.Inverse(rig.rotation) * s.Rotation;
             s.GripHeld = false;

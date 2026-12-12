@@ -15,6 +15,8 @@ namespace MyVrGame.Controls
         public Quaternion RigLocalRotation;
         public float Grip;
         public float Trigger;
+        /// <summary>Primary face button held (A on the right controller, X on the left): talk to the radio.</summary>
+        public bool PrimaryButton;
         public bool GripHeld;
         public bool Tracked;
     }

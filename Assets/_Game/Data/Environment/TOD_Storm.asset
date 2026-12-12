@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c8095b368998f0d8e1dcb05f4599fb, type: 3}
+  m_Name: TOD_Storm
+  m_EditorClassIdentifier: MyVrGame.Environment::MyVrGame.Environment.TimeOfDayPreset
+  values:
+    SunElevation: 40
+    SunAzimuth: 200
+    SunLightColor: {r: 0.6627451, g: 0.7607843, b: 0.76862746, a: 1}
+    SunIntensity: 0.45
+    ShadowStrength: 1
+    SkyTop: {r: 0.16862746, g: 0.2, b: 0.21960784, a: 1}
+    SkyHorizon: {r: 0.30588236, g: 0.39215687, b: 0.4, a: 1}
+    SkyBelowHorizon: {r: 0.13725491, g: 0.16862746, b: 0.18431373, a: 1}
+    HorizonSharpness: 2.5
+    SunGlowColor: {r: 0.6627451, g: 0.7607843, b: 0.76862746, a: 1}
+    SunGlow: 0.05
+    SunGlowSize: 24
+    SunHalo: 0
+    SunDiskColor: {r: 0.6627451, g: 0.7607843, b: 0.76862746, a: 1}
+    SunDisk: 0
+    SunDiskSize: 1.1
+    AntiSunColor: {r: 0.30588236, g: 0.39215687, b: 0.4, a: 1}
+    AntiSun: 0
+    CloudLit: {r: 0.5411765, g: 0.6509804, b: 0.65882355, a: 1}
+    CloudShade: {r: 0.5411765, g: 0.6509804, b: 0.65882355, a: 1}
+    CloudCoverage: 1
+    CloudOpacity: 0.92
+    CloudFade: 0.06
+    CloudSilver: 0
+    CloudYaw: 20
+    CloudPhoto: 1
+    CloudExposure: 1.6
+    CloudSaturation: 0.2
+    CloudContrast: 2.4
+    CloudSpeed: 0.25
+    CloudHideDir: {x: 0, y: 0, z: 0}
+    CloudHideRadius: 0
+    CloudHideFill: {x: 0, y: 0, z: 0}
+    Stars: 0
+    StarDome: 0
+    MoonDisc: 0
+    FogStart: 30
+    FogEnd: 220
+    AmbientSky: {r: 0.29803923, g: 0.36862746, b: 0.38431373, a: 1}
+    AmbientEquator: {r: 0.27450982, g: 0.3372549, b: 0.3529412, a: 1}
+    AmbientGround: {r: 0.11764706, g: 0.14901961, b: 0.16078432, a: 1}
+  reflection: {fileID: 8900000, guid: 7bbe0320e60bd409eaacb357f4678660, type: 3}
+  cloudSky: {fileID: 8900000, guid: 108bf24d03c7d47d2ad036f550e70bc9, type: 3}
