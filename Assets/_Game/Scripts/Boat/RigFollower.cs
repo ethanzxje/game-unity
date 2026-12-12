@@ -12,7 +12,8 @@ namespace MyVrGame.Boat
     /// None). The head recenter / height offset is applied only at start, on an explicit recenter and on resume from
     /// pause, each behind the 0.2 s fade (07-comfort.md, "Recenter and height").
     /// On foot (02-gameplay.md 4b) it instead copies the walking body: feet position + standing eye height, the body's
-    /// fixed yaw (no stick turning), rigidly; the shore controller switches modes behind its fade.
+    /// fixed yaw (no stick turning), rigidly in the horizontal; the height glides at ≤ 0.6 m/s
+    /// (<see cref="RigPoseMath.FollowHeight"/>); the shore controller switches modes behind its fade.
     /// Hierarchy: rig root (this) → <c>recenterOffset</c> → OVRCameraRig → TrackingSpace → CenterEyeAnchor (head).
     /// </summary>
     [DefaultExecutionOrder(100)]
@@ -47,6 +48,8 @@ namespace MyVrGame.Boat
         private Vector2 cameraPitchRoll;
         private Transform walkBody;
         private float walkEyeHeight;
+        private float footY;
+        private bool footYValid;
 
         /// <summary>Pitch (x) and roll (y) passed from the boat to the view, degrees. 0 with setting None.</summary>
         public Vector2 CameraPitchRoll => cameraPitchRoll;
@@ -68,6 +71,7 @@ namespace MyVrGame.Boat
         {
             walkBody = body;
             walkEyeHeight = eyeHeight;
+            footYValid = false; // behind the fade: the first frame snaps to the body's height
         }
 
         /// <summary>Back to the boat seat. Call behind a fade.</summary>
@@ -191,7 +195,14 @@ namespace MyVrGame.Boat
             {
                 cameraPitchRoll = Vector2.zero;
                 Quaternion yaw = Quaternion.Euler(0f, RigPoseMath.Yaw(walkBody.rotation), 0f);
-                transform.SetPositionAndRotation(walkBody.position + new Vector3(0f, walkEyeHeight, 0f), yaw);
+                Vector3 feet = walkBody.position;
+                // Height changes (ramps, a step, a sill) glide at ≤ 0.6 m/s instead of popping (07-comfort.md); the eye
+                // may trail the ground by ≤ 0.35 m meanwhile (hands stay tracked in rig space, which moves with it).
+                footY = footYValid
+                    ? RigPoseMath.FollowHeight(footY, feet.y, RigPoseMath.FootEyeMaxVerticalSpeed, RigPoseMath.FootEyeMaxLag, Time.deltaTime)
+                    : feet.y;
+                footYValid = true;
+                transform.SetPositionAndRotation(new Vector3(feet.x, footY + walkEyeHeight, feet.z), yaw);
                 return;
             }
             BoatSeat seat = seatAnchor != null ? seatAnchor.Seat : null;

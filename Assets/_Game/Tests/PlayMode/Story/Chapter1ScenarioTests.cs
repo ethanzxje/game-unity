@@ -183,6 +183,10 @@ namespace MyVrGame.Story.Tests
             Assert.AreEqual(TutorialStep.Done, director.Tutorial.Step, "tutorial not completed (grip → straight → turn → praise)");
             // 03-content.md §2 beats: take oars, go straight, turn, praise, listen to the bell — all heard.
             Assert.GreaterOrEqual(radio.LinesPlayed - linesAtBoat, 5, "tutorial lines missing");
+            // 06-ui-ux.md Guide cards: G01 (talk to father) is shown when the crossing starts.
+            MyVrGame.UI.GuideCardDirector guides = InScene<MyVrGame.UI.GuideCardDirector>(SceneManager.GetSceneByName("Persistent"));
+            Assert.GreaterOrEqual(guides.SeenCount, 1, "no guide card was shown on the sea");
+            Assert.AreEqual("G01", guides.SeenCard(0).Id, "first guide card on the sea");
 
             // Scene 4: the lamp puzzle.
             yield return WaitFor(() => Current == ChapterState.Puzzle, 20f, "docking → puzzle");
@@ -268,7 +272,7 @@ namespace MyVrGame.Story.Tests
             int cuts = 0;
             bool seen = false; // the intro has been on screen (fader cleared once): load jumps before it do not count
             float introStart = -1f;
-            float lastFadeOut = ChapterTimelines.Intro().Length - 4f; // the jump fade at 44 s; scene-exit jumps after it do not count
+            float lastFadeOut = ChapterTimelines.IntroJumpFadeAt; // the jump fade; scene-exit jumps after it do not count
             while (Current != ChapterState.IntoBoat)
             {
                 Assert.Less(Time.time, until, "intro → boat: timed out");
@@ -312,11 +316,11 @@ namespace MyVrGame.Story.Tests
             {
                 Assert.AreEqual(order[i], states[i].Key, log.ToString());
             }
-            // Bands: 16-scene-script.md overview (intro 45–50 s, memory 15 s: user decisions 2026-12-12), 03-content.md §5 (ending 30 s),
+            // Bands: 16-scene-script.md overview (intro 33–37 s since the 2026-12-12 cut to 35 s, memory 15 s: user decisions 2026-12-12), 03-content.md §5 (ending 30 s),
             // 02-gameplay.md §6 (light sequence), dock ≤ 10 s. Player-paced parts use the first-time player model below
             // (acts when the father has finished speaking; solves each puzzle step at the first idle check-in, §10).
             var failures = new StringBuilder();
-            Band(failures, "intro", Span(ChapterState.Intro), 45f, 50f);
+            Band(failures, "intro", Span(ChapterState.Intro), 33f, 37f);
             // Scene 2 is 30–45 s for a first-time player; this model obeys each line at once (measured 25.6 s), so only
             // the upper bound is checked here. The lower bound needs a human playtest (11-open-questions.md).
             Band(failures, "into the boat (tutorial, prompt player)", Span(ChapterState.IntoBoat), 0f, 45f);
@@ -331,8 +335,8 @@ namespace MyVrGame.Story.Tests
             // 15 s of memory + its fade back (0.5 s chapter fade).
             Band(failures, "memory (overlay shown → ending)", Entered(ChapterState.Ending) - memoryShown, 14.5f, 16.5f);
             Band(failures, "ending", Span(ChapterState.Ending), 28f, 32f);
-            // 16-scene-script.md total ≈ 6–8.5 min (user decision 2026-12-12).
-            Band(failures, "total (intro → title)", Entered(ChapterState.Title) - Entered(ChapterState.Intro), 360f, 510f);
+            // 16-scene-script.md total ≈ 5.75–8.5 min (6–8.5 min less the 13 s cut from the intro, user decision 2026-12-12).
+            Band(failures, "total (intro → title)", Entered(ChapterState.Title) - Entered(ChapterState.Intro), 345f, 510f);
             Debug.Log("CHAPTER bands\n" + failures);
             Assert.IsFalse(failures.ToString().Contains("FAIL"), failures.ToString());
         }

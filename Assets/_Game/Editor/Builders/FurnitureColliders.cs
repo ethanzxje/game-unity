@@ -11,7 +11,7 @@ namespace MyVrGame.EditorTools.Builders
     /// <see cref="HandSurfaceLayer"/>, which collides with nothing in the layer matrix: the walking body, the boat and
     /// rigidbodies pass as before, only the hands' sphere casts see them. Each surface is a child named
     /// <see cref="ChildName"/> under the object it covers, so it moves and hides with it.
-    /// The rooms' furniture is merged into one static mesh each (LampRoom Room_Static: desk, lamp pedestal, sills,
+    /// The rooms' furniture is merged into one static mesh each (LampRoom Room_Static: shelf, display table, lamp pedestal, sills,
     /// walls; WoodHouse WH_House_LOD0: desk, shelves, stove, beds), so the surface is that visible mesh itself rather
     /// than hand-measured boxes; single props get a box. Puzzle props, the lens frame and anything grabbable get none.
     /// </summary>
@@ -20,11 +20,15 @@ namespace MyVrGame.EditorTools.Builders
         public const string HandSurfaceLayer = "HandSurface";
         public const string ChildName = "HandSurface";
 
-        /// <summary>LampRoom scene objects that get a surface: the static room mesh, then single props (their own box).</summary>
+        /// <summary>
+        /// LampRoom scene objects that get a surface: the static room mesh (v3: floor, walls, pedestal, the shelf and the
+        /// display table with the loose lens panels, all part of Room_Static), then single props (their own box): our
+        /// repair table and the mirror stand's top.
+        /// </summary>
         public const string LampRoomMesh = "Room_Static";
         private static readonly string[] LampRoomProps =
         {
-            "Door_Mesh", "RepairTable", "RingTray", "MirrorStandTop",
+            "Door_Mesh", "RepairTable", "LensTable", "MirrorStandTop", "KeepsakeStandTop",
         };
 
         /// <summary>WoodHouse prefab: the visible house mesh (furniture included), then objects that copy their collider.</summary>
@@ -158,6 +162,15 @@ namespace MyVrGame.EditorTools.Builders
                 }
             }
             return count;
+        }
+
+        /// <summary>
+        /// A hand surface from <paramref name="mesh"/> under <paramref name="t"/> (moves with it), for a grabbable the hands
+        /// must not pass through (the mirror glass, user 2026-12-12). Returns the number of colliders added.
+        /// </summary>
+        public static int AddMeshSurface(Transform t, Mesh mesh)
+        {
+            return AddMesh(t, mesh, EnsureLayer());
         }
 
         private static int AddMesh(Transform t, Mesh mesh, int layer)

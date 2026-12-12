@@ -137,6 +137,21 @@ hai cách hiển thị VR:
 
 Mở thẳng một scene khác (ví dụ `Sea1` hoặc `LampRoom`) cùng với `Persistent` thì game chạy tiếp từ phần đó của chương.
 
+### Quay video cả chương mà không cần chơi
+
+Khi Unity Editor đang mở project (không ở Play mode) và máy có `ffmpeg`:
+
+```
+tools/video/record-chapter.sh            # mặc định 1920x1080, 30 fps, góc nhìn dọc 80°
+tools/video/record-chapter.sh --size 1280x720 --fps 60 --fov 90
+```
+
+Script chạy kịch bản tự chơi cả chương (`Chapter1ScenarioTests`: người chơi giả lập chèo thuyền và giải câu đố), ghi
+hình từ vị trí đầu người chơi kèm âm thanh của game, rồi ghép thành `Builds/video/chapter1-<ngày giờ>/chapter1.mp4`.
+Kết thúc bằng dòng `VIDEO OK <file>`. Lưu ý: hình ảnh do Editor trên máy tính vẽ (không phải GPU của kính), chạy lâu
+hơn thời lượng chương vì mỗi khung hình được vẽ và nén riêng, và các thao tác câu đố là giả lập nên không thấy bàn tay
+cầm đồ vật.
+
 ---
 
 ## 4. Xử lý sự cố

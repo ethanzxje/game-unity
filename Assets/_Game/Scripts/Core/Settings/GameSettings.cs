@@ -27,6 +27,8 @@ namespace MyVrGame.Core.Settings
         public VignetteLevel vignette = VignetteLevel.Off;
         // On foot (02-gameplay.md 4b, user 2026-12-12): its own vignette, Low by default; the boat's stays Off.
         public VignetteLevel onFootVignette = VignetteLevel.Low;
+        // On foot (07-comfort.md, user 2026-12-12): the stick walks where the head looks; LookAtStart is the option.
+        public WalkDirection walkDirection = WalkDirection.Look;
         public BoatMotionLevel boatMotion = BoatMotionLevel.None;
         public PaddlingMode paddling = PaddlingMode.Physical;
         // 02-gameplay.md "Rowing": Easy (blades dip themselves, course assist) is the default; Realistic is the option.
@@ -77,6 +79,10 @@ namespace MyVrGame.Core.Settings
             if (!Enum.IsDefined(typeof(VignetteLevel), onFootVignette))
             {
                 onFootVignette = VignetteLevel.Low;
+            }
+            if (!Enum.IsDefined(typeof(WalkDirection), walkDirection))
+            {
+                walkDirection = WalkDirection.Look;
             }
             if (!Enum.IsDefined(typeof(BoatMotionLevel), boatMotion))
             {

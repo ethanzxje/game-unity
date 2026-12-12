@@ -61,6 +61,7 @@ namespace MyVrGame.Shore.Tests
             cc.skinWidth = 0.02f;
             cc.minMoveDistance = 0f;
             WalkBody body = go.AddComponent<WalkBody>();
+            body.StickWalking = true; // these tests cover the walking code (off in the game, see StickWalking_OffByDefault)
             Physics.SyncTransforms();
             body.Activate(feet, 0f);
             body.ResetStatistics();
@@ -92,9 +93,9 @@ namespace MyVrGame.Shore.Tests
             float travelled = body.transform.position.z - start.z;
             Debug.Log($"WALK speed max {body.MaxSpeedSeen:F3} m/s, accel max {body.MaxAccelerationSeen:F2} m/s², 5 s → {travelled:F2} m");
             Assert.LessOrEqual(body.MaxSpeedSeen, 1.4f + 1e-3f, "07-comfort.md walk speed 1.4 m/s");
-            Assert.LessOrEqual(body.MaxAccelerationSeen, 7f + 1e-2f, "07-comfort.md walk acceleration 7 m/s²");
-            // 0.2 s ramp: distance = 1.4·5 − 1.4·0.2/2 = 6.86 m.
-            Assert.AreEqual(6.86f, travelled, 0.05f);
+            Assert.LessOrEqual(body.MaxAccelerationSeen, 30f + 0.1f, "07-comfort.md walk acceleration 30 m/s²");
+            // 1.4/30 s ramp: distance = 1.4·5 − 1.4·(1.4/30)/2 ≈ 6.967 m.
+            Assert.AreEqual(6.967f, travelled, 0.05f);
             Assert.AreEqual(0f, body.transform.position.x, 1e-3f, "no sideways drift");
         }
 
@@ -141,7 +142,7 @@ namespace MyVrGame.Shore.Tests
         }
 
         [UnityTest]
-        public IEnumerator StairRamp_ClimbedSmoothly_VerticalSpeedAtMost1()
+        public IEnumerator StairRamp_ClimbedSlowly_VerticalSpeedAtMostHalf()
         {
             // Built like the WoodHouse stairs (Quest3ArtBuilder.AddWalkRamps): deck 0.76 m, ramp top face from
             // (z 5.263, 0.76 m) up to (z 3.403, 1.90 m), low end sunk 0.15 m along the slope, flat landing to z 3.2,
@@ -160,11 +161,11 @@ namespace MyVrGame.Shore.Tests
             float maxUp = 0f;
             float lastY = body.transform.position.y;
             var spikes = new System.Text.StringBuilder();
-            Walk(body, new Vector2(0f, -1f), 4f, i =>
+            Walk(body, new Vector2(0f, -1f), 5f, i =>
             {
                 Vector3 q = body.transform.position;
                 float up = (q.y - lastY) / Dt;
-                if (up > 1.0f && spikes.Length < 600)
+                if (up > 0.55f && spikes.Length < 600)
                 {
                     spikes.Append($" [{i}: z {q.z:F3} y {q.y:F3} up {up:F2}]");
                 }
@@ -178,7 +179,78 @@ namespace MyVrGame.Shore.Tests
             Vector3 p = body.transform.position;
             Debug.Log($"WALK ramp: end y {p.y:F3} z {p.z:F2}, max vertical {maxUp:F2} m/s, ledge stops {body.LedgeStops}");
             Assert.AreEqual(1.9f, p.y, 0.08f, "reached the porch");
-            Assert.LessOrEqual(maxUp, 1.0f + 0.05f, "07-comfort.md vertical speed on foot ≤ 1.0 m/s (no step pops)");
+            Assert.LessOrEqual(maxUp, 0.5f + 0.05f, "07-comfort.md vertical speed on foot ≤ 0.5 m/s (walking slows on the ramp)");
+        }
+
+        [UnityTest]
+        public IEnumerator StickWalking_OffByDefault_FullStickDoesNotMove()
+        {
+            // 07-comfort.md (user 2026-12-12): no stick walking anywhere; the body stands where it was put.
+            Box("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
+            WalkBody body = Body(new Vector3(0f, 0f, 0f));
+            var fresh = new GameObject("FreshBody");
+            objects.Add(fresh);
+            body.StickWalking = fresh.AddComponent<WalkBody>().StickWalking; // the component's default
+            yield return null;
+            Walk(body, Vector2.zero, 0.3f); // settle
+            Vector3 start = body.transform.position;
+            Walk(body, new Vector2(0f, 1f), 2f);
+            Assert.IsFalse(body.StickWalking, "off by default");
+            Assert.LessOrEqual(Vector2.Distance(new Vector2(start.x, start.z), new Vector2(body.transform.position.x, body.transform.position.z)), 0.001f);
+            Assert.IsFalse(body.Walking);
+        }
+
+        [UnityTest]
+        public IEnumerator HalfStick_WalksAtFullSpeed_Quantized()
+        {
+            // 07-comfort.md: one walk speed; the stick's travel does not make slow, ever-changing speeds.
+            Box("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
+            WalkBody body = Body(new Vector3(0f, 0f, -10f));
+            yield return null;
+            Walk(body, new Vector2(0f, 0.45f), 1f);
+            Assert.AreEqual(1.4f, body.Speed, 1e-3f);
+        }
+
+        [UnityTest]
+        public IEnumerator BackStick_Walks60Percent()
+        {
+            Box("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
+            WalkBody body = Body(new Vector3(0f, 0f, 0f));
+            yield return null;
+            Walk(body, new Vector2(0f, -1f), 1f);
+            Assert.AreEqual(0.84f, body.Speed, 1e-3f, "07-comfort.md back/side 60 %");
+        }
+
+        [UnityTest]
+        public IEnumerator LookAtStart_TurningHeadWhileWalking_KeepsHeading()
+        {
+            Box("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
+            WalkBody body = Body(new Vector3(0f, 0f, -10f));
+            body.Direction = MyVrGame.Core.Settings.WalkDirection.LookAtStart;
+            yield return null;
+            body.Step(new Vector2(0f, 1f), 0f, Dt); // push while looking +Z
+            for (int i = 0; i < 72; i++)
+            {
+                body.Step(new Vector2(0f, 1f), 90f, Dt); // then look to the right (+X)
+                Physics.SyncTransforms();
+            }
+            Assert.AreEqual(0f, body.transform.position.x, 1e-3f, "kept walking +Z");
+            Assert.Greater(body.transform.position.z, -9f);
+        }
+
+        [UnityTest]
+        public IEnumerator Look_TurningHeadWhileWalking_Steers()
+        {
+            Box("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
+            WalkBody body = Body(new Vector3(0f, 0f, -10f));
+            yield return null;
+            body.Step(new Vector2(0f, 1f), 0f, Dt);
+            for (int i = 0; i < 72; i++)
+            {
+                body.Step(new Vector2(0f, 1f), 90f, Dt);
+                Physics.SyncTransforms();
+            }
+            Assert.Greater(body.transform.position.x, 1f, "default Look: walks where the head looks");
         }
 
         [UnityTest]

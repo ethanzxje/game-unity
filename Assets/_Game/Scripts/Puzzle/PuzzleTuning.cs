@@ -15,8 +15,11 @@ namespace MyVrGame.Puzzle
         /// defaults, so a changed number reaches the scene. 2 = 2026-12-12: ring capture zone, grab radius 15 cm.
         /// 3 = 2026-12-12: lens panels instead of rings on a spindle (socket capture, random picks).
         /// 4 = 2026-12-12: the player stands and walks in the widened lamp room: reach is measured from the head, 1.2 m.
+        /// 5 = 2026-12-12: 15 cm capture, any facing, 30 cm preview.
+        /// 6 = 2026-12-12: the modeler's lamp room v4: three nested lens pieces L/M/S, each fits only its own slot at the
+        /// hole centre (any order); the hole starts at a random yaw (<see cref="lensHoleRandom"/>).
         /// </summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         [SerializeField, HideInInspector] private int version;
 
@@ -28,21 +31,25 @@ namespace MyVrGame.Puzzle
 
         [Header("02-gameplay.md §5 parameters")]
         [Tooltip("Mirror spot dwell on the wick, s")] public float mirrorDwellSeconds = 2f;
-        [Tooltip("Mirror spot hit radius on the wick, m")] public float mirrorHitRadius = 0.03f;
-        [Tooltip("Lens panel capture: a held panel whose centre comes this close to a free socket's centre leaves the hand and goes in, m")] public float ringCaptureRadius = 0.15f;
-        [Tooltip("Lens panel capture: largest angle between the panel's outward normal and its socket's, degrees (180 = any facing; the slide turns it)")] public float ringCaptureTilt = 180f;
-        [Tooltip("Lens panel preview: within this distance of a free socket the ghost panel shows there and the hand ticks, m")] public float ringPreviewRadius = 0.30f;
-        [Tooltip("Lens panel slide onto its socket after release, s")] public float ringSlideSeconds = 0.3f;
+        [Tooltip("Mirror spot hit radius on the wick, m")] public float mirrorHitRadius = 0.07f;
+        [Tooltip("Lens piece capture: a held piece whose pivot comes this close to ITS OWN slot (LensSlot_L/M/S, all at the hole centre) leaves the hand and goes in, m")] public float ringCaptureRadius = 0.15f;
+        [Tooltip("Lens piece capture: largest angle between the piece's axis and its slot's, degrees (180 = any facing; the slide turns it)")] public float ringCaptureTilt = 180f;
+        [Tooltip("Lens piece preview: within this distance of its own slot the ghost piece shows there and the hand ticks, m")] public float ringPreviewRadius = 0.30f;
+        [Tooltip("Lens piece slide into its slot after release, s")] public float ringSlideSeconds = 0.3f;
         [Tooltip("Lens direction threshold, degrees")] public float lensAngleTolerance = 10f;
         [Tooltip("Match spark duration before it dies, s")] public float sparkSeconds = 1f;
         [Tooltip("Strikes before the father mentions the sun")] public int strikesBeforeSunLine = 2;
         [Tooltip("Object out of reach returns to its place after, s")] public float returnToPlaceSeconds = 3f;
 
-        [Header("Missing lens panels (02-gameplay.md §5: random 3 of N each load)")]
-        [Tooltip("Lowest panel centre that may go missing, m above the floor (standing reach)")] public float panelMinHeight = 0.8f;
-        [Tooltip("Highest panel centre that may go missing, m above the floor (standing reach)")] public float panelMaxHeight = 1.7f;
-        [Tooltip("Missing panels are at least this far apart around the lens, degrees")] public float panelMinSpreadDegrees = 60f;
-        [Tooltip("Seed of the random pick; 0 = a new pick every load (tests and scenarios set a number)")] public int panelSeed;
+        [Header("Lens hole (02-gameplay.md §5: the lens' hole starts at a random yaw)")]
+        [Tooltip("The hole starts facing a random direction around the room; off = it faces the door (the vendor README)")] public bool lensHoleRandom = true;
+        [Tooltip("The beam never starts within this angle of the sea direction, degrees (so step 7 is never already done); the lens turns with the hole")] public float lensStartMinAwayDegrees = 45f;
+        [Tooltip("Seed of the random hole yaw; 0 = a new yaw every load (tests and scenarios set a number)")] public int panelSeed;
+
+        [Header("Superseded by lamp room v4 (PuzzleLens is no longer placed; kept for its prefab tests)")]
+        [Tooltip("Unused: lowest panel centre that may go missing, m")] public float panelMinHeight = 0.8f;
+        [Tooltip("Unused: highest panel centre that may go missing, m")] public float panelMaxHeight = 1.7f;
+        [Tooltip("Unused: missing panels are at least this far apart, degrees")] public float panelMinSpreadDegrees = 60f;
 
         [Header("Cut plan (02-gameplay.md §5)")]
         [Tooltip("Fresnel rings to seat: 3, cut plan 1")] [Range(1, 3)] public int ringCount = 3;

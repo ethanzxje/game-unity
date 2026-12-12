@@ -1,6 +1,7 @@
 using System.Text;
 using MyVrGame.Boat;
 using MyVrGame.Controls;
+using MyVrGame.Core.Events;
 using MyVrGame.Core.Flow;
 using MyVrGame.Radio;
 using MyVrGame.Rowing;
@@ -115,6 +116,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(director, "boatDocked", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.BoatDocked));
             BuilderUtil.SetRef(director, "radioLineRequested", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.RadioLineRequested));
             BuilderUtil.SetRef(director, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
+            BuilderUtil.SetRef(director, "guideRequested", ChapterAssetsBuilder.Load<StringEventChannel>(RigBuilder.Channel("GuideRequested")));
             BuilderUtil.SetRef(director, "hapticRequested", ChapterAssetsBuilder.Load<HapticRequestEventChannel>(RigBuilder.Channel("HapticRequested")));
             BuilderUtil.SetRef(director, "lighthouse", lighthouse.transform);
             BuilderUtil.SetRef(director, "jetty", jetty);

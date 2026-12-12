@@ -11,6 +11,28 @@ namespace MyVrGame.Puzzle
         /// <summary>Palm point of a hand at <paramref name="hand"/>, with the offset in the hand's own frame.</summary>
         public static Vector3 PalmPoint(Pose hand, Vector3 palmOffset) => hand.position + hand.rotation * palmOffset;
 
+        /// <summary>
+        /// Distance from <paramref name="local"/> (object frame) to a rim circle of <paramref name="radius"/> in the local
+        /// XY plane around the origin (a round mirror's frame; its face looks along +Z), m.
+        /// </summary>
+        public static float RimDistance(Vector3 local, float radius)
+        {
+            float r = Mathf.Sqrt(local.x * local.x + local.y * local.y);
+            float dr = r - radius;
+            return Mathf.Sqrt(dr * dr + local.z * local.z);
+        }
+
+        /// <summary>Nearest point of that rim to <paramref name="local"/> (object frame); on the axis: the rim's +X point.</summary>
+        public static Vector3 RimPoint(Vector3 local, float radius)
+        {
+            float r = Mathf.Sqrt(local.x * local.x + local.y * local.y);
+            if (r < 1e-5f)
+            {
+                return new Vector3(radius, 0f, 0f);
+            }
+            return new Vector3(local.x / r * radius, local.y / r * radius, 0f);
+        }
+
         /// <summary>True when the pressed button takes an object that grabs with <paramref name="objectButton"/>.</summary>
         public static bool Accepts(GrabButton objectButton, GrabButton pressed) =>
             objectButton == GrabButton.Either || objectButton == pressed;

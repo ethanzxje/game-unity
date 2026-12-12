@@ -42,25 +42,29 @@ namespace MyVrGame.Story.Tests
         public void IntroCues_MatchTheShotTable()
         {
             CueTimeline tl = ChapterTimelines.Intro();
-            Assert.AreEqual(48f, tl.Length, 1e-4f);
-            Assert.That(tl.Length, Is.InRange(45f, 50f), "16-scene-script scene 1: 45–50 s");
-            Assert.AreEqual(13f, tl.TimeOf(ChapterTimelines.RadioClick), 1e-4f);
-            Assert.AreEqual(15f, tl.TimeOf(ChapterTimelines.IntroLine1), 1e-4f);
-            Assert.AreEqual(20f, tl.TimeOf(ChapterTimelines.IntroLine2), 1e-4f);
-            Assert.AreEqual(31f, tl.TimeOf(ChapterTimelines.IntroLine3), 1e-4f);
-            Assert.AreEqual(45f, tl.TimeOf(ChapterTimelines.JumpPulse), 1e-4f);
+            Assert.AreEqual(35f, tl.Length, 1e-4f);
+            Assert.That(tl.Length, Is.InRange(33f, 37f), "16-scene-script scene 1: 33–37 s (shortened 2026-12-12)");
+            Assert.AreEqual(6f, tl.TimeOf(ChapterTimelines.RadioClick), 1e-4f);
+            Assert.AreEqual(7.5f, tl.TimeOf(ChapterTimelines.IntroLine1), 1e-4f);
+            Assert.AreEqual(12f, tl.TimeOf(ChapterTimelines.IntroLine2), 1e-4f);
+            Assert.AreEqual(22.5f, tl.TimeOf(ChapterTimelines.IntroLine3), 1e-4f);
+            Assert.AreEqual(33.5f, tl.TimeOf(ChapterTimelines.JumpPulse), 1e-4f);
         }
 
         [Test]
-        public void IntroCues_RadioPickedUpBeforeTheClick_InTheRoomShot()
+        public void IntroCues_RadioSpeaksInTheRoomShot_LinesDoNotOverlap()
         {
             CueTimeline tl = ChapterTimelines.Intro();
             float room = tl.TimeOf(ChapterTimelines.ShotRoom);
-            float pickUp = tl.TimeOf(ChapterTimelines.RadioPickUp);
-            Assert.Less(room, pickUp);
-            Assert.Less(pickUp + 1.2f, tl.TimeOf(ChapterTimelines.RadioClick), "the lift ends before the click");
-            Assert.Less(tl.TimeOf(ChapterTimelines.IntroLine3), tl.TimeOf(ChapterTimelines.ShotCrack), "all 3 lines in the room shot");
+            Assert.Less(room + 1f, tl.TimeOf(ChapterTimelines.RadioClick), "the room is on screen before the click");
+            // Placeholder line lengths 4 / 10 / 6 s (05-audio.md): each line ends before the next cue that uses the radio.
+            Assert.LessOrEqual(tl.TimeOf(ChapterTimelines.IntroLine1) + 4f, tl.TimeOf(ChapterTimelines.IntroLine2));
+            Assert.LessOrEqual(tl.TimeOf(ChapterTimelines.IntroLine2) + 10f, tl.TimeOf(ChapterTimelines.IntroLine3));
+            Assert.LessOrEqual(tl.TimeOf(ChapterTimelines.IntroLine3) + 6f, tl.TimeOf(ChapterTimelines.ShotCrack) - 0.65f,
+                "all 3 lines end before the fade to the crack shot");
             Assert.Less(tl.TimeOf(ChapterTimelines.ShotCrack), tl.TimeOf(ChapterTimelines.WoodCrack));
+            // 4 crack stages, 0.6 s apart from the crack cue: the last one shows before the jump fade.
+            Assert.Less(tl.TimeOf(ChapterTimelines.WoodCrack) + 3 * 0.6f, ChapterTimelines.IntroJumpFadeAt);
         }
 
         [Test]
@@ -164,7 +168,7 @@ namespace MyVrGame.Story.Tests
             Assert.AreEqual(60f, ShipTurn.Yaw(0f, 60f, 9f, 8f), 1e-4f);
         }
 
-        // 15-video-360.md intro: the radio click and the static start at 0:13 — same-time cues fire in listed order.
+        // Intro: the radio click and the static start at the same time — same-time cues fire in listed order.
         [Test]
         public void Advance_TwoCuesSameTime_FireInListedOrder()
         {

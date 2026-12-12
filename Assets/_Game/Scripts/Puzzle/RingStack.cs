@@ -3,54 +3,33 @@ using UnityEngine;
 namespace MyVrGame.Puzzle
 {
     /// <summary>
-    /// Socket capture of the lens panels (02-gameplay.md §5, user 2026-12-12: the pieces fit into the big lens; replaces
-    /// the spindle). Headset feedback the same day ("when it is close, let it go in"): a held panel is taken as soon as
-    /// its centre comes near any free socket, whatever its facing; it leaves the hand, slides to the socket and locks. A panel's pose and its socket's pose are the same frame
-    /// (origin = panel centre, +Z = outward, +Y = up), so seating means matching the two poses.
+    /// Capture of the three nested lens pieces L, M and S by their own slots (02-gameplay.md §5, lamp room v4, user
+    /// 2026-12-12: any order, any facing, 15 cm). The three slots share the hole centre, so a piece is only ever tested
+    /// against the slot of its own index: a held piece within the capture radius of its slot leaves the hand, slides in and
+    /// locks. A piece's pose and its slot's pose are the same frame (the piece's pivot is the hole centre), so seating
+    /// means matching the two poses.
     /// </summary>
     public static class RingStack
     {
         /// <summary>
-        /// True when a panel centred at <paramref name="panelCentre"/> with outward normal <paramref name="panelNormal"/>
-        /// is inside the capture zone of the socket at <paramref name="socketCentre"/> facing
-        /// <paramref name="socketNormal"/>.
+        /// How close a held piece is to its OWN slot: <see cref="RingProximity.Capture"/> within
+        /// <paramref name="captureRadius"/>, <see cref="RingProximity.Preview"/> within <paramref name="previewRadius"/>
+        /// (the ghost shows), else <see cref="RingProximity.Far"/>. The axis angle must be within
+        /// <paramref name="maxAngleDegrees"/> (180 = any facing).
         /// </summary>
-        public static bool InCaptureZone(Vector3 panelCentre, Vector3 panelNormal, Vector3 socketCentre, Vector3 socketNormal,
-            RingCaptureZone zone)
+        public static RingProximity Proximity(Vector3 pieceCentre, Vector3 pieceAxis, Vector3 slotCentre, Vector3 slotAxis,
+            float captureRadius, float previewRadius, float maxAngleDegrees)
         {
-            if ((panelCentre - socketCentre).sqrMagnitude > zone.Radius * zone.Radius)
+            if (AngleDegrees(pieceAxis, slotAxis) > maxAngleDegrees)
             {
-                return false;
+                return RingProximity.Far;
             }
-            return AngleDegrees(panelNormal, socketNormal) <= zone.MaxAngleDegrees;
-        }
-
-        /// <summary>
-        /// Index of the free socket nearest to a held panel within <paramref name="radius"/> (user 2026-12-12: bring a
-        /// panel close to any gap and it goes in; any loose panel fits any missing gap), or -1 when none. The panel's
-        /// facing is checked against <paramref name="zone"/>'s angle (180° = any facing). Only the first
-        /// <paramref name="count"/> entries are read, so callers reuse preallocated arrays.
-        /// </summary>
-        public static int NearestFreeSocket(Vector3 panelCentre, Vector3 panelNormal, Vector3[] socketCentres,
-            Vector3[] socketNormals, bool[] free, int count, float radius, float maxAngleDegrees)
-        {
-            int best = -1;
-            float bestSq = radius * radius;
-            for (int j = 0; j < count; j++)
+            float sq = (pieceCentre - slotCentre).sqrMagnitude;
+            if (sq <= captureRadius * captureRadius)
             {
-                if (!free[j])
-                {
-                    continue;
-                }
-                float sq = (panelCentre - socketCentres[j]).sqrMagnitude;
-                if (sq > bestSq || AngleDegrees(panelNormal, socketNormals[j]) > maxAngleDegrees)
-                {
-                    continue;
-                }
-                best = j;
-                bestSq = sq;
+                return RingProximity.Capture;
             }
-            return best;
+            return sq <= previewRadius * previewRadius ? RingProximity.Preview : RingProximity.Far;
         }
 
         /// <summary>Angle between two directions, 0..180° (180 for a zero vector: never aligned).</summary>

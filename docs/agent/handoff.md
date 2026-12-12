@@ -1,6 +1,57 @@
 # Handoff
 
-Updated: 2026-12-12 · machine: mac (Meta XR Simulator) · branch: feat/phase-1
+Updated: 2026-12-12 · machine: mac (+quest on adb) · branch: feat/phase-1
+
+## Mac 2026-12-12 — session "Lỗi xoay gương và radio" (code DONE, VERIFY OK EditMode 801; not committed; NOT on the Quest yet)
+- Mirror (user: "không nắm được"): stand moved 0.66 → 0.49 m from the stand point (`LampRoomLayout.MirrorStandPolar` 114°, r 1.02;
+  `MirrorReachLimit` 0.52), rim reach 6 → 8 cm (`MirrorRimReach`, builder sets `Grabbable.rimReach`). BuildAll run 17:25.
+- Rowing (user: "ẩn hết tay khi chèo"): the hand that holds an oar is not drawn, no ghost (`InputGateway.SetVisualHidden`,
+  `HandVisualClamp` forceRenderingOff, `OarRig.hideHandVisuals` + `ApplyHandVisuals()`); pinning kept behind `pinHandVisuals` (off).
+- Radio: Wit `/message` returns NO intents for any text (even training phrases) → every question was I17. Added `IntentChain`:
+  Claude Haiku 5.5 (`ClaudeIntentRequest`, UnityWebRequest in `WitRadioVoice.AskClaude`, timeout 3 s) → Wit → `LocalIntentMatcher`
+  (234 phrases in `IntentUtterances`, generated from wit-utterances.en.json). Key file `radio-keys.json` {"anthropic_api_key"} in
+  persistentDataPath (Quest) or `~/.config/the-seven-lights/` (Mac): NOT present → Claude path untested live. Offline match: 9/11 samples.
+- Verify: EditMode 801 pass (RadioAiTests 19, LampRoomLayout mirror reach); PlayMode HandVisualClamp 5/5, AlwaysHeldOars 9/9. Full
+  --playmode NOT green: `Chapter1ScenarioTests` "walking still frozen after the memory" (not from this session; peer "Intro và phần
+  guide" changed timelines, Intro/Sea1 need its rebuild), scenarios xr-visibility / oars-in-hands failed with eval errors while
+  peers recompiled — re-run when the Editor is quiet. `WeatheredTextures_...` timed out once under load, passed on re-run.
+- Next: [User] Claude key file; [Quest] build APK, check mirror grab, hidden hands, radio (logcat `[Radio]`); vr-code-reviewer pass
+  not done. Open user question: replace the solid hands by ghost-only hands everywhere (recommended yes, opacity ~0.5 + depth prepass).
+- Leftovers not mine: staged `Assets/InitTestScene*.unity` (3 files from interrupted test runs).
+
+## Mac 2026-12-12 — session "Chóng mặt khi di chuyển" (walking comfort DONE in code; lamp room no-walk NOT started)
+- Done (not committed): quantized walk 1.4 m/s (stick start 0.35/stop 0.2, 30 m/s²), back/side 60 %, ramp vertical ≤ 0.5 m/s
+  (`WalkMath.SlopeSpeedCap`), eye glide ≤ 0.6 m/s lag ≤ 0.35 (`RigPoseMath.FollowHeight` in RigFollower), vignette Low 30→45 /
+  High 22→36 full while walking, setting Walk direction Look/LookAtStart (`WalkSettingsApplier`, menu row in MenuBuilder).
+  Docs: 07-comfort, 02-gameplay 4b, 06-ui-ux, decision log. Reviewer fixes applied. BuildAll run; dev APK (with lens v4) on Quest 15:58.
+- Verify: EditMode 752 pass; PlayMode WalkBodyTests 11/11 (ramp max vertical 0.50 m/s); full --playmode run in progress (scratchpad verify_pm2.log).
+- NEW user decision (2026-12-12): **no stick walking anywhere** (dock too); lamp room keeps all 7 steps, player stands fixed in front
+  of the lens hole (hole: polar 90°, r 0.72, h 1.86), matchbox/repair table, mirror, pieces L/M/S moved within arm's reach.
+  Mirror aim uses sun.forward only (no occlusion) → mirror can move. Next: WalkBody stick off (keep code), drop Walk direction
+  menu row, stand ≈ (0,0,1.2) yaw 180, re-place props in LampRoomLayout/LampRoomBuilder + tests, docs §5/4b/07, BuildAll, verify.
+- Coordination: peer `game-unity-b7` owns lamp room v4; asked it to stay off LampRoomLayout/Builder/Editor until told.
+- Peer notes: hole yaw random at load (`PuzzleTuning.lensHoleRandom`, `LampPuzzleController.PlaceHole`, `LensHoleYaw.Pick`) →
+  set false or face the stand; capture 0.15 m, ghost 0.30 m; grab reach 0.15 m to nearest point; update
+  `Quest3ArtPrefabTests.LampRoom_V4_*` (SpareLensHomes) and keep `Chapter1ScenarioTests` (SimulatePlaceRing, SimulateAimLensAtSea).
+- build.sh launch fails: APP_ID com.mystudio.myvrgame ≠ real package com.UnityTechnologies.com.unity.template.urpblank (user decision).
+
+## Mac 2026-12-12 — session "Radio AI: Wit STT + Claude Haiku 5.5" (research done, code NOT started)
+- Done: `tools/radio/wit_upload.py` (user ran it: Wit app has 22 intents + 234 utterances; /message returned no
+  intent yet = training pending). `Assets/WitConfiguration.asset` exists (client token, untracked; app info empty).
+  README radio step 3 points to the script. Lint 0. No C#/asset change → no verify needed for this session.
+- User decisions: intent classifier = **Claude Haiku 5.5** (`claude-haiku-5-5`); Wit = STT (+ its intent as fallback).
+  Key file outside repo (Mac `~/.config/the-seven-lights/radio-keys.json`, Quest `persistentDataPath` via adb push).
+- Plan: (1) plain C# `ClaudeIntentRequest` (build JSON body: system = character sheet + diary + 22 intents, cached;
+  user = transcript + step + lamps lit + last 3 Q/A; `output_config.format` json_schema enum of the 22 Wit names;
+  parse → Intent) + `RadioKeys` parser + `RadioAskFlow` (timeout 3 s → Wit intent via IntentResolver → I02); EditMode
+  tests. (2) `ClaudeIntentClient` = UnityWebRequest POST https://api.anthropic.com/v1/messages, headers x-api-key,
+  anthropic-version 2026-10-21 (no SDK: IL2CPP unsure). (3) `WitVoiceBridge`: `Oculus.Voice.AppVoiceExperience`
+  Activate() on A down / Deactivate() on release; `VoiceEvents.OnFullTranscription(string)`, `OnResponse(WitResponseNode)`
+  → `GetTranscription()`, `GetIntents()` (WitIntentData name/confidence), `OnError`; asmdef refs VoiceSDK.Runtime,
+  Meta.WitAi, Meta.WitAi.Lib. (4) IIntentClassifier async; builder wires AppVoiceExperience in Persistent. (5) decision
+  log (README radio says "no LLM at play time" → changed), verify, vr-code-reviewer.
+- Open: gitignore `Assets/WitConfiguration.asset`? (asked); Claude API key from Console (user); A also = step ashore.
+- Not mine: working tree has the lamp-room session's changes (deleted LampRoom_Wide/LR_Cloth…) — unverified.
 
 ## Mac 2026-12-12 — session "Bố cục hải đăng, texture Blender" (DONE, VERIFY OK; not committed)
 - Grip-to-hold oars: `OarRig.ReadInput` tracked = Tracked && GripHeld; easy reverse/brake = Trigger only. Tests: AlwaysHeldOarsTests (+NoGrip, +GripReleasedMidStroke), oars-in-hands.sh expects no oar held without Grip. Docs: 02-gameplay build + controls row, roadmap note, decision log.

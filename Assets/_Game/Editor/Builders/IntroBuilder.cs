@@ -16,8 +16,7 @@ namespace MyVrGame.EditorTools.Builders
     /// <summary>
     /// Builds <c>Intro</c> (scene 1, 16-scene-script.md; user decision 2026-12-12: a cut scene built in Unity, fixed
     /// third-person viewpoints joined by fades, not a 360° video): the father's WoodHouse at sunset on the open sea, the 3
-    /// dark lighthouses on the horizon (random places, one nearest to the house) in front of the porch, a greybox adult figure (the player's character, seen from the
-    /// side) at the father's desk with the radio, the floor crack stages, and the <see cref="IntroDirector"/>. The three
+    /// dark lighthouses on the horizon (random places, one nearest to the house) in front of the porch, the radio on the father's desk (no character figure: user decision 2026-12-12), the floor crack stages, and the <see cref="IntroDirector"/>. The three
     /// viewpoints are found from the model's own nodes and colliders (desk lamp, floor, crack) when the builder runs; the
     /// rig follows the seat on <c>Viewpoint</c>, which the director moves only while the screen is black. Idempotent.
     /// </summary>
@@ -26,6 +25,12 @@ namespace MyVrGame.EditorTools.Builders
         public static readonly string ScenePath = SceneBuilder.ScenesDir + "/" + ChapterScenes.Intro + ".uni" + "ty";
         /// <summary>The 360° intro scene this cut scene replaces (deleted when found).</summary>
         public static readonly string OldScenePath = SceneBuilder.ScenesDir + "/Intro360.uni" + "ty";
+        /// <summary>Materials of the removed greybox figure (deleted when found).</summary>
+        private static readonly string[] FigureMaterials =
+        {
+            "Assets/_Game/Art/Materials/Chapter1/M_IntroFigureCloth.mat",
+            "Assets/_Game/Art/Materials/Chapter1/M_IntroFigureSkin.mat",
+        };
         public const string CutFadeChannelName = "CutFadeRequested";
 
         /// <summary>House frame (the WoodHouse prefab sits at the origin, yaw 0): porch and room floor height, m.</summary>
@@ -96,27 +101,25 @@ namespace MyVrGame.EditorTools.Builders
             log.AppendLine($"intro: desk lamp {(lamp != null ? "found" : "MISSING (fallback)")} at {lampPos:F2}, desk top {desk:F2} ({(deskFound ? "raycast" : "fallback 0.78 m")})");
 
             var actors = new GameObject("Actors");
-            // The player's character (adult) standing at the desk, facing it: seen from the side by the viewpoint.
+            // No character figure (user decision 2026-12-12): the radio stays on the desk and speaks from there. The room
+            // shot still looks at the spot in front of the desk, from the side.
             Vector3 standAt = new Vector3(desk.x, FloorY, desk.z) + toRoom * 0.42f;
-            Quaternion facingDesk = Quaternion.LookRotation(-toRoom, Vector3.up);
-            Transform figure = BuildFigure(actors.transform, standAt, facingDesk);
-
-            var radioDesk = new GameObject("RadioOnDesk");
-            radioDesk.transform.SetParent(actors.transform, false);
-            radioDesk.transform.SetPositionAndRotation(desk + Vector3.up * 0.005f, Quaternion.LookRotation(toRoom, Vector3.up));
-            var radioHand = new GameObject("RadioInHand");
-            radioHand.transform.SetParent(actors.transform, false);
-            radioHand.transform.SetPositionAndRotation(standAt + facingDesk * new Vector3(0.08f, 1.18f, 0.3f),
-                Quaternion.LookRotation(toRoom, Vector3.up) * Quaternion.Euler(-20f, 0f, 0f));
-            GameObject radio = Place(actors.transform, Quest3ArtBuilder.RadioPrefab, radioDesk.transform.position, 0f, "Radio");
-            radio.transform.rotation = radioDesk.transform.rotation;
+            GameObject radio = Place(actors.transform, Quest3ArtBuilder.RadioPrefab, desk + Vector3.up * 0.005f, 0f, "Radio");
+            radio.transform.rotation = Quaternion.LookRotation(toRoom, Vector3.up);
+            for (int i = 0; i < FigureMaterials.Length; i++)
+            {
+                if (AssetDatabase.DeleteAsset(FigureMaterials[i]))
+                {
+                    log.AppendLine($"deleted {FigureMaterials[i]} (the intro has no figure)");
+                }
+            }
             AudioSource voice = ChapterAssetsBuilder.Source(radio.transform, "FatherVoice", null, true, minDistance: 0.5f, maxDistance: 10f);
 
             // The house collider is its LOD2 shell without furniture: a viewpoint checked against it alone landed inside a
             // bookshelf on the Quest (2026-12-12). Check against every visible LOD0 mesh, then remove these colliders.
             List<MeshCollider> probes = AddViewpointProbes(house.transform);
-            Physics.SyncTransforms(); // the radio and figure moved after the first sync
-            // Viewpoints: porch (sea), room (third person, 1.7 m off the figure's side), crack.
+            Physics.SyncTransforms(); // the radio moved after the first sync
+            // Viewpoints: porch (sea), room (1.7 m off the desk front, from the side), crack.
             Vector3 roomEye = FindViewpoint(standAt, toRoom, 1.7f, new[] { 55f, -55f, 75f, -75f, 35f, -35f, 0f, 100f, -100f, 125f, -125f },
                 out float roomTurn, out bool roomFound);
             Vector3 crackCentre = CrackCentre(house.transform);
@@ -137,7 +140,7 @@ namespace MyVrGame.EditorTools.Builders
             Transform porch = Pose(shots.transform, "Shot_Porch", PorchPoint, Vector3.forward);
             Transform room = Pose(shots.transform, "Shot_Room", roomEye, Flat(standAt - roomEye));
             Transform crack = Pose(shots.transform, "Shot_Crack", crackEye, Flat(crackCentre - crackEye));
-            log.AppendLine($"intro: viewpoints porch {porch.position:F2}, room {room.position:F2} ({roomTurn:F0}° off the figure's side), crack {crack.position:F2} → crack {crackCentre:F2}");
+            log.AppendLine($"intro: viewpoints porch {porch.position:F2}, room {room.position:F2} ({roomTurn:F0}° off the desk front), crack {crack.position:F2} → crack {crackCentre:F2}");
 
             var viewpoint = new GameObject("Viewpoint");
             viewpoint.transform.SetPositionAndRotation(porch.position, porch.rotation);
@@ -161,9 +164,6 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(director, "viewpoint", viewpoint.transform);
             BuilderUtil.SetRef(director, "shotRoom", room);
             BuilderUtil.SetRef(director, "shotCrack", crack);
-            BuilderUtil.SetRef(director, "radio", radio.transform);
-            BuilderUtil.SetRef(director, "radioOnDesk", radioDesk.transform);
-            BuilderUtil.SetRef(director, "radioInHand", radioHand.transform);
             BuilderUtil.SetRef(director, "music", music);
             BuilderUtil.SetRef(director, "ambience", ambience);
             BuilderUtil.SetRef(director, "voice", voice);
@@ -199,7 +199,7 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");
             }
-            log.AppendLine($"scene {ScenePath}: cut scene intro (WoodHouse, {LighthouseLayout.Count} dark lighthouses, figure {figure.name}, radio, crack stages, IntroDirector 48 s)");
+            log.AppendLine($"scene {ScenePath}: cut scene intro (WoodHouse, {LighthouseLayout.Count} dark lighthouses, radio on the desk, crack stages, IntroDirector {ChapterTimelines.IntroSeconds:F0} s)");
         }
 
         private static GameObject Place(Transform parent, string prefabPath, Vector3 position, float yaw, string name)
@@ -359,35 +359,6 @@ namespace MyVrGame.EditorTools.Builders
             var go = new GameObject("CaptureView_" + name);
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(shot.position + Vector3.up * SeatedEye, shot.rotation);
-        }
-
-        /// <summary>Greybox adult figure (1.72 m) from primitives, no colliders: a placeholder until a character model exists.</summary>
-        private static Transform BuildFigure(Transform parent, Vector3 feet, Quaternion facing)
-        {
-            var root = new GameObject("Figure_Placeholder");
-            root.transform.SetParent(parent, false);
-            root.transform.SetPositionAndRotation(feet, facing);
-            Material cloth = LampRoomBuilder.Lit("M_IntroFigureCloth", new Color(0.29f, 0.33f, 0.38f), 0.85f);
-            Material skin = LampRoomBuilder.Lit("M_IntroFigureSkin", new Color(0.62f, 0.47f, 0.38f), 0.7f);
-            Part(root.transform, PrimitiveType.Capsule, "Legs", new Vector3(0f, 0.45f, 0f), new Vector3(0.3f, 0.45f, 0.22f), Vector3.zero, cloth);
-            Part(root.transform, PrimitiveType.Capsule, "Body", new Vector3(0f, 1.18f, 0f), new Vector3(0.38f, 0.33f, 0.24f), Vector3.zero, cloth);
-            Part(root.transform, PrimitiveType.Sphere, "Head", new Vector3(0f, 1.6f, 0f), new Vector3(0.2f, 0.24f, 0.21f), Vector3.zero, skin);
-            // Arms reach forward to chest height (the radio is held there after the pick-up).
-            Part(root.transform, PrimitiveType.Capsule, "ArmL", new Vector3(-0.17f, 1.22f, 0.16f), new Vector3(0.08f, 0.22f, 0.08f), new Vector3(70f, 0f, 0f), cloth);
-            Part(root.transform, PrimitiveType.Capsule, "ArmR", new Vector3(0.17f, 1.22f, 0.16f), new Vector3(0.08f, 0.22f, 0.08f), new Vector3(70f, 0f, 0f), cloth);
-            return root.transform;
-        }
-
-        private static void Part(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Vector3 euler, Material mat)
-        {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localRotation = Quaternion.Euler(euler);
-            go.transform.localScale = scale;
-            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
     }
 }

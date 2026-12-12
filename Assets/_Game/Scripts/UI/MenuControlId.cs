@@ -22,5 +22,8 @@ namespace MyVrGame.UI
         Calibrate,
         ConfirmYes,
         ConfirmNo,
+        // Appended (serialized as ints in the menu prefab): keep the values above unchanged.
+        WalkDirectionLook,
+        WalkDirectionLookAtStart,
     }
 }

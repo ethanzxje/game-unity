@@ -80,7 +80,7 @@ than 1 s the card slides back in front at 45 °/s (never follows each head movem
 
 | Card | Status | Shown when | Hidden when |
 |---|---|---|---|
-| G01 Talk to father (A · right controller) | **live** in `RowingPool` as a stand-in: shown 8 s after the scene is loaded, anchored to the boat, front left (scene 3 trigger "after father line (1)" waits for the dialogue system) | `GuideRequested("G01")` | A held ≥ 1 s then released, or 10 s |
+| G01 Talk to father (A · right controller) | **live** in `Sea1` (2026-12-12): `SeaJourneyDirector` requests it when the rowing tutorial finishes (start of scene 3), anchored to the boat, front left; the `RowingPool` stand-in (8 s after load) is kept for the sandbox | `GuideRequested("G01")` | A held ≥ 1 s then released, or 10 s |
 | G02–G09 | data only (texts from the sheet); their objects do not exist yet | `GuideRequested(id)` from the lamp-room objects | `GuideDone(id)` from those objects, or their timeout |
 
 The controller drawings (column E) are Rose's art; until they are in the project the card shows the button chip

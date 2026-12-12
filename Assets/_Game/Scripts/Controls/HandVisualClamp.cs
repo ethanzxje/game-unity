@@ -9,6 +9,7 @@ namespace MyVrGame.Controls
     /// layer, stops at what it hits and slides along it (<see cref="HandSurfaceMath"/>); the hand visual is shifted by
     /// the difference, its rotation stays the tracked one. Beyond the ghost limit (07-comfort.md, 30 mm, as for the
     /// oars) a faint ghost hand is drawn at the tracked pose: the same skinned mesh and bones, moved back in the shader.
+    /// A hand the gateway marks hidden (it holds an oar, <see cref="InputGateway.SetVisualHidden"/>) is not drawn at all.
     /// Grabbing, oars and haptics keep reading the tracked pose; the camera rig is never touched.
     /// Only colliders on the hand surface layer count (built by the editor's FurnitureColliders): the boat, the oars,
     /// grabbable props and the player's own body are not on it, so rowing looks exactly as before (offset zero).
@@ -61,6 +62,7 @@ namespace MyVrGame.Controls
         private readonly bool[] valid = new bool[2];
         private readonly bool[] shifted = new bool[2];
         private readonly bool[] ghostShown = new bool[2];
+        private readonly bool[] hiddenApplied = new bool[2];
         private readonly Mesh[] boundMesh = new Mesh[2];
         private readonly Transform[] boundProbe = new Transform[2];
         private MaterialPropertyBlock block;
@@ -115,6 +117,28 @@ namespace MyVrGame.Controls
         {
             Release(0);
             Release(1);
+            ApplyHidden(0, false);
+            ApplyHidden(1, false);
+        }
+
+        /// <summary>True while <paramref name="hand"/>'s hand is not drawn at the gateway's request (holding an oar).</summary>
+        public bool Hidden(Hand hand)
+        {
+            return hiddenApplied[(int)hand];
+        }
+
+        /// <summary>Draw or stop drawing hand <paramref name="i"/> without touching what Meta's hand toggles (enabled).</summary>
+        private void ApplyHidden(int i, bool hidden)
+        {
+            if (hiddenApplied[i] == hidden)
+            {
+                return;
+            }
+            hiddenApplied[i] = hidden;
+            if (sources[i] != null)
+            {
+                sources[i].forceRenderingOff = hidden;
+            }
         }
 
         private void LateUpdate()
@@ -134,13 +158,18 @@ namespace MyVrGame.Controls
             {
                 return;
             }
-            if (!state.Tracked || !visual.gameObject.activeInHierarchy)
+            // Holding an oar (user 2026-12-12): no hand and no ghost are drawn; it comes back at the tracked pose.
+            bool hidden = gateway.IsVisualHidden((Hand)i);
+            ApplyHidden(i, hidden);
+            if (hidden || !state.Tracked || !visual.gameObject.activeInHierarchy)
             {
                 Release(i);
                 return;
             }
             Vector3 target = state.Position + state.Rotation * palmOffset;
-            Vector3 solved = Resolve(i, target);
+            // Attached (on an oar handle): the palm is drawn on the handle; past the ghost limit the ghost shows the real hand.
+            bool pinned = gateway.TryGetVisualAttach((Hand)i, out Vector3 attach);
+            Vector3 solved = pinned ? attach : Resolve(i, target);
             Vector3 shift = solved - target;
             float distance = shift.magnitude;
             if (distance < HandSurfaceMath.MinMove)

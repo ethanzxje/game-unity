@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace MyVrGame.Core.Tests
 {
-    /// <summary>07-comfort.md "Vignette on foot": strength ∝ speed share; Low clear ≤ 40° / dark ≥ 55°, High 28° / 42°.</summary>
+    /// <summary>07-comfort.md "Vignette on foot": strength ∝ motion share; Low clear ≤ 30° / dark ≥ 45°, High 22° / 36°.</summary>
     public sealed class VignetteMathTests
     {
         private const float Tol = 1e-4f;
@@ -43,19 +43,27 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
-        public void Angles_Low_40To55()
+        public void Angles_Low_30To45()
         {
             VignetteMath.Angles(VignetteLevel.Low, out float clear, out float dark);
-            Assert.AreEqual(40f, clear, Tol);
-            Assert.AreEqual(55f, dark, Tol);
+            Assert.AreEqual(30f, clear, Tol);
+            Assert.AreEqual(45f, dark, Tol);
         }
 
         [Test]
-        public void Angles_High_28To42()
+        public void Angles_Low_FullyDarkInsideQuest3View()
+        {
+            // Quest 3 per-eye half-angles are ≈ 45–55°: the dark edge must sit at or inside 45° to be seen at all.
+            VignetteMath.Angles(VignetteLevel.Low, out _, out float dark);
+            Assert.LessOrEqual(dark, 45f);
+        }
+
+        [Test]
+        public void Angles_High_22To36()
         {
             VignetteMath.Angles(VignetteLevel.High, out float clear, out float dark);
-            Assert.AreEqual(28f, clear, Tol);
-            Assert.AreEqual(42f, dark, Tol);
+            Assert.AreEqual(22f, clear, Tol);
+            Assert.AreEqual(36f, dark, Tol);
         }
 
         [Test]

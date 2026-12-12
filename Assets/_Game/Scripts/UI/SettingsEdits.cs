@@ -61,6 +61,8 @@ namespace MyVrGame.UI
                 case MenuControlId.RowingRealistic: return Set(ref s.rowing, RowingStyle.Realistic);
                 case MenuControlId.BoatMotionNone: return Set(ref s.boatMotion, BoatMotionLevel.None);
                 case MenuControlId.BoatMotionSubtle: return Set(ref s.boatMotion, BoatMotionLevel.Subtle);
+                case MenuControlId.WalkDirectionLook: return Set(ref s.walkDirection, WalkDirection.Look);
+                case MenuControlId.WalkDirectionLookAtStart: return Set(ref s.walkDirection, WalkDirection.LookAtStart);
                 case MenuControlId.VignettePrevious:
                     return Set(ref s.onFootVignette, (VignetteLevel)Mathf.Max((int)VignetteLevel.Off, (int)s.onFootVignette - 1));
                 case MenuControlId.VignetteNext:
@@ -79,6 +81,8 @@ namespace MyVrGame.UI
                 case MenuControlId.RowingRealistic: return s.rowing == RowingStyle.Realistic;
                 case MenuControlId.BoatMotionNone: return s.boatMotion == BoatMotionLevel.None;
                 case MenuControlId.BoatMotionSubtle: return s.boatMotion == BoatMotionLevel.Subtle;
+                case MenuControlId.WalkDirectionLook: return s.walkDirection == WalkDirection.Look;
+                case MenuControlId.WalkDirectionLookAtStart: return s.walkDirection == WalkDirection.LookAtStart;
                 default: return false;
             }
         }

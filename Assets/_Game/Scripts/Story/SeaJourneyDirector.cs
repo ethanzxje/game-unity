@@ -21,6 +21,10 @@ namespace MyVrGame.Story
         [SerializeField] private VoidEventChannel boatDocked;
         [SerializeField] private StringEventChannel radioLineRequested;
         [SerializeField] private StringEventChannel hintContextChanged;
+        [Tooltip("Guide card request (06-ui-ux.md Guide cards): the card below is asked for when scene 3 starts.")]
+        [SerializeField] private StringEventChannel guideRequested;
+        [Tooltip("Guide card shown when the tutorial ends and the crossing starts (G01: talk to father).")]
+        [SerializeField] private string crossingGuideId = "G01";
         [SerializeField] private HapticRequestEventChannel hapticRequested;
         [SerializeField] private Transform lighthouse;
         [SerializeField] private Transform jetty;
@@ -181,6 +185,10 @@ namespace MyVrGame.Story
             if (hintContextChanged != null)
             {
                 hintContextChanged.Raise(SeaLineIds.CrossingContext);
+            }
+            if (guideRequested != null && !string.IsNullOrEmpty(crossingGuideId))
+            {
+                guideRequested.Raise(crossingGuideId);
             }
             if (tutorialFinished != null)
             {

@@ -55,5 +55,31 @@ namespace MyVrGame.Puzzle.Tests
             Assert.IsTrue(GrabReach.Better(0f, 0.0004f, 0f, 0.0025f));
             Assert.IsFalse(GrabReach.Better(0f, 0.0025f, 0f, 0.0004f));
         }
+
+        [Test]
+        public void RimDistance_CentreOfAMirror_IsTheRadius_OutOfRimReach()
+        {
+            // 02-gameplay.md §5 (user 2026-12-12): the mirror is taken by its rim only (reach 6 cm), not its face.
+            Assert.AreEqual(0.15f, GrabReach.RimDistance(Vector3.zero, 0.15f), 1e-5f);
+            Assert.Greater(GrabReach.RimDistance(new Vector3(0f, 0f, 0.03f), 0.15f), 0.06f, "palm on the glass centre");
+        }
+
+        [Test]
+        public void RimDistance_OnAndNearTheRim()
+        {
+            Assert.AreEqual(0f, GrabReach.RimDistance(new Vector3(0f, 0.15f, 0f), 0.15f), 1e-5f);
+            Assert.AreEqual(0.05f, GrabReach.RimDistance(new Vector3(0.15f * 0.6f, 0.15f * 0.8f, 0.05f), 0.15f), 1e-5f, "in front of the frame");
+            Assert.AreEqual(0.04f, GrabReach.RimDistance(new Vector3(-0.19f, 0f, 0f), 0.15f), 1e-5f, "just outside the frame");
+        }
+
+        [Test]
+        public void RimPoint_NearestPointOnTheRim_InThePlane()
+        {
+            Vector3 p = GrabReach.RimPoint(new Vector3(0.03f, 0.04f, 0.02f), 0.15f);
+            Assert.AreEqual(0.09f, p.x, 1e-5f);
+            Assert.AreEqual(0.12f, p.y, 1e-5f);
+            Assert.AreEqual(0f, p.z, 1e-6f);
+            Assert.AreEqual(new Vector3(0.15f, 0f, 0f), GrabReach.RimPoint(new Vector3(0f, 0f, 0.1f), 0.15f), "on the axis: a defined point");
+        }
     }
 }

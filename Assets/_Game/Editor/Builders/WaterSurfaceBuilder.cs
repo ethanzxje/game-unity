@@ -240,11 +240,13 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>The RowingPool current lane: one source for the physics (WaterSource) and the baked flow texture.</summary>
+        /// <remarks>Off since 2026-12-12 (user decision): no current anywhere; the straight lane read as a stripe across the
+        /// sea. The settings stay for a later level, and the baked texture carries no flow while it is off.</remarks>
         public static CurrentLaneSettings Lane()
         {
             return new CurrentLaneSettings
             {
-                enabled = true,
+                enabled = false,
                 laneZ = RowingPoolLayout.CurrentLaneZ,
                 coreHalfWidth = RowingPoolLayout.CurrentCoreHalfWidth,
                 rampWidth = RowingPoolLayout.CurrentRampWidth,
@@ -264,7 +266,8 @@ namespace MyVrGame.EditorTools.Builders
         /// <summary>Bake bed height, shore distance and the current into one RGBAHalf texture (see Water.shader).</summary>
         private static Texture2D BakeLagoonTexture(LagoonBed bed)
         {
-            CurrentField current = Lane().Create(); // the same lane the WaterSource gives physics
+            CurrentLaneSettings laneSettings = Lane();
+            CurrentField current = laneSettings.enabled ? laneSettings.Create() : null; // the same lane the WaterSource gives physics
             var baked = new Texture2D(LagoonTexels, LagoonTexels, TextureFormat.RGBAHalf, false, true);
             var px = new Color[LagoonTexels * LagoonTexels];
             float size = 2f * LagoonRange;
@@ -274,7 +277,7 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     float x = -LagoonRange + (i + 0.5f) * size / LagoonTexels;
                     float z = -LagoonRange + (j + 0.5f) * size / LagoonTexels;
-                    Vector2 v = current.VelocityAt(x, z);
+                    Vector2 v = current != null ? current.VelocityAt(x, z) : Vector2.zero;
                     px[j * LagoonTexels + i] = new Color(bed.HeightAt(x, z), bed.ShoreDistanceAt(x, z), v.x, v.y);
                 }
             }

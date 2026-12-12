@@ -76,9 +76,7 @@ namespace MyVrGame.EditorTools.Builders
             View(views, "V1_Forward", new Vector3(start.x, eye, start.z), Quaternion.Euler(0f, RowingPoolLayout.BoatStartYaw, 0f));
             // V2 over the side: looking down 45° over the right gunwale.
             View(views, "V2_OverSide", new Vector3(start.x + 0.3f, eye, start.z), Quaternion.Euler(45f, 90f, 0f));
-            // V3 current lane: 10 m before the lane's ramp edge, looking at it.
-            float laneEdge = RowingPoolLayout.CurrentLaneZ - RowingPoolLayout.CurrentCoreHalfWidth - RowingPoolLayout.CurrentRampWidth;
-            View(views, "V3_CurrentLane", new Vector3(0f, eye, laneEdge - 10f), Quaternion.Euler(5f, 0f, 0f));
+            // V3 (current lane) dropped with the current itself (decision log 2026-12-12).
             // V4 low sun: facing the sun (west) across open water.
             View(views, "V4_LowSun", new Vector3(0f, eye, -10f), Quaternion.Euler(0f, RowingPoolLayout.SunEuler.y + 180f, 0f));
             // V5 shore / rock: 3 m from the rock wall's face, looking at the waterline.

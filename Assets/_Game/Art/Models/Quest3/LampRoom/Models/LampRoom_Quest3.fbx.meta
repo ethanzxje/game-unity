@@ -17,11 +17,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: LR_Cloth
-    second: {fileID: 2100000, guid: c8d09c273af6cafbbbb8b1129440463a, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: LR_FloorPlate
     second: {fileID: 2100000, guid: e6c0a21ce5ffd371ea9fa80efbc96ea9, type: 2}
   - first:
@@ -54,6 +49,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: LR_RedPaint
     second: {fileID: 2100000, guid: 9a1757f24801b3920948ab2a9d9bc763, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LR_TableWood
+    second: {fileID: 2100000, guid: b51dee3eceb614c8b9b59a8502367abe, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

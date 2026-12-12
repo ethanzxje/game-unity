@@ -1,13 +1,16 @@
 using MyVrGame.Boat;
 using MyVrGame.Controls;
 using MyVrGame.Core.Events;
+using MyVrGame.Core.Settings;
 using UnityEngine;
 
 namespace MyVrGame.Shore
 {
     /// <summary>
-    /// The player's body on foot (02-gameplay.md 4b): a CharacterController moved by the left stick, head-relative,
-    /// 1.4 m/s with a 0.2 s ease (<see cref="WalkMath"/>), never off a ledge (<see cref="LedgeGuard"/>), no turning.
+    /// The player's body on foot (02-gameplay.md 4b, 07-comfort.md): a CharacterController moved by the left stick,
+    /// head-relative (or the heading at the push, <see cref="WalkDirection"/>), one fixed speed reached in a few frames
+    /// (<see cref="WalkMath"/>), slower on steep slopes so the vertical speed stays capped, never off a ledge
+    /// (<see cref="LedgeGuard"/>), no turning.
     /// Lives in the persistent scene, inactive while seated; <see cref="RigFollower"/> copies it while on foot.
     /// Raises the motion share (speed / full speed) for the comfort vignette when it changes.
     /// </summary>
@@ -20,6 +23,10 @@ namespace MyVrGame.Shore
         [Tooltip("Speed / full walk speed, 0..1, for the comfort vignette.")]
         [SerializeField] private FloatEventChannel motionChanged;
         [SerializeField] private WalkParams walk = WalkParams.Default;
+        [Tooltip("Off (user 2026-12-12): the left stick never walks; the body only stands where the game puts it.")]
+        [SerializeField] private bool stickWalking;
+        [Tooltip("Heading the stick walks along (GameSettings.walkDirection, applied by WalkSettingsApplier).")]
+        [SerializeField] private WalkDirection direction = WalkDirection.Look;
         [Tooltip("Largest drop the body steps down (m); a bigger drop is a ledge (02-gameplay.md 4b).")]
         [SerializeField] private float maxDrop = LedgeGuard.MaxDrop;
         [Tooltip("Layers that count as ground and walls.")]
@@ -30,12 +37,16 @@ namespace MyVrGame.Shore
         private const float MaxFallSpeed = 10f;
         private const float ProbeAhead = 0.1f; // m beyond the move, so the capsule does not hang over the edge
         private const float ProbeUp = 0.5f;
+        private const float SlopeProbeAhead = 0.3f; // m: the capsule (radius 0.25) meets a ramp about this far ahead
 
         private CharacterController controller;
         private Vector3 velocity;
         private float verticalSpeed;
         private float lastShare = -1f;
         private bool active;
+        private bool walking;
+        private float heading;
+        private Vector2 stickDirection;
 
         /// <summary>True while the player is on foot.</summary>
         public bool Active => active;
@@ -61,6 +72,26 @@ namespace MyVrGame.Shore
         /// <summary>Walking numbers.</summary>
         public WalkParams Params => walk;
 
+        /// <summary>
+        /// Whether the left stick walks (07-comfort.md: off, user 2026-12-12 "no walking anywhere"; the walking code stays
+        /// for a later opt-in).
+        /// </summary>
+        public bool StickWalking
+        {
+            get => stickWalking;
+            set => stickWalking = value;
+        }
+
+        /// <summary>True while the stick holds the body walking (threshold with hysteresis).</summary>
+        public bool Walking => walking;
+
+        /// <summary>Heading the stick walks along (settings).</summary>
+        public WalkDirection Direction
+        {
+            get => direction;
+            set => direction = value;
+        }
+
         public void ResetStatistics()
         {
             MaxSpeedSeen = 0f;
@@ -79,6 +110,9 @@ namespace MyVrGame.Shore
             controller.enabled = true;
             velocity = Vector3.zero;
             verticalSpeed = 0f;
+            walking = false;
+            heading = yaw;
+            stickDirection = Vector2.zero;
             active = true;
             RaiseShare(0f);
         }
@@ -88,6 +122,7 @@ namespace MyVrGame.Shore
         {
             EnsureController();
             active = false;
+            walking = false;
             velocity = Vector3.zero;
             verticalSpeed = 0f;
             Frozen = false;
@@ -108,10 +143,25 @@ namespace MyVrGame.Shore
             if (Frozen)
             {
                 velocity = Vector3.zero;
+                walking = false;
                 RaiseShare(0f);
                 return;
             }
-            Vector3 desired = WalkMath.DesiredVelocity(stick, headYaw, walk);
+            if (!stickWalking)
+            {
+                stick = Vector2.zero;
+            }
+            bool wasWalking = walking;
+            walking = WalkMath.IsWalking(stick, wasWalking, walk);
+            if (walking && !wasWalking)
+            {
+                heading = headYaw; // LookAtStart walks along the heading of the push
+                stickDirection = Vector2.zero;
+            }
+            stickDirection = walking ? WalkMath.WalkStickDirection(stick, stickDirection, walk) : Vector2.zero;
+            float yaw = direction == WalkDirection.LookAtStart ? heading : headYaw;
+            Vector3 desired = WalkMath.DesiredVelocity(stickDirection, yaw, walking, walk);
+            desired = CapOnSlope(desired);
             Vector3 next = WalkMath.StepVelocity(velocity, desired, walk.Acceleration, dt);
             MaxAccelerationSeen = Mathf.Max(MaxAccelerationSeen, (next - velocity).magnitude / dt);
             velocity = next;
@@ -134,7 +184,38 @@ namespace MyVrGame.Shore
             }
             controller.Move(move);
             MaxSpeedSeen = Mathf.Max(MaxSpeedSeen, Speed);
-            RaiseShare(walk.MaxSpeed > 0f ? Speed / walk.MaxSpeed : 0f);
+            // Full vignette whenever the stick holds the body walking (also slowed on a ramp or at a wall); after the
+            // release it fades with the speed over the brief stop.
+            float minWalk = walk.MinWalkSpeed;
+            RaiseShare(walking ? 1f : (minWalk > 0f ? Mathf.Clamp01(Speed / minWalk) : 0f));
+        }
+
+        /// <summary>
+        /// Slows the desired velocity on a ramp so the vertical speed stays ≤ <see cref="WalkParams.MaxVerticalSpeed"/>
+        /// (07-comfort.md): the ground under the feet and just ahead, whichever is steeper along the way.
+        /// </summary>
+        private Vector3 CapOnSlope(Vector3 desired)
+        {
+            float speed = desired.magnitude;
+            if (speed < 1e-4f)
+            {
+                return desired;
+            }
+            Vector3 dir = desired / speed;
+            Vector3 feet = transform.position;
+            float cap = Mathf.Min(SlopeCapAt(feet, dir), SlopeCapAt(feet + dir * SlopeProbeAhead, dir));
+            return speed > cap ? dir * cap : desired;
+        }
+
+        private float SlopeCapAt(Vector3 point, Vector3 dir)
+        {
+            Vector3 origin = point + Vector3.up * ProbeUp;
+            if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, ProbeUp + maxDrop + 0.05f, groundMask,
+                    QueryTriggerInteraction.Ignore))
+            {
+                return float.PositiveInfinity;
+            }
+            return WalkMath.SlopeSpeedCap(hit.normal, dir, walk.MaxVerticalSpeed);
         }
 
         private bool HasGround(Vector3 feet, Vector3 horizontalMove)

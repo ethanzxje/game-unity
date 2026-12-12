@@ -1,0 +1,20 @@
+{
+    "name": "MyVrGame.Voice",
+    "rootNamespace": "MyVrGame.Voice",
+    "references": [
+        "MyVrGame.Core",
+        "MyVrGame.Radio",
+        "VoiceSDK.Runtime",
+        "Meta.WitAi",
+        "Meta.WitAi.Lib"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

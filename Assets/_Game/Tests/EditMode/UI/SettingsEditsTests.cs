@@ -44,6 +44,19 @@ namespace MyVrGame.UI.Tests
         }
 
         [Test]
+        public void WalkDirection_DefaultLook_PressLookAtStartSelectsIt()
+        {
+            // 07-comfort.md Settings: Walk direction Look (default) / Look at start.
+            var s = GameSettings.CreateDefault();
+            Assert.IsTrue(SettingsEdits.IsSelected(MenuControlId.WalkDirectionLook, s));
+            Assert.IsTrue(SettingsEdits.Apply(MenuControlId.WalkDirectionLookAtStart, s));
+            Assert.AreEqual(WalkDirection.LookAtStart, s.walkDirection);
+            Assert.IsTrue(SettingsEdits.IsSelected(MenuControlId.WalkDirectionLookAtStart, s));
+            Assert.IsFalse(SettingsEdits.IsSelected(MenuControlId.WalkDirectionLook, s));
+            Assert.IsFalse(SettingsEdits.Apply(MenuControlId.WalkDirectionLookAtStart, s), "no change the second time");
+        }
+
+        [Test]
         public void BoatMotionSubtle_IsSelectedAfterPress()
         {
             var s = GameSettings.CreateDefault();

@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &74977663
+--- !u!1 &611542467
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,222 +127,46 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 74977666}
-  - component: {fileID: 74977665}
-  - component: {fileID: 74977664}
+  - component: {fileID: 611542469}
+  - component: {fileID: 611542468}
   m_Layer: 0
-  m_Name: PlayerBody
+  m_Name: ShoreController
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &74977664
+--- !u!114 &611542468
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 74977663}
+  m_GameObject: {fileID: 611542467}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 732e1daf07fc1dc04bfdb55465655351, type: 3}
+  m_Script: {fileID: 11500000, guid: 53572bfe29bd112f3afd7356670abae3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: MyVrGame.Shore::MyVrGame.Shore.WalkBody
+  m_EditorClassIdentifier: MyVrGame.Shore::MyVrGame.Shore.ShoreController
   inputAnchor: {fileID: 11400000, guid: e53f3ec5f396b472dbcf8d82cd36f3f7, type: 2}
-  head: {fileID: 1534012906}
-  motionChanged: {fileID: 11400000, guid: be96eda51d5b294e0b25c6fadd52223d, type: 2}
-  walk:
-    MaxSpeed: 1.4
-    Acceleration: 7
-    DeadZone: 0.15
-  maxDrop: 0.35
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
---- !u!143 &74977665
-CharacterController:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 74977663}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 3
-  m_Height: 1.8
-  m_Radius: 0.25
-  m_SlopeLimit: 45
-  m_StepOffset: 0.3
-  m_SkinWidth: 0.02
-  m_MinMoveDistance: 0
-  m_Center: {x: 0, y: 0.9, z: 0}
---- !u!4 &74977666
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 74977663}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &138545538
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 138545540}
-  - component: {fileID: 138545539}
-  m_Layer: 0
-  m_Name: GameFlow
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &138545539
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 138545538}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ac6bee2e09e5d4046815d5ebb1a8a393, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Flow.GameFlow
-  fader: {fileID: 1534012905}
-  loadSceneRequested: {fileID: 11400000, guid: 74f6bd4ab3e0f421eabe707a4b51fb47, type: 2}
-  sceneLoaded: {fileID: 11400000, guid: bae18be61a0754dd7bf4e9bf017954f5, type: 2}
-  firstScene: RowingPool
-  runChapter: 1
-  devStartAt: 0
-  chapterStateChanged: {fileID: 11400000, guid: c0847ae8f2ce2471cb071aad4de703aa, type: 2}
-  chapterStateApplied: {fileID: 11400000, guid: 980c9c6e8c79d4b2ea24daba29246906, type: 2}
-  introFinished: {fileID: 11400000, guid: b2cdf1f9ff8764b5e87f4a913590c265, type: 2}
-  tutorialFinished: {fileID: 11400000, guid: 6a0fb40e1afcd4781966fa92ab3054e6, type: 2}
-  boatDocked: {fileID: 11400000, guid: a631d541796e1459c9b64c9c722a16a3, type: 2}
-  lightIsLit: {fileID: 11400000, guid: b4d83a9b562604c538ab0a6c9ba60a87, type: 2}
-  lightSequenceFinished: {fileID: 11400000, guid: 88b72c078590b49b885e97907eafb67a, type: 2}
-  keepsakeSeen: {fileID: 11400000, guid: b5db32f419cdb4fc4b3e824942796f2b, type: 2}
-  keepsakeOpened: {fileID: 11400000, guid: da37af0494ce84e9abb3ccf54d41db08, type: 2}
-  memoryFinished: {fileID: 11400000, guid: 4eb62d93b3d7e457bbbf039972519fbe, type: 2}
-  endingFinished: {fileID: 11400000, guid: 46339e5e4183348f0b9d7072894ae04a, type: 2}
-  cutFadeRequested: {fileID: 11400000, guid: a32624eec33704ddca6c7691a154d6fa, type: 2}
-  cutFadeSeconds: 0.4
---- !u!4 &138545540
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 138545538}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &501483920
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 501483921}
-  m_Layer: 0
-  m_Name: CaptureView_Start
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &501483921
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 501483920}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.9, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 981043183}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &963457257
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 963457259}
-  - component: {fileID: 963457258}
-  m_Layer: 0
-  m_Name: FatherRadio
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &963457258
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 963457257}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 59e64a6783bc44b90a0504b0f87c5c80, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: MyVrGame.Radio::MyVrGame.Radio.FatherRadio
-  gatewayAnchor: {fileID: 11400000, guid: e53f3ec5f396b472dbcf8d82cd36f3f7, type: 2}
-  speakerAnchor: {fileID: 11400000, guid: 63b358e234d194b14836587da292aac7, type: 2}
-  lines: {fileID: 11400000, guid: 58f6e6b0c8dfd427a814bbda62056c4e, type: 2}
+  seatAnchor: {fileID: 11400000, guid: 69f2d48eac59342fc81ddc2bbf7ad7c8, type: 2}
+  landingSpots: {fileID: 11400000, guid: bde67d31ea0b8e14aac3ced5031d88c5, type: 2}
+  walkBody: {fileID: 1879186864}
+  rigFollower: {fileID: 930687802}
+  fader: {fileID: 930687801}
   hapticRequested: {fileID: 11400000, guid: a0ba725506c804e578c0366118dfc743, type: 2}
-  radioLineRequested: {fileID: 11400000, guid: d9513c70d951d4ea881aed87bfc78c5c, type: 2}
-  hintContextChanged: {fileID: 11400000, guid: ac46d01505e4141708e81d5e6499b5a7, type: 2}
-  chapterStateChanged: {fileID: 11400000, guid: c0847ae8f2ce2471cb071aad4de703aa, type: 2}
-  radioFadeRequested: {fileID: 11400000, guid: e2e39f4e78c5947f4b1e247a7df03114, type: 2}
-  staticSeconds: 0.35
-  clickVolume: 0.45
-  staticVolume: 0.4
-  fadeSeconds: 2
-  missingClipSeconds: 3
---- !u!4 &963457259
+  onFootChanged: {fileID: 11400000, guid: 6a1962a002fee6fc087425e7491d105d, type: 2}
+  chapterStateApplied: {fileID: 11400000, guid: 980c9c6e8c79d4b2ea24daba29246906, type: 2}
+  standingEyeHeight: 1.6
+  tickAmplitude: 0.3
+  tickSeconds: 0.05
+--- !u!4 &611542469
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 963457257}
+  m_GameObject: {fileID: 611542467}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -351,7 +175,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &981043182
+--- !u!1 &772636924
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -359,132 +183,43 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 981043183}
+  - component: {fileID: 772636926}
+  - component: {fileID: 772636925}
   m_Layer: 0
-  m_Name: CaptureViews
+  m_Name: GuideCardDirector
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &981043183
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 981043182}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 501483921}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1062007186
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1062007189}
-  - component: {fileID: 1062007188}
-  - component: {fileID: 1062007187}
-  m_Layer: 0
-  m_Name: HandsVisibility
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1062007187
+--- !u!114 &772636925
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1062007186}
+  m_GameObject: {fileID: 772636924}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dec37d9280e4045f79f446c2ff213159, type: 3}
+  m_Script: {fileID: 11500000, guid: b83d7fb61b575e2baa78e8ed285df301, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Flow.ChapterStateVisibility
-  chapterStateApplied: {fileID: 11400000, guid: 980c9c6e8c79d4b2ea24daba29246906, type: 2}
-  target: {fileID: 1534012907}
-  hiddenIn: 0100000009000000
---- !u!114 &1062007188
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1062007186}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dec37d9280e4045f79f446c2ff213159, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Flow.ChapterStateVisibility
-  chapterStateApplied: {fileID: 11400000, guid: 980c9c6e8c79d4b2ea24daba29246906, type: 2}
-  target: {fileID: 1534012908}
-  hiddenIn: 0100000009000000
---- !u!4 &1062007189
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1062007186}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1282736668
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1282736670}
-  - component: {fileID: 1282736669}
-  m_Layer: 0
-  m_Name: PauseController
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1282736669
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1282736668}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 56501f49d69324eb496a39ecf41e2c01, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Pause.PauseController
-  inputFocusChanged: {fileID: 11400000, guid: 92b84de1b3ce44080935ed5f13b1130f, type: 2}
-  menuPressed: {fileID: 11400000, guid: 49e370eaae2de4c23b8c57c674ddfb17, type: 2}
+  m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDirector
+  cards: {fileID: 11400000, guid: 167430f4226f81f31909b92da59e6207, type: 2}
+  view: {fileID: 902413090}
+  guideRequested: {fileID: 11400000, guid: 1387f29c5a37a76a5a17eeec225ca57e, type: 2}
+  guideDone: {fileID: 11400000, guid: 2b9617a5af1c1ffea9a0d838ce0f808b, type: 2}
   pauseChanged: {fileID: 11400000, guid: 6e8e34d5e01634af99567f12f170a394, type: 2}
---- !u!4 &1282736670
+  recenterApplied: {fileID: 11400000, guid: b9aa9ed30ec88b438ad144585c3c1de6, type: 2}
+  inputAnchor: {fileID: 11400000, guid: e53f3ec5f396b472dbcf8d82cd36f3f7, type: 2}
+  head: {fileID: 930687796}
+  rigRoot: {fileID: 930687797}
+--- !u!4 &772636926
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1282736668}
+  m_GameObject: {fileID: 772636924}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -493,7 +228,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1349175719
+--- !u!1 &808227115
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -501,8 +236,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1349175721}
-  - component: {fileID: 1349175720}
+  - component: {fileID: 808227117}
+  - component: {fileID: 808227116}
   m_Layer: 0
   m_Name: TelemetryRecorder
   m_TagString: Untagged
@@ -510,13 +245,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1349175720
+--- !u!114 &808227116
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1349175719}
+  m_GameObject: {fileID: 808227115}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 462e5fee87b024ec6899e08d8e488454, type: 3}
@@ -524,13 +259,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Telemetry.TelemetryRecorder
   channel: {fileID: 11400000, guid: 694999dbcb306498ebb79b8844046f01, type: 2}
   enableInRelease: 0
---- !u!4 &1349175721
+--- !u!4 &808227117
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1349175719}
+  m_GameObject: {fileID: 808227115}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -539,7 +274,322 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1534012904
+--- !u!1 &843741491
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 843741494}
+  - component: {fileID: 843741493}
+  - component: {fileID: 843741492}
+  m_Layer: 0
+  m_Name: RadioVoice
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &843741492
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 843741491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d5714f693db34c8584ed2d1d31373d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Voice::MyVrGame.Voice.WitRadioVoice
+  anchor: {fileID: 11400000, guid: 3af1cfad90c2542b6a67679ae4cec0d6, type: 2}
+  voice: {fileID: 843741493}
+  witConfiguration: {fileID: 11400000, guid: 4f07bb79f2a3d45b4bb6ce4009319dfe, type: 2}
+  maxRecordingSeconds: 15
+--- !u!114 &843741493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 843741491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28779cfed47441a42a6cd4fb49c8dc89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: VoiceSDK.Runtime::Oculus.Voice.AppVoiceExperience
+  ShouldWrap: 1
+  ShouldLog: 1
+  events:
+    _onRequestOptionSetup:
+      m_PersistentCalls:
+        m_Calls: []
+    _onRequestInitialized:
+      m_PersistentCalls:
+        m_Calls: []
+    _onRequestCreated:
+      m_PersistentCalls:
+        m_Calls: []
+    _onSend:
+      m_PersistentCalls:
+        m_Calls: []
+    _onMinimumWakeThresholdHit:
+      m_PersistentCalls:
+        m_Calls: []
+    _onMicDataSent:
+      m_PersistentCalls:
+        m_Calls: []
+    _onStoppedListeningDueToDeactivation:
+      m_PersistentCalls:
+        m_Calls: []
+    _onStoppedListeningDueToInactivity:
+      m_PersistentCalls:
+        m_Calls: []
+    _onStoppedListeningDueToTimeout:
+      m_PersistentCalls:
+        m_Calls: []
+    _onAborting:
+      m_PersistentCalls:
+        m_Calls: []
+    _onAborted:
+      m_PersistentCalls:
+        m_Calls: []
+    _onCanceled:
+      m_PersistentCalls:
+        m_Calls: []
+    _onRawResponse:
+      m_PersistentCalls:
+        m_Calls: []
+    _onPartialResponse:
+      m_PersistentCalls:
+        m_Calls: []
+    _onResponse:
+      m_PersistentCalls:
+        m_Calls: []
+    _onError:
+      m_PersistentCalls:
+        m_Calls: []
+    _onRequestCompleted:
+      m_PersistentCalls:
+        m_Calls: []
+    _onComplete:
+      m_PersistentCalls:
+        m_Calls: []
+    _onStartListening:
+      m_PersistentCalls:
+        m_Calls: []
+    _onStoppedListening:
+      m_PersistentCalls:
+        m_Calls: []
+    _onMicLevelChanged:
+      m_PersistentCalls:
+        m_Calls: []
+    _onPartialTranscription:
+      m_PersistentCalls:
+        m_Calls: []
+    _onFullTranscription:
+      m_PersistentCalls:
+        m_Calls: []
+    _onUserPartialTranscription:
+      m_PersistentCalls:
+        m_Calls: []
+    _onUserFullTranscription:
+      m_PersistentCalls:
+        m_Calls: []
+    _onByteDataReady:
+      m_PersistentCalls:
+        m_Calls: []
+    _onByteDataSent:
+      m_PersistentCalls:
+        m_Calls: []
+    _onValidatePartialResponse:
+      m_PersistentCalls:
+        m_Calls: []
+  witRuntimeConfiguration:
+    witConfiguration: {fileID: 11400000, guid: 4f07bb79f2a3d45b4bb6ce4009319dfe, type: 2}
+    minKeepAliveVolume: 0.0005
+    minKeepAliveTimeInSeconds: 15
+    minTranscriptionKeepAliveTimeInSeconds: 15
+    maxRecordingTime: 15
+    overrideTimeoutMs: 0
+    soundWakeThreshold: 0.0005
+    sampleLengthInMs: 10
+    micBufferLengthInSeconds: 1
+    maxConcurrentRequests: 5
+    sendAudioToWit: 1
+    customTranscriptionProvider: {fileID: 0}
+    alwaysRecord: 0
+    preferredActivationOffset: -0.5
+    transcribeOnly: 0
+    pubSubSettings:
+      PubSubTopicId: 
+      PublishOptions:
+        transcriptionResponses: 1
+        composerResponses: 1
+      SubscribeOptions:
+        transcriptionResponses: 1
+        composerResponses: 1
+  usePlatformServices: 0
+  enableConsoleLogging: 0
+  sendTranscriptionEventsForMessages: 0
+--- !u!4 &843741494
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 843741491}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &902413089
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2649194704595471692, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_Name
+      value: GuideCard
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 700
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 240
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8284263684083497209, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+--- !u!114 &902413090 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5596124283911452301, guid: c7a1af0049a41dfdcb58f60c55b24ad5, type: 3}
+  m_PrefabInstance: {fileID: 902413089}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cde97c4df655c9c05b620c5a2f141a80, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardView
+--- !u!1 &916106994
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 916106995}
+  m_Layer: 0
+  m_Name: CaptureViews
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &916106995
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 916106994}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1220819874}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &930687795
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -596,10 +646,41 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
---- !u!114 &1534012905 stripped
+--- !u!4 &930687796 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6691121524668476417, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
+  m_PrefabInstance: {fileID: 930687795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &930687797 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 829715704423659844, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
+  m_PrefabInstance: {fileID: 930687795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &930687798 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5512226549874261782, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
+  m_PrefabInstance: {fileID: 930687795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &930687799 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8725440823606349171, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
+  m_PrefabInstance: {fileID: 930687795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &930687800 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2306208096370331789, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
+  m_PrefabInstance: {fileID: 930687795}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e693e5bc46d14ce08de405a734b1e92, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Comfort.ComfortVignette
+--- !u!114 &930687801 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7614623876617323890, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
-  m_PrefabInstance: {fileID: 1534012904}
+  m_PrefabInstance: {fileID: 930687795}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -607,25 +688,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 57289ad6c4f95410a9d14d79aa1d2308, type: 3}
   m_Name: 
   m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Flow.ScreenFader
---- !u!4 &1534012906 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 6691121524668476417, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
-  m_PrefabInstance: {fileID: 1534012904}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &1534012907 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5512226549874261782, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
-  m_PrefabInstance: {fileID: 1534012904}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &1534012908 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 8725440823606349171, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
-  m_PrefabInstance: {fileID: 1534012904}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1534012909 stripped
+--- !u!114 &930687802 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3686275282944999150, guid: 7eeb7d10bdc304a16afc1dd6cc5c0549, type: 3}
-  m_PrefabInstance: {fileID: 1534012904}
+  m_PrefabInstance: {fileID: 930687795}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -633,7 +699,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2084603dd4f444338999574509c6d2d1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: MyVrGame.Boat::MyVrGame.Boat.RigFollower
---- !u!1 &1917365807
+--- !u!1 &985970893
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -641,46 +707,53 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1917365809}
-  - component: {fileID: 1917365808}
+  - component: {fileID: 985970895}
+  - component: {fileID: 985970894}
   m_Layer: 0
-  m_Name: ShoreController
+  m_Name: GameFlow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1917365808
+--- !u!114 &985970894
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1917365807}
+  m_GameObject: {fileID: 985970893}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 53572bfe29bd112f3afd7356670abae3, type: 3}
+  m_Script: {fileID: 11500000, guid: ac6bee2e09e5d4046815d5ebb1a8a393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: MyVrGame.Shore::MyVrGame.Shore.ShoreController
-  inputAnchor: {fileID: 11400000, guid: e53f3ec5f396b472dbcf8d82cd36f3f7, type: 2}
-  seatAnchor: {fileID: 11400000, guid: 69f2d48eac59342fc81ddc2bbf7ad7c8, type: 2}
-  landingSpots: {fileID: 11400000, guid: bde67d31ea0b8e14aac3ced5031d88c5, type: 2}
-  walkBody: {fileID: 74977664}
-  rigFollower: {fileID: 1534012909}
-  fader: {fileID: 1534012905}
-  hapticRequested: {fileID: 11400000, guid: a0ba725506c804e578c0366118dfc743, type: 2}
-  onFootChanged: {fileID: 11400000, guid: 6a1962a002fee6fc087425e7491d105d, type: 2}
+  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Flow.GameFlow
+  fader: {fileID: 930687801}
+  loadSceneRequested: {fileID: 11400000, guid: 74f6bd4ab3e0f421eabe707a4b51fb47, type: 2}
+  sceneLoaded: {fileID: 11400000, guid: bae18be61a0754dd7bf4e9bf017954f5, type: 2}
+  firstScene: RowingPool
+  runChapter: 1
+  devStartAt: 0
+  chapterStateChanged: {fileID: 11400000, guid: c0847ae8f2ce2471cb071aad4de703aa, type: 2}
   chapterStateApplied: {fileID: 11400000, guid: 980c9c6e8c79d4b2ea24daba29246906, type: 2}
-  standingEyeHeight: 1.6
-  tickAmplitude: 0.3
-  tickSeconds: 0.05
---- !u!4 &1917365809
+  introFinished: {fileID: 11400000, guid: b2cdf1f9ff8764b5e87f4a913590c265, type: 2}
+  tutorialFinished: {fileID: 11400000, guid: 6a0fb40e1afcd4781966fa92ab3054e6, type: 2}
+  boatDocked: {fileID: 11400000, guid: a631d541796e1459c9b64c9c722a16a3, type: 2}
+  lightIsLit: {fileID: 11400000, guid: b4d83a9b562604c538ab0a6c9ba60a87, type: 2}
+  lightSequenceFinished: {fileID: 11400000, guid: 88b72c078590b49b885e97907eafb67a, type: 2}
+  keepsakeSeen: {fileID: 11400000, guid: b5db32f419cdb4fc4b3e824942796f2b, type: 2}
+  keepsakeOpened: {fileID: 11400000, guid: da37af0494ce84e9abb3ccf54d41db08, type: 2}
+  memoryFinished: {fileID: 11400000, guid: 4eb62d93b3d7e457bbbf039972519fbe, type: 2}
+  endingFinished: {fileID: 11400000, guid: 46339e5e4183348f0b9d7072894ae04a, type: 2}
+  cutFadeRequested: {fileID: 11400000, guid: a32624eec33704ddca6c7691a154d6fa, type: 2}
+  cutFadeSeconds: 0.4
+--- !u!4 &985970895
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1917365807}
+  m_GameObject: {fileID: 985970893}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -689,16 +762,455 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1220819873
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1220819874}
+  m_Layer: 0
+  m_Name: CaptureView_Start
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1220819874
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1220819873}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.9, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 916106995}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1292064497
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1292064499}
+  - component: {fileID: 1292064498}
+  m_Layer: 0
+  m_Name: SettingsService
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1292064498
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1292064497}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 558bfe2faf99f5098beb163554227a3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Settings.SettingsService
+  anchor: {fileID: 11400000, guid: cca18604c604812909b4d4d5cbd28b5b, type: 2}
+  walkingVignette: {fileID: 930687800}
+  fileName: settings.json
+--- !u!4 &1292064499
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1292064497}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1514875214
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1514875217}
+  - component: {fileID: 1514875216}
+  - component: {fileID: 1514875215}
+  m_Layer: 0
+  m_Name: HandsVisibility
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1514875215
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1514875214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dec37d9280e4045f79f446c2ff213159, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Flow.ChapterStateVisibility
+  chapterStateApplied: {fileID: 11400000, guid: 980c9c6e8c79d4b2ea24daba29246906, type: 2}
+  target: {fileID: 930687798}
+  hiddenIn: 0100000009000000
+--- !u!114 &1514875216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1514875214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dec37d9280e4045f79f446c2ff213159, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Flow.ChapterStateVisibility
+  chapterStateApplied: {fileID: 11400000, guid: 980c9c6e8c79d4b2ea24daba29246906, type: 2}
+  target: {fileID: 930687799}
+  hiddenIn: 0100000009000000
+--- !u!4 &1514875217
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1514875214}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1529269575
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1529269577}
+  - component: {fileID: 1529269576}
+  m_Layer: 0
+  m_Name: PauseController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1529269576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1529269575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56501f49d69324eb496a39ecf41e2c01, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Pause.PauseController
+  inputFocusChanged: {fileID: 11400000, guid: 92b84de1b3ce44080935ed5f13b1130f, type: 2}
+  menuPressed: {fileID: 11400000, guid: 49e370eaae2de4c23b8c57c674ddfb17, type: 2}
+  pauseChanged: {fileID: 11400000, guid: 6e8e34d5e01634af99567f12f170a394, type: 2}
+  menuOpenChanged: {fileID: 11400000, guid: 7743031d0beae230d91b55689b65b734, type: 2}
+--- !u!4 &1529269577
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1529269575}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1697191253
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1697191255}
+  - component: {fileID: 1697191254}
+  m_Layer: 0
+  m_Name: FatherRadio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1697191254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1697191253}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59e64a6783bc44b90a0504b0f87c5c80, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Radio::MyVrGame.Radio.FatherRadio
+  gatewayAnchor: {fileID: 11400000, guid: e53f3ec5f396b472dbcf8d82cd36f3f7, type: 2}
+  speakerAnchor: {fileID: 11400000, guid: 63b358e234d194b14836587da292aac7, type: 2}
+  lines: {fileID: 11400000, guid: 58f6e6b0c8dfd427a814bbda62056c4e, type: 2}
+  hapticRequested: {fileID: 11400000, guid: a0ba725506c804e578c0366118dfc743, type: 2}
+  radioLineRequested: {fileID: 11400000, guid: d9513c70d951d4ea881aed87bfc78c5c, type: 2}
+  hintContextChanged: {fileID: 11400000, guid: ac46d01505e4141708e81d5e6499b5a7, type: 2}
+  chapterStateChanged: {fileID: 11400000, guid: c0847ae8f2ce2471cb071aad4de703aa, type: 2}
+  radioFadeRequested: {fileID: 11400000, guid: e2e39f4e78c5947f4b1e247a7df03114, type: 2}
+  voiceAnchor: {fileID: 11400000, guid: 3af1cfad90c2542b6a67679ae4cec0d6, type: 2}
+  voiceTimeoutSeconds: 4
+  staticSeconds: 0.35
+  clickVolume: 0.45
+  staticVolume: 0.4
+  fadeSeconds: 2
+  missingClipSeconds: 3
+--- !u!4 &1697191255
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1697191253}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1879186863
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1879186867}
+  - component: {fileID: 1879186866}
+  - component: {fileID: 1879186864}
+  - component: {fileID: 1879186865}
+  m_Layer: 0
+  m_Name: PlayerBody
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1879186864
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1879186863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 732e1daf07fc1dc04bfdb55465655351, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Shore::MyVrGame.Shore.WalkBody
+  inputAnchor: {fileID: 11400000, guid: e53f3ec5f396b472dbcf8d82cd36f3f7, type: 2}
+  head: {fileID: 930687796}
+  motionChanged: {fileID: 11400000, guid: be96eda51d5b294e0b25c6fadd52223d, type: 2}
+  walk:
+    MaxSpeed: 1.4
+    Acceleration: 30
+    StartThreshold: 0.35
+    StopThreshold: 0.2
+    SideBackFactor: 0.6
+    MaxVerticalSpeed: 0.5
+  stickWalking: 0
+  direction: 0
+  maxDrop: 0.35
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!114 &1879186865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1879186863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6656e8a36af474b648abe9a30a1b20c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MyVrGame.Shore::MyVrGame.Shore.WalkSettingsApplier
+  settings: {fileID: 11400000, guid: cca18604c604812909b4d4d5cbd28b5b, type: 2}
+  walkBody: {fileID: 1879186864}
+--- !u!143 &1879186866
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1879186863}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 3
+  m_Height: 1.8
+  m_Radius: 0.25
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.02
+  m_MinMoveDistance: 0
+  m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!4 &1879186867
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1879186863}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &2046617706
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4784617908645298116, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_Name
+      value: PauseMenu
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7941985447160261562, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8997384773460052424, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: flow
+      value: 
+      objectReference: {fileID: 985970894}
+    - target: {fileID: 8997384773460052424, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: head
+      value: 
+      objectReference: {fileID: 930687796}
+    - target: {fileID: 8997384773460052424, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: pause
+      value: 
+      objectReference: {fileID: 1529269576}
+    - target: {fileID: 8997384773460052424, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: guides
+      value: 
+      objectReference: {fileID: 772636925}
+    - target: {fileID: 8997384773460052424, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 1292064498}
+    - target: {fileID: 8997384773460052424, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: firstScene
+      value: RowingPool
+      objectReference: {fileID: 0}
+    - target: {fileID: 8997384773460052424, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
+      propertyPath: inputAnchor
+      value: 
+      objectReference: {fileID: 11400000, guid: e53f3ec5f396b472dbcf8d82cd36f3f7, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e3df068b4a598e76a865849e3c64515b, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1534012904}
-  - {fileID: 1282736670}
-  - {fileID: 138545540}
-  - {fileID: 1062007189}
-  - {fileID: 963457259}
-  - {fileID: 74977666}
-  - {fileID: 1917365809}
-  - {fileID: 1349175721}
-  - {fileID: 981043183}
+  - {fileID: 930687795}
+  - {fileID: 1529269577}
+  - {fileID: 985970895}
+  - {fileID: 1514875217}
+  - {fileID: 1697191255}
+  - {fileID: 843741494}
+  - {fileID: 1879186867}
+  - {fileID: 611542469}
+  - {fileID: 1292064499}
+  - {fileID: 902413089}
+  - {fileID: 772636926}
+  - {fileID: 2046617706}
+  - {fileID: 808227117}
+  - {fileID: 916106995}

@@ -78,7 +78,7 @@ sheet asks for (wick, horn, night sea) are set on the AudioSource, not in the fi
 | `SFX_CanClink` | the oil can is put down on the table (decoration) | 5 | yes (at the can) | 1 soft metal clink, 0.2–0.5 s; no source chosen yet (no O8 row) | each put-down | generated locally (synthesized tones); no download, no credits spent | none (own, generated) | greybox: generated placeholder, 0.4 s; wired by `LampRoomBuilder` when the .wav exists; replace with a CC0 metal sound |
 | `SFX_KeyClick_01`–`03` | winding the music box, one click per notch | 7 | yes (at the key) | 3 clear notches, 0.2–0.3 s each, alternated per turn | scene 7 (30 s) | <https://freesound.org/s/212973> (0:26) | CC-BY 4.0 (credit PatrickLieberkind) | wip: real file; `SFX_KeyClick`, `SFX_KeyClick_02`, `SFX_KeyClick_03` (0.3 s each; `_02` / `_03` not wired yet) |
 | `SFX_Horn` | a ship's horn, far away | 6 (optional), 9 | yes (at the ship) | 1 clear blast, 3–5 s, engine noise removed; very low | 2 plays | <https://freesound.org/s/157284> (2:13) | CC-BY 4.0 (credit inchadney) | wip: real file, first blast, 4.9 s |
-| `SFX_WoodCrack` | the floor cracks in the intro cut scene (optional) | 1 (0:40–0:44) | no | 1 file of the pack | 1 play | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> | CC0 | wip: real file `wood_cracking_03` (0.31 s) |
+| `SFX_WoodCrack` | the floor cracks in the intro cut scene (optional) | 1 (30.5–32.5 s) | no | 1 file of the pack | 1 play | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> | CC0 | wip: real file `wood_cracking_03` (0.31 s) |
 
 Sounds the scenes ask for (sheet O7 / O13) that have **no row in O8** yet, so no source is chosen: the flame bursting
 when the light comes on (scene 6; generated `SFX_FlameBurst`), the mirror stand and lens frame joints turning
@@ -89,8 +89,8 @@ Open in `11-open-questions.md`.
 
 | ID | Lines | Scenes | Spatial | Source | License | Status |
 |---|---|---|---|---|---|---|
-| father's radio lines (`father_lines.tsv`, 94 lines / 136 recordings) | scripted beats, hints, intents, check-ins | 1–9 | yes (3D at the radio speaker) | Vietnamese text-to-speech, male, 55–65, low and slow; provider VoiceStudio (local, see "Voice production" below), voice profile `ffbff815`; the user still has to hear it | per the TTS provider's terms | todo; placeholders `VO_Placeholder_Short/Medium/Long` (2 / 4 / 7 s) |
-| `VO_Intro_01`–`03` | the father's 3 intro lines, 0:15–0:38 of the intro video | 1 | yes (3D at the radio) | same voice (Ngân) | per the TTS provider's terms | todo; placeholders 4 / 10 / 6 s |
+| father's radio lines (`father_lines.tsv`, 98 lines / 140 recordings) | scripted beats, hints, intents, check-ins | 1–9 | yes (3D at the radio speaker) | **English** text-to-speech (user 2026-12-12: the father speaks English; column `text_en`), male, elderly, very low; provider VoiceStudio (local, see "Voice production" below), voice profile `ffbff815` ("C", the user's choice) | per the TTS provider's terms | wip: recorded by `tools/audio/make_father_voice.py` into `Assets/_Game/Audio/Voice/Father/VO_Father_<id>_<variant>.wav`; the user still has to hear them in the headset. A missing file falls back to `VO_Placeholder_Short/Medium/Long` (2 / 4 / 7 s) |
+| `VO_Intro_01`–`03` | the father's 3 intro lines, 7.5–28.5 s of the intro timeline | 1 | yes (3D at the radio) | same voice (Ngân) | per the TTS provider's terms | todo; placeholders 4 / 10 / 6 s |
 | `VO_Memory_01` | the father's narration, 0:01–0:24 of the memory video, clear and warm, no static | 8 | yes (3D at the father figure) | same voice (Ngân) | per the TTS provider's terms | todo; placeholder 22 s |
 
 Line lengths are measured after recording and written back to the scene lengths (sheet O7, `03-content.md`).
@@ -105,11 +105,12 @@ the profile id.
 | Setting | Value |
 |---|---|
 | Father's voice profile | `ffbff815` ("Cha (thử C)", design voice: male, elderly, very low pitch; language `vi`) |
-| `language` | `vi` |
+| `language` | `en` for the radio lines (user 2026-12-12); the profile itself was designed with `vi` |
 | `speed` | 0.85 (0.8 and 0.75 samples exist; slower is not checked by ear) |
 | `steps` | 32 |
 | Pauses | written in the line with `[pause 600ms]` (the father's "Ừ…" and the gaps between short sentences) |
 | Same text + same settings | gives the same file (checked 3 times), so a line can be regenerated |
+| Batch | `python3 -I tools/audio/make_father_voice.py` (`--dry-run`, `--only <id>`, `--force`): reads `text_en` of `father_lines.tsv`, skips recordings whose text and settings did not change (`tools/audio/father_voice.manifest.json` holds text, length and fingerprint), then run the chapter assets builder so `FatherLines.asset` points at the files |
 
 Measured on 3 test lines at speed 0.85 (2026-12-12): median pitch 100–127 Hz, 4.1–5.0 syllables/s; a 20-syllable
 intro line with one 0.6 s pause is 6.3 s, a 4-sentence memory narration 13.1 s. The three other candidates (profiles
@@ -121,7 +122,7 @@ Not checked: how it sounds to a person (the choice was made from measurements on
 
 | Cue | Where / when | Length needed | Loop | Cut | Source | License | Status |
 |---|---|---|---|---|---|---|---|
-| `Music_Intro` | scenes 1–2: starts with the intro cut scene (48 s), continues into scene 2 and fades out there | 75–95 s (scene 1: 45–50 s; scene 2: 30–45 s) | no | the soft opening of the track | <https://opengameart.org/content/fouler-lhorizon> (backup <https://opengameart.org/content/sunset-plains>, CC0) | CC0 | wip: real file, first 90 s, 6 s fade-out |
+| `Music_Intro` | scenes 1–2: starts with the intro cut scene (35 s), continues into scene 2 and fades out there | 75–95 s (scene 1: 33–37 s; scene 2: 30–45 s) | no | the soft opening of the track | <https://opengameart.org/content/fouler-lhorizon> (backup <https://opengameart.org/content/sunset-plains>, CC0) | CC0 | wip: real file, first 90 s, 6 s fade-out |
 | `Music_Rowing` | scene 3, quiet under the waves | 60–90 s | yes | a 60–90 s loopable section | <https://opengameart.org/content/barque-sur-le-lac> (backup <https://opengameart.org/node/190290>, CC0, the author asks for a comment naming the game) | CC0 | wip: real file, first 90 s looped through a 3 s crossfade; not wired yet |
 | `Music_LightOn` | scene 6: starts when the beam gathers, rises then settles; scene 6 ends when it ends | 15–20 s | no | 15–20 s with a climax then calm | <https://opengameart.org/node/136916> | CC0 | wip: real file, whole cue = 12.6 s (5 s of climax, then the tail); shorter than the 15–20 s planned |
 | `Music_MusicBox` | scene 7 after one full turn of the key (30 s), continues under the memory of scene 8 | 45 s continuous in the sheet (scene 7: 30 s + scene 8: 15 s); the memory is 15 s (user 2026-12-12; `15-video-360.md`), so 45 s there — the sheet's figure | yes | file 2 (`musicbox2_cute_tune`) or file 4 (`musicbox4_happy_polka`) of the pack | <https://opengameart.org/node/136996> (4 files) | CC0 | wip: real file 2 (`musicbox2_cute_tune`), whole 2:17 loop, 32 kHz |
