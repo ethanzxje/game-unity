@@ -33,11 +33,28 @@ open. Reverb zones: none in the demo. Bus levels, ducking amount and the voice l
 Relative levels the sheet fixes: wick fire low (a small wick, not a campfire); ship's horn very low (far away);
 rowing music under the waves; night sea in the memory low; intro music fades out during scene 2.
 
+## Levels and spacing (user 2026-12-12: fewer sounds, spaced apart, nothing piercing)
+
+Clips come from the team's cut files (`Art/audio/o8_cut/`, sheet O8 column "File đã cut") through
+`tools/audio/import_team_cut.py`, which also low-passes the bright clicks and scrapes (key notches, match, tray, wood
+creak and crack). Unity normalises every clip, so levels live on the sources:
+
+| Sound | Level | Spacing |
+|---|---|---|
+| bell (scene 3) | 0.55, 3D | one strike every 10 s (4 s strike + 6 s silence in the clip; sheet asked 6–8 s) |
+| key notch clicks (scene 7) | 0.35 (PlayOneShot scale) on a 0.7 source | 3 variants in turn; at most one click per 0.14 s (`OneShotSpacer`); the haptic still fires on every notch |
+| radio push-to-talk click / static burst | 0.45 / 0.4 | press and release; one burst per line |
+| lamp-room puzzle SFX (tray, match, ring, lens, wick) | source 0.7 | one per action |
+| ship's horn | 0.5, 3D 40–400 m | twice in the chapter |
+| beds: sea / wind / rowing music (Sea1) | 0.35 / 0.12 / 0.18 (2D) | music starts when the tutorial ends |
+| beds: lamp-room wind / sea below | 0.15 / 0.15 (2D) | — |
+| intro / memory video SFX | 0.6 | timeline |
+
 ## Sound list
 
 IDs are the clip names in `Assets/_Game/Audio/Placeholder/Chapter1/`. "Needed" is the play time the scenes ask
-for. Status `wip` = cut from the real source by `tools/audio/import_sources.py` (2026-12-12), not yet heard on the
-headset; `greybox` = a stand-in; "not wired yet" = the file exists but no scene plays it. Freesound files are the
+for. Status `wip` = cut from the real source (2026-12-12; since then replaced by Ngân's cuts, `import_team_cut.py`, see
+"Levels and spacing"), not yet heard on the headset; `greybox` = a stand-in; "not wired yet" = the file exists but no scene plays it. Freesound files are the
 128 kbit/s previews (the original needs a login). Unity normalises every clip on import, so the low levels the
 sheet asks for (wick, horn, night sea) are set on the AudioSource, not in the file.
 
@@ -57,13 +74,15 @@ sheet asks for (wick, horn, night sea) are set on the AudioSource, not in the fi
 | `SFX_WoodCreak_01`–`03` | wood creaking: jetty, hull | 1, 2 | yes | 2–3 "squeaking wood" files, 1–2 s each | 75–95 s | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> (backup <https://freesound.org/s/177778>, CC-BY 4.0) | CC0 | wip: `SFX_WoodCreak_01`–`02` = `wood_squeak_01`–`02` (0.48 / 0.39 s; the pack has only these two); not wired yet |
 | `SFX_RockHit` | the hull hits a rock (nice to have) | 3 | yes | 1 "wood hit" file, harder than the docking sound, 0.5–1 s | 1 play | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> | CC0 | wip: real file `wood_hit_07` (0.29 s, the loudest of the remaining hits); not wired yet |
 | `SFX_Grab` | grab and release an object | every scene | yes (at the hand) | 1 file: light cloth or leather, 0.3–0.5 s | each grab / release | <https://kenney.nl/assets/rpg-audio> (50 files) | CC0 | greybox: synthesized cloth rub, 0.35 s; the Kenney pack is not downloaded; not wired yet |
+| `SFX_PageTurn` | a page of the keeper's notebook (logbook) is turned (red herring, no puzzle hint) | 5 | yes (at the logbook) | 1 paper sound, 0.2–0.5 s; no source chosen yet (no O8 row) | each page turn | generated locally (filtered noise); no download, no credits spent | none (own, generated) | greybox: generated placeholder, 0.35 s; wired by `LampRoomBuilder` when the .wav exists; replace with a CC0 paper sound |
+| `SFX_CanClink` | the oil can is put down on the table (decoration) | 5 | yes (at the can) | 1 soft metal clink, 0.2–0.5 s; no source chosen yet (no O8 row) | each put-down | generated locally (synthesized tones); no download, no credits spent | none (own, generated) | greybox: generated placeholder, 0.4 s; wired by `LampRoomBuilder` when the .wav exists; replace with a CC0 metal sound |
 | `SFX_KeyClick_01`–`03` | winding the music box, one click per notch | 7 | yes (at the key) | 3 clear notches, 0.2–0.3 s each, alternated per turn | scene 7 (30 s) | <https://freesound.org/s/212973> (0:26) | CC-BY 4.0 (credit PatrickLieberkind) | wip: real file; `SFX_KeyClick`, `SFX_KeyClick_02`, `SFX_KeyClick_03` (0.3 s each; `_02` / `_03` not wired yet) |
 | `SFX_Horn` | a ship's horn, far away | 6 (optional), 9 | yes (at the ship) | 1 clear blast, 3–5 s, engine noise removed; very low | 2 plays | <https://freesound.org/s/157284> (2:13) | CC-BY 4.0 (credit inchadney) | wip: real file, first blast, 4.9 s |
-| `SFX_WoodCrack` | the floor cracks in the intro video (optional) | 1 (0:40–0:44) | no | 1 file of the pack | 1 play | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> | CC0 | wip: real file `wood_cracking_03` (0.31 s) |
+| `SFX_WoodCrack` | the floor cracks in the intro cut scene (optional) | 1 (0:40–0:44) | no | 1 file of the pack | 1 play | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> | CC0 | wip: real file `wood_cracking_03` (0.31 s) |
 
 Sounds the scenes ask for (sheet O7 / O13) that have **no row in O8** yet, so no source is chosen: the flame bursting
 when the light comes on (scene 6; generated `SFX_FlameBurst`), the mirror stand and lens frame joints turning
-(scene 5; generated `SFX_LensTurn`), paper when a notebook page is turned (scene 5, red herring; no placeholder).
+(scene 5; generated `SFX_LensTurn`), paper when a notebook page is turned (scene 5, red herring; generated placeholder `SFX_PageTurn`, as `SFX_CanClink` for the oil can set down).
 Open in `11-open-questions.md`.
 
 ## Voice
@@ -102,10 +121,10 @@ Not checked: how it sounds to a person (the choice was made from measurements on
 
 | Cue | Where / when | Length needed | Loop | Cut | Source | License | Status |
 |---|---|---|---|---|---|---|---|
-| `Music_Intro` | scenes 1–2: starts with the intro video (48 s), continues into scene 2 and fades out there | 75–95 s (scene 1: 45–50 s; scene 2: 30–45 s) | no | the soft opening of the track | <https://opengameart.org/content/fouler-lhorizon> (backup <https://opengameart.org/content/sunset-plains>, CC0) | CC0 | wip: real file, first 90 s, 6 s fade-out |
+| `Music_Intro` | scenes 1–2: starts with the intro cut scene (48 s), continues into scene 2 and fades out there | 75–95 s (scene 1: 45–50 s; scene 2: 30–45 s) | no | the soft opening of the track | <https://opengameart.org/content/fouler-lhorizon> (backup <https://opengameart.org/content/sunset-plains>, CC0) | CC0 | wip: real file, first 90 s, 6 s fade-out |
 | `Music_Rowing` | scene 3, quiet under the waves | 60–90 s | yes | a 60–90 s loopable section | <https://opengameart.org/content/barque-sur-le-lac> (backup <https://opengameart.org/node/190290>, CC0, the author asks for a comment naming the game) | CC0 | wip: real file, first 90 s looped through a 3 s crossfade; not wired yet |
 | `Music_LightOn` | scene 6: starts when the beam gathers, rises then settles; scene 6 ends when it ends | 15–20 s | no | 15–20 s with a climax then calm | <https://opengameart.org/node/136916> | CC0 | wip: real file, whole cue = 12.6 s (5 s of climax, then the tail); shorter than the 15–20 s planned |
-| `Music_MusicBox` | scene 7 after one full turn of the key (30 s), continues under the memory of scene 8 | 45 s continuous in the sheet (scene 7: 30 s + scene 8: 15 s); the memory video is 25 s (`15-video-360.md`), so 55 s there — covered by the loop either way | yes | file 2 (`musicbox2_cute_tune`) or file 4 (`musicbox4_happy_polka`) of the pack | <https://opengameart.org/node/136996> (4 files) | CC0 | wip: real file 2 (`musicbox2_cute_tune`), whole 2:17 loop, 32 kHz |
+| `Music_MusicBox` | scene 7 after one full turn of the key (30 s), continues under the memory of scene 8 | 45 s continuous in the sheet (scene 7: 30 s + scene 8: 15 s); the memory is 15 s (user 2026-12-12; `15-video-360.md`), so 45 s there — the sheet's figure | yes | file 2 (`musicbox2_cute_tune`) or file 4 (`musicbox4_happy_polka`) of the pack | <https://opengameart.org/node/136996> (4 files) | CC0 | wip: real file 2 (`musicbox2_cute_tune`), whole 2:17 loop, 32 kHz |
 | `Music_Ending` | scene 9: orchestral, peaks exactly when the title appears | 30 s | no | *Fantasy Orchestral Theme* from about 1:49, or *New Sunrise* (first file, `New Sunrise.wav`) | <https://opengameart.org/content/fantasy-orchestral-theme> or <https://opengameart.org/content/new-sunrise> | CC0 | wip: real file, *Fantasy Orchestral Theme* 1:49–2:19, 2.5 s fade-out |
 
 ## Credits the game must show

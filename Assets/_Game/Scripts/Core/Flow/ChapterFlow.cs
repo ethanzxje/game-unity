@@ -25,6 +25,22 @@ namespace MyVrGame.Core.Flow
 
         public ChapterState State => state;
 
+        /// <summary>Name prefix of the Unity Test Framework's own scene; in the Editor the runner gives it a build index.</summary>
+        public const string TestRunnerScenePrefix = "InitTestScene";
+
+        /// <summary>
+        /// Whether a scene open next to the persistent one at Play is game content that GameFlow adopts. The test
+        /// runner's init scene is not, even with a build index (it gets one while PlayMode tests run in the Editor).
+        /// </summary>
+        public static bool IsContentScene(string sceneName, int buildIndex)
+        {
+            if (sceneName == null || sceneName.StartsWith(TestRunnerScenePrefix, System.StringComparison.Ordinal))
+            {
+                return false;
+            }
+            return buildIndex >= 0 || EntryStateFor(sceneName) != ChapterState.None;
+        }
+
         /// <summary>The state a chapter scene opens in (Editor: Play pressed with that scene already open).</summary>
         public static ChapterState EntryStateFor(string sceneName)
         {

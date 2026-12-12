@@ -37,8 +37,8 @@ namespace MyVrGame.EditorTools.Builders
         public static readonly Vector3 Reef = Start + RouteDir * 55f + RouteLeft * 6f;
         /// <summary>Home jetty: the boat starts beside it (03-content.md §2); its tip is 3 m behind the boat's centre.</summary>
         public static readonly Vector3 HomeJettyTip = Start - RouteDir * 3f;
-        /// <summary>Bow point in the boat frame (hull 3.3 m, BoatBuilder).</summary>
-        public static readonly Vector3 BowLocal = new Vector3(0f, 0.3f, 1.65f);
+        /// <summary>Bow point in the boat frame: RowBoatEdit1 stem tip at +1.82 m (hull 3.42 m, BoatBuilder, 2026-12-12).</summary>
+        public static readonly Vector3 BowLocal = new Vector3(0f, 0.3f, 1.82f);
 
         public static void Build(StringBuilder log)
         {
@@ -85,6 +85,8 @@ namespace MyVrGame.EditorTools.Builders
             bell.minDistance = 5f;
             bell.maxDistance = 170f;
             bell.dopplerLevel = 0f;
+            // Under the waves, not over them: the clip rings every 10 s (user 2026-12-12, fewer and more spaced sounds).
+            bell.volume = 0.55f;
             Transform reef = BuildReef(world.transform);
             BuildHomeJetty(world.transform);
 
@@ -104,6 +106,11 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(director, "bow", bow.transform);
             AudioSource thud = ChapterAssetsBuilder.Source(jetty, "DockThud", ChapterAssetsBuilder.Clip("SFX_DockThud"), true);
             BuilderUtil.SetRef(director, "dockSound", thud);
+            // Beds of scenes 2–4 (05-audio.md): sea and wind all the time, the rowing music from the end of the tutorial.
+            ChapterAssetsBuilder.Source(logic.transform, "Waves", ChapterAssetsBuilder.Clip("SFX_WavesLoop"), false, true, true, volume: 0.35f);
+            ChapterAssetsBuilder.Source(logic.transform, "Wind", ChapterAssetsBuilder.Clip("SFX_WindLoop"), false, true, true, volume: 0.12f);
+            AudioSource rowingMusic = ChapterAssetsBuilder.Source(logic.transform, "RowingMusic", ChapterAssetsBuilder.Clip("Music_Rowing"), false, true, volume: 0.18f);
+            BuilderUtil.SetRef(director, "rowingMusic", rowingMusic);
 
             var views = new GameObject("CaptureViews");
             View(views, "S1_Start", Start + new Vector3(0f, RowingPoolLayout.EyeHeight, 0f), Quaternion.Euler(0f, StartYaw, 0f));

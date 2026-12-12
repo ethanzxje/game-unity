@@ -1,4 +1,5 @@
 using MyVrGame.Controls;
+using MyVrGame.Core.Audio;
 using MyVrGame.Water;
 using Unity.Profiling;
 using UnityEngine;
@@ -29,6 +30,11 @@ namespace MyVrGame.Rowing
         [SerializeField] private AudioSource rush;
         [SerializeField] private AudioClip[] plunks = new AudioClip[0];
         [SerializeField] private AudioClip drip;
+        /// <summary>The real oar strokes are ~1.2 s long: a new one waits this long after the last, so quick or
+        /// flailing strokes do not stack into a wash (user 2026-12-12: fewer sounds). Haptic and ripple are not gated.</summary>
+        [SerializeField] private float plunkGap = 0.35f;
+        /// <summary>Scale on the entry sound: the recorded strokes are louder and longer than the old generated plunks.</summary>
+        [SerializeField, Range(0f, 1f)] private float plunkGain = 0.65f;
         [SerializeField] private BladeFeedbackSettings settings = new BladeFeedbackSettings();
         [Tooltip("Ring ripple: start radius (m), growth (m/s), life (s; 04-art-direction.md: fades in 1.5 s).")]
         [SerializeField] private float rippleRadius = 0.15f;
@@ -38,6 +44,7 @@ namespace MyVrGame.Rowing
         [SerializeField] private float rushSmoothing = 0.08f;
 
         private BladeFeedbackLogic logic;
+        private OneShotSpacer plunkSpacer;
         private float rushTarget;
 
         /// <summary>Frame of the last blade entry seen / last feedback started for it (latency evidence).</summary>
@@ -52,6 +59,7 @@ namespace MyVrGame.Rowing
         private void Awake()
         {
             logic = new BladeFeedbackLogic(settings);
+            plunkSpacer = new OneShotSpacer(plunkGap, 1);
         }
 
         private void OnDisable()
@@ -142,10 +150,11 @@ namespace MyVrGame.Rowing
                 }
                 if (oneShots != null)
                 {
-                    if (f.PlunkVariant >= 0 && f.PlunkVariant < plunks.Length && plunks[f.PlunkVariant] != null)
+                    if (f.PlunkVariant >= 0 && f.PlunkVariant < plunks.Length && plunks[f.PlunkVariant] != null
+                        && (plunkSpacer == null || plunkSpacer.Request(Time.time) >= 0))
                     {
                         oneShots.transform.position = center;
-                        oneShots.PlayOneShot(plunks[f.PlunkVariant], f.PlunkVolume);
+                        oneShots.PlayOneShot(plunks[f.PlunkVariant], f.PlunkVolume * plunkGain);
                         LastEntrySoundFrame = frame;
                     }
                     if (f.DripSound && drip != null)

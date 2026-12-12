@@ -1,6 +1,6 @@
 namespace MyVrGame.Story
 {
-    /// <summary>Line ids (Data/Radio/father_lines.csv) of the sea beats and hint contexts of the tutorial steps.</summary>
+    /// <summary>Line ids (Data/Radio/father_lines.tsv) of the sea beats and hint contexts of the tutorial steps.</summary>
     public static class SeaLineIds
     {
         private static readonly string[] Beats =
@@ -9,9 +9,11 @@ namespace MyVrGame.Story
             "sea.reef", "sea.halfway", "sea.almost", "sea.firstlight",
         };
 
+        // Step 1 has no hints (both oars are already held, no grip button: decision 2026-12-12), so NotStarted and Grip
+        // share the straight-rowing hints.
         private static readonly string[] Steps =
         {
-            "row.grip", "row.grip", "row.straight", "row.turn", "sea.crossing", "sea.crossing",
+            "row.straight", "row.straight", "row.straight", "row.turn", "sea.crossing", "sea.crossing",
         };
 
         public const string TurnAroundContext = "row.turnaround";

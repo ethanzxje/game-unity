@@ -35,6 +35,8 @@ namespace MyVrGame.Story
         [Tooltip("Strokes of both oars this close in time count as one straight stroke, s.")]
         [SerializeField] private float pairWindow = 0.5f;
         [SerializeField] private AudioSource dockSound;
+        [Tooltip("Rowing music (scene 3): starts quiet when the tutorial ends, under the waves (05-audio.md Music).")]
+        [SerializeField] private AudioSource rowingMusic;
 
         private RowingTutorial tutorial;
         private DockingCheck docking;
@@ -73,6 +75,11 @@ namespace MyVrGame.Story
         {
             start = boat != null ? boat.transform.position : transform.position;
             tutorial.Start();
+            // Load the rowing music now (in the background) so starting it at the end of the tutorial cannot hitch.
+            if (rowingMusic != null && rowingMusic.clip != null)
+            {
+                rowingMusic.clip.LoadAudioData();
+            }
         }
 
         private void OnStroke(StrokeCompleted stroke)
@@ -167,6 +174,10 @@ namespace MyVrGame.Story
 
         private void OnTutorialFinished()
         {
+            if (rowingMusic != null && !rowingMusic.isPlaying)
+            {
+                rowingMusic.Play();
+            }
             if (hintContextChanged != null)
             {
                 hintContextChanged.Raise(SeaLineIds.CrossingContext);

@@ -1,4 +1,5 @@
 using MyVrGame.Controls;
+using MyVrGame.Core.Audio;
 using MyVrGame.Core.Events;
 using MyVrGame.Core.Flow;
 using UnityEngine;
@@ -32,9 +33,16 @@ namespace MyVrGame.Puzzle
         [SerializeField] private Light reveal;
         [SerializeField] private AudioSource sfx;
         [SerializeField] private AudioClip notchClick;
+        /// <summary>The other notch clicks of the winding (alternated with <c>notchClick</c>, 05-audio.md).</summary>
+        [SerializeField] private AudioClip[] moreNotchClicks;
+        /// <summary>A fast turn passes notches quicker than this: the extra clicks are dropped (the haptic stays).</summary>
+        [SerializeField] private float notchClickGap = 0.14f;
+        /// <summary>The notch click is the brightest sound of the game; kept well under the tune.</summary>
+        [SerializeField, Range(0f, 1f)] private float notchClickVolume = 0.35f;
         [SerializeField] private AudioSource tune;
 
         private KeepsakeLogic logic;
+        private OneShotSpacer notchSpacer;
         private float lidT = -1f;
 
         public KeepsakeLogic Logic => logic;
@@ -44,6 +52,7 @@ namespace MyVrGame.Puzzle
             logic = new KeepsakeLogic(tuning != null ? tuning.Keepsake : KeepsakeRules.Default);
             logic.Cue += OnCue;
             logic.Notch += OnNotch;
+            notchSpacer = new OneShotSpacer(notchClickGap, 1 + (moreNotchClicks != null ? moreNotchClicks.Length : 0));
             ApplyVisibility();
         }
 
@@ -178,9 +187,11 @@ namespace MyVrGame.Puzzle
 
         private void OnNotch()
         {
-            if (sfx != null && notchClick != null)
+            int v = notchSpacer.Request(Time.time);
+            AudioClip clip = v <= 0 ? notchClick : moreNotchClicks[v - 1];
+            if (v >= 0 && sfx != null && clip != null)
             {
-                sfx.PlayOneShot(notchClick);
+                sfx.PlayOneShot(clip, notchClickVolume);
             }
             if (hapticRequested != null && tuning != null)
             {

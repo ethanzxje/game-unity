@@ -11,13 +11,13 @@ namespace MyVrGame.Rowing
     public sealed class OarTuning : ScriptableObject
     {
         /// <summary>Bump when a default changes so the builder refreshes the asset.</summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         [SerializeField] private int version = CurrentVersion;
 
-        [Header("Geometry (02-gameplay.md Numbers: RowBoat_Quest3 oarlocks, 2.2 m oars)")]
-        [Tooltip("Starboard oarlock pin in the boat frame (origin = design waterline), m. Port = mirrored in X.")]
-        [SerializeField] private Vector3 pin = new Vector3(0.66f, 0.497f, -0.45f);
+        [Header("Geometry (02-gameplay.md Numbers: RowBoatEdit1 oarlocks, 2.2 m oars)")]
+        [Tooltip("Starboard oarlock pin in the boat frame (origin = waterline at rest), m: the model's RB2_Oar_R pivot (0.665, 0.486, 0.034) lifted 0.081 m with the model. Port = mirrored in X.")]
+        [SerializeField] private Vector3 pin = new Vector3(0.665f, 0.567f, 0.034f);
         [Tooltip("Pin → grip point of the hand on the handle, m.")]
         [SerializeField] private float inboard = 0.40f;
         [Tooltip("Pin → blade tip, m (oar length 2.2 m = outboard + inboard + the handle end beyond the hand).")]
@@ -26,8 +26,8 @@ namespace MyVrGame.Rowing
         [SerializeField] private float bladeWidth = 0.155f;
         [Tooltip("Sweep limit either side of athwartships, degrees.")]
         [SerializeField] private float sweepLimitDegrees = 60f;
-        [Tooltip("Lift limits, degrees: blade deepest (negative) and blade highest.")]
-        [SerializeField] private float liftMinDegrees = -32f;
+        [Tooltip("Lift limits, degrees: blade deepest (negative) and blade highest. -36: the pins are 0.567 m above the water, so the hard stroke's 0.25 m blade depth needs -32.9 deg.")]
+        [SerializeField] private float liftMinDegrees = -36f;
         [SerializeField] private float liftMaxDegrees = 12f;
 
         [Header("Body")]

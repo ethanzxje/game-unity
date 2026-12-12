@@ -38,12 +38,18 @@ namespace MyVrGame.Core.Flow
         [SerializeField] private VoidEventChannel keepsakeOpened;
         [SerializeField] private VoidEventChannel memoryFinished;
         [SerializeField] private VoidEventChannel endingFinished;
+        [Tooltip("Cut fades inside a scene (the intro's viewpoint cuts): 1 = to black, 0 = back to clear. Ignored while a scene change runs.")]
+        [SerializeField] private FloatEventChannel cutFadeRequested;
+        [Tooltip("Cut fade duration, s (ChapterTimelines.CutFadeSeconds).")]
+        [SerializeField] private float cutFadeSeconds = 0.4f;
 
         private readonly ChapterFlow chapter = new ChapterFlow();
         private Action onIntro, onTutorial, onDocked, onLit, onLightDone, onSeen, onOpened, onMemory, onEnding;
         private string currentScene = "";
         private string overlayScene = "";
         private bool busy;
+        private Action<float> onCutFade;
+        private Coroutine cutFade;
 
         /// <summary>True while a scene change (delay, fade, unload, load) is running.</summary>
         public bool IsBusy => busy;
@@ -68,6 +74,7 @@ namespace MyVrGame.Core.Flow
             onOpened = () => Signal(ChapterSignal.KeepsakeOpened);
             onMemory = () => Signal(ChapterSignal.MemoryFinished);
             onEnding = () => Signal(ChapterSignal.EndingFinished);
+            onCutFade = OnCutFade;
         }
 
         private void OnEnable()
@@ -85,6 +92,10 @@ namespace MyVrGame.Core.Flow
             Subscribe(keepsakeOpened, onOpened, true);
             Subscribe(memoryFinished, onMemory, true);
             Subscribe(endingFinished, onEnding, true);
+            if (cutFadeRequested != null)
+            {
+                cutFadeRequested.Raised += onCutFade;
+            }
         }
 
         private void OnDisable()
@@ -102,6 +113,27 @@ namespace MyVrGame.Core.Flow
             Subscribe(keepsakeOpened, onOpened, false);
             Subscribe(memoryFinished, onMemory, false);
             Subscribe(endingFinished, onEnding, false);
+            if (cutFadeRequested != null)
+            {
+                cutFadeRequested.Raised -= onCutFade;
+            }
+        }
+
+        /// <summary>
+        /// A cut inside the current scene: fade to <paramref name="alpha"/> (the scene moves its viewpoint while black).
+        /// A scene change owns the fader, so a cut request during one is ignored; a newer cut replaces an older one.
+        /// </summary>
+        private void OnCutFade(float alpha)
+        {
+            if (busy || fader == null)
+            {
+                return;
+            }
+            if (cutFade != null)
+            {
+                StopCoroutine(cutFade);
+            }
+            cutFade = StartCoroutine(fader.FadeTo(Mathf.Clamp01(alpha), cutFadeSeconds));
         }
 
         private static void Subscribe(VoidEventChannel channel, Action handler, bool add)
@@ -123,11 +155,11 @@ namespace MyVrGame.Core.Flow
         private void Start()
         {
             // Play pressed with a content scene already open next to the persistent one: adopt it (fast iteration).
-            // Only game scenes count: a test runner's scene has build index -1 and is not content.
+            // Only game scenes count, never the test runner's init scene (ChapterFlow.IsContentScene).
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
                 Scene s = SceneManager.GetSceneAt(i);
-                bool content = s.buildIndex >= 0 || ChapterFlow.EntryStateFor(s.name) != ChapterState.None;
+                bool content = ChapterFlow.IsContentScene(s.name, s.buildIndex);
                 if (s != gameObject.scene && s.isLoaded && content)
                 {
                     currentScene = s.name;
@@ -228,6 +260,12 @@ namespace MyVrGame.Core.Flow
                 yield return null;
             }
             busy = true;
+            if (cutFade != null)
+            {
+                // The scene change takes the fader over from a running cut fade.
+                StopCoroutine(cutFade);
+                cutFade = null;
+            }
             if (t.DelaySeconds > 0f)
             {
                 yield return new WaitForSeconds(t.DelaySeconds);

@@ -12,11 +12,12 @@ namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
     /// The modeler's Quest 3 packages (Radio, RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1,
-    /// FresnelLens) under
+    /// FresnelLens; second delivery: OilLantern, Matchbox, Matchstick, Mirror, Rock1, Hands, RowBoatEdit1) under
     /// <see cref="ModelsRoot"/>/&lt;Name&gt;/{Models,Textures}: texture and model import settings, URP Lit materials
     /// remapped onto the FBX, LODGroups from the _LOD0/_LOD1/_LOD2 names, colliders as the vendor READMEs describe and
     /// the art prefabs (Radio, MusicBox, LampRoom_Interior, Rowboat_Visual, Beacon_Lighthouse, WoodHouse with the
-    /// FloorCrack stages, Ship1, FresnelLens_L/M/S). Reimplements the vendor
+    /// FloorCrack stages, Ship1, FresnelLens_L/M/S, OilLantern, Matchbox, Matchstick, Mirror, Rock1, Hand_L/R,
+    /// RowBoatEdit1). Reimplements the vendor
     /// AssetPostprocessors (not imported) as an idempotent builder; called from <see cref="ArtImportBuilder.Build"/>.
     /// Axis conversion is NOT baked (baking turns the boat 180° against the README's socket poses): every FBX root
     /// carries Blender's −90° X, so vendor transforms (sockets, Spawn_Point, pivots) are Z-up frames. A Y-up prefab
@@ -30,6 +31,9 @@ namespace MyVrGame.EditorTools.Builders
         public const string PrefabsDir = "Assets/_Game/Prefabs/Art";
         public const string RadioPrefab = PrefabsDir + "/Radio.prefab";
         public const string RowBoatModelPath = ModelsRoot + "/RowBoat/Models/RowBoat_Quest3.fbx";
+
+        /// <summary>The player's boat since 2026-12-12 (Rowboat_Visual, hull proxy, oarlock pins).</summary>
+        public const string RowBoatEdit1ModelPath = ModelsRoot + "/RowBoatEdit1/Models/RowBoatEdit1_Quest3.fbx";
         public const string MusicBoxPrefab = PrefabsDir + "/MusicBox.prefab";
         public const string LampRoomPrefab = PrefabsDir + "/LampRoom_Interior.prefab";
         public const string WoodHousePrefab = PrefabsDir + "/WoodHouse.prefab";
@@ -73,6 +77,7 @@ namespace MyVrGame.EditorTools.Builders
             public bool Readable;         // MeshCollider on the mesh (static level geometry)
             public string Clip;           // first take renamed to this; null = no animation import
             public bool ClipLoop;
+            public bool AllClips;         // import every take under its own name (hands: Open, Grip)
             public float DefaultSmoothness;
         }
 
@@ -85,8 +90,33 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly Package FloorCrack = new Package { Name = "FloorCrack", Fbx = "FloorCrack_Quest3.fbx", DefaultSmoothness = 0.5f };
         private static readonly Package Ship1 = new Package { Name = "Ship1", Fbx = "Ship1_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f };
         private static readonly Package FresnelLens = new Package { Name = "FresnelLens", Fbx = "FresnelLens_Quest3.fbx", Readable = true, DefaultSmoothness = 0.96f };
+        // Second delivery (drive 2026-12-12): lamp-room puzzle props, a coastal rock, the player's hands, the reworked boat.
+        private static readonly Package OilLantern = new Package { Name = "OilLantern", Fbx = "OilLantern_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f };
+        private static readonly Package Matchbox = new Package { Name = "Matchbox", Fbx = "Matchbox_Quest3.fbx", DefaultSmoothness = 0.3f };
+        private static readonly Package Matchstick = new Package { Name = "Matchstick", Fbx = "Matchstick_Quest3.fbx", DefaultSmoothness = 0.3f };
+        private static readonly Package Mirror = new Package { Name = "Mirror", Fbx = "Mirror_Quest3.fbx", Readable = true, DefaultSmoothness = 0.9f };
+        private static readonly Package Rock1 = new Package { Name = "Rock1", Fbx = "Rock1_Quest3.fbx", Readable = true, DefaultSmoothness = 0.1f };
+        private static readonly Package HandL = new Package { Name = "Hands", Fbx = "Hand_L.fbx", AllClips = true, DefaultSmoothness = 0.3f };
+        private static readonly Package HandR = new Package { Name = "Hands", Fbx = "Hand_R.fbx", AllClips = true, DefaultSmoothness = 0.3f };
+        private static readonly Package RowBoatEdit1 = new Package { Name = "RowBoatEdit1", Fbx = "RowBoatEdit1_Quest3.fbx", DefaultSmoothness = 0.15f };
         // WoodHouse before FloorCrack: FloorCrack reuses WoodHouse's WH_Floor material (SharedMaterials).
-        private static readonly Package[] Packages = { Radio, RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1, FresnelLens };
+        private static readonly Package[] Packages =
+        {
+            Radio, RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1, FresnelLens,
+            OilLantern, Matchbox, Matchstick, Mirror, Rock1, HandL, HandR, RowBoatEdit1,
+        };
+
+        public const string OilLanternPrefab = PrefabsDir + "/OilLantern.prefab";
+        public const string MatchboxPrefab = PrefabsDir + "/Matchbox.prefab";
+        public const string MatchstickPrefab = PrefabsDir + "/Matchstick.prefab";
+        public const string MirrorPrefab = PrefabsDir + "/Mirror.prefab";
+        public const string Rock1Prefab = PrefabsDir + "/Rock1.prefab";
+        public const string HandLPrefab = PrefabsDir + "/Hand_L.prefab";
+        public const string HandRPrefab = PrefabsDir + "/Hand_R.prefab";
+        public const string RowBoatEdit1Prefab = PrefabsDir + "/RowBoatEdit1.prefab";
+
+        // Textures sampled on clamped UVs (the matchstick's wood strip runs 0..1 along the stick: Repeat bleeds the head end).
+        private static readonly HashSet<string> ClampTextures = new HashSet<string> { "MS_Wood" };
 
         // Materials one package takes from another (same textures in both vendor packs; the copy is not imported).
         private static readonly Dictionary<string, Package> SharedMaterials = new Dictionary<string, Package> { { "WH_Floor", WoodHouse } };
@@ -120,6 +150,11 @@ namespace MyVrGame.EditorTools.Builders
             { "SH_GlassDark", new Untextured { Color = new Color(0.03f, 0.04f, 0.045f), Smoothness = 0.93f } },
             // Fresnel lens props start OPAQUE like LR_LensGlass (vendor's transparent option = heavy overdraw on Quest).
             { "FL_Glass", new Untextured { Color = new Color(0.55f, 0.72f, 0.67f), Smoothness = 0.96f, Metallic = 0.15f } },
+            // Oil lantern (vendor values): glass chimney blends (small, close prop), flame is emissive.
+            { "LN_Glass", new Untextured { Color = new Color(0.86f, 0.88f, 0.84f, 0.16f), Smoothness = 0.93f, Transparent = true } },
+            { "LN_Dark", new Untextured { Color = new Color(0.02f, 0.016f, 0.012f), Smoothness = 0.2f } },
+            { "LN_Wick", new Untextured { Color = new Color(0.62f, 0.52f, 0.36f), Smoothness = 0.05f } },
+            { "LN_Flame", new Untextured { Color = new Color(0.2f, 0.08f, 0.02f), Smoothness = 0f, Emission = new Color(1f, 0.55f, 0.18f) * 6f } },
         };
 
         // FBX material names that reuse another package material (the LampRoom collider mesh carries a stray "Lit";
@@ -170,6 +205,14 @@ namespace MyVrGame.EditorTools.Builders
             BuildWoodHouse(log);
             BuildShip(log);
             BuildFresnelLenses(log);
+            BuildOilLantern(log);
+            BuildMatchbox(log);
+            BuildMatchstick(log);
+            BuildMirror(log);
+            BuildRock1(log);
+            BuildHand(log, HandL, "Hand_L", HandLPrefab);
+            BuildHand(log, HandR, "Hand_R", HandRPrefab);
+            BuildRowBoatEdit1(log);
             AssetDatabase.SaveAssets();
         }
 
@@ -210,6 +253,9 @@ namespace MyVrGame.EditorTools.Builders
                 ti.alphaSource = mask ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 ti.mipmapEnabled = true;
                 ti.maxTextureSize = max;
+                string suffix = normal ? "_Normal" : albedo ? "_Albedo" : "_MetallicSmoothness";
+                string material = file.Substring(0, file.Length - suffix.Length);
+                ti.wrapMode = ClampTextures.Contains(material) ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 TextureImporterPlatformSettings android = ti.GetPlatformTextureSettings("Android");
                 android.overridden = true;
                 android.maxTextureSize = max;
@@ -241,7 +287,7 @@ namespace MyVrGame.EditorTools.Builders
         private static string TextureSignature(TextureImporter ti)
         {
             TextureImporterPlatformSettings a = ti.GetPlatformTextureSettings("Android");
-            return $"{ti.textureType}|{ti.sRGBTexture}|{ti.alphaSource}|{ti.mipmapEnabled}|{ti.maxTextureSize}|{a.overridden}|{a.maxTextureSize}|{a.format}";
+            return $"{ti.textureType}|{ti.sRGBTexture}|{ti.alphaSource}|{ti.mipmapEnabled}|{ti.maxTextureSize}|{ti.wrapMode}|{a.overridden}|{a.maxTextureSize}|{a.format}";
         }
 
         private static void ConfigureModel(Package p, Shader lit, StringBuilder log)
@@ -269,7 +315,7 @@ namespace MyVrGame.EditorTools.Builders
             imp.generateSecondaryUV = false;
             imp.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             imp.materialLocation = ModelImporterMaterialLocation.InPrefab;
-            if (p.Clip == null)
+            if (p.Clip == null && !p.AllClips)
             {
                 imp.importAnimation = false;
                 imp.animationType = ModelImporterAnimationType.None;
@@ -301,6 +347,35 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     clips[0].name = p.Clip;
                     clips[0].loopTime = p.ClipLoop;
+                    imp.clipAnimations = clips;
+                    reimport = true;
+                }
+            }
+            else if (p.AllClips)
+            {
+                // Takes "<Armature>|R_Open" → "Open": one pose per clip, no loop (vendor HandsQuestImporter).
+                ModelImporterClipAnimation[] clips = imp.clipAnimations;
+                if (clips == null || clips.Length == 0)
+                {
+                    clips = imp.defaultClipAnimations;
+                }
+                if (clips == null || clips.Length == 0)
+                {
+                    throw new InvalidOperationException($"{path} has no animation takes.");
+                }
+                bool changed = imp.clipAnimations.Length == 0;
+                foreach (ModelImporterClipAnimation c in clips)
+                {
+                    string want = PoseClipName(c.name);
+                    if (c.name != want || c.loopTime)
+                    {
+                        c.name = want;
+                        c.loopTime = false;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                {
                     imp.clipAnimations = clips;
                     reimport = true;
                 }
@@ -588,48 +663,52 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>
-        /// Rowboat_Visual: root = the BoatBody frame (origin on the design waterline, bow +Z). The model is unscaled
-        /// (3.3 × 1.4 m), its keel <see cref="BoatBuilder.DesignDraft"/> under the origin. Its oar nodes are put in
-        /// the oar frame of <see cref="MyVrGame.Rowing.OarMath"/> (origin at the oarlock pin, +Y along the shaft to
-        /// the handle, +Z the blade normal) at the rest pose, the meshes slid along the shaft so the handle ends where
-        /// <see cref="MyVrGame.Rowing.OarTuning"/> has it; at runtime <c>OarVisual</c> moves the nodes with the
-        /// physics oars. The radio hangs under Radio_Mount at the socket's pose, its collider off so the boat's
-        /// compound collider is unchanged.
+        /// Rowboat_Visual: root = the BoatBody frame (origin on the waterline at rest, bow +Z). The model is
+        /// RowBoatEdit1 unscaled (3.42 × 1.4 m with stem and transom; user decision 2026-12-12), lifted so its keel is
+        /// <see cref="BoatBuilder.DesignDraft"/> under the origin (the modeler's own waterline is for a loaded boat).
+        /// Its oar nodes RB2_Oar_L / RB2_Oar_R are put in the oar frame of <see cref="MyVrGame.Rowing.OarMath"/>
+        /// (origin at the oarlock pin, +Y along the shaft to the handle, +Z the blade normal) at the rest pose, the
+        /// meshes slid along the shaft so the handle ends where <see cref="MyVrGame.Rowing.OarTuning"/> has it; at
+        /// runtime <c>OarVisual</c> moves the nodes with the physics oars. The radio stands under Radio_Mount on the
+        /// foredeck (the model has no socket), its collider off so the boat's compound collider is unchanged.
         /// </summary>
-        private static void BuildRowboatVisual(StringBuilder log)
+        private static void BuildRowboatVisual(StringBuilder log) => SaveOrDiscard(new GameObject("Rowboat_Visual"), ArtImportBuilder.RowboatVisualPrefab, log, root =>
         {
             var radio = AssetDatabase.LoadAssetAtPath<GameObject>(RadioPrefab);
-            var root = new GameObject("Rowboat_Visual");
-            GameObject inst = Place(Model(RowBoat), root.transform, "RowBoat_Quest3");
-            inst.transform.localPosition = new Vector3(0f, -BoatBuilder.DesignDraft, 0f);
-            Animator animator = inst.GetComponent<Animator>();
-            if (animator != null)
-            {
-                animator.enabled = false; // the Row clip would fight the physics oars
-            }
-            AddLods(inst, Find(inst, "Boat"), BoatLods);
+            GameObject model = Model(RowBoatEdit1);
+            float lift = BoatBuilder.ModelLift(model);
+            GameObject inst = Place(model, root.transform, "RowBoatEdit1_Quest3");
+            inst.transform.localPosition = new Vector3(0f, lift, 0f);
+            Transform hull = Find(inst, "RB2_Boat");
+            AddLods(hull.gameObject, hull, BoatLods);
 
             var oarTuning = ScriptableObject.CreateInstance<MyVrGame.Rowing.OarTuning>();
             try
             {
-                foreach (string oarName in new[] { "Oar_L", "Oar_R" })
+                foreach (string oarName in new[] { "RB2_Oar_L", "RB2_Oar_R" })
                 {
                     Transform oar = Find(inst, oarName);
-                    MyVrGame.Rowing.OarGeometry g = oarTuning.Geometry(oarName == "Oar_R" ? 1f : -1f);
-                    // Mesh frame: +X along the shaft to the handle, Y across the blade, Z the blade normal; the mesh
-                    // origin is the modeler's pivot, HandleEndInMesh from the handle end.
-                    Bounds mesh = Find(inst, oarName + "_LOD0").GetComponent<MeshFilter>().sharedMesh.bounds;
-                    float slide = mesh.max.x - oarTuning.HandleEnd;
-                    foreach (Transform lod in oar)
+                    MyVrGame.Rowing.OarGeometry g = oarTuning.Geometry(oarName == "RB2_Oar_R" ? 1f : -1f);
+                    // The model's oar: node at the oarlock, the shaft through it toward the grip node, at a rest pose
+                    // (swept aft, blade flat). Shaft and blade normal are read from the mesh itself.
+                    Vector3 pivot = oar.position;
+                    Vector3 shaft = (Find(inst, oarName + "_Grip").position - pivot).normalized;
+                    MeshFilter meshFilter = Find(inst, oarName + "_Mesh").GetComponent<MeshFilter>();
+                    Vector3[] points = meshFilter.sharedMesh.vertices;
+                    Matrix4x4 toWorld = meshFilter.transform.localToWorldMatrix;
+                    for (int i = 0; i < points.Length; i++)
                     {
-                        lod.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.right);
-                        lod.localPosition = new Vector3(0f, -slide, 0f);
+                        points[i] = toWorld.MultiplyPoint3x4(points[i]);
                     }
+                    OarMeshFrame(oarName, points, pivot, shaft, out float handleEnd, out float tip, out Vector3 normal);
+                    // The node becomes the oar frame as the mesh lies now, its origin slid along the shaft so the
+                    // handle ends where OarTuning has it; mesh and grip keep their place. Then the node goes on the
+                    // pin at the rest pose.
+                    float slide = handleEnd - oarTuning.HandleEnd;
+                    Reframe(oar, pivot + shaft * slide, Quaternion.LookRotation(normal, shaft));
                     oar.SetPositionAndRotation(root.transform.TransformPoint(g.Pin),
                         root.transform.rotation * MyVrGame.Rowing.OarMath.Rotation(g.Side, oarTuning.RestSweep, oarTuning.RestLift));
-                    LODGroup group = oar.gameObject.AddComponent<LODGroup>();
-                    AddLods(oar.gameObject, oar, BoatLods);
-                    log.AppendLine($"[Quest3Art] {oarName}: pin {g.Pin.ToString("F3")} (boat frame), mesh {mesh.size.x:F2} m slid {slide:F2} m outboard (handle end {oarTuning.HandleEnd:F2} m, blade tip {mesh.size.x - oarTuning.HandleEnd:F2} m from the pin), LODs {group.lodCount}");
+                    log.AppendLine($"[Quest3Art] {oarName}: pin {g.Pin.ToString("F3")} (boat frame), mesh {handleEnd - tip:F2} m slid {slide:F2} m outboard (handle end {oarTuning.HandleEnd:F2} m, blade tip {slide - tip:F2} m from the pin; OarTuning outboard {oarTuning.Outboard:F2} m)");
                 }
             }
             finally
@@ -637,17 +716,104 @@ namespace MyVrGame.EditorTools.Builders
                 UnityEngine.Object.DestroyImmediate(oarTuning);
             }
 
-            Transform socket = Find(inst, "Radio_Socket");
+            // RowBoatEdit1 has no Radio_Socket: the radio stands on the first plank of the foredeck, to starboard,
+            // its face toward the rower (the yaw the old socket had).
+            BoatBuilder.VisualHull(model, BoatBuilder.HullNode, out Vector3[] hullVertices, out int[] hullTriangles);
+            if (!HullSections.Highest(hullVertices, hullTriangles, RadioOnDeck.x, RadioOnDeck.y, out float deck) || deck < 0.3f || deck > 0.55f)
+            {
+                throw new InvalidOperationException($"RowBoatEdit1: no foredeck under the radio spot ({RadioOnDeck.x:F2}, {RadioOnDeck.y:F2}) (top surface {deck:F3} m).");
+            }
             var mount = new GameObject("Radio_Mount");
             mount.transform.SetParent(root.transform, false);
-            mount.transform.SetPositionAndRotation(socket.position, socket.rotation * SocketToUnity);
+            mount.transform.localPosition = new Vector3(RadioOnDeck.x, deck + lift, RadioOnDeck.y);
+            mount.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             GameObject radioInst = Place(radio, mount.transform, "Radio");
             foreach (Collider c in radioInst.GetComponentsInChildren<Collider>(true))
             {
                 c.enabled = false;
             }
-            log.AppendLine($"[Quest3Art] radio mount at {mount.transform.localPosition.ToString("F3")} yaw {mount.transform.localEulerAngles.y:F0}, lossyScale {radioInst.transform.lossyScale.ToString("F3")}");
-            Save(root, ArtImportBuilder.RowboatVisualPrefab, log);
+            log.AppendLine($"[Quest3Art] Rowboat_Visual: model lifted {lift:F3} m (keel {BoatBuilder.DesignDraft:F3} m under the origin); radio mount at {mount.transform.localPosition.ToString("F3")} yaw {mount.transform.localEulerAngles.y:F0}, lossyScale {radioInst.transform.lossyScale.ToString("F3")}");
+        });
+
+        /// <summary>Where the radio stands in the boat (x to starboard, z toward the bow, m): first foredeck plank.</summary>
+        private static readonly Vector2 RadioOnDeck = new Vector2(0.25f, 0.92f);
+
+        /// <summary>
+        /// Reads an oar mesh (points in world space): how far it reaches along <paramref name="shaft"/> from
+        /// <paramref name="pivot"/> toward the handle (<paramref name="handleEnd"/>) and toward the blade
+        /// (<paramref name="tip"/>, negative), and the blade's normal = the thin direction of the last 0.5 m before
+        /// the tip, across the shaft. The sign of the normal is picked the same way for the two mirrored oars.
+        /// </summary>
+        private static void OarMeshFrame(string name, Vector3[] points, Vector3 pivot, Vector3 shaft, out float handleEnd, out float tip, out Vector3 normal)
+        {
+            handleEnd = float.MinValue;
+            tip = float.MaxValue;
+            foreach (Vector3 p in points)
+            {
+                float along = Vector3.Dot(p - pivot, shaft);
+                handleEnd = Mathf.Max(handleEnd, along);
+                tip = Mathf.Min(tip, along);
+            }
+            Vector3 u = Vector3.Cross(shaft, Vector3.up);
+            u = u.sqrMagnitude > 0.01f ? u.normalized : Vector3.Cross(shaft, Vector3.forward).normalized;
+            Vector3 w = Vector3.Cross(shaft, u);
+            int count = 0;
+            float meanU = 0f, meanW = 0f;
+            foreach (Vector3 p in points)
+            {
+                if (Vector3.Dot(p - pivot, shaft) < tip + 0.5f)
+                {
+                    meanU += Vector3.Dot(p - pivot, u);
+                    meanW += Vector3.Dot(p - pivot, w);
+                    count++;
+                }
+            }
+            if (count < 8)
+            {
+                throw new InvalidOperationException($"{name}: no blade found on the oar mesh ({count} vertices in the last 0.5 m).");
+            }
+            meanU /= count;
+            meanW /= count;
+            float uu = 0f, ww = 0f, uw = 0f;
+            foreach (Vector3 p in points)
+            {
+                if (Vector3.Dot(p - pivot, shaft) < tip + 0.5f)
+                {
+                    float du = Vector3.Dot(p - pivot, u) - meanU;
+                    float dw = Vector3.Dot(p - pivot, w) - meanW;
+                    uu += du * du;
+                    ww += dw * dw;
+                    uw += du * dw;
+                }
+            }
+            // Principal axis of the blade's cross-section = across the blade; the normal is the other one.
+            float angle = 0.5f * Mathf.Atan2(2f * uw, uu - ww);
+            Vector3 across = u * Mathf.Cos(angle) + w * Mathf.Sin(angle);
+            normal = Vector3.Cross(shaft, across).normalized;
+            float lead = Mathf.Abs(normal.y) >= Mathf.Abs(normal.z) ? normal.y : normal.z;
+            if (lead < 0f)
+            {
+                normal = -normal;
+            }
+        }
+
+        /// <summary>Move a node to a new pose and leave its children where they are in the world.</summary>
+        private static void Reframe(Transform node, Vector3 position, Quaternion rotation)
+        {
+            int n = node.childCount;
+            var positions = new Vector3[n];
+            var rotations = new Quaternion[n];
+            for (int i = 0; i < n; i++)
+            {
+                Transform child = node.GetChild(i);
+                positions[i] = child.position;
+                rotations[i] = child.rotation;
+            }
+            node.SetPositionAndRotation(position, rotation);
+            for (int i = 0; i < n; i++)
+            {
+                node.GetChild(i).SetPositionAndRotation(positions[i], rotations[i]);
+            }
         }
 
         private static void BuildBeacon(StringBuilder log)
@@ -843,7 +1009,9 @@ namespace MyVrGame.EditorTools.Builders
         /// WoodHouse: stilt house + dock, origin on the water under the house, door/stairs/dock toward +Z (README).
         /// The FloorCrack model (same frame) replaces the house's two floor panels: its 4 stages sit on the same pivot,
         /// stage 0 active, each with the same BoxCollider so the floor stays walkable whichever stage shows. The door is
-        /// a closed static box for now (no vendor runtime scripts; door/crack behavior is gameplay work).
+        /// built standing open (swung 95° inward about its hinge, BoxCollider with it) so the player can walk in on foot
+        /// (02-gameplay.md 4b, decision log 2026-12-12); door behaviour is later gameplay work. Stairs and the door sill
+        /// get invisible ramp colliders (<see cref="AddWalkRamps"/>) so walking over them has no step pops.
         /// </summary>
         private static void BuildWoodHouse(StringBuilder log)
         {
@@ -854,6 +1022,8 @@ namespace MyVrGame.EditorTools.Builders
                 AddMeshCollider(inst, "WH_House_LOD0", "WH_House_LOD2");
                 AddMeshCollider(inst, "WH_Dock_LOD0", "WH_Dock_LOD2");
                 AddBox(Find(inst, "WH_Door_Mesh"));
+                OpenDoor(Find(inst, "WH_Door"));
+                AddWalkRamps(root.transform);
                 AddLods(Find(inst, "WH_House").gameObject, Find(inst, "WH_House"), HouseLods);
                 AddLods(Find(inst, "WH_Dock").gameObject, Find(inst, "WH_Dock"), HouseLods);
                 Find(inst, "WH_Floor_Panel_Normal").gameObject.SetActive(false);
@@ -890,6 +1060,69 @@ namespace MyVrGame.EditorTools.Builders
                 throw;
             }
             Save(root, WoodHousePrefab, log);
+        }
+
+        /// <summary>Door swing (degrees about world up, + = inward: the door leaf lies along +X from the hinge, the room is −Z).</summary>
+        public const float DoorOpenDegrees = 95f;
+
+        /// <summary>
+        /// WoodHouse walking surfaces measured from the model's colliders (2 cm raycast grid, 2026-12-12, house frame):
+        /// dock deck 0.76 m; 5 steps of 0.19 m rise / 0.31 m run, nosings from (z 4.92, 0.95 m) to (z 3.68, 1.71 m);
+        /// porch 1.90 m from z 3.34; door sill 2.04 m (0.14 m) at z 2.34–2.28 over the door opening x 1.15–2.13.
+        /// Invisible ramps make every one of them a slope change instead of a step (no camera pops, 07-comfort.md
+        /// vertical speed ≤ 1.0 m/s): the stair ramp runs 2 cm over the nosing line (≈ 31.5°), its low end sunk into
+        /// the deck; a flat landing bridges its top to the porch; two 19° ramps lead over the door sill.
+        /// </summary>
+        public static readonly Vector3 StairLow = new Vector3(1.65f, 0.76f, 5.263f);
+        public static readonly Vector3 StairHigh = new Vector3(1.65f, 1.90f, 3.403f);
+        public const float StairWidth = 1.5f;
+        public const float StairLandingEndZ = 3.2f;
+        public static readonly Vector3 SillOutsideLow = new Vector3(1.64f, 1.90f, 2.75f);
+        public static readonly Vector3 SillOutsideHigh = new Vector3(1.64f, 2.04f, 2.34f);
+        public static readonly Vector3 SillInsideHigh = new Vector3(1.64f, 2.04f, 2.28f);
+        public static readonly Vector3 SillInsideLow = new Vector3(1.64f, 1.90f, 1.87f);
+        public const float SillWidth = 0.95f;
+
+        /// <summary>How far (m, along the slope) a ramp's low end is carried on below the floor it starts from.</summary>
+        public const float RampSink = 0.15f;
+
+        private const float RampThickness = 0.1f;
+
+        private static void OpenDoor(Transform door)
+        {
+            // The prefab root is at the origin while building, so world = house frame.
+            door.RotateAround(door.position, Vector3.up, DoorOpenDegrees);
+        }
+
+        private static void AddWalkRamps(Transform root)
+        {
+            AddRamp(root, "WH_StairRamp", StairLow, StairHigh, StairWidth);
+            AddFlat(root, "WH_StairLanding", StairHigh, StairLandingEndZ, StairWidth);
+            AddRamp(root, "WH_SillRampOutside", SillOutsideLow, SillOutsideHigh, SillWidth);
+            AddFlat(root, "WH_SillTop", SillOutsideHigh, SillInsideHigh.z, SillWidth);
+            AddRamp(root, "WH_SillRampInside", SillInsideLow, SillInsideHigh, SillWidth);
+        }
+
+        /// <summary>Box collider whose top face runs from <paramref name="low"/> up to <paramref name="high"/> (house frame).</summary>
+        private static void AddRamp(Transform root, string name, Vector3 low, Vector3 high, float width)
+        {
+            Vector3 dir = (high - low).normalized;
+            Vector3 sunk = low - dir * RampSink;
+            Quaternion rotation = Quaternion.LookRotation(dir, Vector3.up);
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.transform.localRotation = rotation;
+            go.transform.localPosition = (sunk + high) * 0.5f - rotation * Vector3.up * (RampThickness * 0.5f);
+            go.AddComponent<BoxCollider>().size = new Vector3(width, RampThickness, (high - sunk).magnitude);
+        }
+
+        /// <summary>Flat box collider, top at <paramref name="from"/>.y, from z = from.z to <paramref name="toZ"/>.</summary>
+        private static void AddFlat(Transform root, string name, Vector3 from, float toZ, float width)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(from.x, from.y - RampThickness * 0.5f, (from.z + toZ) * 0.5f);
+            go.AddComponent<BoxCollider>().size = new Vector3(width, RampThickness, Mathf.Abs(from.z - toZ));
         }
 
         /// <summary>
@@ -961,6 +1194,130 @@ namespace MyVrGame.EditorTools.Builders
             }
         }
 
+        // ---------------------------------------------------------------- second delivery (drive 2026-12-12)
+
+        private static readonly float[] MatchboxLods = { 0.12f, 0.04f, 0.006f };   // README
+        private static readonly float[] MatchstickLods = { 0.05f, 0.015f, 0.004f }; // README
+        private static readonly float[] RockLods = { 0.30f, 0.11f, 0.015f };        // README
+
+        /// <summary>"Hand_R_Rig|R_Open" → "Open" (take name after the armature, side prefix dropped).</summary>
+        public static string PoseClipName(string take)
+        {
+            string n = take.Substring(take.LastIndexOf('|') + 1);
+            if (n.StartsWith("R_", StringComparison.Ordinal) || n.StartsWith("L_", StringComparison.Ordinal))
+            {
+                n = n.Substring(2);
+            }
+            return n;
+        }
+
+        private static void SaveOrDiscard(GameObject root, string path, StringBuilder log, Action<GameObject> build)
+        {
+            try
+            {
+                build(root);
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(root); // a throw before Save must not leave it in the scene
+                throw;
+            }
+            Save(root, path, log);
+        }
+
+        /// <summary>
+        /// Oil (hurricane) lantern, 30.6 cm (36 cm with the bail up), pivot at the base centre: LODs on the body, convex
+        /// MeshCollider from LOD2, box on the bail, warm point light at LN_Light without shadows (vendor values). Not placed
+        /// yet; knob / wick / flame motion is gameplay work.
+        /// </summary>
+        private static void BuildOilLantern(StringBuilder log) => SaveOrDiscard(new GameObject("OilLantern"), OilLanternPrefab, log, root =>
+        {
+            GameObject inst = Place(Model(OilLantern), root.transform, "OilLantern_Quest3");
+            MeshCollider mc = Find(inst, "LN_Lantern_LOD0").gameObject.AddComponent<MeshCollider>();
+            mc.sharedMesh = Find(inst, "LN_Lantern_LOD2").GetComponent<MeshFilter>().sharedMesh;
+            mc.convex = true;
+            AddBox(Find(inst, "LN_Handle_Mesh"));
+            Transform body = Find(inst, "LN_Lantern");
+            AddLods(body.gameObject, body, PropLods);
+            Light l = Find(inst, "LN_Light").gameObject.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1f, 0.72f, 0.42f);
+            l.range = 3f;
+            l.intensity = 1.3f;
+            l.shadows = LightShadows.None;
+        });
+
+        /// <summary>
+        /// Matchbox 52 × 36.5 × 15.5 mm, pivot at the bottom centre; the "Drawer" node slides out along +Z (0–40 mm, at
+        /// the closed position in the prefab). One LODGroup on Sleeve and one on Drawer, boxes on both LOD0 meshes.
+        /// </summary>
+        private static void BuildMatchbox(StringBuilder log) => SaveOrDiscard(new GameObject("Matchbox"), MatchboxPrefab, log, root =>
+        {
+            GameObject inst = Place(Model(Matchbox), root.transform, "Matchbox_Quest3");
+            foreach (string part in new[] { "Sleeve", "Drawer" })
+            {
+                AddBox(Find(inst, part + "_LOD0"));
+                Transform t = Find(inst, part);
+                AddLods(t.gameObject, t, MatchboxLods);
+            }
+        });
+
+        /// <summary>Matchstick 46 mm, pivot mid-stick, red head toward +Z (Head_Tip); box from LOD0, no Rigidbody yet.</summary>
+        private static void BuildMatchstick(StringBuilder log) => SaveOrDiscard(new GameObject("Matchstick"), MatchstickPrefab, log, root =>
+        {
+            GameObject inst = Place(Model(Matchstick), root.transform, "Matchstick_Quest3");
+            AddBox(Find(inst, "Matchstick_LOD0"));
+            AddLods(inst, inst.transform, MatchstickLods);
+        });
+
+        /// <summary>
+        /// Two-sided swivel mirror, 43.5 cm, pivot at the base centre: Yaw_Pivot (vertical axis) → Pitch_Pivot (mirror
+        /// centre, horizontal axis) → Mirror_Front (+Z face) / Mirror_Back. MeshCollider on the static base, box on the
+        /// frame (turns with the pitch). No LODs in the delivery (~15.4 k tris). Rotation logic is gameplay work.
+        /// </summary>
+        private static void BuildMirror(StringBuilder log) => SaveOrDiscard(new GameObject("Mirror"), MirrorPrefab, log, root =>
+        {
+            GameObject inst = Place(Model(Mirror), root.transform, "Mirror_Quest3");
+            // The delivered mesh has Mirror_Front on its −Z side (EditMode test, 2026-12-12), against the README: turn it
+            // half a turn about the base pivot so the reflecting face looks along the prefab's +Z.
+            inst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * inst.transform.localRotation; // keep the FBX root rotation
+            AddMeshCollider(inst, "Base_Mesh", "Base_Mesh");
+            AddBox(Find(inst, "Frame_Mesh"));
+        });
+
+        /// <summary>Coastal rock 5.5 × 4.3 × 2.8 m, pivot at the base centre on the ground, front +Z; MeshCollider from LOD2.</summary>
+        private static void BuildRock1(StringBuilder log) => SaveOrDiscard(new GameObject("Rock1"), Rock1Prefab, log, root =>
+        {
+            GameObject inst = Place(Model(Rock1), root.transform, "Rock1_Quest3");
+            AddMeshCollider(inst, "RK1_Rock_LOD0", "RK1_Rock_LOD2");
+            Transform rock = Find(inst, "RK1_Rock");
+            AddLods(rock.gameObject, rock, RockLods);
+        });
+
+        /// <summary>
+        /// One player hand (skinned, 17 bones, clips Open / Grip), pivot at the wrist, fingers +Z, palm −Y. Visual only:
+        /// wiring to the controllers and the grip pose blend belong to the hands work (skill vr-hands).
+        /// </summary>
+        private static void BuildHand(StringBuilder log, Package p, string name, string path) => SaveOrDiscard(new GameObject(name), path, log, root =>
+        {
+            GameObject inst = Place(Model(p), root.transform, name + "_Model");
+            // Delivered with the fingers along −Z (EditMode test, 2026-12-12), against the README: half a turn about the
+            // wrist (up axis) puts them along +Z with the palm still −Y.
+            inst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * inst.transform.localRotation; // keep the FBX root rotation
+        });
+
+        /// <summary>
+        /// Reworked rowboat as delivered (3.42 × 1.4 m, origin on the modeler's waterline, bow +Z, 4 tiling materials,
+        /// oars RB2_Oar_L/R pivoting at the oarlocks, at the modeler's rest pose). The player's boat is
+        /// <see cref="BuildRowboatVisual"/>, built from the same model (user decision 2026-12-12).
+        /// </summary>
+        private static void BuildRowBoatEdit1(StringBuilder log) => SaveOrDiscard(new GameObject("RowBoatEdit1"), RowBoatEdit1Prefab, log, root =>
+        {
+            GameObject inst = Place(Model(RowBoatEdit1), root.transform, "RowBoatEdit1_Quest3");
+            Transform boat = Find(inst, "RB2_Boat");
+            AddLods(boat.gameObject, boat, BoatLods);
+        });
+
         // ---------------------------------------------------------------- report
 
         /// <summary>Triangles per LOD view (renderers outside LODGroups count in every view), draws at LOD0, materials.</summary>
@@ -989,7 +1346,8 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     continue;
                 }
-                Mesh mesh = r.GetComponent<MeshFilter>() != null ? r.GetComponent<MeshFilter>().sharedMesh : null;
+                Mesh mesh = r is SkinnedMeshRenderer skinned ? skinned.sharedMesh
+                    : r.GetComponent<MeshFilter>() != null ? r.GetComponent<MeshFilter>().sharedMesh : null;
                 if (mesh == null)
                 {
                     continue;

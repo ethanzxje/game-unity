@@ -42,6 +42,18 @@ namespace MyVrGame.EditorTools.Builders
             {
                 plunks[i] = Wav($"Paddle_Plunk_{i}", Plunk(i), false);
             }
+            // The team's cut oar strokes (sheet O8 oar row, files mai_cheo_1/2/4 → SFX_OarSplash_01/02/04;
+            // 03 is a much quieter stroke) replace the generated plunks once they exist; the attack is trimmed so the
+            // sound still starts on the blade's entry (tools/audio/import_team_cut.py).
+            string[] real = { "SFX_OarSplash_01", "SFX_OarSplash_02", "SFX_OarSplash_04" };
+            for (int i = 0; i < plunks.Length && i < real.Length; i++)
+            {
+                AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(ChapterAssetsBuilder.AudioDir + "/" + real[i] + ".wav");
+                if (clip != null)
+                {
+                    plunks[i] = clip;
+                }
+            }
             AudioClip drip = Wav("Paddle_Drip", Drip(), false);
             AudioClip rush = Wav("Paddle_Rush_Loop", Rush(), true);
 
@@ -67,7 +79,7 @@ namespace MyVrGame.EditorTools.Builders
             WaterRipples ripples = ripplesGo.AddComponent<WaterRipples>();
             BuilderUtil.SetRef(ripples, "rippleAnchor", anchor);
             BuilderUtil.SetRef(ripples, "waterAnchor", AssetDatabase.LoadAssetAtPath<WaterAnchor>(BoatBuilder.WaterAnchorPath));
-            log.AppendLine($"oar feedback: {plunks.Length} plunks + drip + rush loop (placeholder WAVs), OarFeedback x2 + BoatWake in {BoatBuilder.PrefabPath}, WaterRipples (64) in scene");
+            log.AppendLine($"oar feedback: {plunks.Length} plunks ({plunks[0].name}…) + drip + rush loop (placeholder WAVs), OarFeedback x2 + BoatWake in {BoatBuilder.PrefabPath}, WaterRipples (64) in scene");
         }
 
         private static void SetDspBuffer(StringBuilder log)

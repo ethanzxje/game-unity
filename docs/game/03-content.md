@@ -2,12 +2,12 @@
 
 ## Structure
 
-The demo is one continuous run of about 6–7.5 min (up to ~8.5 min for a slow player). Its levels follow the full game's
+The demo is one continuous run of about 6–8.5 min (total length target, user 2026-12-12; the submission text says 5–7 min, and slow players overrun in levels 2 and 3). Its levels follow the full game's
 loop once: row to a lighthouse, light it, open the keepsake, live the memory.
 
 | # | Level / chapter | Goal | New mechanic or twist | Length (min) | Status (todo / greybox / art / final) |
 |---|---|---|---|---|---|
-| 1 | Intro: the father's house at sunset | understand the goal: the 7 lights are dark, carry on the father's work, the radio can be asked | the radio comes alive with the father's voice | 0.75–0.85 | todo |
+| 1 | Intro: the father's house at sunset | understand the goal: the 7 lights are dark, carry on the father's work, the radio can be asked | the radio comes alive with the father's voice; a cut scene in third person, the player watches their character pick up the radio | 0.75–0.85 | greybox |
 | 2 | Open sea: home jetty → lighthouse 1 | row to lighthouse 1 and dock | two-hand rowing taught by the father's voice; navigation by a bell, not a marker; the AI radio opens | 1.7–2.4 | todo |
 | 3 | Lamp room of lighthouse 1 | light the lamp, then find and wind the music box | the damp match (red herring) → sunlight through a mirror; Fresnel rings; the light reveals a hidden keepsake | 2.75–4.5 | todo |
 | 4 | Memory: the lamp room, years ago | live the first 360° memory of the father | 360° memory with his voice in 3D, clear of radio static | 0.25 | todo |
@@ -25,11 +25,15 @@ stand up or walk. Every object they use is within the 0.7 m seated reach.
 
 ### 1. Intro: the father's house at sunset
 
-- **Path and sightlines:** there is no player path. The intro is a short sequence of fixed viewpoints joined by fades.
-  The player's head stays tracked so they can look around freely. The camera never moves, rotates or pans on its own.
-  1. From the house's porch: the sea at sunset, with all **7 lighthouses** visible on the horizon and all dark.
-  2. Inside the father's room, first person: the player's own hands pick up an old radio from the desk and press a
-     button.
+- **Path and sightlines:** there is no player path. The intro is a **cut scene built in Unity**, seen in **third
+  person** (user decision 2026-12-12; not a 360° video, not first person): the player watches their character, an
+  adult figure, pick up the radio. It is a short sequence of fixed viewpoints joined by fades. The player's head
+  stays tracked so they can look around freely, their virtual hands are hidden, and the camera never moves, rotates
+  or pans on its own. The viewpoint changes only while the screen is black.
+  1. From the house's porch: the sea at sunset, with all **7 lighthouses** visible on the horizon (170–300 m, inside
+     the fog end) and all dark.
+  2. Inside the father's room, third person (1.7 m off the figure's side): the character at the father's desk picks
+     up the old radio and presses a button.
   3. (Optional) a crack opens in the floor.
   4. Fade to black with a light vibration: the jump into the boat.
 - **Beats:**
@@ -41,7 +45,7 @@ stand up or walk. Every object they use is within the 0.7 m seated reach.
 - **Length:** 45–50 s. Target: the player understands the goal within 60 s.
 - **Checkpoint:** none (the demo has no save, see Checkpoints and save points).
 - **Art:** sunset, warm low sun, cold sea; the father's room in weathered wood with the radio on the desk; the 7
-  lighthouses as dark silhouettes.
+  lighthouses as dark silhouettes; the player's character as a greybox adult figure for now (model to come).
 - **Audio:** distant waves heard from inside the house, a soft sunset wind, slow quiet intro music (guitar or piano),
   the radio click, static then the father's voice, wood cracking (optional), a thud and creaking wood on the jump.
 
@@ -118,7 +122,8 @@ docking thresholds are in the gameplay doc.
   and the sea and light shift from cold to warm. After a few seconds of silence the father says he left something
   for the player in this room and to look below the window.
 - **Transition (0–40 s):** the beam reveals a small wooden box at the foot of the wall. The father says nothing unless
-  asked. The level moves on when the box has been in view for ~1 s.
+  asked. The level moves on when the box has been in view for ~1 s: the **look at keepsake** event (`KeepsakeSeen`)
+  moves the chapter from finding the keepsake to the keepsake scene.
 - **Keepsake (30 s):** the father: "Do you remember this music box?" Then, 3 s later, "Wind it up." One full turn of
   the key starts the tune, and ~5 s later the scene fades into the memory.
 - **Length:** puzzle 2–3 min; with the light, the transition and the keepsake, 2.75–4.5 min.
@@ -157,7 +162,7 @@ docking thresholds are in the gameplay doc.
 
 ## Checkpoints and save points
 
-- **Demo:** no save. It is one 6–7.5 min run. The Menu button pauses, and taking the headset off pauses too.
+- **Demo:** no save. It is one 6–8.5 min run. The Menu button pauses, and taking the headset off pauses too.
 - **Full game:** the game saves each time a lighthouse is lit. Continuing resumes in the boat at that lighthouse's
   jetty.
 
@@ -211,8 +216,8 @@ ending.
   the scene. The camera is never moved.
 - **The sea:** the 7 lighthouses dark in the present and burning in the memory; a cold sea that warms when a light
   comes on; the ending's ship.
-- **No camera takeover:** the intro and the ending are fixed viewpoints joined by fades, always head-tracked, never
-  panned or rotated for the player.
+- **No camera takeover:** the intro (a Unity cut scene in third person) and the ending are fixed viewpoints joined by
+  fades, always head-tracked, never panned or rotated for the player.
 - **Subtitles (should):** the father's lines as subtitles anchored in the world, never stuck to the player's face.
 
 Voice lines and text live in the string tables (see the UI/UX doc). The father speaks English; the player may speak

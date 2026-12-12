@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 namespace MyVrGame.Story.Tests
 {
     /// <summary>
-    /// Milestone 9 of the Chapter 1 plan: one unbroken run from the persistent scene, no manual help — 360° intro →
+    /// Milestone 9 of the Chapter 1 plan: one unbroken run from the persistent scene, no manual help — cut-scene intro →
     /// boat (rowed by the stroke-table script through <see cref="RowingScenarioRunner"/>, steered toward the jetty) →
     /// auto-dock → lamp puzzle (the controller's Simulate* seams, in doc order) → light → keepsake (simulated gaze, key
     /// turn) → memory → ending → title. Asserts the chapter state order and the durations of every part with a doc band
@@ -131,7 +131,7 @@ namespace MyVrGame.Story.Tests
             yield return SceneManager.LoadSceneAsync("Persistent", LoadSceneMode.Additive);
 
             // Scene 1: the intro plays by itself.
-            yield return WaitFor(() => Current == ChapterState.IntoBoat, 90f, "intro → boat");
+            yield return WatchIntro();
             radio = InScene<FatherRadio>(SceneManager.GetSceneByName("Persistent"));
 
             // Scenes 2–3: row from the start to the jetty.
@@ -156,7 +156,9 @@ namespace MyVrGame.Story.Tests
             gateway = anchor != null ? anchor.Gateway : null;
             Assert.IsNotNull(gateway, "no InputGateway registered");
             int linesBeforePuzzle = radio.LinesPlayed;
+            diagnostics = () => $"radio: played {radio.LinesPlayed}, last '{radio.LastLineId}', queued {radio.Queued}, speaking {radio.IsSpeaking}, enabled {radio.isActiveAndEnabled}, hint step '{radio.Hints.Step}' level {radio.Hints.Level}, puzzle hint step {puzzle.Puzzle.HintStep}";
             yield return SolvePuzzle(puzzle);
+            diagnostics = null;
             Debug.Log($"CHAPTER puzzle: {radio.LinesPlayed - linesBeforePuzzle} radio lines (check-ins included)");
             yield return WaitFor(() => Current == ChapterState.LightOn, 10f, "puzzle → light");
 
@@ -191,6 +193,57 @@ namespace MyVrGame.Story.Tests
             AssertRun();
         }
 
+        /// <summary>
+        /// Waits for the end of the intro cut scene while checking comfort (07-comfort.md, 16-scene-script.md scene 1):
+        /// the rig only jumps between viewpoints while the screen is black, and the intro cuts at least twice.
+        /// </summary>
+        private IEnumerator WatchIntro()
+        {
+            Scene persistent = SceneManager.GetSceneByName("Persistent");
+            RigFollower rig = null;
+            ScreenFader fader = null;
+            foreach (GameObject root in persistent.GetRootGameObjects())
+            {
+                if (rig == null)
+                {
+                    rig = root.GetComponentInChildren<RigFollower>(true);
+                }
+                if (fader == null)
+                {
+                    fader = root.GetComponentInChildren<ScreenFader>(true);
+                }
+            }
+            Assert.IsNotNull(rig, "Persistent has no RigFollower");
+            Assert.IsNotNull(fader, "Persistent has no ScreenFader");
+            float until = Time.time + 90f;
+            Vector3 last = rig.transform.position;
+            int cuts = 0;
+            bool seen = false; // the intro has been on screen (fader cleared once): load jumps before it do not count
+            float introStart = -1f;
+            float lastFadeOut = ChapterTimelines.Intro().Length - 4f; // the jump fade at 44 s; scene-exit jumps after it do not count
+            while (Current != ChapterState.IntoBoat)
+            {
+                Assert.Less(Time.time, until, "intro → boat: timed out");
+                yield return null;
+                Vector3 now = rig.transform.position;
+                bool inIntro = Current == ChapterState.Intro && SceneManager.GetSceneByName(ChapterScenes.Intro).isLoaded;
+                if (inIntro && !seen && fader.Alpha < 0.5f)
+                {
+                    seen = true;
+                    introStart = Time.time;
+                }
+                if (seen && inIntro && Time.time - introStart < lastFadeOut && (now - last).sqrMagnitude > 0.25f)
+                {
+                    cuts++;
+                    Assert.GreaterOrEqual(fader.Alpha, 0.99f, $"intro viewpoint jumped {(now - last).magnitude:F2} m with the screen at alpha {fader.Alpha:F2}");
+                }
+                last = now;
+            }
+            Assert.IsTrue(seen, "the intro never faded in");
+            Debug.Log($"CHAPTER intro viewpoint cuts in black: {cuts}");
+            Assert.AreEqual(2, cuts, "the intro shows the porch, the room and the crack: exactly 2 cuts, both in black");
+        }
+
         private void AssertRun()
         {
             ChapterState[] order =
@@ -211,7 +264,7 @@ namespace MyVrGame.Story.Tests
             {
                 Assert.AreEqual(order[i], states[i].Key, log.ToString());
             }
-            // Bands: 02-gameplay.md demo flow / 15-video-360.md (intro 48 s, memory 25 s), 03-content.md §5 (ending 30 s),
+            // Bands: 16-scene-script.md overview (intro 45–50 s, memory 15 s: user decisions 2026-12-12), 03-content.md §5 (ending 30 s),
             // 02-gameplay.md §6 (light sequence), dock ≤ 10 s. Player-paced parts use the first-time player model below
             // (acts when the father has finished speaking; solves each puzzle step at the first idle check-in, §10).
             var failures = new StringBuilder();
@@ -227,10 +280,11 @@ namespace MyVrGame.Story.Tests
             float memoryEntered = Entered(ChapterState.Memory);
             Band(failures, "keepsake (seen → memory shown)", memoryShown - Entered(ChapterState.Keepsake), 0f, 30f);
             Band(failures, "tune before the memory", memoryShown - memoryEntered, 4.5f, 7f);
-            Band(failures, "memory (overlay shown → ending)", Entered(ChapterState.Ending) - memoryShown, 15f, 26f);
+            // 15 s of memory + its fade back (0.5 s chapter fade).
+            Band(failures, "memory (overlay shown → ending)", Entered(ChapterState.Ending) - memoryShown, 14.5f, 16.5f);
             Band(failures, "ending", Span(ChapterState.Ending), 28f, 32f);
-            // 02-gameplay.md demo flow total: ~6–7.5 min.
-            Band(failures, "total (intro → title)", Entered(ChapterState.Title) - Entered(ChapterState.Intro), 360f, 450f);
+            // 16-scene-script.md total ≈ 6–8.5 min (user decision 2026-12-12).
+            Band(failures, "total (intro → title)", Entered(ChapterState.Title) - Entered(ChapterState.Intro), 360f, 510f);
             Debug.Log("CHAPTER bands\n" + failures);
             Assert.IsFalse(failures.ToString().Contains("FAIL"), failures.ToString());
         }
@@ -312,7 +366,11 @@ namespace MyVrGame.Story.Tests
                 bool waitTurnLine = straight == 3 && !turned && straightDone != float.MaxValue && Time.time - straightDone < 10f &&
                                     (director.Tutorial.Step == TutorialStep.Straight || Busy());
                 bool waitFirstLines = straight == 0 && Busy();
-                Assert.Less(Time.time - start, 60f, $"father's first tutorial lines still playing after 60 s (queued {radio.Queued})");
+                if (waitFirstLines)
+                {
+                    // Only while the player is still waiting for the first lines: the crossing itself takes 60–90 s.
+                    Assert.Less(Time.time - start, 60f, $"father's first tutorial lines still playing after 60 s (queued {radio.Queued})");
+                }
                 if (straight == 3 && !turned && straightDone != float.MaxValue && !turnLessonLogged && Time.time - straightDone >= 10f)
                 {
                     turnLessonLogged = true;
@@ -371,16 +429,18 @@ namespace MyVrGame.Story.Tests
         }
 
         /// <summary>
-        /// First-time player model (02-gameplay.md §5 + §10): looks at the table, then before each of its 8 actions
-        /// (tray, match, strikes, mirror, 3 rings, lens) is stuck
+        /// First-time player model (02-gameplay.md §5 + §10): looks at the table, then in each new kind of action
+        /// (tray + match, strikes, mirror, first ring, lens; rings 2–3 follow 3 s after the praise) is stuck once
         /// until the father's first idle check-in (20 s, <see cref="HintRules"/>), hears it out, and does the step.
         /// </summary>
         private IEnumerator SolvePuzzle(LampPuzzleController puzzle)
         {
             puzzle.SimulateLookAtTable();
             yield return Stuck();
+            // Tray + match are one hint step (puzzle.1, LampPuzzle.ComputeHintStep): the check-in just heard covers both;
+            // a second wait here would need the 40 s second check-in (§10), which a first-time player does not sit through.
             puzzle.SimulateOpenTray();
-            yield return Stuck();
+            yield return new WaitForSeconds(1f);
             Assert.IsTrue(puzzle.SimulateTakeMatch(), "match refused with the tray open");
             yield return Stuck();
             puzzle.SimulateStrike();
@@ -393,7 +453,17 @@ namespace MyVrGame.Story.Tests
             Assert.IsTrue(puzzle.Puzzle.WickLit, "wick not lit after the mirror dwell");
             for (int i = 0; i < 3; i++)
             {
-                yield return Stuck();
+                // Stuck before the first ring only: rings 2 and 3 repeat the action just learned (and praised). With a
+                // wait before every ring the puzzle measured 184.5 s (2026-12-12, decision log: model, not the band).
+                if (i == 0)
+                {
+                    yield return Stuck();
+                }
+                else
+                {
+                    yield return RadioQuiet();
+                    yield return new WaitForSeconds(3f);
+                }
                 puzzle.SimulatePlaceRing(i);
             }
             yield return Stuck();
@@ -418,7 +488,9 @@ namespace MyVrGame.Story.Tests
             // Let any reply to the last action finish first, so only the check-in counts as the next line.
             yield return RadioQuiet();
             int before = radio.LinesPlayed;
+            float stuckAt = Time.time;
             yield return WaitFor(() => radio.LinesPlayed > before, HintRules.Default.FirstCheckInSeconds + 5f, "idle check-in (§10: 20 s)");
+            Debug.Log($"CHAPTER stuck on '{radio.Hints.Step}': '{radio.LastLineId}' after {Time.time - stuckAt:F1} s");
             yield return RadioQuiet();
         }
 

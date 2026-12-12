@@ -10,13 +10,13 @@ namespace MyVrGame.Boat
     public sealed class BoatTuning : ScriptableObject
     {
         /// <summary>Bump when a default changes so the builder refreshes the asset.</summary>
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         [SerializeField] private int version = CurrentVersion;
 
         [Header("Body (02-gameplay.md: hull 80 kg + player 75 kg)")]
         [SerializeField] private float mass = 155f;
-        [Tooltip("Centre of mass in the hull frame (origin = design waterline, midship), m.")]
+        [Tooltip("Centre of mass in the hull frame (origin = waterline at rest, the model's origin fore and aft), m. z = over the centre of buoyancy of the RowBoatEdit1 proxy: level trim.")]
         [SerializeField] private Vector3 centerOfMass = new Vector3(0f, 0.05f, -0.38f);
         [Tooltip("Inertia about body x (pitch), y (yaw), z (roll), kg·m². Includes the water's added inertia.")]
         [SerializeField] private Vector3 inertia = new Vector3(50f, 40f, 10f);
@@ -24,10 +24,10 @@ namespace MyVrGame.Boat
         [Header("Water")]
         [SerializeField] private float waterDensity = 1000f;
         [SerializeField] private float gravity = 9.81f;
-        [Tooltip("Linear drag per wetted area: x sway, y heave, z surge, N·s/m³.")]
-        [SerializeField] private Vector3 dragLinear = new Vector3(35f, 500f, 15.3f);
+        [Tooltip("Linear drag per wetted area: x sway, y heave, z surge, N·s/m³. RowBoatEdit1 wets 2.685 m² at rest (the hull before it: 2.523 m²): every value × 0.94 keeps the hull's total drag.")]
+        [SerializeField] private Vector3 dragLinear = new Vector3(32.9f, 470f, 14.4f);
         [Tooltip("Quadratic drag per wetted area: x, y, z, N·s²/m⁴.")]
-        [SerializeField] private Vector3 dragQuadratic = new Vector3(0f, 0f, 0.4f);
+        [SerializeField] private Vector3 dragQuadratic = new Vector3(0f, 0f, 0.376f);
         [Tooltip("Extra angular damping about x pitch, y yaw, z roll, N·m·s/rad.")]
         [SerializeField] private Vector3 angularLinear = new Vector3(300f, 320f, 300f);
         [Tooltip("Extra quadratic angular damping about x, y, z, N·m·s²/rad².")]
@@ -46,8 +46,8 @@ namespace MyVrGame.Boat
         [SerializeField] private float bumperMaxDeceleration = 2.8f;
         [Tooltip("Gap left between hull and obstacle when the bumper has stopped the boat, m.")]
         [SerializeField] private float bumperSkin = 0.05f;
-        [Tooltip("Closing speed under which the bumper lets the contact itself finish the stop, m/s.")]
-        [SerializeField] private float bumperMinClosingSpeed = 0.08f;
+        [Tooltip("Deceleration the contact itself may cause when it finishes the stop in one physics step, m/s²: the bumper brakes down to this × fixed step (0.028 m/s at 72 Hz) and leaves the rest to the contact.")]
+        [SerializeField] private float bumperTouchDeceleration = 2f;
 
         public int Version => version;
         public float Mass => mass;
@@ -59,7 +59,7 @@ namespace MyVrGame.Boat
         public float BumperEngageDeceleration => bumperEngageDeceleration;
         public float BumperMaxDeceleration => bumperMaxDeceleration;
         public float BumperSkin => bumperSkin;
-        public float BumperMinClosingSpeed => bumperMinClosingSpeed;
+        public float BumperTouchDeceleration => bumperTouchDeceleration;
 
         /// <summary>The hull coefficients as the plain struct <see cref="HullForces"/> takes.</summary>
         public HullDrag ToHullDrag()

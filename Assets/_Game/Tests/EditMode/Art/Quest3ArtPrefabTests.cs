@@ -7,7 +7,7 @@ namespace MyVrGame.Art.Tests
 {
     /// <summary>
     /// The art prefabs built from the modeler's Quest 3 packages (Quest3ArtBuilder): paths other code depends on, the
-    /// boat visual fitted to the 3.0 × 0.85 m design hull without oars, an unscaled radio, the lamp room anchors and
+    /// boat visual (RowBoatEdit1 unscaled, its two oars in the oar frame), an unscaled radio, the lamp room anchors and
     /// the import settings that matter on Quest (opaque lens glass, ASTC on Android).
     /// </summary>
     public sealed class Quest3ArtPrefabTests
@@ -22,10 +22,17 @@ namespace MyVrGame.Art.Tests
         private const string TexturesRoot = "Assets/_Game/Art/Models/Quest3";
         private const string LensGlass = "Assets/_Game/Art/Materials/Quest3/LampRoom/LR_LensGlass.mat";
 
-        // The model unscaled (02-gameplay.md Numbers: 3.3 × 1.4 m), length along Z, beam along X; tolerance 5 cm.
-        private const float HalfLength = 1.66f;
+        // RowBoatEdit1 unscaled (02-gameplay.md Numbers: 3.42 × 1.4 m with stem and transom), length along Z, beam
+        // along X, stem tip 1.82 m ahead of the origin, keel 0.106 m under it (draft at rest); tolerance 5 cm.
+        private const float Length = 3.42f;
         private const float HalfBeam = 0.70f;
+        private const float BowAhead = 1.82f;
+        private const float DesignDraft = 0.106f;
         private const float Tolerance = 0.05f;
+
+        // OarTuning as built (02-gameplay.md Numbers): pin → handle end 0.47 m, pin → blade tip 1.73 m.
+        private const float OarHandleEnd = 0.47f;
+        private const float OarOutboard = 1.73f;
 
         private readonly List<GameObject> opened = new List<GameObject>();
 
@@ -80,6 +87,14 @@ namespace MyVrGame.Art.Tests
         [TestCase("Assets/_Game/Prefabs/Art/FresnelLens_L.prefab")]
         [TestCase("Assets/_Game/Prefabs/Art/FresnelLens_M.prefab")]
         [TestCase("Assets/_Game/Prefabs/Art/FresnelLens_S.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/OilLantern.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/Matchbox.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/Matchstick.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/Mirror.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/Rock1.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/Hand_L.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/Hand_R.prefab")]
+        [TestCase("Assets/_Game/Prefabs/Art/RowBoatEdit1.prefab")]
         public void ArtPrefab_ExistsAndRendersSomething(string path)
         {
             GameObject root = Open(path);
@@ -90,20 +105,44 @@ namespace MyVrGame.Art.Tests
         public void RowboatVisual_ShowsBothOars_UnscaledInTheOarFrame()
         {
             GameObject root = Open(RowboatVisual);
-            foreach (string name in new[] { "Oar_L", "Oar_R" })
+            foreach (string name in new[] { "RB2_Oar_L", "RB2_Oar_R" })
             {
                 Transform oar = Find(root, name);
                 Assert.IsNotNull(oar, $"model hierarchy changed: {name} missing");
-                Assert.IsNotNull(oar.GetComponent<LODGroup>(), $"{name}: the 3 LOD meshes need a LODGroup or all draw at once");
-                Renderer lod0 = Find(root, name + "_LOD0").GetComponent<Renderer>();
-                Assert.IsTrue(lod0.enabled && lod0.gameObject.activeInHierarchy, $"{name} must be visible (02-gameplay.md rule 4)");
-                Assert.AreEqual(1f, lod0.transform.lossyScale.x, 1e-4f);
-                // Oar frame (OarMath): +Y along the shaft to the handle → the mesh's long axis (its X) lies on the node's Y.
-                Vector3 shaft = oar.InverseTransformDirection(lod0.transform.right);
-                Assert.AreEqual(1f, shaft.y, 1e-3f, $"{name}: mesh shaft axis not on the oar frame's +Y");
+                Transform meshNode = Find(root, name + "_Mesh");
+                Assert.IsNotNull(meshNode, $"model hierarchy changed: {name}_Mesh missing");
+                Renderer renderer = meshNode.GetComponent<Renderer>();
+                Assert.IsTrue(renderer.enabled && renderer.gameObject.activeInHierarchy, $"{name} must be visible (02-gameplay.md rule 4)");
+                Assert.AreEqual(1f, meshNode.lossyScale.x, 1e-4f);
+
+                // Oar frame (OarMath): origin at the pin, +Y along the shaft to the handle, +Z the blade normal, +X
+                // across the blade. The mesh must lie in it with the handle end and the blade tip where OarTuning has
+                // them, and the blade thin along Z.
+                Vector3[] vertices = meshNode.GetComponent<MeshFilter>().sharedMesh.vertices;
+                Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+                float bladeThickness = 0f, bladeWidth = 0f;
+                foreach (Vector3 v in vertices)
+                {
+                    Vector3 p = oar.InverseTransformPoint(meshNode.TransformPoint(v));
+                    min = Vector3.Min(min, p);
+                    max = Vector3.Max(max, p);
+                    if (p.y < -OarOutboard + 0.4f)
+                    {
+                        bladeThickness = Mathf.Max(bladeThickness, Mathf.Abs(p.z));
+                        bladeWidth = Mathf.Max(bladeWidth, Mathf.Abs(p.x));
+                    }
+                }
+                Assert.AreEqual(OarHandleEnd, max.y, 0.01f, $"{name}: handle end along the oar frame's +Y");
+                Assert.AreEqual(-OarOutboard, min.y, 0.01f, $"{name}: blade tip along the oar frame's -Y");
+                Assert.Less(bladeThickness, 0.02f, $"{name}: the blade's thin side is not on the oar frame's Z");
+                Assert.Greater(bladeWidth, 0.05f, $"{name}: the blade does not lie across the oar frame's X");
+                Vector3 grip = oar.InverseTransformPoint(Find(root, name + "_Grip").position);
+                Assert.AreEqual(1f, grip.normalized.y, 1e-3f, $"{name}: the model's grip node is not on the shaft");
+                Assert.AreEqual(0.40f, grip.y, 0.05f, $"{name}: the model's grip is where the hand holds the oar (inboard 0.40 m)");
             }
-            Assert.Less(Find(root, "Oar_L").position.x, 0f, "Oar_L is the port oar");
-            Assert.Greater(Find(root, "Oar_R").position.x, 0f, "Oar_R is the starboard oar");
+            // The oarlocks of the model: 0.665 m off the centre line (README; OarTuning pin).
+            Assert.AreEqual(-0.665f, Find(root, "RB2_Oar_L").position.x, 0.002f, "RB2_Oar_L is the port oar on its oarlock");
+            Assert.AreEqual(0.665f, Find(root, "RB2_Oar_R").position.x, 0.002f, "RB2_Oar_R is the starboard oar on its oarlock");
         }
 
         [Test]
@@ -114,9 +153,9 @@ namespace MyVrGame.Art.Tests
             Bounds b = default;
             foreach (Renderer r in Visible(root))
             {
-                if (!r.name.StartsWith("Boat_", System.StringComparison.Ordinal))
+                if (!r.name.StartsWith("RB2_Boat", System.StringComparison.Ordinal))
                 {
-                    continue; // hull only: the oars reach past it, the radio sits inside
+                    continue; // hull only: the oars reach past it, the radio stands on it
                 }
                 // Per axis with a tolerance: the FBX root's -90° X leaves ~1e-7 float noise in lossyScale.
                 Vector3 s = r.transform.lossyScale;
@@ -145,10 +184,12 @@ namespace MyVrGame.Art.Tests
             }
             Assert.IsTrue(any);
             Assert.LessOrEqual(Mathf.Max(-b.min.x, b.max.x), HalfBeam + Tolerance, $"beam {b.min.x:F3}..{b.max.x:F3}");
-            Assert.LessOrEqual(Mathf.Max(-b.min.z, b.max.z), HalfLength + Tolerance, $"length {b.min.z:F3}..{b.max.z:F3}");
             // ...and fills it (catches a model fitted on the wrong axes).
             Assert.GreaterOrEqual(b.size.x, 2f * (HalfBeam - Tolerance), $"beam {b.size.x:F3}");
-            Assert.GreaterOrEqual(b.size.z, 2f * (HalfLength - Tolerance), $"length {b.size.z:F3}");
+            Assert.AreEqual(Length, b.size.z, Tolerance, $"length {b.min.z:F3}..{b.max.z:F3}");
+            Assert.AreEqual(BowAhead, b.max.z, Tolerance, "the bow is the +Z end (stem tip)");
+            // Boat frame: the keel is the draft at rest under the origin (the waterline), BoatBuilder.DesignDraft.
+            Assert.AreEqual(-DesignDraft, b.min.y, 0.005f, "keel under the waterline");
         }
 
         [Test]
@@ -165,6 +206,12 @@ namespace MyVrGame.Art.Tests
             {
                 Assert.IsFalse(c.enabled, $"{c.name}: an enabled collider would join the boat's physics body");
             }
+            // RowBoatEdit1 has no radio socket: the radio stands on the foredeck, inside the gunwales, above the water.
+            Transform mount = Find(root, "Radio_Mount");
+            Assert.IsNotNull(mount, "Radio_Mount missing");
+            Assert.Less(Mathf.Abs(mount.position.x), 0.45f, "radio inside the gunwales");
+            Assert.Greater(mount.position.y, 0.3f, "radio on the foredeck, not on the floor boards");
+            Assert.Greater(mount.position.z, 0.8f, "radio ahead of the rower");
         }
 
         [Test]
@@ -321,8 +368,9 @@ namespace MyVrGame.Art.Tests
                 count++;
             }
             // 66 (RowBoat, Radio, LightHouse, LampRoom, MusicBox) + WoodHouse 42 + Ship1 30 + FloorCrack 3 (FC_RawWood;
-            // its WH_Floor copy is not imported, WoodHouse's is reused).
-            Assert.AreEqual(141, count, "Albedo + Normal + MetallicSmoothness per material set");
+            // its WH_Floor copy is not imported, WoodHouse's is reused) + second delivery 45 (Hands 3, OilLantern 6,
+            // Matchstick 6, Matchbox 3, Mirror 12, Rock1 3, RowBoatEdit1 12).
+            Assert.AreEqual(186, count, "Albedo + Normal + MetallicSmoothness per material set");
         }
 
         [Test]
@@ -409,6 +457,115 @@ namespace MyVrGame.Art.Tests
             MeshCollider mc = lod0.GetComponent<MeshCollider>();
             Assert.IsNotNull(mc);
             Assert.IsTrue(mc.convex);
+        }
+
+        private static Bounds VisibleBounds(GameObject root, string nameFilter = null)
+        {
+            bool any = false;
+            Bounds b = default;
+            foreach (Renderer r in Visible(root))
+            {
+                if (nameFilter != null && !r.name.StartsWith(nameFilter, System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                if (!any)
+                {
+                    b = r.bounds;
+                    any = true;
+                }
+                else
+                {
+                    b.Encapsulate(r.bounds);
+                }
+            }
+            Assert.IsTrue(any, $"{root.name}: no visible renderer matching '{nameFilter}'");
+            return b;
+        }
+
+        // Second delivery (drive 2026-12-12): real-world size, pivot and facing from each pack's README, tolerance 1 cm
+        // (props) or 5 cm (rock, boat). Catches an axis-conversion or unit change in the import.
+        [TestCase("OilLantern", 0.361f, 0f, 0.01f)]
+        [TestCase("Matchbox", 0.016f, 0f, 0.002f)]
+        [TestCase("Mirror", 0.435f, 0f, 0.01f)]
+        [TestCase("Rock1", 2.928f, -0.124f, 0.05f)]
+        public void SecondDelivery_UprightUnscaled_PivotAtTheBase(string name, float height, float minY, float tolerance)
+        {
+            GameObject root = Open(PrefabsDir + name + ".prefab");
+            Bounds b = VisibleBounds(root);
+            Assert.AreEqual(height, b.size.y, tolerance, $"{name}: height (Y up, metres)");
+            Assert.AreEqual(minY, b.min.y, tolerance, $"{name}: pivot at the base");
+            Assert.AreEqual(0f, b.center.x, tolerance + b.size.x * 0.05f, $"{name}: pivot centred in X");
+        }
+
+        [Test]
+        public void Matchbox_DrawerSlidesAlongZ_ClosedInThePrefab()
+        {
+            GameObject root = Open(PrefabsDir + "Matchbox.prefab");
+            Bounds b = VisibleBounds(root);
+            Assert.AreEqual(0.052f, b.size.z, 0.002f, "52 mm long along Z (the drawer opens toward +Z)");
+            Assert.AreEqual(0.0365f, b.size.x, 0.002f, "36.5 mm wide");
+            Assert.IsNotNull(Find(root, "Drawer").GetComponent<LODGroup>(), "drawer LODs move with the drawer");
+            Assert.IsNotNull(Find(root, "Sleeve").GetComponent<LODGroup>());
+        }
+
+        [Test]
+        public void Matchstick_46mmAlongZ_HeadTowardPlusZ()
+        {
+            GameObject root = Open(PrefabsDir + "Matchstick.prefab");
+            Bounds b = VisibleBounds(root);
+            Assert.AreEqual(0.046f, b.size.z, 0.002f);
+            Assert.Greater(Find(root, "Head_Tip").position.z, 0.02f, "red head at +Z (README)");
+        }
+
+        [Test]
+        public void Mirror_PivotsAndFrontFacePlusZ()
+        {
+            GameObject root = Open(PrefabsDir + "Mirror.prefab");
+            Transform yaw = Find(root, "Yaw_Pivot");
+            Transform pitch = Find(root, "Pitch_Pivot");
+            Assert.IsNotNull(yaw);
+            Assert.IsNotNull(pitch);
+            Assert.AreEqual(0.30f, pitch.position.y, 0.01f, "mirror centre / knob axis 30 cm above the base");
+            Bounds front = Find(root, "Mirror_Front").GetComponent<Renderer>().bounds;
+            Bounds back = Find(root, "Mirror_Back").GetComponent<Renderer>().bounds;
+            Assert.Greater(front.center.z, back.center.z, "front face toward +Z (README)");
+        }
+
+        [TestCase("Hand_L.fbx")]
+        [TestCase("Hand_R.fbx")]
+        public void Hands_HaveOpenAndGripPoses(string fbx)
+        {
+            var clips = new List<string>();
+            foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(TexturesRoot + "/Hands/Models/" + fbx))
+            {
+                if (o is AnimationClip c && !c.name.StartsWith("__preview__", System.StringComparison.Ordinal))
+                {
+                    clips.Add(c.name);
+                }
+            }
+            CollectionAssert.IsSupersetOf(clips, new[] { "Open", "Grip" });
+        }
+
+        [TestCase("Hand_L")]
+        [TestCase("Hand_R")]
+        public void Hand_WristPivot_FingersTowardPlusZ(string name)
+        {
+            GameObject root = Open(PrefabsDir + name + ".prefab");
+            Bounds b = VisibleBounds(root);
+            Assert.Greater(b.max.z, -b.min.z, "fingers reach further along +Z than the sleeve along -Z (README)");
+            Assert.AreEqual(0.285f, b.size.z, 0.02f, "wrist to fingertip + sleeve, unscaled");
+        }
+
+        [Test]
+        public void RowBoatEdit1_HullUnscaled_3_4By1_4m()
+        {
+            GameObject root = Open(PrefabsDir + "RowBoatEdit1.prefab");
+            Bounds hull = VisibleBounds(root, "RB2_Boat_LOD0");
+            Assert.AreEqual(3.42f, hull.size.z, 0.05f, "length incl. bow block and transom (README)");
+            Assert.AreEqual(1.40f, hull.size.x, 0.05f, "beam over the gunwales (README)");
+            Assert.IsNotNull(Find(root, "RB2_Oar_L"));
+            Assert.IsNotNull(Find(root, "RB2_Oar_R"));
         }
     }
 }

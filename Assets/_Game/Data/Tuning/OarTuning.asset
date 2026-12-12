@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05bb4b47ca1ae43dfab518852d32ed44, type: 3}
   m_Name: OarTuning
   m_EditorClassIdentifier: MyVrGame.Rowing::MyVrGame.Rowing.OarTuning
-  version: 6
-  pin: {x: 0.66, y: 0.497, z: -0.45}
+  version: 7
+  pin: {x: 0.665, y: 0.567, z: 0.034}
   inboard: 0.4
   outboard: 1.73
   bladeLength: 0.45
   bladeWidth: 0.155
   sweepLimitDegrees: 60
-  liftMinDegrees: -32
+  liftMinDegrees: -36
   liftMaxDegrees: 12
   mass: 2
   centerOfMassY: -0.3

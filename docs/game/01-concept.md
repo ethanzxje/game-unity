@@ -206,7 +206,7 @@ its oarlock.
 | 5 minutes | reach a lighthouse → solve its lighting puzzle → the beam sweeps the sea → find the keepsake → 360° memory |
 | Full game | seven lighthouses, alternating rock-in-the-sea tasks and island landings, through changing weather; hints thin out; the last light is lit alone; the seven beams converge |
 
-## Demo (24-hour hackathon build, 5–7 min, ~6–7.5 min measured)
+## Demo (24-hour hackathon build, 5–7 min in the submission; target 6–8.5 min, user decision 2026-12-12)
 
 | # | Scene | What happens | Time |
 |---|---|---|---|

@@ -40,6 +40,7 @@ namespace MyVrGame.EditorTools.Builders
             RowingPoolBuilder.Build(log);
             // Chapter 1 (decision log 2026-12-12: vertical slice before Gate 1).
             ChapterAssetsBuilder.Build(log);
+            IntroBuilder.Build(log);
             Video360Builder.Build(log);
             Sea1Builder.Build(log);
             LampRoomBuilder.Build(log);
@@ -93,6 +94,8 @@ namespace MyVrGame.EditorTools.Builders
             {
                 BuilderUtil.SetRef(flow, char.ToLowerInvariant(signal[0]) + signal.Substring(1), ChapterAssetsBuilder.Void(signal));
             }
+            BuilderUtil.SetRef(flow, "cutFadeRequested", IntroBuilder.CutFadeChannel());
+            HideHandsInCutScenes(eye.transform.root, log);
 
             // The father's radio lives here so its hint state survives scene changes (02-gameplay.md §9–10).
             var radioGo = new GameObject("FatherRadio");
@@ -105,6 +108,8 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(radio, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
             BuilderUtil.SetRef(radio, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
             BuilderUtil.SetRef(radio, "radioFadeRequested", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.RadioFadeRequested));
+
+            BuildShore(eye, fader);
 
             var telemetryGo = new GameObject("TelemetryRecorder");
             TelemetryRecorder recorder = telemetryGo.AddComponent<TelemetryRecorder>();
@@ -123,7 +128,47 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"Could not save {path}.");
             }
-            log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow (Chapter 1), FatherRadio, TelemetryRecorder, CaptureView_Start");
+            log.AppendLine($"scene {path}: XRRig, PauseController, GameFlow (Chapter 1), FatherRadio, PlayerBody, ShoreController, TelemetryRecorder, CaptureView_Start");
+        }
+
+        /// <summary>
+        /// On foot (02-gameplay.md 4b): the walking body (CharacterController, inactive while seated) and the shore
+        /// controller that steps between the boat and the landing spots. Numbers: 02-gameplay.md 4b table.
+        /// </summary>
+        private static void BuildShore(Camera eye, ScreenFader fader)
+        {
+            var inputAnchor = BuilderUtil.LoadOrCreate<MyVrGame.Controls.InputGatewayAnchor>(RigBuilder.InputAnchorPath);
+            var seatAnchor = BuilderUtil.LoadOrCreate<MyVrGame.Boat.BoatSeatAnchor>(RigBuilder.SeatAnchorPath);
+            var spots = BuilderUtil.LoadOrCreate<MyVrGame.Shore.LandingSpotSet>(RowingPoolBuilder.LandingSpotSetPath);
+            var motion = BuilderUtil.LoadOrCreate<FloatEventChannel>(RigBuilder.Channel("OnFootMotion"));
+            var onFoot = BuilderUtil.LoadOrCreate<BoolEventChannel>(RigBuilder.Channel("OnFootChanged"));
+            var haptics = BuilderUtil.LoadOrCreate<MyVrGame.Controls.HapticRequestEventChannel>(RigBuilder.Channel("HapticRequested"));
+
+            var bodyGo = new GameObject("PlayerBody");
+            CharacterController cc = bodyGo.AddComponent<CharacterController>();
+            cc.radius = 0.25f;
+            cc.height = 1.8f;
+            cc.center = new Vector3(0f, 0.9f, 0f);
+            cc.stepOffset = 0.3f;
+            cc.slopeLimit = 45f;
+            cc.skinWidth = 0.02f;
+            cc.minMoveDistance = 0f;
+            cc.enabled = false;
+            var body = bodyGo.AddComponent<MyVrGame.Shore.WalkBody>();
+            BuilderUtil.SetRef(body, "inputAnchor", inputAnchor);
+            BuilderUtil.SetRef(body, "head", eye.transform);
+            BuilderUtil.SetRef(body, "motionChanged", motion);
+
+            var shoreGo = new GameObject("ShoreController");
+            var shore = shoreGo.AddComponent<MyVrGame.Shore.ShoreController>();
+            BuilderUtil.SetRef(shore, "inputAnchor", inputAnchor);
+            BuilderUtil.SetRef(shore, "seatAnchor", seatAnchor);
+            BuilderUtil.SetRef(shore, "landingSpots", spots);
+            BuilderUtil.SetRef(shore, "walkBody", body);
+            BuilderUtil.SetRef(shore, "rigFollower", eye.GetComponentInParent<MyVrGame.Boat.RigFollower>(true));
+            BuilderUtil.SetRef(shore, "fader", fader);
+            BuilderUtil.SetRef(shore, "hapticRequested", haptics);
+            BuilderUtil.SetRef(shore, "onFootChanged", onFoot);
         }
 
         private static Camera BuildRig(Scene scene, StringBuilder log)
@@ -179,6 +224,36 @@ namespace MyVrGame.EditorTools.Builders
             mat.shader = shader;
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        /// <summary>
+        /// The player's hands are not drawn while the player only watches: the intro cut scene and the 360° memory
+        /// (16-scene-script.md scenes 1 and 8). One <see cref="ChapterStateVisibility"/> per hand visual of the rig.
+        /// </summary>
+        private static void HideHandsInCutScenes(Transform rig, StringBuilder log)
+        {
+            var go = new GameObject("HandsVisibility");
+            int count = 0;
+            foreach (string name in new[] { "LeftHandVisual", "RightHandVisual" })
+            {
+                Transform hand = LampRoomBuilder.FindDeep(rig, name);
+                if (hand == null)
+                {
+                    log.AppendLine($"WARNING: rig has no {name}; it stays visible in the intro and the memory");
+                    continue;
+                }
+                ChapterStateVisibility vis = go.AddComponent<ChapterStateVisibility>();
+                BuilderUtil.SetRef(vis, "chapterStateApplied", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateApplied));
+                BuilderUtil.SetRef(vis, "target", hand.gameObject);
+                var so = new SerializedObject(vis);
+                SerializedProperty hidden = so.FindProperty("hiddenIn");
+                hidden.arraySize = 2;
+                hidden.GetArrayElementAtIndex(0).enumValueIndex = (int)ChapterState.Intro;
+                hidden.GetArrayElementAtIndex(1).enumValueIndex = (int)ChapterState.Memory;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                count++;
+            }
+            log.AppendLine($"hands hidden in Intro and Memory: {count} hand visual(s)");
         }
 
         /// <summary>Persistent scene first, then every other scene under <see cref="ScenesDir"/> in name order.</summary>
