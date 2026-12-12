@@ -224,6 +224,43 @@ applies to scenes 2 and 3.
 | Docking trigger speed | ≤ 0.8 | m/s |
 | Rope mooring | dropped | — |
 
+### 4b. On foot: stepping ashore and walking (decision log 2026-12-12)
+
+On the water the boat is the only way to move (pillar 1). Where a dock has a **landing spot**, the player can step
+ashore and walk on the dock, the stairs and inside the house with the left thumbstick, then step back into the boat.
+First built at the WoodHouse dock in `RowingPool`; the lighthouse docks use the same system when their scenes exist.
+
+- **Step ashore:** the bow is within reach of the landing spot's dock and the boat is slow. A short haptic tick on the
+  right hand says "you can step off now"; **A** (right controller) → fade out → the player stands on the dock at the
+  landing spot, facing the house → fade in. The boat stays moored where it was left (it neither drifts nor bobs), its
+  oars rest with the blades out of the water.
+- **Walk:** left stick, direction relative to where the head looks (yaw only), no stick turning (the player turns
+  their body; recenter re-aligns). Speed eases in and out over 0.2 s. Stairs are a smooth ramp, not steps (no camera
+  pops). The body cannot walk off a dock edge, a stair side or a porch into the water: the move toward a drop larger
+  than a step is cancelled, sliding along the edge is kept. Walls and furniture stop the body.
+- **Step back in:** standing next to the moored boat (its bow or seat within reach) → haptic tick; **A** → fade → seated in the boat facing the bow
+  → fade in; the boat is released with zero speed.
+- **Vignette while walking:** on by default at Low (setting Off / Low / High, separate from the boat vignette).
+- Pause, focus loss: no movement (input reads zero; the game time is stopped).
+
+| Parameter | Value | Unit | Note |
+|---|---|---|---|
+| Walk speed (full stick) | 1.4 | m/s | user 2026-12-12; real walking pace |
+| Walk acceleration / deceleration | 7.0 | m/s² | 0 → 1.4 m/s in 0.2 s |
+| Stick dead zone (radial) | 0.15 | — | the rest of the travel rescaled to 0..1 |
+| Stick turning | none | — | user 2026-12-12 |
+| Step ashore: bow → landing spot dock | ≤ 1.5 | m | same as the docking trigger |
+| Step ashore: boat speed | ≤ 0.8 | m/s | same as the docking trigger |
+| Step back in: body → nearer of the bow and the seat (horizontal) | ≤ 2.0 | m | starting point; the bow, so a boat left 1.5 m off the dock end stays in reach |
+| Prompt hysteresis (off again beyond) | +0.2 m / +0.1 m/s | — | no repeated ticks at the threshold |
+| Haptic tick when stepping becomes possible | 0.3 for 0.05 | amplitude, s | right hand |
+| Fade (out / in) for stepping ashore / in | 0.2 / 0.2 | s | in-chapter fade, `07-comfort.md` |
+| Standing eye height above the floor | 1.6 | m | starting point (head placed there at recenter, like the seat) |
+| Body capsule radius / height | 0.25 / 1.8 | m | fits the 0.98 m WoodHouse door |
+| Step height climbed | 0.3 | m | stairs are a ramp; this only covers thresholds |
+| Ledge guard: largest drop the body steps down | 0.35 | m | beyond it the move is cancelled |
+| Max slope walked | 45 | ° | WoodHouse stair ramp ≈ 34° |
+
 ### 5. Lighting puzzle, lighthouse 1 (scene 5)
 
 **Layout:** the player never has to walk. While seated, everything is within reach: the wick, the rotating lens
@@ -354,7 +391,8 @@ One job per button.
 | Fine actions: pull the matchbox tray, pick and strike a match, grip the music box key, turn notebook pages | Trigger | — | |
 | Talk to the radio | hold A, release to send | — | does not need the radio in hand; from scene 2 |
 | Look around | turn the head; snap turn with the right stick (optional) | — | vignette while turning |
-| Left stick | unused in the demo | — | reserved for teleport in the full game; rowing fallback |
+| Walk (on foot only) | left stick, head-relative, 1.4 m/s | — | only after stepping ashore (section 4b); unused in the boat |
+| Step ashore / back into the boat | A, while the step tick has been given | — | the step takes A only while a step is possible; otherwise A stays the radio (open question) |
 | Pause / menu | Menu | — | volume and comfort settings here |
 | Controller hints | a Quest 3 controller icon with the button to press, shown next to an object the first time it is grabbed (oars, mirror, Fresnel ring, music box) | — | replaces a tutorial screen |
 
@@ -381,6 +419,9 @@ Haptic amplitudes are on a 0–1 scale.
 | Turn on the spot | boat pivots around its middle; vignette | splashes on both sides | both hands, opposite strokes |
 | Boat hits rock | boat bounces back gently | wood on rock | 0.8, 80 ms |
 | Docking contact / jump | fade 0.5 s | hull on wooden jetty; "thud" on the jump | 0.3, 40 ms + one pulse 0.5, 60 ms |
+| Stepping ashore / back in becomes possible | — | — | 0.3, 50 ms, right hand (once; again only after leaving and re-entering the range) |
+| Step ashore / back in (A) | fade 0.2 s out / 0.2 s in | wood step on the dock / hull creak (placeholder later) | — |
+| Walking on foot | vignette Low while moving (setting) | footsteps on wood (later, skill `audio`) | — |
 | Talk to radio (A down / up) | small light on the radio | click, static while waiting | 0.2, 20 ms at start and end |
 | Father speaks | radio light on | short static, then his voice from the radio (3D) | — |
 | Matchbox tray opens | tray slides | wood slide | 0.2, 30 ms |

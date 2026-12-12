@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace MyVrGame.Controls
 {
     /// <summary>
@@ -21,6 +23,8 @@ namespace MyVrGame.Controls
             hand.Trigger = 0f;
             hand.PrimaryButton = false;
             hand.GripHeld = false;
+            hand.Stick = Vector2.zero;
+            hand.Primary = false;
         }
 
         /// <summary>True when buttons (menu) and haptic requests may pass.</summary>

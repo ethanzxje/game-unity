@@ -34,5 +34,23 @@ namespace MyVrGame.Controls.Tests
             Assert.IsFalse(gateway.GetHand(Hand.Right).GripHeld);
             Assert.IsFalse(gateway.GetHand(Hand.Left).Tracked, "a hand that was never scripted stays as it was");
         }
+
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator SimulateButtons_StickAndPrimarySurviveTheControllerRead_StopClears()
+        {
+            // 02-gameplay.md 4b: left stick walks, A steps; scripted runs press them through this seam.
+            go = new GameObject("Gateway");
+            InputGateway gateway = go.AddComponent<InputGateway>();
+            gateway.SimulateButtons(Hand.Left, new Vector2(0f, 1f), false);
+            gateway.SimulateButtons(Hand.Right, Vector2.zero, true);
+            yield return null; // LateUpdate reads the (absent) controllers; the scripted values must stay
+            Assert.AreEqual(new Vector2(0f, 1f), gateway.GetHand(Hand.Left).Stick);
+            Assert.IsTrue(gateway.GetHand(Hand.Right).Primary);
+
+            gateway.StopSimulation();
+
+            Assert.AreEqual(Vector2.zero, gateway.GetHand(Hand.Left).Stick);
+            Assert.IsFalse(gateway.GetHand(Hand.Right).Primary);
+        }
     }
 }

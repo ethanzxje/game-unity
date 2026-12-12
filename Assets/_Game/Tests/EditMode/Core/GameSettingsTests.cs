@@ -24,6 +24,24 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
+        public void CreateDefault_OnFootVignette_Low()
+        {
+            // 07-comfort.md "Vignette on foot": Low by default (user 2026-12-12); the boat vignette stays Off.
+            GameSettings s = GameSettings.CreateDefault();
+            Assert.AreEqual(VignetteLevel.Low, s.onFootVignette);
+            Assert.AreEqual(VignetteLevel.Off, s.vignette);
+        }
+
+        [Test]
+        public void Sanitize_InvalidOnFootVignette_BecomesLow()
+        {
+            GameSettings s = GameSettings.CreateDefault();
+            s.onFootVignette = (VignetteLevel)42;
+            s.Sanitize();
+            Assert.AreEqual(VignetteLevel.Low, s.onFootVignette);
+        }
+
+        [Test]
         public void Load_NoFile_ReturnsDefaults()
         {
             var store = new GameSettingsStore(dir);

@@ -478,7 +478,8 @@ namespace MyVrGame.Rowing
             {
                 gateway = inputAnchor.Gateway;
             }
-            if (gateway == null)
+            // Player ashore (02-gameplay.md 4b): the hands are not on the oars, which rest blade out of the water.
+            if (gateway == null || (seat != null && !seat.Occupied))
             {
                 tracked[0] = false;
                 tracked[1] = false;

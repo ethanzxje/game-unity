@@ -98,6 +98,7 @@ namespace MyVrGame.EditorTools.Builders
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 ScreenFader fader = BuildFader(center, eye);
+                BuildVignette(center, eye);
 
                 InputGateway gateway = root.AddComponent<InputGateway>();
                 BuilderUtil.SetRef(gateway, "leftAnchor", leftController);
@@ -123,13 +124,48 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     throw new System.InvalidOperationException($"Could not save {SceneBuilder.RigPrefabPath}.");
                 }
-                log.AppendLine($"prefab {SceneBuilder.RigPrefabPath}: OVRCameraRig (FloorLevel), InputGateway, RigFollower, ScreenFader");
+                log.AppendLine($"prefab {SceneBuilder.RigPrefabPath}: OVRCameraRig (FloorLevel), InputGateway, RigFollower, ScreenFader, ComfortVignette");
                 return saved;
             }
             finally
             {
                 EditorSceneManager.ClosePreviewScene(preview);
             }
+        }
+
+        public const string VignetteShader = "MyVrGame/ComfortVignette";
+        public const string VignetteMaterialPath = SceneBuilder.CodeRoot + "/Art/Materials/M_ComfortVignette.mat";
+
+        /// <summary>On-foot comfort vignette (07-comfort.md): a ring carrier under the eye; its shader is eye-locked.</summary>
+        private static void BuildVignette(Transform center, Camera eye)
+        {
+            Shader shader = Shader.Find(VignetteShader);
+            if (shader == null)
+            {
+                throw new System.InvalidOperationException($"Shader '{VignetteShader}' not found (is it imported and compiling?).");
+            }
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(VignetteMaterialPath);
+            if (mat == null)
+            {
+                BuilderUtil.EnsureFolder(VignetteMaterialPath.Substring(0, VignetteMaterialPath.LastIndexOf('/')));
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, VignetteMaterialPath);
+            }
+            mat.shader = shader;
+            mat.SetColor("_Color", Color.black);
+            EditorUtility.SetDirty(mat);
+
+            var go = new GameObject("ComfortVignette");
+            SceneManager.MoveGameObjectToScene(go, center.gameObject.scene);
+            go.transform.SetParent(center, false);
+            go.transform.localPosition = new Vector3(0f, 0f, Mathf.Max(0.3f, eye.nearClipPlane * 2f));
+            go.AddComponent<MeshFilter>();
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = mat;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            var vignette = go.AddComponent<MyVrGame.Core.Comfort.ComfortVignette>();
+            BuilderUtil.SetRef(vignette, "motionChanged", BuilderUtil.LoadOrCreate<FloatEventChannel>(Channel("OnFootMotion")));
         }
 
         private static ScreenFader BuildFader(Transform center, Camera eye)

@@ -92,11 +92,43 @@ namespace MyVrGame.EditorTools.Builders
         private static void BuildLandmarks(StringBuilder log)
         {
             var parent = new GameObject("Landmarks");
-            Landmark(parent, Quest3ArtBuilder.WoodHousePrefab, RowingPoolLayout.WoodHousePosition, RowingPoolLayout.WoodHouseYaw, log);
+            GameObject house = Landmark(parent, Quest3ArtBuilder.WoodHousePrefab, RowingPoolLayout.WoodHousePosition, RowingPoolLayout.WoodHouseYaw, log);
+            BuildLandingSpot(house.transform, log);
             Landmark(parent, Quest3ArtBuilder.ShipPrefab, RowingPoolLayout.ShipPosition, RowingPoolLayout.ShipYaw, log);
         }
 
-        private static void Landmark(GameObject parent, string prefabPath, Vector3 position, float yaw, StringBuilder log)
+        /// <summary>LandingSpotSet runtime asset (the shore controller in the persistent scene reads it).</summary>
+        public const string LandingSpotSetPath = SceneBuilder.CodeRoot + "/Data/Anchors/LandingSpotSet.asset";
+
+        /// <summary>
+        /// WoodHouse dock, house frame, measured from the dock collider (raycast grid 2026-12-12): deck 0.76 m high over
+        /// x 0.45–2.9, z 5.0–6.95 (end posts at the corners). The player lands near the dock's end on the centreline,
+        /// facing the house (−Z), which is the model's own <c>WH_Spawn_Point</c> spot (1.65, 0.76, 6.30) on the deck.
+        /// </summary>
+        public static readonly Vector3 DockCenter = new Vector3(1.65f, 0.76f, 5.98f);
+        public static readonly Vector3 DockSize = new Vector3(2.7f, 1f, 1.95f);
+        public static readonly Vector3 StandFeet = new Vector3(1.65f, 0.76f, 6.2f);
+
+        private static void BuildLandingSpot(Transform house, StringBuilder log)
+        {
+            var set = BuilderUtil.LoadOrCreate<MyVrGame.Shore.LandingSpotSet>(LandingSpotSetPath);
+            var go = new GameObject("LandingSpot_WoodHouseDock");
+            go.transform.SetParent(house, false);
+            var stand = new GameObject("StandPoint");
+            stand.transform.SetParent(go.transform, false);
+            stand.transform.localPosition = StandFeet;
+            stand.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            var spot = go.AddComponent<MyVrGame.Shore.LandingSpot>();
+            var so = new SerializedObject(spot);
+            so.FindProperty("set").objectReferenceValue = set;
+            so.FindProperty("dockCenter").vector3Value = DockCenter;
+            so.FindProperty("dockSize").vector3Value = DockSize;
+            so.FindProperty("standPoint").objectReferenceValue = stand.transform;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            log.AppendLine("[RowingPool] landing spot on the WoodHouse dock (step ashore, 02-gameplay.md 4b)");
+        }
+
+        private static GameObject Landmark(GameObject parent, string prefabPath, Vector3 position, float yaw, StringBuilder log)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (prefab == null)
@@ -114,6 +146,7 @@ namespace MyVrGame.EditorTools.Builders
                 }
             }
             log.AppendLine($"[RowingPool] landmark {go.name} at {position.ToString("F1")} yaw {yaw:F0}");
+            return go;
         }
 
         /// <summary>

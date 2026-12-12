@@ -10,7 +10,8 @@ namespace MyVrGame.Controls
     /// analog grip/trigger, latched grip) and sends haptics through the <c>hapticRequested</c> channel. It turns Meta
     /// system events into channels: recenter (system long-press), menu button, input focus.
     /// Registers itself in an <see cref="InputGatewayAnchor"/> (the paddle grip in the content scene reads it there).
-    /// Test seam: <see cref="SimulateHand"/> overrides one hand (scripted scenarios without a headset).
+    /// Test seams: <see cref="SimulateHand"/> overrides one hand (scripted scenarios without a headset);
+    /// <see cref="SimulateButtons"/> overrides one controller's thumbstick and primary button (A / X).
     /// Order: runs after OVRManager (-100, OVRInput.Update), OVRCameraRig (-50, anchor poses) and RigFollower (100,
     /// rig root) so the hand world pose is this frame's, not one frame of boat motion behind. Physics reads it in the
     /// next FixedUpdate; anything driven relative to the boat should use <see cref="HandState.RigLocalPosition"/>.
@@ -40,6 +41,9 @@ namespace MyVrGame.Controls
         private readonly HandState[] hands = new HandState[2];
         private readonly HandState[] simulated = new HandState[2];
         private readonly bool[] isSimulated = new bool[2];
+        private readonly Vector2[] simulatedStick = new Vector2[2];
+        private readonly bool[] simulatedPrimary = new bool[2];
+        private readonly bool[] isButtonSimulated = new bool[2];
         private readonly GripLatch[] latches = { new GripLatch(), new GripLatch() };
         private readonly HapticScheduler haptics = new HapticScheduler();
         private readonly float[] lastSentAmplitude = new float[2];
@@ -125,6 +129,30 @@ namespace MyVrGame.Controls
             // Apply at once so physics in the same frame sees the scripted pose.
             hands[i] = simulated[i];
             hands[i].GripHeld = latches[i].Update(grip);
+            ApplySimulatedButtons(i);
+        }
+
+        /// <summary>
+        /// Test seam: drive the thumbstick and the primary button (A on the right, X on the left) of
+        /// <paramref name="hand"/> from a script; applies at once. <see cref="StopSimulation"/> ends it. Gameplay never
+        /// calls this.
+        /// </summary>
+        public void SimulateButtons(Hand hand, Vector2 stick, bool primary)
+        {
+            int i = (int)hand;
+            isButtonSimulated[i] = true;
+            simulatedStick[i] = stick;
+            simulatedPrimary[i] = primary;
+            ApplySimulatedButtons(i);
+        }
+
+        private void ApplySimulatedButtons(int i)
+        {
+            if (isButtonSimulated[i])
+            {
+                hands[i].Stick = simulatedStick[i];
+                hands[i].Primary = simulatedPrimary[i];
+            }
         }
 
         /// <summary>Hand control goes back to the real controllers.</summary>
@@ -143,7 +171,13 @@ namespace MyVrGame.Controls
                     hands[i].PrimaryButton = false;
                     hands[i].GripHeld = latches[i].Update(0f);
                 }
+                if (isButtonSimulated[i])
+                {
+                    hands[i].Stick = Vector2.zero;
+                    hands[i].Primary = false;
+                }
                 isSimulated[i] = false;
+                isButtonSimulated[i] = false;
             }
         }
 
@@ -224,6 +258,11 @@ namespace MyVrGame.Controls
             {
                 hands[i] = simulated[i];
                 hands[i].GripHeld = latches[i].Update(simulated[i].Grip);
+                // The pose is scripted; the stick and button still come from the controller (focus-gated).
+                bool read = xr && focus.AcceptsInput;
+                hands[i].Stick = read ? OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, controller) : Vector2.zero;
+                hands[i].Primary = read && OVRInput.Get(OVRInput.Button.One, controller);
+                ApplySimulatedButtons(i);
                 return;
             }
             Transform rig = transform;
@@ -237,9 +276,13 @@ namespace MyVrGame.Controls
             s.RigLocalPosition = rig.InverseTransformPoint(s.Position);
             s.RigLocalRotation = Quaternion.Inverse(rig.rotation) * s.Rotation;
             s.GripHeld = false;
+            // Per-controller query: Button.One is A on the right Touch, X on the left.
+            s.Stick = xr ? OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, controller) : Vector2.zero;
+            s.Primary = xr && OVRInput.Get(OVRInput.Button.One, controller);
             focus.Apply(ref s);
             s.GripHeld = latches[i].Update(s.Tracked ? s.Grip : 0f);
             hands[i] = s;
+            ApplySimulatedButtons(i);
         }
 
         private void SendHaptics(float left, float right)
