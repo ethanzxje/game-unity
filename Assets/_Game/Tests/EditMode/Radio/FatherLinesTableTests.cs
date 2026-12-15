@@ -301,5 +301,41 @@ namespace MyVrGame.Radio.Tests
                 }
             }
         }
+
+        // 02-gameplay.md §3 (goal A4): "follow the bell" repeats at most 3 times, a different wording each time.
+        [Test]
+        public void FollowBell_HasADistinctWordingForEachRepeat()
+        {
+            Assert.IsTrue(byId.TryGetValue(SeaLineIds.Beat(SeaBeat.FollowTheBell), out Row row));
+            int times = SeaRules.Default.FollowBellMaxTimes;
+            Assert.GreaterOrEqual(new HashSet<string>(row.WordingsEn).Count, times);
+            var picker = new LinePicker(1);
+            var seen = new HashSet<int>();
+            for (int i = 0; i < times; i++)
+            {
+                Assert.IsTrue(seen.Add(picker.Next(0, row.Variants)), $"repeat {i + 1} reuses a wording");
+            }
+        }
+
+        // 02-gameplay.md §2 (goal A3, B6): rowing but not moving, and going round in circles.
+        [TestCase("row.stuck")]
+        [TestCase("row.circle")]
+        public void RowingTroubleLines_TwoDistinctDraftWordings(string id)
+        {
+            Assert.IsTrue(byId.TryGetValue(id, out Row row), id);
+            Assert.GreaterOrEqual(new HashSet<string>(row.WordingsEn).Count, 2, id);
+            Assert.AreEqual("", row.Step, "said by the tutorial, not a hint");
+        }
+
+        /// <summary>The cut-scene lines are VoiceStudio recordings (profile C, user 2026-12-13), not the placeholder tones.</summary>
+        [TestCase("VO_Intro_01")]
+        [TestCase("VO_Intro_02")]
+        [TestCase("VO_Intro_03")]
+        [TestCase("VO_Memory_01")]
+        public void CutSceneLine_HasItsRecording(string name)
+        {
+            string path = Path.Combine(Application.dataPath, "_Game", FatherVoiceFiles.Folder, name + ".wav");
+            Assert.IsTrue(File.Exists(path), $"{path} missing: run python3 -I tools/audio/make_father_voice.py");
+        }
     }
 }

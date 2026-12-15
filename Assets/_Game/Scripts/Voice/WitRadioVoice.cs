@@ -154,16 +154,8 @@ namespace MyVrGame.Voice
                 Permission.RequestUserPermission(Permission.Microphone);
             }
 #endif
-            if (Debug.isDebugBuild && !HasToken())
-            {
-                Debug.LogWarning("WitRadioVoice: no Wit client token; the radio uses its offline stub.", this);
-            }
-            if (Debug.isDebugBuild)
-            {
-                Debug.Log(ClaudeReady
-                    ? "[Radio] Claude classifies the questions (key file found)."
-                    : $"[Radio] no {RadioKeys.FileName} in {Application.persistentDataPath}: Wit intents / offline match only.", this);
-            }
+            // Goal 2026-12-13 B8: the radio's AI mode is logged once at start (logcat tag [Radio]).
+            Debug.Log(RadioAiModes.LogLine(RadioAiModes.Resolve(HasToken(), ClaudeReady)), this);
         }
 
         public void BeginListening()
@@ -225,13 +217,15 @@ namespace MyVrGame.Voice
             {
                 case VoiceRequestState.Successful:
                 {
+                    // A successful request can still come back without results or without a response body.
                     WitResponseNode response = results != null ? results.ResponseData : null;
                     string transcript = results != null && !string.IsNullOrEmpty(results.Transcription)
                         ? results.Transcription
-                        : response.GetTranscription();
+                        : response != null ? response.GetTranscription() : "";
+                    transcript = transcript ?? "";
                     candidates.Clear();
-                    WitIntentData[] intents = response != null ? response.GetIntents() : System.Array.Empty<WitIntentData>();
-                    for (int i = 0; i < intents.Length; i++)
+                    WitIntentData[] intents = response != null ? response.GetIntents() : null;
+                    for (int i = 0; intents != null && i < intents.Length; i++)
                     {
                         if (intents[i] != null)
                         {

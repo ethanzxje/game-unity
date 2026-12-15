@@ -6,7 +6,7 @@ namespace MyVrGame.Story
         private static readonly string[] Beats =
         {
             "row.takeoars", "row.straight", "row.turn", "row.praise", "row.turnaround", "sea.bell", "sea.followbell",
-            "sea.reef", "sea.halfway", "sea.almost", "sea.firstlight",
+            "sea.reef", "sea.halfway", "sea.almost", "sea.firstlight", "row.stuck", "row.circle",
         };
 
         // Step 1 has no hints (both oars are already held, no grip button: decision 2026-12-12), so NotStarted and Grip

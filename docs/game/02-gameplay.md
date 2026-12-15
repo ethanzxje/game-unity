@@ -199,7 +199,18 @@ levels 1–3 play only when the player asks (see the hint rules).
 | 5. Turn around | when facing away from the lighthouse for ~10 s: one hand pushes, one hand pulls | bow points toward the lighthouse | you are facing away from the lighthouse | one push, one pull turns the boat | one handle forward, the other back, both blades in the water |
 
 Step 5's line is part of the teaching, so it still plays automatically when the player is heading far off course. It
-applies to scenes 2 and 3.
+applies to scenes 2 and 3. Its hints (asked with A) apply only until the bow points back within 30° of the lighthouse;
+then the hints go back to the tutorial step, or to the crossing after the tutorial (decision log 2026-12-13).
+
+Two more lines catch a player who rows without getting anywhere (scenes 2–3; numbers in `SeaRules`):
+
+| Line | Plays when | Said again |
+|---|---|---|
+| rowing but not moving (`row.stuck`) | ≥ 4 strokes within 8 s moved the boat < 1 m, and the bow turned < 45° in total (steering on the spot is not stuck) | after the boat moved ≥ 5 m |
+| going round in circles (`row.circle`) | one-way heading change ≥ 270° within 10 s, rowing on one side only | after the boat moved ≥ 5 m |
+
+A stroke that moves the boat ≥ 0.25 m since the previous stroke counts as progress for the idle check-in (§10): the
+father never checks in while the player is rowing.
 
 ### 3. Navigation (scene 3)
 
@@ -208,10 +219,15 @@ applies to scenes 2 and 3.
 - **Guidance by sight:** the tower's silhouette and the sunset reflecting on its windows.
 - **The father speaks rarely** so the player can focus on rowing:
   1. at the start: the bell is where the lighthouse is
-  2. off course for a long time: follow the bell
+  2. off course for a long time (> 30° for 20 s): follow the bell; while still off course, again every 30 s, at most 3
+     times, a different wording each time
   3. near a reef (if built): row slowly and go around it
-  4. halfway: a memory line ("every night I rowed this very route")
-  5. when the lighthouse is clearly visible: almost there
+  4. halfway: a memory line ("every night I rowed this very route"), at half the distance to the lighthouse measured
+     when the crossing began (lighthouse 1 can be 105–140 m away)
+  5. when the lighthouse is clearly visible: almost there, at a quarter of that distance but never closer than 23 m
+     (the jetty tip is 20 m short of the lighthouse); halfway is skipped if it is still waiting then
+- **At most one automatic line per 15 s** in the crossing; the lines above wait for it, corrective lines (turn
+  around, follow the bell, stuck, circles, reef) first. Answers to the player are not limited and go first.
 - **Reefs (should, only if time allows):** hitting a rock gently pushes the boat away, with a short strong vibration. Separate
   handling for hull-side and blade hits has been dropped.
 
@@ -379,6 +395,8 @@ out and the title appears. The stormy night is not mentioned.
 ### 9. The father's radio (AI support feature)
 
 - **Player action:** hold **A** to talk, release to send. The radio does not need to be held and works from scene 2.
+  While a step ashore / back in is offered (haptic tick), A is the step and the radio ignores that press (decision log
+  2026-12-13).
 - **Rules:**
   1. Speech to text (Voice SDK) → the LLM classifies the line into an intent **I01–I22**, together with the current
      step → the game plays a **pre-recorded line** in the father's voice for that intent and step, from the radio's
@@ -403,7 +421,8 @@ out and the title appears. The stormy night is not mentioned.
 | English single words understood | 12 | words |
 
 - **Feedback:** click when the radio turns on, light vibration at the start and end of recording, static while waiting,
-  a small light on the radio while listening and while the father speaks, a short burst of static before each line.
+  a small light on the radio while listening and while the father speaks, a short burst of static (≤ 0.35 s) before
+  each line; one line at a time; music and ambience duck −6 dB while he speaks (`05-audio.md` Mix).
 - **Fail and recovery:** with no network or a timeout, the I02 line for the current step plays. If nothing is
   understood, I17 plays ("the signal is weak, say it again"). Holding A without speaking also counts as I17. "Say that
   again" (I18) replays the last line after a short lead-in.
@@ -419,7 +438,7 @@ These rules apply to the puzzle, the rowing tutorial and the music box.
 | Reset | a new step starts again at level 1 | — |
 | No skip | asking for the answer or a skip gets encouragement plus the next level; "do it for me" gets "I can't touch things any more, only your hands can" | — |
 | Music box exception | asking where the box is gives level 3 directly | — |
-| Idle check-in | no progress for 20 s → the father does **not** hint, only checks in (3 lines, rotated) | 20 s |
+| Idle check-in | no progress for 20 s → the father does **not** hint, only checks in (3 lines, rotated); rowing strokes that move the boat are progress | 20 s |
 | Second check-in | another 40 s after the first; then silence until the player asks or reaches a new step | max 2 per step |
 | Level 3 variety | each level 3 line has at least 2 wordings | ≥ 2 |
 | Across lighthouses (full game) | hints thin out with each light; the radio is silent at the last one | — |

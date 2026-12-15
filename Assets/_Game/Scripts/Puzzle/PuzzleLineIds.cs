@@ -6,7 +6,7 @@ namespace MyVrGame.Puzzle
         private static readonly string[] Lines =
         {
             "puzzle.wickout", "puzzle.damp", "puzzle.wickpraise", "puzzle.ringpraise", "puzzle.facesea",
-            "puzzle.lensnofire", "puzzle.firenolens",
+            "puzzle.lensnofire", "puzzle.firenolens", "lamp.arrive",
         };
 
         private static readonly string[] Steps =

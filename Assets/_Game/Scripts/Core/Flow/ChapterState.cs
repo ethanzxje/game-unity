@@ -15,5 +15,7 @@ namespace MyVrGame.Core.Flow
         Memory,
         Ending,
         Title,
+        /// <summary>The start screen (Start / Settings / Quit). Appended: keeps the values above (broadcast as ints).</summary>
+        StartScreen,
     }
 }

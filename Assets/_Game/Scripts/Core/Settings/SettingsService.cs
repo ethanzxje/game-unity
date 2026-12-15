@@ -67,6 +67,16 @@ namespace MyVrGame.Core.Settings
             }
         }
 
+        private void Update()
+        {
+            // An Apply before XR was up left the tier pending (review 2026-12-14): apply it once XR runs. No allocation.
+            if (current != null && QualityTierValues.TierPending(appliedTier, current.qualityTier, Application.isEditor,
+                UnityEngine.XR.XRSettings.enabled))
+            {
+                Apply();
+            }
+        }
+
         /// <summary>Apply the live settings and tell every listener (after an edit; no file write).</summary>
         public void NotifyChanged()
         {
@@ -93,12 +103,33 @@ namespace MyVrGame.Core.Settings
             }
         }
 
+        private int appliedTier = -1;
+
         private void Apply()
         {
             AudioListener.volume = current.masterVolume;
             if (walkingVignette != null)
             {
                 walkingVignette.Level = current.onFootVignette;
+            }
+            // Quality tier (09-performance.md "Quality tiers"): render scale and LOD bias; other systems read the tier
+            // from the settings anchor (e.g. water leaves).
+            // Only on a tier change (review 2026-12-14): Apply runs on every slider step, and re-setting the eye
+            // texture scale can reallocate the swapchain on Quest (a hitch).
+            if (appliedTier == (int)current.qualityTier)
+            {
+                return;
+            }
+            if (!Application.isEditor)
+            {
+                // In the Editor this would write the project's quality settings asset; players only.
+                QualitySettings.lodBias = QualityTierValues.LodBias(current.qualityTier);
+            }
+            if (QualityTierValues.SetsEyeScale(Application.isEditor, UnityEngine.XR.XRSettings.enabled))
+            {
+                UnityEngine.XR.XRSettings.eyeTextureResolutionScale = QualityTierValues.RenderScale(current.qualityTier);
+                // Marked applied only once XR took it (review 2026-12-14): Update retries while TierPending.
+                appliedTier = (int)current.qualityTier;
             }
         }
     }

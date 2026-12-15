@@ -23,8 +23,6 @@ namespace MyVrGame.EditorTools.Builders
     public static class IntroBuilder
     {
         public static readonly string ScenePath = SceneBuilder.ScenesDir + "/" + ChapterScenes.Intro + ".uni" + "ty";
-        /// <summary>The 360° intro scene this cut scene replaces (deleted when found).</summary>
-        public static readonly string OldScenePath = SceneBuilder.ScenesDir + "/Intro360.uni" + "ty";
         /// <summary>Materials of the removed greybox figure (deleted when found).</summary>
         private static readonly string[] FigureMaterials =
         {
@@ -32,6 +30,7 @@ namespace MyVrGame.EditorTools.Builders
             "Assets/_Game/Art/Materials/Chapter1/M_IntroFigureSkin.mat",
         };
         public const string CutFadeChannelName = "CutFadeRequested";
+
 
         /// <summary>House frame (the WoodHouse prefab sits at the origin, yaw 0): porch and room floor height, m.</summary>
         public const float FloorY = 1.90f;
@@ -53,11 +52,6 @@ namespace MyVrGame.EditorTools.Builders
 
         public static void Build(StringBuilder log)
         {
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(OldScenePath) != null)
-            {
-                AssetDatabase.DeleteAsset(OldScenePath);
-                log.AppendLine($"deleted {OldScenePath} (intro is now a cut scene)");
-            }
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Loaded after NewScene: a Single NewScene unloads unreferenced assets (SceneBuilder.BuildPersistent note).
             FloatEventChannel cutFade = CutFadeChannel();
@@ -178,8 +172,19 @@ namespace MyVrGame.EditorTools.Builders
             lines.arraySize = lineClips.Length;
             for (int i = 0; i < lineClips.Length; i++)
             {
-                lines.GetArrayElementAtIndex(i).objectReferenceValue = ChapterAssetsBuilder.Clip(lineClips[i]);
+                lines.GetArrayElementAtIndex(i).objectReferenceValue = ChapterAssetsBuilder.CutSceneVoice(lineClips[i]);
             }
+            // Subtitles of the 3 lines (English, the recorded language; 06-ui-ux.md Subtitles).
+            SerializedProperty texts = dso.FindProperty("lineTexts");
+            string[] lineIds = { "intro.1", "intro.2", "intro.3" };
+            var table = AssetDatabase.LoadAssetAtPath<MyVrGame.Radio.RadioLineTable>(ChapterAssetsBuilder.LinesAsset);
+            texts.arraySize = lineIds.Length;
+            for (int i = 0; i < lineIds.Length; i++)
+            {
+                int e = table != null ? table.Find(lineIds[i]) : -1;
+                texts.GetArrayElementAtIndex(i).stringValue = e >= 0 ? MyVrGame.Radio.FatherRadio.SubtitleText(table.Entry(e), 0) : "";
+            }
+            dso.FindProperty("subtitleRequested").objectReferenceValue = MenuBuilder.SubtitleChannel();
             SerializedProperty stages = dso.FindProperty("crackStages");
             stages.arraySize = Quest3ArtBuilder.FloorCrackStages.Length;
             for (int i = 0; i < Quest3ArtBuilder.FloorCrackStages.Length; i++)

@@ -7,22 +7,22 @@ using UnityEngine.Video;
 namespace MyVrGame.Story
 {
     /// <summary>
-    /// Plays a 360° video scene (15-video-360.md "Playback in the game"): a <see cref="VideoPlayer"/> renders into
-    /// <c>RT_Video360</c>, shown by a runtime copy of the 360 skybox material; Unity plays the audio on the video's
-    /// timeline (<see cref="ChapterTimelines"/>), started when the video is prepared and re-aligned when the video runs
-    /// ahead by more than 0.1 s. The file is read from StreamingAssets by URL (works inside the APK); if it is missing or
-    /// fails to prepare within <c>prepareTimeout</c>, the skybox shows the placeholder stills (2:1 equirect, one per shot)
-    /// and the timeline runs on game time, a shot change fading the skybox exposure (the encoded video carries its own
-    /// fades). Pause (time scale 0, focus loss) pauses the video and the timeline. Raises <c>finished</c> once at the end
-    /// (memory 15 s; the intro is a cut scene since 2026-12-12, <see cref="IntroDirector"/>, so the Intro kind is unused). The rig
-    /// is never moved. 0 allocations per frame.
+    /// Plays a 360° video scene (15-video-360.md "Playback in the game"): the memory (the intro is the real-time cut
+    /// scene, <see cref="IntroDirector"/>, user decision 2026-12-14; the Intro kind is kept but unused). A
+    /// <see cref="VideoPlayer"/> renders into <c>RT_Video360</c>, shown by a runtime copy of the 360 skybox material; Unity
+    /// plays the audio on the video's timeline (<see cref="ChapterTimelines"/>), started when the video is prepared; the
+    /// timeline and the music follow the video's clock (<see cref="VideoSync"/>: re-synced on more than 0.1 s of drift,
+    /// game time when the video ended or stalled). The file is read from StreamingAssets by URL (works inside the APK);
+    /// if it is missing or fails to prepare within <c>prepareTimeout</c>, the skybox shows the stills and the timeline
+    /// runs on game time. Pause (time scale 0, focus loss) pauses the video and the timeline. Raises <c>finished</c>
+    /// once at the end. The rig is never moved. 0 allocations per frame.
     /// </summary>
     public sealed class Video360Player : MonoBehaviour
     {
         [SerializeField] private Video360Kind kind = Video360Kind.Intro;
         [SerializeField] private VideoPlayer video;
-        [Tooltip("File name under StreamingAssets/Video (e.g. intro_360.mp4). Missing or failing = still images.")]
-        [SerializeField] private string videoFile = "intro_360.mp4";
+        [Tooltip("File name under StreamingAssets/Video (e.g. memory_360.mp4). Missing or failing = still images.")]
+        [SerializeField] private string videoFile = "memory_360.mp4";
         [SerializeField] private RenderTexture target;
         [Tooltip("Skybox material asset; a runtime copy is used.")]
         [SerializeField] private Material skybox;
@@ -31,6 +31,8 @@ namespace MyVrGame.Story
         [SerializeField] private VoidEventChannel finished;
         [SerializeField] private HapticRequestEventChannel hapticRequested;
         [SerializeField] private BoolEventChannel pauseChanged;
+        [Tooltip("Intro: the cuts between shots fade through GameFlow's ScreenFader (1 = black, 0 = clear); the video has no fades of its own.")]
+        [SerializeField] private FloatEventChannel cutFadeRequested;
         [Tooltip("Longest wait for the video to prepare before the stills are used, s.")]
         [SerializeField] private float prepareTimeout = 3f;
 
@@ -43,13 +45,14 @@ namespace MyVrGame.Story
         [SerializeField] private AudioClip radioClick;
         [SerializeField] private AudioClip radioStatic;
         [SerializeField] private AudioClip[] lines = new AudioClip[0];
+        [Tooltip("Subtitle text of each line (same order as lines).")]
+        [SerializeField] private string[] lineTexts = new string[0];
+        [SerializeField] private SubtitleEventChannel subtitleRequested;
         [SerializeField] private AudioClip woodCrack;
         [SerializeField] private AudioClip jumpThud;
 
         [SerializeField] private float fadeSeconds = 0.5f;
 
-        private const float ResyncTolerance = 0.1f;
-        private const float ResyncCooldown = 1f;
         private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
         private static readonly int ExposureId = Shader.PropertyToID("_Exposure");
 
@@ -59,7 +62,9 @@ namespace MyVrGame.Story
         private Material sky;
         private Mode mode = Mode.Preparing;
         private float prepareTimer;
-        private float resyncTimer;
+        private readonly VideoSync sync = new VideoSync();
+        private bool videoEnded;
+        private VideoPlayer.EventHandler onEnded;
         private bool paused;
         private bool done;
         private int shot;
@@ -70,15 +75,29 @@ namespace MyVrGame.Story
         private System.Action<bool> onPause;
 
         public float PlayTime => timeline == null ? 0f : timeline.Time;
+
+        /// <summary>Length of this video's timeline, s (the memory: max(15, narration + 2), ChapterTimelines.MemoryLength).</summary>
+        public float Length => timeline == null ? 0f : timeline.Length;
         public bool IsFinished => done;
         public bool UsingVideo => mode == Mode.Video;
+        public bool UsingStills => mode == Mode.Stills;
+
+        /// <summary>Index of the still shown (stills mode; 0 = the first shot).</summary>
+        public int Shot => shot;
+
+        /// <summary>Video time minus music time, s (0 without music or video).</summary>
+        public float AudioDrift => mode == Mode.Video && music != null && music.isPlaying ? (float)video.time - music.time : 0f;
 
         private void Awake()
         {
-            timeline = kind == Video360Kind.Intro ? ChapterTimelines.Intro() : ChapterTimelines.Memory();
+            // The memory lasts as long as its narration needs (ChapterTimelines.MemoryLength): never cut the father off.
+            timeline = kind == Video360Kind.Intro
+                ? ChapterTimelines.Intro()
+                : ChapterTimelines.Memory(lines.Length > 0 && lines[0] != null ? lines[0].length : 0f);
             timeline.Fired += OnCue;
             onPrepared = OnPrepared;
             onError = OnVideoError;
+            onEnded = OnVideoEnded;
             onPause = OnPause;
             if (skybox != null)
             {
@@ -123,6 +142,7 @@ namespace MyVrGame.Story
             video.playOnAwake = false;
             video.prepareCompleted += onPrepared;
             video.errorReceived += onError;
+            video.loopPointReached += onEnded;
             video.Prepare();
             SetExposure(0f);
         }
@@ -150,7 +170,7 @@ namespace MyVrGame.Story
             {
                 sky.SetTexture(MainTexId, target);
             }
-            // The encoded video carries its own fades.
+            // The intro's video has no fades (they are the ScreenFader's, cut cues); the memory's carries its own.
             exposureTarget = 1f;
             SetExposure(1f);
             if (!paused)
@@ -167,6 +187,17 @@ namespace MyVrGame.Story
                 Debug.LogWarning($"Video360Player: {videoFile} failed ({message}); showing the stills.", this);
                 UseStills();
             }
+            else if (mode == Mode.Video)
+            {
+                // Failed while playing: the timeline finishes on game time, never a soft-lock (review 2026-12-14).
+                Debug.LogWarning($"Video360Player: {videoFile} failed while playing ({message}); the timeline runs on game time.", this);
+                videoEnded = true;
+            }
+        }
+
+        private void OnVideoEnded(VideoPlayer source)
+        {
+            videoEnded = true;
         }
 
         private void PrepareTimedOut()
@@ -187,7 +218,7 @@ namespace MyVrGame.Story
             {
                 sky.SetTexture(MainTexId, stills.Length > 0 ? stills[0] : null);
             }
-            // The memory opens from black (its FadeIn cue at 0 s); the intro starts lit.
+            // The memory opens from black (its FadeIn cue at 0 s); the intro starts lit (its fades are the ScreenFader's).
             SetExposure(kind == Video360Kind.Memory ? 0f : 1f);
             exposureTarget = exposure;
             StartAudio();
@@ -224,7 +255,7 @@ namespace MyVrGame.Story
             {
                 video.Pause();
             }
-            else
+            else if (VideoSync.PlayOnResume(videoEnded))
             {
                 video.Play();
             }
@@ -268,27 +299,25 @@ namespace MyVrGame.Story
             }
         }
 
-        /// <summary>The timeline follows the video: it jumps forward when the video is ahead and waits when it lags.</summary>
+        /// <summary>
+        /// The timeline and the music follow the video (<see cref="VideoSync"/>): the timeline jumps forward when the
+        /// video is ahead and waits when it lags; the music is moved to the video's time when it drifts more than 0.1 s.
+        /// </summary>
         private void FollowVideo(float dt)
         {
-            resyncTimer -= dt;
             float vt = (float)video.time;
-            float lead = vt - timeline.Time;
-            if (lead < -ResyncTolerance)
+            bool musicOn = music != null && music.clip != null && music.isPlaying && vt < music.clip.length;
+            VideoSyncStep step = sync.Step(vt, timeline.Time, musicOn ? music.time : vt, musicOn, dt, videoEnded);
+            if (step.SeekMusic)
             {
-                return; // the picture lags (decode): hold the cues and the audio timeline
+                music.time = step.SeekTo;
             }
-            if (lead > ResyncTolerance && resyncTimer <= 0f)
+            if (step.SeekTimeline)
             {
-                timeline.SeekTo(vt);
-                resyncTimer = ResyncCooldown;
-                if (music != null && music.clip != null && vt < music.clip.length)
-                {
-                    music.time = vt;
-                }
+                timeline.SeekTo(step.SeekTo);
                 return;
             }
-            timeline.Advance(dt);
+            timeline.Advance(step.Advance);
         }
 
         private void SetExposure(float value)
@@ -305,14 +334,35 @@ namespace MyVrGame.Story
             switch (cue.Id)
             {
                 case ChapterTimelines.FadeOut:
-                    exposureTarget = 0f;
+                    if (kind == Video360Kind.Intro)
+                    {
+                        CutFade(1f);
+                    }
+                    else
+                    {
+                        exposureTarget = 0f;
+                    }
                     break;
                 case ChapterTimelines.FadeIn:
-                    exposureTarget = 1f;
-                    if (mode == Mode.Stills && sky != null && kind == Video360Kind.Intro && cue.Time > 1f && shot + 1 < stills.Length)
+                    if (kind == Video360Kind.Intro)
+                    {
+                        CutFade(0f);
+                    }
+                    else
+                    {
+                        exposureTarget = 1f;
+                    }
+                    break;
+                case ChapterTimelines.ShotRoom:
+                case ChapterTimelines.ShotCrack:
+                    // Stills: the next shot, while the screen is black (the cut cue sits between a FadeOut and a FadeIn).
+                    if (mode == Mode.Stills && shot + 1 < stills.Length)
                     {
                         shot++;
-                        sky.SetTexture(MainTexId, stills[shot]);
+                        if (sky != null)
+                        {
+                            sky.SetTexture(MainTexId, stills[shot]);
+                        }
                     }
                     break;
                 case ChapterTimelines.RadioClick:
@@ -347,11 +397,23 @@ namespace MyVrGame.Story
             }
         }
 
+        private void CutFade(float alpha)
+        {
+            if (cutFadeRequested != null)
+            {
+                cutFadeRequested.Raise(alpha);
+            }
+        }
+
         private void PlayLine(int index)
         {
             if (index < lines.Length)
             {
                 PlayOn(voice, lines[index]);
+                if (subtitleRequested != null && index < lineTexts.Length && lines[index] != null)
+                {
+                    subtitleRequested.Raise(new Subtitle(lineTexts[index], lines[index].length));
+                }
             }
         }
 
@@ -369,6 +431,7 @@ namespace MyVrGame.Story
             {
                 video.prepareCompleted -= onPrepared;
                 video.errorReceived -= onError;
+                video.loopPointReached -= onEnded;
             }
             if (sky != null)
             {

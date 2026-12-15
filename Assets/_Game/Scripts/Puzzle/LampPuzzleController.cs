@@ -20,6 +20,11 @@ namespace MyVrGame.Puzzle
         [SerializeField] private VoidEventChannel lightIsLit;
         [SerializeField] private StringEventChannel radioLineRequested;
         [SerializeField] private StringEventChannel hintContextChanged;
+        [Tooltip("Chapter state (int = ChapterState): Puzzle means the lamp-room fade has ended, so the father's scene-4 line plays.")]
+        [SerializeField] private IntEventChannel chapterStateChanged;
+        [Tooltip("Without a chapter state (a test bed with no GameFlow), the scene-4 line plays this long after the scene starts, s.")]
+        [SerializeField] private float arriveFallbackSeconds = 1.5f;
+        private const float ArriveCapSeconds = 5f;
 
         [Header("Seat and look target")]
         [Tooltip("Fallback eye point when no head is tracked (tests): reach and return-to-place are measured from the player's head, " +
@@ -87,6 +92,9 @@ namespace MyVrGame.Puzzle
         private bool matchWasHeld;
         private bool lensWasAimed;
         private bool entered;
+        private bool stateSeen;
+        private float sinceStart;
+        private System.Action<int> onState;
 
         /// <summary>The puzzle state (tests, scenarios).</summary>
         public LampPuzzle Puzzle => puzzle;
@@ -123,6 +131,7 @@ namespace MyVrGame.Puzzle
                     ringGhosts[i].SetActive(false);
                 }
             }
+            onState = OnChapterState;
             puzzle.LineRequested += OnLine;
             puzzle.HintStepChanged += OnStep;
             puzzle.SpotTouchedWick += OnSpotTouched;
@@ -151,6 +160,10 @@ namespace MyVrGame.Puzzle
 
         private void OnEnable()
         {
+            if (chapterStateChanged != null)
+            {
+                chapterStateChanged.Raised += onState;
+            }
             for (int i = 0; i < rings.Length; i++)
             {
                 if (rings[i] != null)
@@ -166,6 +179,10 @@ namespace MyVrGame.Puzzle
 
         private void OnDisable()
         {
+            if (chapterStateChanged != null)
+            {
+                chapterStateChanged.Raised -= onState;
+            }
             for (int i = 0; i < rings.Length; i++)
             {
                 if (rings[i] != null)
@@ -190,6 +207,20 @@ namespace MyVrGame.Puzzle
         private void Update()
         {
             float dt = Time.deltaTime;
+            if (!puzzle.Arrived)
+            {
+                // Scene 4 (16-scene-script.md): the arrival line waits for the end of the lamp-room fade (chapter state
+                // Puzzle); the puzzle's opening line is not checked before it, so the two always play in that order.
+                sinceStart += dt;
+                // Fallback (review 2026-12-14): no chapter state at all (sandbox) after 1.5 s, or a state that never
+                // reached Puzzle after 5 s, still starts the puzzle.
+                if ((!stateSeen && sinceStart >= arriveFallbackSeconds) || sinceStart >= ArriveCapSeconds)
+                {
+                    puzzle.Arrive();
+                }
+                UpdateReturns(dt);
+                return;
+            }
             if (!entered && InView(table))
             {
                 entered = true;
@@ -200,6 +231,15 @@ namespace MyVrGame.Puzzle
             UpdateRings(dt);
             UpdateLens();
             UpdateReturns(dt);
+        }
+
+        private void OnChapterState(int state)
+        {
+            stateSeen = true;
+            if (puzzle != null && LampPuzzle.InLampRoom((Core.Flow.ChapterState)state))
+            {
+                puzzle.Arrive();
+            }
         }
 
         private void UpdateMatchbox(float dt)

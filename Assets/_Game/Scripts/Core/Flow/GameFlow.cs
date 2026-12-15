@@ -40,13 +40,19 @@ namespace MyVrGame.Core.Flow
         [SerializeField] private VoidEventChannel keepsakeOpened;
         [SerializeField] private VoidEventChannel memoryFinished;
         [SerializeField] private VoidEventChannel endingFinished;
+        [Tooltip("The credits after the title are over: fade back to the start screen.")]
+        [SerializeField] private VoidEventChannel creditsFinished;
+        [Tooltip("Pause menu → New Journey while the chapter runs: back to the start screen through ChapterFlow.")]
+        [SerializeField] private VoidEventChannel newJourneyRequested;
+        [Tooltip("Start pressed on the start screen.")]
+        [SerializeField] private VoidEventChannel startRequested;
         [Tooltip("Cut fades inside a scene (the intro's viewpoint cuts): 1 = to black, 0 = back to clear. Ignored while a scene change runs.")]
         [SerializeField] private FloatEventChannel cutFadeRequested;
         [Tooltip("Cut fade duration, s (ChapterTimelines.CutFadeSeconds).")]
         [SerializeField] private float cutFadeSeconds = 0.4f;
 
         private readonly ChapterFlow chapter = new ChapterFlow();
-        private Action onIntro, onTutorial, onDocked, onLit, onLightDone, onSeen, onOpened, onMemory, onEnding;
+        private Action onIntro, onTutorial, onDocked, onLit, onLightDone, onSeen, onOpened, onMemory, onEnding, onCredits, onStartPressed, onNewJourney;
         private string currentScene = "";
         private string overlayScene = "";
         private bool busy;
@@ -76,6 +82,9 @@ namespace MyVrGame.Core.Flow
             onOpened = () => Signal(ChapterSignal.KeepsakeOpened);
             onMemory = () => Signal(ChapterSignal.MemoryFinished);
             onEnding = () => Signal(ChapterSignal.EndingFinished);
+            onCredits = () => Signal(ChapterSignal.CreditsFinished);
+            onNewJourney = () => Signal(ChapterSignal.NewJourney);
+            onStartPressed = () => Signal(ChapterSignal.StartPressed);
             onCutFade = OnCutFade;
         }
 
@@ -94,6 +103,9 @@ namespace MyVrGame.Core.Flow
             Subscribe(keepsakeOpened, onOpened, true);
             Subscribe(memoryFinished, onMemory, true);
             Subscribe(endingFinished, onEnding, true);
+            Subscribe(creditsFinished, onCredits, true);
+            Subscribe(newJourneyRequested, onNewJourney, true);
+            Subscribe(startRequested, onStartPressed, true);
             if (cutFadeRequested != null)
             {
                 cutFadeRequested.Raised += onCutFade;
@@ -115,6 +127,9 @@ namespace MyVrGame.Core.Flow
             Subscribe(keepsakeOpened, onOpened, false);
             Subscribe(memoryFinished, onMemory, false);
             Subscribe(endingFinished, onEnding, false);
+            Subscribe(creditsFinished, onCredits, false);
+            Subscribe(newJourneyRequested, onNewJourney, false);
+            Subscribe(startRequested, onStartPressed, false);
             if (cutFadeRequested != null)
             {
                 cutFadeRequested.Raised -= onCutFade;

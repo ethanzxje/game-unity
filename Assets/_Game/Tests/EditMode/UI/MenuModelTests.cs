@@ -119,8 +119,9 @@ namespace MyVrGame.UI.Tests
         [Test]
         public void SetSlider_SnapsToFivePercent()
         {
-            Assert.AreEqual(MenuAction.SettingsChanged, model.SetSlider(MenuControlId.MusicVolume, 0.62f, settings));
-            Assert.AreEqual(0.6f, settings.musicVolume, 1e-4f);
+            // Master: the music / effects / voice sliders are hidden until they drive the mixer (review 2026-12-14).
+            Assert.AreEqual(MenuAction.SettingsChanged, model.SetSlider(MenuControlId.MasterVolume, 0.62f, settings));
+            Assert.AreEqual(0.6f, settings.masterVolume, 1e-4f);
         }
 
         [Test]

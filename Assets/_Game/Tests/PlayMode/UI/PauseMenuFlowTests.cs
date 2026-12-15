@@ -55,6 +55,10 @@ namespace MyVrGame.UI.Tests
             {
                 yield return null;
             }
+            // Since 2026-12-14 the chapter opens on the start screen (the panel in its start mode): these tests are about
+            // the in-game pause menu, so put the chapter in the boat, as after pressing Start.
+            flow.SimulateChapterState(MyVrGame.Core.Flow.ChapterState.IntoBoat);
+            yield return null;
             pause = Object.FindFirstObjectByType<PauseController>();
             menu = Object.FindFirstObjectByType<PauseMenuView>();
             settings = Object.FindFirstObjectByType<SettingsService>();
@@ -130,6 +134,18 @@ namespace MyVrGame.UI.Tests
             Assert.AreEqual(MenuPage.Controls, menu.Model.Page);
             yield return Press(MenuControlId.Settings);
             Assert.AreEqual(MenuPage.Settings, menu.Model.Page);
+            // 2026-12-14: hidden volume sliders take their row labels with them; Master stays.
+            foreach (MenuControl c in menu.GetComponentsInChildren<MenuControl>(true))
+            {
+                if (c.Id == MenuControlId.MusicVolume || c.Id == MenuControlId.EffectsVolume || c.Id == MenuControlId.VoiceVolume)
+                {
+                    Assert.IsFalse(c.Label.gameObject.activeInHierarchy, c.Id + " label hidden");
+                }
+                else if (c.Id == MenuControlId.MasterVolume)
+                {
+                    Assert.IsTrue(c.Label.gameObject.activeInHierarchy, "Master Volume label shown");
+                }
+            }
             yield return Press(MenuControlId.Continue);
             Assert.IsFalse(menu.PanelVisible);
             Assert.IsFalse(pause.IsPaused);

@@ -83,6 +83,20 @@ namespace MyVrGame.Shore.Tests
         }
 
         [UnityTest]
+        public IEnumerator Step_ControllerSwitchedOff_SkipsWithoutError()
+        {
+            // 2026-12-14: an XR capture of LampRoom logged "CharacterController.Move called on inactive controller" ×60.
+            Box("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
+            WalkBody body = Body(new Vector3(0f, 0f, 0f));
+            yield return null;
+            Vector3 start = body.transform.position;
+            body.GetComponent<CharacterController>().enabled = false;
+            Walk(body, new Vector2(0f, 1f), 0.5f);
+            Assert.AreEqual(start, body.transform.position, "no step while the controller is off");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
         public IEnumerator FullStick5s_SpeedAndAccelerationWithinCaps()
         {
             Box("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);

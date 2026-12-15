@@ -34,20 +34,69 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
-        public void Start_FromNone_LoadsIntro()
+        public void Start_FromNone_LoadsStartScreen()
         {
             ChapterTransition t = flow.Handle(ChapterSignal.Start);
             Assert.IsTrue(t.Changed);
+            Assert.AreEqual(ChapterState.StartScreen, flow.State);
+            Assert.AreEqual(SceneAction.Load, t.Action);
+            Assert.AreEqual(ChapterScenes.Start, t.Scene);
+            Assert.AreEqual(ChapterFlow.ChapterFadeSeconds, t.FadeSeconds, 1e-6f);
+        }
+
+        [Test]
+        public void StartPressed_FromStartScreen_LoadsIntro()
+        {
+            flow.Handle(ChapterSignal.Start);
+            ChapterTransition t = flow.Handle(ChapterSignal.StartPressed);
+            Assert.IsTrue(t.Changed);
             Assert.AreEqual(ChapterState.Intro, flow.State);
             Assert.AreEqual(SceneAction.Load, t.Action);
-            Assert.AreEqual(ChapterScenes.Intro, t.Scene);
-            Assert.AreEqual(ChapterFlow.ChapterFadeSeconds, t.FadeSeconds, 1e-6f);
+            Assert.AreEqual("Intro", t.Scene, "the real-time cut scene (user decision 2026-12-14)");
+        }
+
+        [Test]
+        public void NewJourney_FromMemory_LoadsStartScreenThroughTheChapter()
+        {
+            // Review 2026-12-14: New Journey in the pause menu went around ChapterFlow (state stuck at Memory).
+            DriveToMemory();
+            ChapterTransition t = flow.Handle(ChapterSignal.NewJourney);
+            Assert.IsTrue(t.Changed);
+            Assert.AreEqual(ChapterState.StartScreen, flow.State);
+            Assert.AreEqual(SceneAction.Load, t.Action, "a load also unloads the memory overlay");
+            Assert.AreEqual(ChapterScenes.Start, t.Scene);
+            Assert.Greater(t.FadeSeconds, 0f);
+        }
+
+        [Test]
+        public void NewJourney_OnStartScreenOrBeforeStart_Ignored()
+        {
+            Assert.IsFalse(flow.Handle(ChapterSignal.NewJourney).Changed);
+            flow.Handle(ChapterSignal.Start);
+            Assert.IsFalse(flow.Handle(ChapterSignal.NewJourney).Changed);
+            Assert.AreEqual(ChapterState.StartScreen, flow.State);
+        }
+
+        [Test]
+        public void CreditsFinished_FromTitle_FadesBackToStartScreen()
+        {
+            // Goal 2026-12-13: intro → title → credits → back to start, one unbroken run.
+            DriveToMemory();
+            Drive(ChapterSignal.MemoryFinished, ChapterSignal.EndingFinished);
+            ChapterTransition t = flow.Handle(ChapterSignal.CreditsFinished);
+            Assert.IsTrue(t.Changed);
+            Assert.AreEqual(ChapterState.StartScreen, flow.State);
+            Assert.AreEqual(SceneAction.Load, t.Action);
+            Assert.AreEqual(ChapterScenes.Start, t.Scene);
+            Assert.Greater(t.FadeSeconds, 0f);
+            Assert.IsTrue(flow.Handle(ChapterSignal.StartPressed).Changed, "a new run can start from the start screen");
+            Assert.AreEqual(ChapterState.Intro, flow.State);
         }
 
         [Test]
         public void IntroFinished_FromIntro_LoadsSea1()
         {
-            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.IntroFinished);
+            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.StartPressed, ChapterSignal.IntroFinished);
             Assert.AreEqual(ChapterState.IntoBoat, flow.State);
             Assert.AreEqual(SceneAction.Load, t.Action);
             Assert.AreEqual(ChapterScenes.Sea, t.Scene);
@@ -58,7 +107,7 @@ namespace MyVrGame.Core.Tests
         [Test]
         public void TutorialFinished_FromIntoBoat_StaysInSea()
         {
-            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished);
+            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.StartPressed, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished);
             Assert.AreEqual(ChapterState.RowToLighthouse, flow.State);
             Assert.IsTrue(t.Changed);
             Assert.AreEqual(SceneAction.None, t.Action);
@@ -67,7 +116,7 @@ namespace MyVrGame.Core.Tests
         [Test]
         public void BoatDocked_FromRowToLighthouse_LoadsLampRoomWithJumpFade()
         {
-            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
+            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.StartPressed, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
                 ChapterSignal.BoatDocked);
             Assert.AreEqual(ChapterState.Docking, flow.State);
             Assert.AreEqual(SceneAction.Load, t.Action);
@@ -99,14 +148,14 @@ namespace MyVrGame.Core.Tests
         public void BoatDocked_DuringTutorial_StillDocks()
         {
             // A player who rows straight to the jetty skips the rest of the tutorial; docking still works.
-            Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.BoatDocked);
+            Drive(ChapterSignal.Start, ChapterSignal.StartPressed, ChapterSignal.IntroFinished, ChapterSignal.BoatDocked);
             Assert.AreEqual(ChapterState.Docking, flow.State);
         }
 
         [Test]
         public void SceneReady_FromDocking_StartsPuzzle()
         {
-            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
+            ChapterTransition t = Drive(ChapterSignal.Start, ChapterSignal.StartPressed, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
                 ChapterSignal.BoatDocked, ChapterSignal.SceneReady);
             Assert.AreEqual(ChapterState.Puzzle, flow.State);
             Assert.AreEqual(SceneAction.None, t.Action);
@@ -171,6 +220,7 @@ namespace MyVrGame.Core.Tests
         public void Handle_SignalNotForState_IsIgnored()
         {
             flow.Handle(ChapterSignal.Start);
+            flow.Handle(ChapterSignal.StartPressed);
             ChapterTransition t = flow.Handle(ChapterSignal.LightIsLit);
             Assert.IsFalse(t.Changed);
             Assert.AreEqual(SceneAction.None, t.Action);
@@ -187,6 +237,10 @@ namespace MyVrGame.Core.Tests
                 int moves = 0;
                 foreach (ChapterSignal s in all)
                 {
+                    if (s == ChapterSignal.NewJourney)
+                    {
+                        continue; // checked below: every in-chapter state takes it back to the start screen
+                    }
                     var f = new ChapterFlow();
                     f.JumpTo(state);
                     if (f.Handle(s).Changed)
@@ -194,15 +248,19 @@ namespace MyVrGame.Core.Tests
                         moves++;
                     }
                 }
-                int expected = state == ChapterState.Title ? 0 : state == ChapterState.IntoBoat ? 2 : 1;
+                int expected = state == ChapterState.IntoBoat ? 2 : 1;
                 Assert.AreEqual(expected, moves, $"state {state}");
+                var nj = new ChapterFlow();
+                nj.JumpTo(state);
+                bool inChapter = state != ChapterState.None && state != ChapterState.StartScreen;
+                Assert.AreEqual(inChapter, nj.Handle(ChapterSignal.NewJourney).Changed, $"New Journey from {state}");
             }
         }
 
         [Test]
         public void Start_WhenAlreadyRunning_IsIgnored()
         {
-            Drive(ChapterSignal.Start, ChapterSignal.IntroFinished);
+            Drive(ChapterSignal.Start, ChapterSignal.StartPressed, ChapterSignal.IntroFinished);
             Assert.IsFalse(flow.Handle(ChapterSignal.Start).Changed);
             Assert.AreEqual(ChapterState.IntoBoat, flow.State);
         }
@@ -211,6 +269,7 @@ namespace MyVrGame.Core.Tests
         public void EntryStateFor_ChapterScenes_ReturnsTheirFirstState()
         {
             Assert.AreEqual(ChapterState.Intro, ChapterFlow.EntryStateFor(ChapterScenes.Intro));
+            Assert.AreEqual(ChapterState.StartScreen, ChapterFlow.EntryStateFor(ChapterScenes.Start));
             Assert.AreEqual(ChapterState.IntoBoat, ChapterFlow.EntryStateFor(ChapterScenes.Sea));
             Assert.AreEqual(ChapterState.Puzzle, ChapterFlow.EntryStateFor(ChapterScenes.LampRoom));
             Assert.AreEqual(ChapterState.None, ChapterFlow.EntryStateFor("RowingPool"));
@@ -224,12 +283,12 @@ namespace MyVrGame.Core.Tests
             flow.StateChanged += (a, b) => { from = a; to = b; };
             flow.Handle(ChapterSignal.Start);
             Assert.AreEqual(ChapterState.None, from);
-            Assert.AreEqual(ChapterState.Intro, to);
+            Assert.AreEqual(ChapterState.StartScreen, to);
         }
 
         private void DriveToPuzzle()
         {
-            Drive(ChapterSignal.Start, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
+            Drive(ChapterSignal.Start, ChapterSignal.StartPressed, ChapterSignal.IntroFinished, ChapterSignal.TutorialFinished,
                 ChapterSignal.BoatDocked, ChapterSignal.SceneReady);
         }
 
@@ -240,7 +299,7 @@ namespace MyVrGame.Core.Tests
                 ChapterSignal.KeepsakeOpened);
         }
 
-        // Bug 2026-12-12: playing RowingPool started the chapter and loaded Intro360 over it.
+        // Bug 2026-12-12: playing RowingPool started the chapter and loaded the intro over it.
         [Test]
         public void StartStateFor_NonChapterSceneOpen_ChapterDoesNotRun()
         {
@@ -249,11 +308,11 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
-        public void StartStateFor_NothingOpen_ChapterStartsAtIntro()
+        public void StartStateFor_NothingOpen_ChapterStartsAtStartScreen()
         {
             ChapterState state = ChapterFlow.StartStateFor("", out bool runs);
             Assert.IsTrue(runs);
-            Assert.AreEqual(ChapterState.Intro, state);
+            Assert.AreEqual(ChapterState.StartScreen, state);
         }
 
         [Test]

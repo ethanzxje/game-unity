@@ -63,6 +63,11 @@ namespace MyVrGame.UI
                 case MenuControlId.BoatMotionSubtle: return Set(ref s.boatMotion, BoatMotionLevel.Subtle);
                 case MenuControlId.WalkDirectionLook: return Set(ref s.walkDirection, WalkDirection.Look);
                 case MenuControlId.WalkDirectionLookAtStart: return Set(ref s.walkDirection, WalkDirection.LookAtStart);
+                case MenuControlId.QualityLow: return Set(ref s.qualityTier, QualityTier.Low);
+                case MenuControlId.QualityMedium: return Set(ref s.qualityTier, QualityTier.Medium);
+                case MenuControlId.QualityHigh: return Set(ref s.qualityTier, QualityTier.High);
+                case MenuControlId.SubtitlesOn: return SetBool(ref s.subtitles, true);
+                case MenuControlId.SubtitlesOff: return SetBool(ref s.subtitles, false);
                 case MenuControlId.VignettePrevious:
                     return Set(ref s.onFootVignette, (VignetteLevel)Mathf.Max((int)VignetteLevel.Off, (int)s.onFootVignette - 1));
                 case MenuControlId.VignetteNext:
@@ -83,8 +88,24 @@ namespace MyVrGame.UI
                 case MenuControlId.BoatMotionSubtle: return s.boatMotion == BoatMotionLevel.Subtle;
                 case MenuControlId.WalkDirectionLook: return s.walkDirection == WalkDirection.Look;
                 case MenuControlId.WalkDirectionLookAtStart: return s.walkDirection == WalkDirection.LookAtStart;
+                // Auto shows as the device default it resolves to (QualityTierDefaults, Medium on every Quest).
+                case MenuControlId.SubtitlesOn: return s.subtitles;
+                case MenuControlId.SubtitlesOff: return !s.subtitles;
+                case MenuControlId.QualityLow: return QualityTierDefaults.Effective(s.qualityTier) == QualityTier.Low;
+                case MenuControlId.QualityMedium: return QualityTierDefaults.Effective(s.qualityTier) == QualityTier.Medium;
+                case MenuControlId.QualityHigh: return QualityTierDefaults.Effective(s.qualityTier) == QualityTier.High;
                 default: return false;
             }
+        }
+
+        private static bool SetBool(ref bool field, bool value)
+        {
+            if (field == value)
+            {
+                return false;
+            }
+            field = value;
+            return true;
         }
 
         private static bool Set<T>(ref T field, T value) where T : struct, System.Enum

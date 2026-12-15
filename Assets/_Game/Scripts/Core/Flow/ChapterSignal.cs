@@ -17,5 +17,11 @@ namespace MyVrGame.Core.Flow
         KeepsakeOpened,
         MemoryFinished,
         EndingFinished,
+        /// <summary>The credits after the title are over (at most 15 s).</summary>
+        CreditsFinished,
+        /// <summary>Start pressed on the start screen.</summary>
+        StartPressed,
+        /// <summary>New Journey chosen in the pause menu during the chapter: back to the start screen (review 2026-12-14).</summary>
+        NewJourney,
     }
 }

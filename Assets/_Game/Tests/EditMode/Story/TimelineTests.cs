@@ -145,6 +145,35 @@ namespace MyVrGame.Story.Tests
         }
 
         [Test]
+        public void Memory_LongNarrationClip_TimelineCoversClipAndFade()
+        {
+            // 16-scene-script.md scene 8: the narration is never cut off (VO_Memory_01 is 26.5 s, decision log 2026-12-14).
+            const float clip = 26.5f;
+            CueTimeline tl = ChapterTimelines.Memory(clip);
+            float narration = tl.TimeOf(ChapterTimelines.MemoryNarration);
+            float fadeOut = tl.TimeOf(ChapterTimelines.FadeOut);
+            Assert.GreaterOrEqual(fadeOut, narration + clip, "the fade out starts before the narration ends");
+            Assert.GreaterOrEqual(tl.Length, narration + clip + ChapterTimelines.MemoryFadeOutSeconds);
+        }
+
+        [Test]
+        public void Memory_ShortNarrationClip_KeepsFifteenSeconds()
+        {
+            Assert.AreEqual(15f, ChapterTimelines.Memory(8f).Length, 1e-4f);
+            Assert.AreEqual(15f, ChapterTimelines.MemoryLength(-1f), 1e-4f);
+        }
+
+        [Test]
+        public void Credits_AtMostFifteenSeconds_TeamThenSound()
+        {
+            CueTimeline tl = ChapterTimelines.Credits();
+            Assert.LessOrEqual(tl.Length, 15f);
+            Assert.Greater(tl.Length, 0f);
+            Assert.Less(tl.TimeOf(ChapterTimelines.CreditsTeam), tl.TimeOf(ChapterTimelines.CreditsSound));
+            Assert.Less(tl.TimeOf(ChapterTimelines.CreditsSound), tl.Length);
+        }
+
+        [Test]
         public void EndingCues_TwoHornsBeforeLastLine_TitleWithinThirtySeconds()
         {
             CueTimeline tl = ChapterTimelines.Ending();

@@ -40,7 +40,9 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
 - [ ] Sounds without a source in sheet O8 — the flame burst when the light comes on (scene 6), the mirror stand / lens frame joint (scene 5) and the notebook paper (scene 5) are in O7 / O13 but have no O8 row; the build plays generated `SFX_FlameBurst` / `SFX_LensTurn`, nothing for paper. Recommendation: Ngân adds 3 rows (CC0 packs already used: Kenney impact / RPG audio) — waiting for: user (Ngân)
 - [ ] Credits for CC-BY audio — `SFX_Bell` (bob.burgess, CC-BY 3.0), `SFX_KeyClick` (PatrickLieberkind, CC-BY 4.0), `SFX_Horn` (inchadney, CC-BY 4.0) need the author named; the demo has no credits screen. Recommendation: a credits line on the title card of scene 9 or in the pause menu, plus the submission notes — waiting for: user
 - [ ] Real audio not wired or not final (2026-12-12, `05-audio.md` Status column) — files exist but nothing plays them: `SFX_WindLoop`, `SFX_OarSplash_01–04` (the oars play the generated `Paddle_*` of `OarFeedbackBuilder`), `SFX_RadioStaticLoop`, `SFX_MatchScrape_02`, `SFX_KeyClick_02/03`, `SFX_WoodCreak_01/02`, `SFX_RockHit`, `SFX_Grab`, `Music_Rowing`; the 3 Kenney sounds (`SFX_RingClack`, `SFX_RadioClick`, `SFX_Grab`) are stand-ins until the packs are downloaded by hand from kenney.nl; the wood pack's hits and squeaks are 0.3–0.5 s, shorter than the 0.5–2 s planned; `Music_LightOn` is 12.6 s, not 15–20 s; no cut has been heard by a person yet. Recommendation: Ngân listens to the cuts, then wire the new clips through the builders (game-feature) — waiting for: user
-- [ ] A is both "talk to the radio" (hold) and "step ashore / back in" (press while the step tick was given). Built: the step takes A only while a step is possible. Recommendation: keep, and let the radio react to A only when no step is offered; revisit when the radio exists — waiting for: radio feature
+- [x] A is both "talk to the radio" (hold) and "step ashore / back in" (press while the step tick was given) — answered 2026-12-13 (user chose the recommendation over "tap = step, hold = talk"): while a step is offered, A is the step and the radio ignores that press and its release (`PushToTalkGate`, `ShoreController.stepOffered`)
+- [x] Memory narration length — RESOLVED 2026-12-14 (decision log): the memory lasts max(15 s, narration + 2 s) ≈ 28.5 s, the narration is never cut. Was: the FINAL text of `memory.narration` recorded with profile C is 26.5 s (`VO_Memory_01`, 2026-12-13) but the memory lasts 15 s (decision 2026-12-12; the narration starts at 0.5 s, the fade out at 14 s), so the last ~12 s are cut. Recommendation: shorten the text to ≤ 13 s (~45 words) and re-record; alternative: memory 28 s (total chapter time +13 s, still inside 6–8.5 min) — waiting for: user
+- [ ] Radio numbers without a design value (2026-12-13, built with these): "stuck" also needs the bow to turn < 45° in total over those strokes; a stroke is progress from 0.25 m; "almost there" at 25 % of the crossing's starting distance, never under 23 m; the duck releases after 0.25 s of silence. Recommendation: keep until the [User] playtest of scenes 2–3 — waiting for: playtest
 - [ ] On-foot starting points (decision log 2026-12-12): standing eye height 1.6 m, step-back-in reach 2.0 m, vignette angles Low 40°→55° / High 28°→42°, ledge drop 0.35 m — waiting for: [User] feel check in the headset
 - [ ] Visual prompt for "you can step ashore / back in" — built: haptic tick only (no UI system yet). Recommendation: a small controller-icon hint (A) at the dock the first time, per the controller-hints row in `02-gameplay.md` — waiting for: UI pass (skill `vr-ui`)
 - [ ] Head inside walls on foot (room-scale lean through the WoodHouse walls): no wall-penetration cue yet (skill `vr-locomotion` rule 3). Recommendation: fade the view toward black while the head is inside geometry — waiting for: headset test
@@ -66,3 +68,21 @@ Unresolved items. Answered → `- [x]` with the answer, a decision log row, and 
   in 25.6 s (full chapter 397.9 s, inside 6–7.5 min). Recommended: keep the 10 m end and the 30–45 s estimate for first-time
   players; confirm with the first human playtest. If real players also finish under 30 s, end scene 2 on "praise given and
   ≥ 10 m" instead. Waiting for: playtest [User].
+- [ ] Music / effects / voice volume sliders — hidden since 2026-12-14 (they wrote `GameSettings` but nothing read them). Wiring them needs exposed GameMix group volumes, which take the groups away from the `FatherSpeaking` duck snapshot; options: a send/return "user" group per bus, or scaling the sources. Recommendation: add child groups `Music/User`, `SFX/User`, `Voice/User` with exposed volumes (the duck stays on the parents) — waiting for: Mac with the Editor
+
+## 2026-12-14 — Editor crash when PlayMode tests exit Play mode (Mac)
+
+**Resolved 2026-12-14:** `SettingsService` set `XRSettings.eyeTextureResolutionScale` on every Persistent load; in the
+Editor it has no effect and the repeated reallocations crashed the XR shutdown. Now set in players only
+(`QualityTierValues.SetsEyeScale`); the next full `verify.sh --playmode` printed VERIFY OK.
+
+Unity 6000.3.29f1 crashes in `XRDisplaySubsystem::Shutdown` → `XRTextureManager::RequestDestroyTexture` when the PlayMode
+test run leaves Play mode with the Meta XR Simulator as the active OpenXR runtime (3 times on 2026-12-14). All tests finish
+first (TestResults.xml), but `verify.sh --playmode` never reaches its scenarios. Options for the user: run PlayMode tests
+with another OpenXR runtime (machine setting), update OpenXR / Meta XR packages, or keep running verify in parts.
+
+## 2026-12-14 — Chapter 1 demo: decisions left to the user
+
+- Voice language: 03-content.md says English voices, 16-scene-script.md and father_lines.tsv are Vietnamese. Which one ships?
+- Lamp-room walking: keep the fixed stand point (current build) or let the player walk in the lamp room?
+- Scene-4 line `lamp.arrive` plays a placeholder clip (VO_Placeholder_Medium) until it is recorded.

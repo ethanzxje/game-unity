@@ -18,6 +18,7 @@ namespace MyVrGame.UI
         [SerializeField] private string controlsEmpty = "Nothing learned yet. Cards you have seen appear here.";
         [SerializeField] private string settingsHeader = "Settings";
         [SerializeField] private string controlsHeader = "Controls";
+        [SerializeField] private string graphicsHeader = "Graphics";
         [SerializeField] private string saveFailed = "Settings could not be saved on this headset.";
         [SerializeField] private string settingsReset = "Your settings file could not be read; defaults are in use.";
 
@@ -36,6 +37,7 @@ namespace MyVrGame.UI
         public string ControlsEmpty => controlsEmpty;
         public string SettingsHeader => settingsHeader;
         public string ControlsHeader => controlsHeader;
+        public string GraphicsHeader => graphicsHeader;
         public string SaveFailed => saveFailed;
         public string SettingsReset => settingsReset;
     }

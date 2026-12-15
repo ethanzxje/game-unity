@@ -19,12 +19,21 @@ picks and cuts the files, this doc is what the game is built from). Scene audio 
 
 ## Mix
 
+Built (user decision 2026-12-13): `Assets/_Game/Audio/Mix/GameMix.mixer`, made by `AudioMixBuilder` (BuildAll), groups
+Master → Music, Ambience, SFX, Voice; every AudioSource of the chapter scenes and the boat prefab is routed by the
+builder (`AudioMixBuilder.GroupFor`).
+
 | Bus / mixer group | Contents | Target loudness | Ducking |
 |---|---|---|---|
-| Voice | the father's lines (radio, memory) | loudest bus; value open | none |
-| SFX | oars, wood, puzzle objects, radio click and static, bell, horn | value open | none |
-| Ambience | waves, wind, wick fire | under SFX; value open | none |
-| Music | 5 music cues | under Ambience at sea ("quiet under the waves", scene 3); value open | under Voice; amount open |
+| Voice | the father's lines (radio speaker: static, click and lines; intro and memory voice) | loudest bus; value open | none |
+| SFX | oars, wood, puzzle objects, bell, horn, the music box tune (a diegetic object) | value open | none |
+| Ambience | waves, wind, night sea, intro ambience | under SFX; value open | −6 dB while the father speaks on the radio |
+| Music | intro, rowing, light-on, ending cues | under Ambience at sea ("quiet under the waves", scene 3); value open | −6 dB while the father speaks on the radio |
+
+Ducking: `FatherRadio` raises `RadioSpeaking` from the start of a line's static to 0.25 s after its end (lines back to
+back keep the duck); `RadioMixDucker` (persistent scene) moves to the snapshot `FatherSpeaking` in 0.2 s and back to
+`Normal` in 0.6 s. The intro and memory voices are not ducking sources (their beds are already low). One radio line
+at a time; the static burst is ≤ 0.35 s and the voice starts after it.
 
 Spatializer: Unity built-in 3D audio (Meta XR Audio SDK is not installed; open question). Max simultaneous voices:
 open. Reverb zones: none in the demo. Bus levels, ducking amount and the voice limit are open in
@@ -89,9 +98,9 @@ Open in `11-open-questions.md`.
 
 | ID | Lines | Scenes | Spatial | Source | License | Status |
 |---|---|---|---|---|---|---|
-| father's radio lines (`father_lines.tsv`, 98 lines / 140 recordings) | scripted beats, hints, intents, check-ins | 1–9 | yes (3D at the radio speaker) | **English** text-to-speech (user 2026-12-12: the father speaks English; column `text_en`), male, elderly, very low; provider VoiceStudio (local, see "Voice production" below), voice profile `ffbff815` ("C", the user's choice) | per the TTS provider's terms | wip: recorded by `tools/audio/make_father_voice.py` into `Assets/_Game/Audio/Voice/Father/VO_Father_<id>_<variant>.wav`; the user still has to hear them in the headset. A missing file falls back to `VO_Placeholder_Short/Medium/Long` (2 / 4 / 7 s) |
-| `VO_Intro_01`–`03` | the father's 3 intro lines, 7.5–28.5 s of the intro timeline | 1 | yes (3D at the radio) | same voice (Ngân) | per the TTS provider's terms | todo; placeholders 4 / 10 / 6 s |
-| `VO_Memory_01` | the father's narration, 0:01–0:24 of the memory video, clear and warm, no static | 8 | yes (3D at the father figure) | same voice (Ngân) | per the TTS provider's terms | todo; placeholder 22 s |
+| father's radio lines (`father_lines.tsv`, 100 lines / 146 recordings) | scripted beats, hints, intents, check-ins | 1–9 | yes (3D at the radio speaker) | **English** text-to-speech (user 2026-12-12: the father speaks English; column `text_en`), male, elderly, very low; provider VoiceStudio (local, see "Voice production" below), voice profile `ffbff815` ("C", the user's choice) | per the TTS provider's terms | wip: recorded by `tools/audio/make_father_voice.py` into `Assets/_Game/Audio/Voice/Father/VO_Father_<id>_<variant>.wav`; the user still has to hear them in the headset. A missing file falls back to `VO_Placeholder_Short/Medium/Long` (2 / 4 / 7 s) |
+| `VO_Intro_01`–`03` | the father's 3 intro lines (text of `intro.1`–`3`), at 7.5 / 12 / 22.5 s of the intro timeline | 1 | yes (3D at the radio) | VoiceStudio profile C (user 2026-12-13) | per the TTS provider's terms | wip: recorded 2026-12-13 to `Audio/Voice/Father/VO_Intro_0N.wav`, 1.6 / 8.6 / 3.2 s (slots 4.5 / 10.5 / 6.5 s); to hear in the headset |
+| `VO_Memory_01` | the father's narration (text of `memory.narration`, FINAL), from 0.5 s of the memory, clear and warm, no static | 8 | yes (3D at the father figure) | VoiceStudio profile C (user 2026-12-13) | per the TTS provider's terms | wip: recorded 2026-12-13, **26.5 s but the memory is 15 s** (open question) |
 
 Line lengths are measured after recording and written back to the scene lengths (sheet O7, `03-content.md`).
 
@@ -110,7 +119,7 @@ the profile id.
 | `steps` | 32 |
 | Pauses | written in the line with `[pause 600ms]` (the father's "Ừ…" and the gaps between short sentences) |
 | Same text + same settings | gives the same file (checked 3 times), so a line can be regenerated |
-| Batch | `python3 -I tools/audio/make_father_voice.py` (`--dry-run`, `--only <id>`, `--force`): reads `text_en` of `father_lines.tsv`, skips recordings whose text and settings did not change (`tools/audio/father_voice.manifest.json` holds text, length and fingerprint), then run the chapter assets builder so `FatherLines.asset` points at the files |
+| Batch | `python3 -I tools/audio/make_father_voice.py` (`--dry-run`, `--only <id>`, `--force`): reads `text_en` of `father_lines.tsv` (plus the cut-scene files `VO_Intro_01`–`03`, `VO_Memory_01` from `intro.1`–`3` and `memory.narration`), skips recordings whose text and settings did not change (`tools/audio/father_voice.manifest.json` holds text, length and fingerprint), then run the chapter assets builder so `FatherLines.asset` points at the files |
 
 Measured on 3 test lines at speed 0.85 (2026-12-12): median pitch 100–127 Hz, 4.1–5.0 syllables/s; a 20-syllable
 intro line with one 0.6 s pause is 6.3 s, a 4-sentence memory narration 13.1 s. The three other candidates (profiles

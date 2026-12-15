@@ -36,6 +36,12 @@ namespace MyVrGame.Core.Settings
             return tier;
         }
 
+        /// <summary>The tier in effect: Auto means the default (Medium on every supported headset).</summary>
+        public static QualityTier Effective(QualityTier tier)
+        {
+            return tier == QualityTier.Auto ? ForDevice("") : tier;
+        }
+
         /// <summary>Turn Auto into the device default once. Returns true when the settings changed.</summary>
         public static bool Resolve(GameSettings settings, string headsetModel)
         {

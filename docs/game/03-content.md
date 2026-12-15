@@ -26,7 +26,8 @@ player stands and walks (user 2026-12-12).
 
 ### 1. Intro: the father's house at sunset
 
-- **Path and sightlines:** there is no player path. The intro is a **cut scene built in Unity**, seen from
+- **Path and sightlines:** there is no player path. The intro is a **cut scene built in Unity** (real-time; a 360°
+  video version was dropped 2026-12-14, decision log), seen from
   **fixed viewpoints** (user decisions 2026-12-12; not a 360° video, not first person, no character figure; nobody
   lifts the radio). It is a short sequence of fixed viewpoints joined by fades. The player's head
   stays tracked so they can look around freely, their virtual hands are hidden, and the camera never moves, rotates

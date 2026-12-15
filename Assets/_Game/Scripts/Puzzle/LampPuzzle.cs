@@ -11,12 +11,20 @@ namespace MyVrGame.Puzzle
     /// </summary>
     public sealed class LampPuzzle
     {
+        /// <summary>
+        /// Chapter states in which the player is in the lamp room (Puzzle through Title). The start screen comes after Title
+        /// in the enum (appended) but is not in the lamp room (review 2026-12-14).
+        /// </summary>
+        public static bool InLampRoom(Core.Flow.ChapterState state) =>
+            state >= Core.Flow.ChapterState.Puzzle && state <= Core.Flow.ChapterState.Title;
+
         /// <summary>Hint step once the light is lit.</summary>
         public const int LitStep = 8;
 
         private readonly PuzzleRules rules;
         private readonly bool[] rings = new bool[3];
         private bool entered;
+        private bool arrived;
         private bool trayOpen;
         private bool hasMatch;
         private int strikes;
@@ -66,9 +74,29 @@ namespace MyVrGame.Puzzle
         /// <summary>Seconds the mirror spot has rested on the wick without leaving it.</summary>
         public float Dwell => dwell;
 
+        /// <summary>
+        /// Scene 4 (16-scene-script.md): the lamp-room fade has ended; the father recognises the room. Said once, and
+        /// always before the opening line of the puzzle (<see cref="Enter"/> calls this first).
+        /// </summary>
+        public void Arrive()
+        {
+            if (!arrived)
+            {
+                arrived = true;
+                Say(PuzzleLine.RoomUnchanged);
+            }
+        }
+
+        /// <summary>The puzzle's opening line has been requested (the player looked at the table).</summary>
+        public bool Entered => entered;
+
+        /// <summary>The arrival line has been requested.</summary>
+        public bool Arrived => arrived;
+
         /// <summary>Step 0: the player looked at the table.</summary>
         public void Enter()
         {
+            Arrive();
             if (!entered)
             {
                 entered = true;

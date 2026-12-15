@@ -1,0 +1,7 @@
+# capture-xr 2026-12-14 13:12 — runtime 'Meta XR Simulator', scene Intro, XR Game view + mono camera
+# render: quality=Mobile rp=Mobile_RPAsset msaa=4 eyeMsaa=1 scale=0.8 eye=1344x1408
+# drawCalls/batches/tris: render profiler of the XR frame (includes Editor overhead); renderers/frustumTris: eye frustum
+view	drawCalls	batches	tris	renderers	frustumTris
+Intro_Room	43	43	88680	14	46509
+Intro_Porch	91	91	152206	48	210147
+Intro_Crack	79	79	134138	36	155739

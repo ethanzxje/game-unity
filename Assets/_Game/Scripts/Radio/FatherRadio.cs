@@ -11,15 +11,24 @@ namespace MyVrGame.Radio
     /// player go to the front. Each line plays through the loaded scene's <see cref="RadioSpeaker"/> after a short burst
     /// of static; while no speaker is registered (scene change) the queue waits. Hold A to talk (click + 0.2 / 20 ms at
     /// start and end, light on), release to send: the microphone (<see cref="IVoiceInput"/>, Wit.ai through the Voice SDK
-    /// bridge) records while A is held and returns the intent (<see cref="VoiceAskFlow"/>: the light stays on while the
+    /// bridge) records while A is held and returns the intent (<see cref="VoiceAsker"/>: the light stays on while the
     /// answer is on its way; no answer within 4 s or a failure → I02); without a ready microphone the offline stubs answer
     /// at once. Then <see cref="HintSystem"/> picks the reply. Idle check-ins in the tutorial, the puzzle
-    /// and the keepsake scenes. Silent before scene 2, during the memory (its own voice) and after the ending fade.
+    /// and the keepsake scenes; a stroke that moves the boat (<c>hintProgress</c>) counts as progress. While a step
+    /// ashore / back in is offered, A belongs to the step (<see cref="PushToTalkGate"/>, user 2026-12-13). One line at a
+    /// time, static ≤ 0.35 s; <c>radioSpeaking</c> tells the mix to duck music and ambience (<see cref="SpeakingGate"/>).
+    /// Silent before scene 2, during the memory (its own voice) and after the ending fade.
     /// Focus loss is not a release of A. 0 allocations per frame.
     /// </summary>
     public sealed class FatherRadio : MonoBehaviour
     {
         private const int QueueSize = 8;
+
+        /// <summary>Longest static burst before a line, s (goal 2026-12-13: static ≤ 0.35 s).</summary>
+        public const float MaxStaticSeconds = 0.35f;
+
+        /// <summary>Silence that ends the ducking, s: shorter gaps (two lines back to back) keep the music down.</summary>
+        private const float DuckHoldSeconds = 0.25f;
 
         [SerializeField] private InputGatewayAnchor gatewayAnchor;
         [SerializeField] private RadioSpeakerAnchor speakerAnchor;
@@ -29,6 +38,14 @@ namespace MyVrGame.Radio
         [SerializeField] private StringEventChannel hintContextChanged;
         [SerializeField] private IntEventChannel chapterStateChanged;
         [SerializeField] private VoidEventChannel radioFadeRequested;
+        [Tooltip("A stroke that moved the boat (SeaJourneyDirector): progress for the idle check-in.")]
+        [SerializeField] private VoidEventChannel hintProgress;
+        [Tooltip("ShoreController: a step ashore / back in is offered; A then belongs to the step.")]
+        [SerializeField] private BoolEventChannel stepOffered;
+        [Tooltip("Raised true when a line starts (static included) and false after it, for the mix (RadioMixDucker).")]
+        [SerializeField] private BoolEventChannel radioSpeaking;
+        [Tooltip("The father's line as a subtitle (text of the recorded language and the voice length).")]
+        [SerializeField] private SubtitleEventChannel subtitleRequested;
         [Tooltip("Microphone bridge (Wit.ai); empty or not ready = the offline stub answers.")]
         [SerializeField] private VoiceInputAnchor voiceAnchor;
         [Tooltip("Longest wait for the speech service after A is released, s; then the hint for the step (I02).")]
@@ -51,7 +68,13 @@ namespace MyVrGame.Radio
         private ISpeechToText speechToText;
         private IIntentClassifier intentClassifier;
         private LinePicker picker;
-        private VoiceAskFlow voiceFlow;
+        private VoiceAsker asker;
+        private readonly PushToTalkGate pushToTalk = new PushToTalkGate();
+        private readonly SpeakingGate speakingGate = new SpeakingGate(DuckHoldSeconds);
+        private bool stepIsOffered;
+        /// <summary>Frame in which the step stopped being offered: the press that started the step may be read after it.</summary>
+        private int stepEndedFrame = -1;
+        private bool offlinePress;
         private int leadInEntry = -1;
         private int lastEntry = -1;
         private int lastVariant;
@@ -74,6 +97,9 @@ namespace MyVrGame.Radio
         /// <summary>Lines whose voice started since start (tests, scenario checks).</summary>
         public int LinesPlayed { get; private set; }
 
+        /// <summary>Raised with the line id when a line's voice starts (scenario logs of the line order).</summary>
+        public event System.Action<string> LineStarted;
+
         /// <summary>Lines waiting.</summary>
         public int Queued => queue.Count;
 
@@ -84,13 +110,17 @@ namespace MyVrGame.Radio
         public StubSpeechToText Speech => speech;
 
         /// <summary>Push-to-talk state: idle, recording (A held) or waiting for the speech service (tests, diagnostics).</summary>
-        public VoiceAskState VoiceState => voiceFlow != null ? voiceFlow.State : VoiceAskState.Idle;
+        public VoiceAskState VoiceState => asker != null ? asker.State : VoiceAskState.Idle;
+
+        /// <summary>True while the mix is told the father speaks (tests).</summary>
+        public bool Ducking => speakingGate.Speaking;
 
         private void Awake()
         {
             speechToText = speech;
             intentClassifier = classifier;
-            voiceFlow = new VoiceAskFlow(voiceTimeoutSeconds);
+            asker = new VoiceAsker(voiceTimeoutSeconds);
+            staticSeconds = Mathf.Clamp(staticSeconds, 0f, MaxStaticSeconds);
             if (lines == null)
             {
                 Debug.LogError("FatherRadio: no RadioLineTable; the radio stays silent.", this);
@@ -99,6 +129,16 @@ namespace MyVrGame.Radio
             }
             picker = new LinePicker(lines.Count);
             leadInEntry = lines.Find(RadioIds.RepeatLeadIn);
+        }
+
+        private void Start()
+        {
+            // Goal 2026-12-13 B8: with no voice input (no Wit asset / Voice SDK object) the mode is Offline; a Wit
+            // object logs its own mode (WitRadioVoice.Start).
+            if (voiceAnchor == null || voiceAnchor.Input == null)
+            {
+                Debug.Log(RadioAiModes.LogLine(RadioAiMode.Offline), this);
+            }
         }
 
         private void OnEnable()
@@ -118,6 +158,14 @@ namespace MyVrGame.Radio
             if (radioFadeRequested != null)
             {
                 radioFadeRequested.Raised += OnFade;
+            }
+            if (hintProgress != null)
+            {
+                hintProgress.Raised += OnProgress;
+            }
+            if (stepOffered != null)
+            {
+                stepOffered.Raised += OnStepOffered;
             }
         }
 
@@ -139,6 +187,39 @@ namespace MyVrGame.Radio
             {
                 radioFadeRequested.Raised -= OnFade;
             }
+            if (hintProgress != null)
+            {
+                hintProgress.Raised -= OnProgress;
+            }
+            if (stepOffered != null)
+            {
+                stepOffered.Raised -= OnStepOffered;
+            }
+            Duck(speakingGate.ForceOff());
+        }
+
+        private void OnProgress()
+        {
+            hints.Progress();
+        }
+
+        private void OnStepOffered(bool offered)
+        {
+            stepIsOffered = offered;
+            if (!offered)
+            {
+                // ShoreController clears the offer in the same frame as the A press that steps; whichever Update runs
+                // first, that press still belongs to the step (review 2026-12-13).
+                stepEndedFrame = Time.frameCount;
+            }
+        }
+
+        private void Duck(int change)
+        {
+            if (change != 0 && radioSpeaking != null)
+            {
+                radioSpeaking.Raise(change > 0);
+            }
         }
 
         private void OnChapterState(int value)
@@ -146,7 +227,23 @@ namespace MyVrGame.Radio
             var state = (ChapterState)value;
             // The radio works from scene 2 (02-gameplay.md §9); the memory has its own voice, clear of static, and the
             // radio fades out in the ending.
-            active = state >= ChapterState.IntoBoat && state != ChapterState.Memory && state != ChapterState.Title && !fading;
+            if (RadioActivity.StartsNewRun(state) && fading)
+            {
+                // A new run after credits: undo the ending's fade (review 2026-12-14: the radio stayed silent).
+                fading = false;
+                volume = 1f;
+                RadioSpeaker speaker = speakerAnchor != null ? speakerAnchor.Speaker : null;
+                if (speaker != null)
+                {
+                    speaker.SetVolume(1f);
+                }
+            }
+            if (RadioActivity.StartsNewRun(state))
+            {
+                hints.SetStep("", false);
+                lastEntry = -1;
+            }
+            active = RadioActivity.IsActive(state, fading);
             checkIns = state == ChapterState.IntoBoat || state == ChapterState.Puzzle ||
                        state == ChapterState.FindKeepsake || state == ChapterState.Keepsake;
             if (!active)
@@ -166,6 +263,7 @@ namespace MyVrGame.Radio
             active = false;
             CancelVoice();
             queue.Clear();
+            Duck(speakingGate.ForceOff());
         }
 
         /// <summary>Queue a scripted line at the back (oldest dropped when full).</summary>
@@ -202,10 +300,12 @@ namespace MyVrGame.Radio
             if (!active)
             {
                 buttonWas = false;
+                pushToTalk.Reset();
                 return;
             }
             ReadButton(speaker);
             PollVoice(dt, speaker);
+            Duck(speakingGate.Update(IsSpeaking, dt));
             if (checkIns && !IsSpeaking && queue.Count == 0 && hints.Tick(dt))
             {
                 Enqueue(RadioIds.CheckIn);
@@ -219,7 +319,7 @@ namespace MyVrGame.Radio
                 }
                 else if (playTimer <= 0f && speaker != null)
                 {
-                    speaker.SetLight(buttonWas || voiceFlow.State == VoiceAskState.Waiting);
+                    speaker.SetLight(buttonWas || asker.State == VoiceAskState.Waiting);
                 }
                 return;
             }
@@ -237,40 +337,36 @@ namespace MyVrGame.Radio
             {
                 // Focus loss masks the button: not a release, nothing is asked (a recording is dropped).
                 buttonWas = false;
+                pushToTalk.Reset();
                 CancelVoice();
                 return;
             }
-            bool down = gateway.GetHand(Hand.Right).Primary;
-            if (down == buttonWas)
+            bool stepNow = stepIsOffered || stepEndedFrame == Time.frameCount;
+            PushEdge edge = pushToTalk.Read(gateway.GetHand(Hand.Right).Primary, stepNow);
+            if (edge == PushEdge.None)
             {
                 return;
             }
+            bool down = edge == PushEdge.Press;
             buttonWas = down;
             Haptic(0.2f, 0.02f);
             IVoiceInput voice = voiceAnchor != null ? voiceAnchor.Input : null;
+            // A press without a ready microphone records nothing; its release answers from the offline stub. A press
+            // while an answer is still on its way is ignored (one question at a time).
             bool offline = false;
             if (down)
             {
-                if (voiceFlow.Press(voice != null && voice.Ready))
-                {
-                    voice.BeginListening();
-                }
+                offlinePress = !asker.Press(voice) && asker.State == VoiceAskState.Idle;
             }
-            else if (voiceFlow.Release())
+            else if (!asker.Release(voice))
             {
-                if (voice != null)
-                {
-                    voice.EndListening();
-                }
-            }
-            else
-            {
-                offline = true;
+                offline = offlinePress;
+                offlinePress = false;
             }
             if (speaker != null)
             {
                 // Light on while recording and while the answer is on its way.
-                speaker.SetLight(down || IsSpeaking || voiceFlow.State == VoiceAskState.Waiting);
+                speaker.SetLight(down || IsSpeaking || asker.State == VoiceAskState.Waiting);
                 if (lines.Click != null && speaker.Source != null)
                 {
                     speaker.Source.PlayOneShot(lines.Click, clickVolume);
@@ -284,21 +380,10 @@ namespace MyVrGame.Radio
 
         private void PollVoice(float dt, RadioSpeaker speaker)
         {
-            if (voiceFlow.State != VoiceAskState.Waiting)
-            {
-                return;
-            }
             IVoiceInput voice = voiceAnchor != null ? voiceAnchor.Input : null;
-            VoiceResult result = default;
-            bool hasResult = voice != null && voice.TryTakeResult(out result);
-            if (!voiceFlow.Tick(dt, hasResult, result, out Intent intent))
+            if (!asker.Poll(dt, voice, out Intent intent))
             {
                 return;
-            }
-            if (!hasResult && voice != null)
-            {
-                // Timed out: a late answer must not land on the next question.
-                voice.Cancel();
             }
             Ask(intent);
             if (speaker != null && !IsSpeaking && queue.Count == 0)
@@ -309,16 +394,11 @@ namespace MyVrGame.Radio
 
         private void CancelVoice()
         {
-            if (voiceFlow == null || voiceFlow.State == VoiceAskState.Idle)
+            if (asker == null)
             {
                 return;
             }
-            voiceFlow.Cancel();
-            IVoiceInput voice = voiceAnchor != null ? voiceAnchor.Input : null;
-            if (voice != null)
-            {
-                voice.Cancel();
-            }
+            asker.Cancel(voiceAnchor != null ? voiceAnchor.Input : null);
         }
 
         /// <summary>The player asked (A released, or a test): answer per the hint and intent rules, ahead of scripted lines.</summary>
@@ -379,7 +459,8 @@ namespace MyVrGame.Radio
             playingEntry = item.Entry;
             playingVariant = item.Variant >= 0 && item.Variant < clips ? item.Variant : picker.Next(item.Entry, clips);
             inStatic = true;
-            playTimer = staticSeconds;
+            // The voice starts when the burst has ended (an imported clip can be a block longer than its source).
+            playTimer = lines.StaticBurst != null ? Mathf.Max(staticSeconds, lines.StaticBurst.length) : staticSeconds;
             speaker.SetLight(true);
             if (lines.StaticBurst != null && speaker.Source != null)
             {
@@ -398,11 +479,30 @@ namespace MyVrGame.Radio
                 lastVariant = playingVariant;
             }
             LinesPlayed++;
+            LineStarted?.Invoke(e.id);
             playTimer = clip != null ? clip.length : missingClipSeconds;
+            if (subtitleRequested != null)
+            {
+                subtitleRequested.Raise(new Subtitle(SubtitleText(e, playingVariant), playTimer));
+            }
             if (speaker != null && speaker.Source != null && clip != null)
             {
                 speaker.Source.PlayOneShot(clip);
             }
+        }
+
+        /// <summary>
+        /// Subtitle text of a recording: the English wording, the language the lines are recorded in (05-audio.md Voice
+        /// production; the Vietnamese script is kept in <c>text</c> until the voice language is decided).
+        /// </summary>
+        public static string SubtitleText(RadioLineEntry e, int variant)
+        {
+            string[] t = e.textEn != null && e.textEn.Length > 0 ? e.textEn : e.text;
+            if (t == null || t.Length == 0)
+            {
+                return "";
+            }
+            return t[variant >= 0 && variant < t.Length ? variant : 0];
         }
 
         private void Silence()
@@ -411,7 +511,9 @@ namespace MyVrGame.Radio
             playTimer = 0f;
             inStatic = false;
             buttonWas = false;
+            pushToTalk.Reset();
             CancelVoice();
+            Duck(speakingGate.ForceOff());
             RadioSpeaker speaker = speakerAnchor != null ? speakerAnchor.Speaker : null;
             if (speaker != null)
             {

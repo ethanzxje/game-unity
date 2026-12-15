@@ -36,11 +36,18 @@ namespace MyVrGame.UI
         [SerializeField] private BoolEventChannel menuOpenChanged;
         [SerializeField] private VoidEventChannel recenterRequested;
         [SerializeField] private StringEventChannel loadSceneRequested;
+        [Tooltip("Chapter runs (a chapter state was broadcast): New Journey goes back to the start screen through the chapter.")]
+        [SerializeField] private VoidEventChannel newJourneyRequested;
+        private bool chapterSeen;
         [Tooltip("New Journey keeps the game paused until the new scene is loaded and the view is clear.")]
         [SerializeField] private StringEventChannel sceneLoaded;
         [Tooltip("Raised by RigFollower after a recenter (Calibrate, system recenter): the open panel re-places itself.")]
         [SerializeField] private VoidEventChannel recenterApplied;
         [SerializeField] private HapticRequestEventChannel hapticRequested;
+        [Tooltip("Chapter state (int = ChapterState): StartScreen opens this panel as the start screen.")]
+        [SerializeField] private IntEventChannel chapterStateChanged;
+        [Tooltip("Raised when Start is pressed on the start screen (GameFlow starts the chapter).")]
+        [SerializeField] private VoidEventChannel startRequested;
         [Tooltip("Scene New Journey loads (the first content scene).")]
         [SerializeField] private string firstScene = "";
         [Header("Placement (06-ui-ux.md)")]
@@ -54,6 +61,7 @@ namespace MyVrGame.UI
         [SerializeField] private GameObject settingsPage;
         [SerializeField] private GameObject controlsPage;
         [SerializeField] private GameObject confirmPage;
+        [SerializeField] private GameObject graphicsPage;
         [SerializeField] private TMP_Text pageHeader;
         [SerializeField] private TMP_Text confirmText;
         [SerializeField] private TMP_Text vignetteValue;
@@ -91,6 +99,7 @@ namespace MyVrGame.UI
         private Vector3 simOrigin;
         private Vector3 simDirection;
         private float simTrigger;
+        private System.Action<int> onChapterState;
 
         public MenuModel Model => model;
 
@@ -118,11 +127,17 @@ namespace MyVrGame.UI
                 rects[i] = LocalRect(controls[i].Rect);
                 trackRects[i] = controls[i].Track != null ? LocalRect(controls[i].Track) : rects[i];
             }
+            model.HighTierAllowed = QualityTierDefaults.MaxForDevice(SystemInfo.deviceModel) == QualityTier.High;
+            onChapterState = OnChapterState;
             ShowPanel(false);
         }
 
         private void OnEnable()
         {
+            if (chapterStateChanged != null)
+            {
+                chapterStateChanged.Raised += onChapterState;
+            }
             if (menuOpenChanged != null)
             {
                 menuOpenChanged.Raised += OnMenuOpenChanged;
@@ -139,6 +154,10 @@ namespace MyVrGame.UI
 
         private void OnDisable()
         {
+            if (chapterStateChanged != null)
+            {
+                chapterStateChanged.Raised -= onChapterState;
+            }
             if (menuOpenChanged != null)
             {
                 menuOpenChanged.Raised -= OnMenuOpenChanged;
@@ -219,10 +238,62 @@ namespace MyVrGame.UI
             return false;
         }
 
-        private void OnMenuOpenChanged(bool open)
+        /// <summary>
+        /// The start screen is this panel in its start mode, open while the chapter is at StartScreen. Wired to
+        /// ChapterStateApplied (raised once the scene is loaded): the panel opens and the Menu pause clears behind the
+        /// black, not while the old scene still shows (review 2026-12-14).
+        /// </summary>
+        private void OnChapterState(int state)
         {
             if (!enabled)
             {
+                return;
+            }
+            chapterSeen = state != (int)ChapterState.None;
+            bool start = (ChapterState)state == ChapterState.StartScreen;
+            if (start && !model.IsStartScreen)
+            {
+                if (pause != null)
+                {
+                    pause.SetReason(PauseReason.Menu, false);
+                }
+                OpenPanel(true);
+            }
+            else if (!start && model.IsStartScreen)
+            {
+                EndDrag();
+                model.Close();
+                ShowPanel(false);
+            }
+        }
+
+        private void OpenPanel(bool startScreen)
+        {
+            if (startScreen)
+            {
+                model.OpenStartScreen();
+            }
+            else
+            {
+                model.Open();
+            }
+            PlaceInFront();
+            triggers[0].Reset();
+            triggers[1].Reset();
+            secondaryWas[0] = true;
+            secondaryWas[1] = true;
+            hover = -1;
+            pressed = -1;
+            dragging = -1;
+            ShowPanel(true);
+            Refresh();
+        }
+
+        private void OnMenuOpenChanged(bool open)
+        {
+            if (!enabled || model.IsStartScreen)
+            {
+                // The start screen stays up; the Menu button does not toggle it.
                 return;
             }
             if (open)
@@ -381,7 +452,8 @@ namespace MyVrGame.UI
                     }
                     return;
                 case MenuAction.NewJourney:
-                    if ((flow != null && flow.IsBusy) || loadSceneRequested == null || firstScene.Length == 0)
+                    bool viaChapter = chapterSeen && newJourneyRequested != null;
+                    if ((flow != null && flow.IsBusy) || (!viaChapter && (loadSceneRequested == null || firstScene.Length == 0)))
                     {
                         break; // a scene change is running: stay in the menu
                     }
@@ -391,11 +463,40 @@ namespace MyVrGame.UI
                     }
                     // The game stays paused behind GameFlow's fade; it resumes once the new scene is loaded and
                     // visible, so the resume recenter fade never fights the load fade.
-                    resumeOnSceneLoaded = true;
+                    // Sandbox path only: in the chapter the start screen clears the Menu pause once it is loaded.
+                    resumeOnSceneLoaded = !viaChapter;
                     EndDrag();
                     model.Close();
                     ShowPanel(false);
-                    loadSceneRequested.Raise(firstScene);
+                    if (viaChapter)
+                    {
+                        newJourneyRequested.Raise(); // ChapterFlow → start screen (review 2026-12-14)
+                    }
+                    else
+                    {
+                        loadSceneRequested.Raise(firstScene); // sandbox scenes (no chapter)
+                    }
+                    return;
+                case MenuAction.StartGame:
+                    if (flow != null && flow.IsBusy)
+                    {
+                        break; // a scene change is running: stay on the start screen
+                    }
+                    if (guides != null)
+                    {
+                        guides.ResetRun();
+                    }
+                    if (pause != null)
+                    {
+                        pause.SetReason(PauseReason.Menu, false);
+                    }
+                    EndDrag();
+                    model.Close();
+                    ShowPanel(false);
+                    if (startRequested != null)
+                    {
+                        startRequested.Raise();
+                    }
                     return;
                 case MenuAction.Quit:
                     Application.Quit();
@@ -502,12 +603,30 @@ namespace MyVrGame.UI
             bool asking = model.Confirm != MenuConfirm.None;
             SetActive(settingsPage, !asking && model.Page == MenuPage.Settings);
             SetActive(controlsPage, !asking && model.Page == MenuPage.Controls);
+            SetActive(graphicsPage, !asking && model.Page == MenuPage.Graphics);
             SetActive(confirmPage, asking);
+            for (int i = 0; i < controls.Length; i++)
+            {
+                MenuControlId id = controls[i].Id;
+                if (MenuModel.IsNavigation(id) || id == MenuControlId.QualityHigh || id == MenuControlId.MusicVolume ||
+                    id == MenuControlId.EffectsVolume || id == MenuControlId.VoiceVolume)
+                {
+                    bool shown = model.IsVisible(id);
+                    SetActive(controls[i].gameObject, shown);
+                    // A slider's row label is a sibling, not a child (2026-12-14: "Music / Effects / Voice" showed
+                    // without their sliders): hide it with the control.
+                    if (controls[i].Track != null && controls[i].Label != null)
+                    {
+                        SetActive(controls[i].Label.gameObject, shown);
+                    }
+                }
+            }
             if (text != null)
             {
                 if (pageHeader != null)
                 {
-                    pageHeader.text = model.Page == MenuPage.Controls ? text.ControlsHeader : text.SettingsHeader;
+                    pageHeader.text = model.Page == MenuPage.Controls ? text.ControlsHeader
+                        : model.Page == MenuPage.Graphics ? text.GraphicsHeader : text.SettingsHeader;
                 }
                 if (confirmText != null && asking)
                 {
@@ -613,7 +732,8 @@ namespace MyVrGame.UI
                 return false;
             }
             return (id == MenuControlId.Settings && model.Page == MenuPage.Settings)
-                || (id == MenuControlId.Controls && model.Page == MenuPage.Controls);
+                || (id == MenuControlId.Controls && model.Page == MenuPage.Controls)
+                || (id == MenuControlId.Graphics && model.Page == MenuPage.Graphics);
         }
 
         private Rect LocalRect(RectTransform rt)

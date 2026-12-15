@@ -12,5 +12,8 @@ namespace MyVrGame.Story
         public float DistanceRowed;
         public float DistanceToLighthouse;
         public float DistanceToReef;
+        /// <summary>Boat position on the water plane (world x and z), m: how far strokes really move the boat.</summary>
+        public float PositionX;
+        public float PositionZ;
     }
 }

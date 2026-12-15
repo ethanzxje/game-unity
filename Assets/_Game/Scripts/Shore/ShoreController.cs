@@ -26,6 +26,8 @@ namespace MyVrGame.Shore
         [SerializeField] private HapticRequestEventChannel hapticRequested;
         [Tooltip("Raised with true when the player is now on foot, false when back in the boat.")]
         [SerializeField] private BoolEventChannel onFootChanged;
+        [Tooltip("Raised when a step becomes possible (true) or stops being possible (false): the radio leaves A to the step.")]
+        [SerializeField] private BoolEventChannel stepOffered;
         [Tooltip("GameFlow's chapter state, raised while the screen is black: walking is frozen where the room is hidden (memory overlay).")]
         [SerializeField] private IntEventChannel chapterStateApplied;
         [Tooltip("Eye height above the feet on foot (m, 07-comfort.md).")]
@@ -78,6 +80,8 @@ namespace MyVrGame.Shore
             {
                 chapterStateApplied.Raised -= OnChapterState;
             }
+            // Listeners (the radio's push-to-talk) must not keep a step that no longer exists.
+            SetOffered(false);
             if (state == ShoreState.Stepping)
             {
                 StopAllCoroutines();
@@ -99,7 +103,7 @@ namespace MyVrGame.Shore
             }
             seat = next;
             boat = seat != null && seat.Boat != null ? seat.Boat.GetComponent<BoatBody>() : null;
-            offered = false;
+            SetOffered(false);
             // A content scene change (behind GameFlow's fade) while on foot: the new scene starts in its boat.
             if (state == ShoreState.OnFoot)
             {
@@ -135,6 +139,19 @@ namespace MyVrGame.Shore
             if (onFootChanged != null)
             {
                 onFootChanged.Raise(true);
+            }
+        }
+
+        private void SetOffered(bool value)
+        {
+            if (value == offered)
+            {
+                return;
+            }
+            offered = value;
+            if (stepOffered != null)
+            {
+                stepOffered.Raise(value);
             }
         }
 
@@ -186,7 +203,7 @@ namespace MyVrGame.Shore
                 Tick();
             }
             silentNextOffer = false;
-            offered = now;
+            SetOffered(now);
             offeredSpot = now ? spot : null;
 
             // Paused (time stopped) or another fade running: no step.
@@ -204,7 +221,7 @@ namespace MyVrGame.Shore
         private IEnumerator StepAshore(LandingSpot spot)
         {
             state = ShoreState.Stepping;
-            offered = false;
+            SetOffered(false);
             yield return FadeOut();
             if (spot == null || seat == null || boat == null || walkBody == null)
             {
@@ -232,7 +249,7 @@ namespace MyVrGame.Shore
         private IEnumerator StepIn()
         {
             state = ShoreState.Stepping;
-            offered = false;
+            SetOffered(false);
             yield return FadeOut();
             ReturnToSeat();
             silentNextOffer = true;

@@ -12,7 +12,7 @@ using UnityEngine.Video;
 namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
-    /// Builds <c>Memory360</c> (15-video-360.md "Playback in the game"; the intro is a cut scene, see IntroBuilder): a VideoPlayer into the
+    /// Builds <c>Memory360</c> (15-video-360.md "Playback in the game"; the intro is the real-time cut scene, see IntroBuilder, user decision 2026-12-14): a VideoPlayer into the
     /// 3840 × 1920 <c>RT_Video360</c>, the equirectangular skybox <c>M_Skybox360</c> (MyVrGame/Skybox360), Unity-played audio (2D music and
     /// ambience, 3D father's voice at the doc's direction) and a <see cref="Video360Player"/>. Until the .mp4 files exist
     /// the skybox shows generated 2:1 placeholder stills, one per shot (the doc's fallback; listed greybox in the assets
@@ -32,24 +32,29 @@ namespace MyVrGame.EditorTools.Builders
             RenderTexture rt = RenderTextureAsset();
             Material sky = SkyboxAsset();
             Texture2D memory = Still("Still_Memory", Placeholder.NightRoom);
-            // The intro is a cut scene built in Unity since 2026-12-12 (IntroBuilder); its old stills go.
-            foreach (string old in new[] { "Still_Intro_Shot1", "Still_Intro_Shot2" })
-            {
-                foreach (string guid in AssetDatabase.FindAssets(old, new[] { Dir }))
-                {
-                    AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
-                }
-            }
 
             BuildScene(ChapterScenes.Memory, Video360Kind.Memory, "memory_360.mp4", rt, sky, new Texture[] { memory },
-                ChapterAssetsBuilder.MemoryFinished, null, "SFX_NightSea", new[] { "VO_Memory_01" }, false, log);
+                ChapterAssetsBuilder.MemoryFinished, null, "SFX_NightSea", new[] { "VO_Memory_01" }, new[] { "memory.narration" }, false, log);
+        }
+
+        /// <summary>Subtitle text (English, the recorded language) of each line id, from the father's line table.</summary>
+        private static string[] SubtitleTexts(string[] ids)
+        {
+            var table = AssetDatabase.LoadAssetAtPath<MyVrGame.Radio.RadioLineTable>(ChapterAssetsBuilder.LinesAsset);
+            var texts = new string[ids.Length];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                int e = table != null ? table.Find(ids[i]) : -1;
+                texts[i] = e >= 0 ? MyVrGame.Radio.FatherRadio.SubtitleText(table.Entry(e), 0) : "";
+            }
+            return texts;
         }
 
         public static string ScenePath(string name) => SceneBuilder.ScenesDir + "/" + name + ".uni" + "ty";
 
         private static void BuildScene(string name, Video360Kind kind, string file, RenderTexture rt, Material sky,
-            Texture[] stills, string finishedChannel, string musicClip, string ambienceClip, string[] lines, bool ownSeat,
-            StringBuilder log)
+            Texture[] stills, string finishedChannel, string musicClip, string ambienceClip, string[] lines, string[] lineIds,
+            bool ownSeat, StringBuilder log)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("Video360");
@@ -120,12 +125,23 @@ namespace MyVrGame.EditorTools.Builders
             var clips = new Object[lines.Length];
             for (int i = 0; i < lines.Length; i++)
             {
-                clips[i] = ChapterAssetsBuilder.Clip(lines[i]);
+                clips[i] = ChapterAssetsBuilder.CutSceneVoice(lines[i]);
             }
             SetArray(player, "lines", clips);
+            var textSo = new SerializedObject(player);
+            SerializedProperty textsProp = textSo.FindProperty("lineTexts");
+            string[] texts = SubtitleTexts(lineIds);
+            textsProp.arraySize = texts.Length;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                textsProp.GetArrayElementAtIndex(i).stringValue = texts[i];
+            }
+            textSo.ApplyModifiedPropertiesWithoutUndo();
+            BuilderUtil.SetRef(player, "subtitleRequested", MenuBuilder.SubtitleChannel());
             if (kind == Video360Kind.Intro)
             {
                 BuilderUtil.SetRef(player, "radioClick", ChapterAssetsBuilder.Clip("SFX_RadioClick"));
+                BuilderUtil.SetRef(player, "cutFadeRequested", IntroBuilder.CutFadeChannel());
                 BuilderUtil.SetRef(player, "radioStatic", ChapterAssetsBuilder.Clip("SFX_RadioStatic_Intro"));
                 BuilderUtil.SetRef(player, "woodCrack", ChapterAssetsBuilder.Clip("SFX_WoodCrack"));
                 BuilderUtil.SetRef(player, "jumpThud", ChapterAssetsBuilder.Clip("SFX_JumpThud"));
@@ -222,6 +238,12 @@ namespace MyVrGame.EditorTools.Builders
                 Object.DestroyImmediate(tex);
                 AssetDatabase.ImportAsset(path);
             }
+            ConfigureStill(path);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static void ConfigureStill(string path)
+        {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer.mipmapEnabled || importer.maxTextureSize != 4096 || importer.wrapModeU != TextureWrapMode.Repeat)
             {
@@ -232,7 +254,6 @@ namespace MyVrGame.EditorTools.Builders
                 importer.wrapModeV = TextureWrapMode.Clamp;
                 importer.SaveAndReimport();
             }
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static Color32 Pixel(Placeholder kind, float yaw, float pitch)

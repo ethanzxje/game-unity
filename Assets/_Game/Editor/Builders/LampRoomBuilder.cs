@@ -276,13 +276,18 @@ namespace MyVrGame.EditorTools.Builders
                 new Vector3(60f, 1f, 60f), Lit("M_SeaPlaceholder", DeepSea, 0.15f), false);
             GameObject ship = PlaceShip(present.transform, log);
 
-            // Title card (placeholder emblem; the title text needs the string tables, 06-ui-ux.md).
+            // The reef the ship is heading for (16-scene-script.md scene 9): visible rocks 150 m out on the ship's course.
+            PlaceReef(present.transform, log);
+
+            // Title card with the game's name as text, then the credits pages under it (EndingCardsBuilder).
             // On the far side of the lens, about 35° right of the first view and 0.25 m in front of the glass (wall 2.16 m), so the
             // player standing at the start sees it past the lens column.
             Vector3 standEye = LampRoomLayout.Stand + Vector3.up * LampRoomLayout.EyeHeight;
-            GameObject title = Prim(PrimitiveType.Quad, present.transform, "TitleCard", new Vector3(-1.5f, 1.75f, -1.17f),
-                new Vector3(0.8f, 0.4f, 1f), Unlit("M_TitleCard", LampYellow), false);
-            title.transform.rotation = Quaternion.LookRotation(title.transform.position - standEye);
+            GameObject title = EndingCardsBuilder.Title(present.transform, new Vector3(-1.5f, 1.75f, -1.17f), standEye);
+            GameObject creditsTeam = EndingCardsBuilder.CreditsPage(present.transform, "CreditsTeam", new Vector3(-1.5f, 1.22f, -1.17f), standEye,
+                EndingCardsBuilder.TeamHeading, EndingCardsBuilder.TeamBody);
+            GameObject creditsSound = EndingCardsBuilder.CreditsPage(present.transform, "CreditsSound", new Vector3(-1.5f, 1.22f, -1.17f), standEye,
+                EndingCardsBuilder.SoundHeading, EndingCardsBuilder.SoundBody);
 
             // Logic (outside Present so the tune and directors keep running during the memory overlay).
             AudioSource sfx = ChapterAssetsBuilder.Source(logic.transform, "PuzzleSfx", null, true, minDistance: 1f, maxDistance: 8f, volume: 0.7f);
@@ -316,6 +321,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(puzzle, "lightIsLit", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.LightIsLit));
             BuilderUtil.SetRef(puzzle, "radioLineRequested", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.RadioLineRequested));
             BuilderUtil.SetRef(puzzle, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
+            BuilderUtil.SetRef(puzzle, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
             BuilderUtil.SetRef(puzzle, "seatEye", eye.transform);
             BuilderUtil.SetRef(puzzle, "table", matchbox.transform);
             BuilderUtil.SetRef(puzzle, "tray", trayGrab);
@@ -391,6 +397,35 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(ending, "horn", horn);
             BuilderUtil.SetRef(ending, "music", endMusic);
             BuilderUtil.SetRef(ending, "title", title);
+
+            // Guide cards G02–G09 (06-ui-ux.md; rules in PuzzleGuides).
+            var guidesGo = new GameObject("Guides");
+            guidesGo.transform.SetParent(logic.transform, false);
+            LampRoomGuides guides = guidesGo.AddComponent<LampRoomGuides>();
+            BuilderUtil.SetRef(guides, "guideRequested", ChapterAssetsBuilder.Load<Core.Events.StringEventChannel>(RigBuilder.Channel("GuideRequested")));
+            BuilderUtil.SetRef(guides, "guideDone", ChapterAssetsBuilder.Load<Core.Events.StringEventChannel>(RigBuilder.Channel("GuideDone")));
+            BuilderUtil.SetRef(guides, "radioLineRequested", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.RadioLineRequested));
+            BuilderUtil.SetRef(guides, "radioSpeaking", ChapterAssetsBuilder.Bool(ChapterAssetsBuilder.RadioSpeaking));
+            BuilderUtil.SetRef(guides, "puzzle", puzzle);
+            BuilderUtil.SetRef(guides, "keepsake", keepsake);
+            BuilderUtil.SetRef(guides, "logbook", logbookCtl);
+            SetArray(guides, "grabbables", new Object[] { trayGrab, matchGrab, boxGrab, mirrorGrab, rings[0], rings[1], rings[2], lensGrab, musicBox, key, logbookGrab, oilCanGrab });
+            SetArray(guides, "matchbox", new Object[] { boxGrab, trayGrab });
+            BuilderUtil.SetRef(guides, "mirror", mirrorGrab);
+            SetArray(guides, "rings", rings);
+            BuilderUtil.SetRef(guides, "lensFrame", lensGrab);
+            BuilderUtil.SetRef(guides, "logbookGrab", logbookGrab);
+            BuilderUtil.SetRef(guides, "musicBox", musicBox);
+            BuilderUtil.SetRef(guides, "musicBoxKey", key);
+
+            var creditsGo = new GameObject("Credits");
+            creditsGo.transform.SetParent(logic.transform, false);
+            CreditsDirector credits = creditsGo.AddComponent<CreditsDirector>();
+            BuilderUtil.SetRef(credits, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
+            BuilderUtil.SetRef(credits, "creditsFinished", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.CreditsFinished));
+            BuilderUtil.SetRef(credits, "pauseChanged", ChapterAssetsBuilder.Load<Core.Events.BoolEventChannel>(RigBuilder.Channel("PauseChanged")));
+            BuilderUtil.SetRef(credits, "teamPage", creditsTeam);
+            BuilderUtil.SetRef(credits, "soundPage", creditsSound);
 
             var visGo = new GameObject("PresentVisibility");
             visGo.transform.SetParent(logic.transform, false);
@@ -629,6 +664,60 @@ namespace MyVrGame.EditorTools.Builders
             ship.transform.SetPositionAndRotation(new Vector3(-45f, SeaY, -150f), Quaternion.Euler(0f, 90f, 0f));
             return ship;
         }
+
+        /// <summary>Reef centre: 150 m out toward the sea window, on the ship's course (scene 9).</summary>
+        public static readonly Vector3 ReefCentre = new Vector3(0f, SeaY, -150f);
+
+        /// <summary>Visible reef: the largest sea-rock outcrop (8 rocks), scaled up so it reads at 150 m (≈ 14 m across).</summary>
+        private static GameObject PlaceReef(Transform parent, StringBuilder log)
+        {
+            var prefab = ChapterAssetsBuilder.Load<GameObject>(Quest3ArtBuilder.SeaRocksPrefab(Quest3ArtBuilder.SeaRocks[2]));
+            GameObject reef;
+            if (prefab != null)
+            {
+                reef = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                reef.transform.SetParent(parent, false);
+            }
+            else
+            {
+                reef = Prim(PrimitiveType.Sphere, parent, "ReefFallback", Vector3.zero, new Vector3(12f, 3f, 8f), Lit("M_ReefFallback", new Color(0.18f, 0.17f, 0.16f), 0.9f), false);
+                log.AppendLine("WARNING: SeaRocks_C prefab missing; reef is a greybox mound");
+            }
+            reef.name = "Reef";
+            reef.transform.SetPositionAndRotation(ReefCentre, Quaternion.Euler(0f, 20f, 0f));
+            Bounds b = RendererBounds(reef);
+            float width = Mathf.Max(b.size.x, b.size.z);
+            if (width > 0.01f)
+            {
+                reef.transform.localScale *= ReefWidth / width;
+            }
+            // Rocks stand out of the water: lift the base so the top is ≥ 2.5 m above the sea.
+            b = RendererBounds(reef);
+            if (b.max.y < SeaY + 2.5f)
+            {
+                reef.transform.position += Vector3.up * (SeaY + 2.5f - b.max.y);
+            }
+            log.AppendLine($"reef at {reef.transform.position.ToString("F1")}, {ReefWidth:F0} m across");
+            return reef;
+        }
+
+        private static Bounds RendererBounds(GameObject go)
+        {
+            Renderer[] rs = go.GetComponentsInChildren<Renderer>(true);
+            if (rs.Length == 0)
+            {
+                return new Bounds(go.transform.position, Vector3.zero);
+            }
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++)
+            {
+                b.Encapsulate(rs[i].bounds);
+            }
+            return b;
+        }
+
+        /// <summary>Reef width across, m (≈ 5° at 150 m: readable from the lamp room, smaller than the ship's turn).</summary>
+        public const float ReefWidth = 14f;
 
         private static readonly string[] SpareLensNames = { "Prop_SpareLens_L", "Prop_SpareLens_M", "Prop_SpareLens_S" };
         private static readonly string[] LensSlotNames = { "LensSlot_L", "LensSlot_M", "LensSlot_S" };

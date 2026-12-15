@@ -80,11 +80,22 @@ than 1 s the card slides back in front at 45 °/s (never follows each head movem
 
 | Card | Status | Shown when | Hidden when |
 |---|---|---|---|
-| G01 Talk to father (A · right controller) | **live** in `Sea1` (2026-12-12): `SeaJourneyDirector` requests it when the rowing tutorial finishes (start of scene 3), anchored to the boat, front left; the `RowingPool` stand-in (8 s after load) is kept for the sandbox | `GuideRequested("G01")` | A held ≥ 1 s then released, or 10 s |
-| G02–G09 | data only (texts from the sheet); their objects do not exist yet | `GuideRequested(id)` from the lamp-room objects | `GuideDone(id)` from those objects, or their timeout |
+| G01 Talk to father (A · right controller) | **live** in `Sea1` (2026-12-12): `SeaJourneyDirector` requests it when the rowing tutorial finishes (start of scene 3), anchored to the boat, front left; the `RowingPool` stand-in `GuideTrigger` was removed 2026-12-14 | `GuideRequested("G01")` | A held ≥ 1 s then released, or 10 s |
+| G02–G09 | **live** in `LampRoom` (2026-12-14): `PuzzleGuides` (plain C#, `PuzzleGuidesTests`) through `LampRoomGuides`, each card once per run, from the puzzle step the player is on (matchbox, strike, mirror, rings, lens, logbook, music box key); G03 after the match has been held 1 s | `GuideRequested(id)` | `GuideDone(id)` when the step it teaches is done, or its timeout |
 
 The controller drawings (column E) are Rose's art; until they are in the project the card shows the button chip
 large on the left.
+
+## Start screen, Graphics page, subtitles (2026-12-14)
+
+- **Start screen** (`StartScreen` scene): the pause menu opens in start mode with Start / Settings / Graphics / Quit
+  (no Continue, Back closes nothing); Start is refused while a scene change is running. After the title: credits
+  12 s (team page, then the CC BY sound credits page), then a 1 s fade back here.
+- **Graphics page:** Quality Low / Medium / High (`QualityTier`: render scale 0.8 / 1 / 1, LOD bias 0.7 / 1 / 1.5;
+  High only where allowed) and Subtitles On / Off. Saved with the settings.
+- **Subtitles:** the father's lines (radio, intro video, memory), English (the recorded language), one dark panel
+  0.95 × 0.16 m at 1.5 m, 15° below the view, placed when the line starts and held there (world-anchored, not
+  head-locked); shown for the clip length + 0.6 s (at least 1.5 s); off when Settings → Subtitles is off. 0 B per frame.
 
 ## Onboarding
 

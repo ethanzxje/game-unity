@@ -4,7 +4,8 @@
 Reads Assets/_Game/Data/Radio/father_lines.tsv (text_en: the father speaks English; variants separated by " | ") and writes one WAV per
 recording (24 kHz mono) to Assets/_Game/Audio/Voice/Father/VO_Father_<id>_<variant>.wav ('.' in the id becomes
 '_'; variants count from 1). ChapterAssetsBuilder gives each line its recording, or the placeholder tone when the
-file is missing. Safe to run again: a recording whose text and settings did not change is skipped (manifest
+file is missing. Also records the cut-scene lines VO_Intro_01-03 and VO_Memory_01 (same folder; the text of intro.1-3
+and memory.narration). Safe to run again: a recording whose text and settings did not change is skipped (manifest
 tools/audio/father_voice.manifest.json).
 
 VoiceStudio must be running (MCP server http://127.0.0.1:3900/mcp/); nothing leaves the machine.
@@ -62,6 +63,23 @@ def load_lines():
             names[name] = c[0]
             takes.append({"id": c[0], "variant": v, "name": name, "text": text.strip()})
     return takes
+
+
+# Cut-scene lines (05-audio.md Voice; user 2026-12-13: record them with profile C): file name -> line id whose first
+# text_en wording is spoken. Played by the intro timeline and the memory video, not by the radio.
+CUTSCENE = [("VO_Intro_01", "intro.1"), ("VO_Intro_02", "intro.2"), ("VO_Intro_03", "intro.3"),
+            ("VO_Memory_01", "memory.narration")]
+
+
+def cutscene_takes(takes):
+    by_id = {}
+    for t in takes:
+        if t["variant"] == 1:
+            by_id[t["id"]] = t["text"]
+    missing = [i for _, i in CUTSCENE if i not in by_id]
+    if missing:
+        raise SystemExit("cut-scene line(s) missing in %s: %s" % (TSV, ", ".join(missing)))
+    return [{"id": line_id, "variant": 1, "name": name, "text": by_id[line_id]} for name, line_id in CUTSCENE]
 
 
 def fingerprint(text):
@@ -134,6 +152,7 @@ def main():
     args = ap.parse_args()
 
     takes = load_lines()
+    takes += cutscene_takes(takes)
     if args.only:
         unknown = [i for i in args.only if i not in {t["id"] for t in takes}]
         if unknown:

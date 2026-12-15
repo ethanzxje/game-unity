@@ -28,7 +28,8 @@ and structure are in English.
 
 | # | Scene | Starts when | Length | Ends when |
 |---|---|---|---|---|
-| 1 | Intro | Game bắt đầu | 33–37 s | Người chơi đã ngồi trên thuyền (sau hiệu ứng nhảy) |
+| 0 | Màn hình bắt đầu (start screen: Start / Settings / Quit) | Mở game; sau credits | — | Bấm Start |
+| 1 | Intro (cảnh cắt real-time trong Unity) | Bấm Start | 33–37 s | Người chơi đã ngồi trên thuyền (sau hiệu ứng nhảy) |
 | 2 | Lên thuyền (boarding, rowing tutorial) | Hiệu ứng nhảy lên thuyền xong (hết intro) | 30–45 s | Chèo được khoảng 10 m |
 | 3 | Chèo tới hải đăng (row to the lighthouse) | Sau cảnh 2 | 60–90 s | Thuyền chạm bến |
 | 4 | Cập bến, vào phòng đèn (dock, enter the lamp room) | Thuyền đủ gần bến và đủ chậm | 10 s | Fade xong |
@@ -36,13 +37,16 @@ and structure are in English.
 | 6 | Đèn sáng (the light comes on) | Câu đố xong | 15–20 s | Nhạc dứt |
 | 6→7 | Chuyển tiếp (transition to the music box) | Nhạc đèn sáng dứt (hết cảnh 6) | 0–40 s | Hộp nằm trong tầm nhìn khoảng 1 giây |
 | 7 | Kỷ vật (keepsake: music box) | Người chơi nhìn về hộp nhạc (sau chuyển tiếp 6→7) | 30 s | Mở xong kỷ vật |
-| 8 | Ký ức 360° (360° memory) | Kỷ vật đã mở | 15 s | Fade về phòng đèn |
-| 9 | Cảnh kết rút gọn (short ending) | Sau ký ức | 30 s | Hết demo |
+| 8 | Ký ức 360° (360° memory) | Kỷ vật đã mở | max(15 s, lời kể + 2 s) ≈ 28.5 s (cập nhật 2026-12-14) | Fade về phòng đèn |
+| 9 | Cảnh kết rút gọn (short ending) | Sau ký ức | 30 s | Hiện tên game |
+| 10 | Credits | Hiện tên game | 12 s (≤ 15 s) | Fade về màn hình bắt đầu |
 | | **Total** | | **≈ 5.75–8.5 min** | Bài nộp ghi 5–7 phút. Người chơi chậm có thể vượt 7 phút, chủ yếu do cảnh 3 và cảnh 5 |
 
 ## 1. Intro
 
 - **Starts when:** Game bắt đầu
+- **Format (2026-12-14):** cảnh cắt real-time trong Unity (scene `Intro`); bản video 360° đã thử và bỏ (quyết định của
+  user). Phụ đề tiếng Anh cho 3 câu của cha.
 - **Player sees / does:** Hoàng hôn. Cảnh cắt dựng trong Unity, các góc nhìn cố định chuyển bằng fade (không lia
   camera): toàn cảnh 7 ngọn đèn ngoài khơi đều tắt → quay lại căn phòng của cha: chiếc radio cũ trên bàn của cha (góc nhìn cố định cách bàn 1,7 m, nhìn từ bên cạnh; không có nhân vật, không ai cầm radio lên; cập nhật 2026-12-12) → radio rè rồi phát giọng cha → sàn xuất hiện vết nứt (tùy chọn) → người con
   nhảy lên thuyền (fade đen, rung nhẹ). Người chơi chỉ nhìn và nghe, không thao tác.
@@ -259,7 +263,8 @@ and structure are in English.
 
 - **Sound:** Âm thanh phòng đèn mờ dần; giai điệu hộp nhạc làm nền; giọng cha 3D phát từ một vị trí trong cảnh; biển
   đêm nhỏ, xa; fade về.
-- **Length:** 15 giây
+- **Length:** max(15 giây, lời kể + 2 giây): bản thu `VO_Memory_01` dài ~26,5 giây nên ký ức dài ~28,5 giây; không
+  bao giờ cắt lời cha (cập nhật 2026-12-14, `ChapterTimelines.MemoryLength`)
 - **Ends when:** Fade về phòng đèn
 - **Notes:**
   - Cách làm: Rose chốt ở việc 9, Ethan tư vấn.
@@ -285,7 +290,8 @@ and structure are in English.
 - **Sound:** Nhạc kết dàn nhạc, lên cao trào đúng lúc hiện tên game; còi tàu tu tu khi tàu quay đầu; sóng êm; nhiễu
   radio tắt hẳn khi hiện tên game.
 - **Length:** 30 giây
-- **Ends when:** Hết demo
+- **Ends when:** Hiện tên game "THE SEVEN LIGHTS" (chữ, trên tấm thẻ cạnh cửa sổ); đá ngầm thấy được cách 150 m trên
+  đường tàu; sau đó credits 12 giây (đội làm game, nguồn âm thanh CC BY 4.0) rồi fade về màn hình bắt đầu
 
 ## Differences from the other docs (to resolve)
 
@@ -293,8 +299,8 @@ Found while importing; nothing else was changed. Each needs a decision-log row o
 
 | Topic | This script (sheet O7) | Other doc |
 |---|---|---|
-| Intro format | cut scene assembled in Unity, fixed viewpoints joined by fades. **Decided 2026-12-12 (user):** Unity cut scene; update (late): no figure, fixed viewpoint beside the desk, radio stays on the desk, 35 s | `15-video-360.md`: pre-rendered 360° video, shot 2 **first person** at the desk; `03-content.md` §1: first person, own hands — **synced 2026-12-12** (03, 15, 08 now say Unity cut scene, third person) |
-| Memory length | 15 s (**decided 2026-12-12 (user)**) | `03-content.md` §4: 15 s; `15-video-360.md`: memory video 25 s — **synced 2026-12-12** (15 s) |
+| Intro format | **2026-12-14:** real-time Unity cut scene kept (a 360° video version was tried and dropped, decision log); cut scene assembled in Unity, fixed viewpoints joined by fades. **Decided 2026-12-12 (user):** Unity cut scene; update (late): no figure, fixed viewpoint beside the desk, radio stays on the desk, 35 s | `15-video-360.md`: pre-rendered 360° video, shot 2 **first person** at the desk; `03-content.md` §1: first person, own hands — **synced 2026-12-12** (03, 15, 08 now say Unity cut scene, third person) |
+| Memory length | 15 s (**decided 2026-12-12 (user)**); **2026-12-14:** max(15 s, narration + 2 s) so the recorded 26.5 s narration is never cut | `03-content.md` §4: 15 s; `15-video-360.md`: memory video 25 s — **synced 2026-12-12** (15 s) |
 | Total demo length | ≈ 5.75–8.5 min (**decided 2026-12-12 (user)**, intro cut to 35 s; submission says 5–7 min) | `03-content.md` Checkpoints: one 6–7.5 min run — **synced 2026-12-12** (6–8.5 min) |
 | Scene 6→7 transition (music box revealed by the beam, "look at keepsake" event) | defined here | **synced 2026-12-12**: `KeepsakeSeen` event in `03-content.md` §3 and `08-architecture.md` |
 | Final Vietnamese lines | written for scenes 4–9; scenes 1–3 are **DRAFT** (2026-12-12, written from the key ideas, waiting for Ngân / the user to approve) | `03-content.md` holds English beat summaries only |

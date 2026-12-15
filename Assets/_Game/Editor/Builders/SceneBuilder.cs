@@ -41,11 +41,15 @@ namespace MyVrGame.EditorTools.Builders
             RowingPoolBuilder.Build(log);
             // Chapter 1 (decision log 2026-12-12: vertical slice before Gate 1).
             ChapterAssetsBuilder.Build(log);
+            AudioMixBuilder.Build(log);
             IntroBuilder.Build(log);
+            StartScreenBuilder.Build(log);
             Video360Builder.Build(log);
             Sea1Builder.Build(log);
             LampRoomBuilder.Build(log);
             BuildPersistent(log);
+            // Every source of the built scenes and the boat prefab into its mixer group (05-audio.md Mix).
+            AudioMixBuilder.RouteAll(log);
             UpdateBuildList(log);
             AssetDatabase.SaveAssets();
             return log.ToString();
@@ -91,6 +95,7 @@ namespace MyVrGame.EditorTools.Builders
                 ChapterAssetsBuilder.IntroFinished, ChapterAssetsBuilder.TutorialFinished, ChapterAssetsBuilder.BoatDocked,
                 ChapterAssetsBuilder.LightIsLit, ChapterAssetsBuilder.LightSequenceFinished, ChapterAssetsBuilder.KeepsakeSeen,
                 ChapterAssetsBuilder.KeepsakeOpened, ChapterAssetsBuilder.MemoryFinished, ChapterAssetsBuilder.EndingFinished,
+                ChapterAssetsBuilder.CreditsFinished, ChapterAssetsBuilder.StartRequested, ChapterAssetsBuilder.NewJourneyRequested,
             };
             foreach (string signal in signals)
             {
@@ -110,6 +115,12 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(radio, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
             BuilderUtil.SetRef(radio, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
             BuilderUtil.SetRef(radio, "radioFadeRequested", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.RadioFadeRequested));
+            BuilderUtil.SetRef(radio, "hintProgress", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.HintProgress));
+            BuilderUtil.SetRef(radio, "stepOffered", ChapterAssetsBuilder.Bool(ChapterAssetsBuilder.StepOffered));
+            BuilderUtil.SetRef(radio, "radioSpeaking", ChapterAssetsBuilder.Bool(ChapterAssetsBuilder.RadioSpeaking));
+            BuilderUtil.SetRef(radio, "subtitleRequested", MenuBuilder.SubtitleChannel());
+            // Music and ambience duck under the father's voice (05-audio.md Mix; snapshots of AudioMixBuilder.MixerPath).
+            AudioMixBuilder.AddDucker(radioGo, log);
             BuildRadioVoice(radio, log);
 
             BuildShore(eye, fader);
@@ -152,7 +163,11 @@ namespace MyVrGame.EditorTools.Builders
             MyVrGame.Voice.WitRadioVoice mic = go.AddComponent<MyVrGame.Voice.WitRadioVoice>();
             BuilderUtil.SetRef(mic, "anchor", anchor);
             var wit = AssetDatabase.LoadAssetAtPath<ScriptableObject>(WitConfigurationPath);
-            BuilderUtil.SetRef(mic, "witConfiguration", wit);
+            // The Wit asset is git-ignored (it holds the client token): a machine without it builds the offline radio.
+            if (wit != null)
+            {
+                BuilderUtil.SetRef(mic, "witConfiguration", wit);
+            }
             mic.ApplyPushToTalkSettings();
             log.AppendLine(wit != null
                 ? $"radio voice: Wit app {WitConfigurationPath}, push-to-talk on A"
@@ -194,6 +209,7 @@ namespace MyVrGame.EditorTools.Builders
             var shoreGo = new GameObject("ShoreController");
             var shore = shoreGo.AddComponent<MyVrGame.Shore.ShoreController>();
             BuilderUtil.SetRef(shore, "inputAnchor", inputAnchor);
+            BuilderUtil.SetRef(shore, "stepOffered", ChapterAssetsBuilder.Bool(ChapterAssetsBuilder.StepOffered));
             BuilderUtil.SetRef(shore, "seatAnchor", seatAnchor);
             BuilderUtil.SetRef(shore, "landingSpots", spots);
             BuilderUtil.SetRef(shore, "walkBody", body);

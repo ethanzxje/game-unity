@@ -114,6 +114,42 @@ MonoBehaviour:
       tay con k\xE9o."
     textEn:
     - To turn her around, push with one hand and pull with the other.
+  - id: row.stuck
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 9e1f519c71d5d446fbe8a7d39ef4da00, type: 3}
+    - {fileID: 8300000, guid: 92871e6fb4f4e444b8a63a1ab1a579f9, type: 3}
+    meaning: 'Rowing but not moving (4 strokes in 8 s, less than 1 m): sink the blades
+      before pushing. Said once, again after 5 m.'
+    status: DRAFT
+    text:
+    - "Con ch\xE8o m\u1EA1nh l\u1EAFm, m\xE0 thuy\u1EC1n ch\u01B0a nh\xFAc nh\xEDch.
+      Cho l\u01B0\u1EE1i ch\xE8o \u0103n n\u01B0\u1EDBc r\u1ED3i h\xE3y \u0111\u1EA9y."
+    - "T\u1EEB t\u1EEB th\xF4i con. Nh\u1EA5n l\u01B0\u1EE1i ch\xE8o xu\u1ED1ng n\u01B0\u1EDBc
+      tr\u01B0\u1EDBc r\u1ED3i m\u1EDBi \u0111\u1EA9y, qu\u1EA1t tr\xEAn m\u1EB7t
+      n\u01B0\u1EDBc th\xEC thuy\u1EC1n kh\xF4ng \u0111i \u0111\xE2u."
+    textEn:
+    - You're working hard, but she isn't moving. Let the blades bite the water before
+      you push.
+    - Easy, kid. Sink the blades first, then push. Splashing on top won't move her.
+  - id: row.circle
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 31b5de66a5f5a47f3ba274d98271a196, type: 3}
+    - {fileID: 8300000, guid: eb8877746270c471693da0ed2d0d497a, type: 3}
+    meaning: 'Going round in circles (one side, 270 degrees in 10 s): row with both
+      hands together. Said once, again after 5 m.'
+    status: DRAFT
+    text:
+    - "Con \u0111ang quay v\xF2ng tr\xF2n r\u1ED3i. Ch\xE8o \u0111\u1EC1u c\u1EA3
+      hai tay c\xF9ng l\xFAc nh\xE9."
+    - "C\u1EA3 hai m\xE1i ch\xE8o c\xF9ng l\xFAc con \u1EA1. Ch\xE8o m\u1ED9t b\xEAn
+      th\xEC thuy\u1EC1n ch\u1EC9 xoay tr\xF2n th\xF4i."
+    textEn:
+    - You're going round in circles. Row with both hands together.
+    - Both oars at the same time, kid. One side alone just spins her.
   - id: sea.bell
     step: 
     level: 0
@@ -131,12 +167,21 @@ MonoBehaviour:
     level: 0
     clips:
     - {fileID: 8300000, guid: 7cdb36fa0a5bc4d9a90cf2fe4386329d, type: 3}
-    meaning: Follow the bell.
+    - {fileID: 8300000, guid: 8bbf83a53aa4c4097800fdad53e57248, type: 3}
+    - {fileID: 8300000, guid: f89ee9ec41c294137aced7f259277c75, type: 3}
+    meaning: Follow the bell (repeats every 30 s while still off course, at most
+      3 times, a different wording each time).
     status: DRAFT
     text:
     - "\u0110i theo ti\u1EBFng chu\xF4ng nh\xE9 con."
+    - "Con l\u1EAFng nghe ti\u1EBFng chu\xF4ng, r\u1ED3i quay thuy\u1EC1n v\u1EC1
+      ph\xEDa \u0111\xF3."
+    - "\u0110\u1EEBng \u0111\u1EC3 m\u1EA5t ti\u1EBFng chu\xF4ng nh\xE9 con. N\xF3
+      s\u1EBD d\u1EABn con v\xE0o b\u1EDD."
     textEn:
     - Follow the bell, kid.
+    - Listen for the bell, and turn her toward it.
+    - Don't lose the bell, kid. It'll bring you in.
   - id: sea.reef
     step: 
     level: 0
@@ -184,6 +229,19 @@ MonoBehaviour:
       n\xE0o c\u0169ng l\xE0 ng\u1ECDn cha th\u1EAFp tr\u01B0\u1EDBc ti\xEAn."
     textEn:
     - The first light. This one I always lit before all the others.
+  - id: lamp.arrive
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: c13ea830507e143828186c7117cfb96a, type: 3}
+    meaning: 'Scene 4, after the fade into the lamp room: the room is just as it
+      was; only the flame went out long ago.'
+    status: FINAL
+    text:
+    - "C\u0103n ph\xF2ng v\u1EABn y nh\u01B0 ng\xE0y n\xE0o. Ch\u1EC9 c\xF3 ng\u1ECDn
+      l\u1EEDa... l\xE0 t\u1EAFt l\xE2u r\u1ED3i."
+    textEn:
+    - The room is just as it always was. Only the flame... went out a long time ago.
   - id: puzzle.wickout
     step: 
     level: 0

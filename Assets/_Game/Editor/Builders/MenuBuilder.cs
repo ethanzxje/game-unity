@@ -111,20 +111,54 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(view, "inputAnchor", inputAnchor);
             BuilderUtil.SetRef(view, "head", eye.transform);
             BuilderUtil.SetString(view, "firstScene", firstScene);
-            log.AppendLine("persistent: SettingsService, GuideCardDirector + GuideCard, PauseMenu");
+            BuildSubtitles(scene, eye, rigRoot, settingsAnchor);
+            log.AppendLine("persistent: SettingsService, GuideCardDirector + GuideCard, PauseMenu, FatherSubtitles");
         }
 
-        /// <summary>Stand-in story trigger: request <paramref name="cardId"/> <paramref name="delay"/> s after the scene starts.</summary>
-        public static void AddGuideTrigger(Scene scene, string cardId, float delay)
+        /// <summary>Subtitle channel asset (the father's lines: radio, intro video, memory).</summary>
+        public static SubtitleEventChannel SubtitleChannel() => Channel<SubtitleEventChannel>("SubtitleRequested");
+
+        /// <summary>
+        /// World-anchored subtitles (03-content.md, 15-video-360.md: 1.5 m, 15° below the horizon): a dark panel with
+        /// one TextMeshPro line block, 0.9 m wide, text 26 mm (≈ 1° at 1.5 m), under the rig root.
+        /// </summary>
+        private static void BuildSubtitles(Scene scene, Camera eye, Transform rigRoot, GameSettingsAnchor settingsAnchor)
         {
-            var go = new GameObject("GuideTrigger_" + cardId);
+            var go = new GameObject("FatherSubtitles");
             SceneManager.MoveGameObjectToScene(go, scene);
-            GuideTrigger trigger = go.AddComponent<GuideTrigger>();
-            BuilderUtil.SetRef(trigger, "guideRequested", Channel<StringEventChannel>("GuideRequested"));
-            BuilderUtil.SetString(trigger, "cardId", cardId);
-            var so = new SerializedObject(trigger);
-            so.FindProperty("delaySeconds").floatValue = delay;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            FatherSubtitles subs = go.AddComponent<FatherSubtitles>();
+            var panelGo = new GameObject("SubtitlePanel");
+            SceneManager.MoveGameObjectToScene(panelGo, scene);
+            GameObject bg = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            bg.name = "Background";
+            Object.DestroyImmediate(bg.GetComponent<Collider>());
+            bg.transform.SetParent(panelGo.transform, false);
+            bg.transform.localScale = new Vector3(0.95f, 0.16f, 1f);
+            var bgR = bg.GetComponent<MeshRenderer>();
+            bgR.sharedMaterial = EndingCardsBuilder.UiMaterial("M_SubtitleBg_UI", new Color(0.055f, 0.165f, 0.188f, 0.9f));
+            bgR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var textGo = new GameObject("Text", typeof(RectTransform));
+            textGo.transform.SetParent(panelGo.transform, false);
+            var rt = (RectTransform)textGo.transform;
+            rt.localPosition = new Vector3(0f, 0f, -0.003f);
+            rt.sizeDelta = new Vector2(0.9f, 0.14f);
+            TextMeshPro t = textGo.AddComponent<TextMeshPro>();
+            t.font = font != null ? font : AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            t.text = "";
+            t.color = Cream;
+            t.alignment = TextAlignmentOptions.Center;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 0.12f;
+            t.fontSizeMax = 0.26f;
+            t.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            EndingCardsBuilder.UseUiTextMaterial(t);
+            BuilderUtil.SetRef(subs, "subtitleRequested", SubtitleChannel());
+            BuilderUtil.SetRef(subs, "settings", settingsAnchor);
+            BuilderUtil.SetRef(subs, "head", eye.transform);
+            BuilderUtil.SetRef(subs, "rigRoot", rigRoot);
+            BuilderUtil.SetRef(subs, "panel", panelGo);
+            BuilderUtil.SetRef(subs, "text", t);
         }
 
         // ------------------------------------------------------------------ assets
@@ -240,6 +274,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.LoadOrCreate<BoolEventChannel>(RigBuilder.Channel("MenuOpenChanged"));
             BuilderUtil.LoadOrCreate<StringEventChannel>(RigBuilder.Channel("GuideRequested"));
             BuilderUtil.LoadOrCreate<StringEventChannel>(RigBuilder.Channel("GuideDone"));
+            BuilderUtil.LoadOrCreate<SubtitleEventChannel>(RigBuilder.Channel("SubtitleRequested"));
         }
 
         private static T Channel<T>(string name) where T : ScriptableObject
@@ -378,12 +413,15 @@ namespace MyVrGame.EditorTools.Builders
                 gameTitle.fontSizeMax = 44f;
                 Txt(p, "Subtitle", new Vector2(-385f, 214f), new Vector2(420f, 34f), "A KEEPER'S STORY", 22f, Gold, TextAlignmentOptions.Center, 12f, FontStyles.Normal);
                 Divider(p, new Vector2(-385f, 182f), 340f, 0.8f);
-                string[] nav = { "Continue", "New Journey", "Controls", "Settings", "Quit" };
-                MenuControlId[] navIds = { MenuControlId.Continue, MenuControlId.NewJourney, MenuControlId.Controls, MenuControlId.Settings, MenuControlId.Quit };
+                // Six rows (Graphics added 2026-12-14); the start screen shows Start in the Continue slot and hides
+                // New Journey and Controls (MenuModel.IsVisible). Rows 62 mm high, 72 mm apart (≥ 2.5°).
+                string[] nav = { "Continue", "New Journey", "Controls", "Settings", "Graphics", "Quit" };
+                MenuControlId[] navIds = { MenuControlId.Continue, MenuControlId.NewJourney, MenuControlId.Controls, MenuControlId.Settings, MenuControlId.Graphics, MenuControlId.Quit };
                 for (int i = 0; i < nav.Length; i++)
                 {
-                    controls.Add(Button(p, navIds[i], new Vector2(-385f, 110f - 85f * i), new Vector2(360f, 72f), nav[i], 32f, 1f));
+                    controls.Add(Button(p, navIds[i], new Vector2(-385f, NavTop - NavStep * i), new Vector2(360f, 62f), nav[i], 30f, 1f));
                 }
+                controls.Add(Button(p, MenuControlId.Start, new Vector2(-385f, NavTop), new Vector2(360f, 62f), "Start", 30f, 1f));
                 Img(p, "Separator", new Vector2(-165f, 0f), new Vector2(2f, 560f), null, Faint, 1f);
 
                 // Right pane header.
@@ -432,6 +470,18 @@ namespace MyVrGame.EditorTools.Builders
                 }
                 TextMeshProUGUI empty = Txt(controlsPage.transform, "Empty", new Vector2(215f, 120f), new Vector2(640f, 80f), "", 24f, Grey, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
 
+                // Graphics page: quality tier (09-performance.md "Quality tiers"; High hidden on Quest 3S).
+                GameObject graphicsPage = Group(p, "GraphicsPage");
+                Transform g = graphicsPage.transform;
+                RowLabel(g, "Quality", 196f);
+                controls.Add(Button(g, MenuControlId.QualityLow, new Vector2(232f, 196f), new Vector2(150f, 50f), "Low", 26f, 1.5f));
+                controls.Add(Button(g, MenuControlId.QualityMedium, new Vector2(392f, 196f), new Vector2(150f, 50f), "Medium", 26f, 1.5f));
+                controls.Add(Button(g, MenuControlId.QualityHigh, new Vector2(552f, 196f), new Vector2(150f, 50f), "High", 26f, 1.5f));
+                RowLabel(g, "Subtitles", 40f);
+                controls.Add(Button(g, MenuControlId.SubtitlesOn, new Vector2(282f, 40f), new Vector2(186f, 50f), "On", 26f, 1.5f));
+                controls.Add(Button(g, MenuControlId.SubtitlesOff, new Vector2(472f, 40f), new Vector2(186f, 50f), "Off", 26f, 1.5f));
+                Txt(g, "QualityNote", new Vector2(215f, 120f), new Vector2(680f, 70f), "Low draws fewer pixels for a steadier frame rate. Medium is the default.", 22f, Grey, TextAlignmentOptions.TopLeft, 0f, FontStyles.Normal);
+
                 // Confirm question (New Journey, Quit).
                 GameObject confirmPage = Group(p, "ConfirmPage");
                 TextMeshProUGUI confirm = Txt(confirmPage.transform, "Question", new Vector2(215f, 70f), new Vector2(640f, 120f), "", 30f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
@@ -468,6 +518,11 @@ namespace MyVrGame.EditorTools.Builders
                 so.FindProperty("settingsPage").objectReferenceValue = settingsPage;
                 so.FindProperty("controlsPage").objectReferenceValue = controlsPage;
                 so.FindProperty("confirmPage").objectReferenceValue = confirmPage;
+                so.FindProperty("graphicsPage").objectReferenceValue = graphicsPage;
+                // Applied, not Changed: the start screen opens once its scene is loaded (review 2026-12-14).
+                so.FindProperty("chapterStateChanged").objectReferenceValue = BuilderUtil.LoadOrCreate<IntEventChannel>(ChapterAssetsBuilder.Channel(ChapterAssetsBuilder.ChapterStateApplied));
+                so.FindProperty("startRequested").objectReferenceValue = BuilderUtil.LoadOrCreate<VoidEventChannel>(ChapterAssetsBuilder.Channel(ChapterAssetsBuilder.StartRequested));
+                so.FindProperty("newJourneyRequested").objectReferenceValue = BuilderUtil.LoadOrCreate<VoidEventChannel>(ChapterAssetsBuilder.Channel(ChapterAssetsBuilder.NewJourneyRequested));
                 so.FindProperty("pageHeader").objectReferenceValue = header;
                 so.FindProperty("confirmText").objectReferenceValue = confirm;
                 so.FindProperty("vignetteValue").objectReferenceValue = vignetteValue;
@@ -498,6 +553,9 @@ namespace MyVrGame.EditorTools.Builders
                 Object.DestroyImmediate(root);
             }
         }
+
+        private const float NavTop = 120f;
+        private const float NavStep = 72f;
 
         private static MenuControl Button(Transform parent, MenuControlId id, Vector2 pos, Vector2 size, string label, float fontSize, float ppuMultiplier)
         {

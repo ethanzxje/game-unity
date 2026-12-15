@@ -40,17 +40,26 @@ namespace MyVrGame.EditorTools.Builders
         public const string KeepsakeOpened = "KeepsakeOpened";
         public const string MemoryFinished = "MemoryFinished";
         public const string EndingFinished = "EndingFinished";
+        public const string CreditsFinished = "CreditsFinished";
+        public const string StartRequested = "StartRequested";
+        public const string NewJourneyRequested = "NewJourneyRequested";
         public const string RadioFadeRequested = "RadioFadeRequested";
         public const string ChapterStateChanged = "ChapterStateChanged";
         public const string ChapterStateApplied = "ChapterStateApplied";
         public const string PuzzleStepChanged = "PuzzleStepChanged";
         public const string RadioLineRequested = "RadioLineRequested";
         public const string HintContextChanged = "HintContextChanged";
+        /// <summary>A stroke that moved the boat (SeaJourneyDirector → FatherRadio: idle check-ins wait).</summary>
+        public const string HintProgress = "HintProgress";
+        /// <summary>A step ashore / back in is offered (ShoreController → FatherRadio: A belongs to the step).</summary>
+        public const string StepOffered = "StepOffered";
+        /// <summary>The father is speaking (FatherRadio → RadioMixDucker: music and ambience duck).</summary>
+        public const string RadioSpeaking = "RadioSpeaking";
 
         private static readonly string[] VoidChannels =
         {
             IntroFinished, TutorialFinished, BoatDocked, LightIsLit, LightSequenceFinished, KeepsakeSeen, KeepsakeOpened,
-            MemoryFinished, EndingFinished, RadioFadeRequested,
+            MemoryFinished, EndingFinished, RadioFadeRequested, HintProgress, CreditsFinished, StartRequested, NewJourneyRequested,
         };
 
         /// <summary>Music and long loops stream compressed; short effects and lines decompress on load.</summary>
@@ -71,6 +80,8 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.LoadOrCreate<IntEventChannel>(Channel(PuzzleStepChanged));
             BuilderUtil.LoadOrCreate<StringEventChannel>(Channel(RadioLineRequested));
             BuilderUtil.LoadOrCreate<StringEventChannel>(Channel(HintContextChanged));
+            BuilderUtil.LoadOrCreate<BoolEventChannel>(Channel(StepOffered));
+            BuilderUtil.LoadOrCreate<BoolEventChannel>(Channel(RadioSpeaking));
             BuilderUtil.LoadOrCreate<RadioSpeakerAnchor>(SpeakerAnchorPath);
             BuilderUtil.LoadOrCreate<VoiceInputAnchor>(VoiceAnchorPath);
             // Values are the class defaults (02-gameplay.md §5–6); a tuned asset is kept as it is until the defaults'
@@ -89,7 +100,7 @@ namespace MyVrGame.EditorTools.Builders
             int voiceClips = ImportVoice();
             int lines = BuildLines(out int recorded, out int placeholders);
             AssetDatabase.SaveAssets();
-            log.AppendLine($"[Chapter1] channels {VoidChannels.Length + 5}, PuzzleTuning, RadioSpeakerAnchor, {clips} placeholder clips, {voiceClips} voice clips, {lines} father lines ({recorded} recordings, {placeholders} placeholder tones)");
+            log.AppendLine($"[Chapter1] channels {VoidChannels.Length + 7}, PuzzleTuning, RadioSpeakerAnchor, {clips} placeholder clips, {voiceClips} voice clips, {lines} father lines ({recorded} recordings, {placeholders} placeholder tones)");
             if (placeholders > 0)
             {
                 log.AppendLine($"[Chapter1] WARNING {placeholders} father recordings missing in {VoiceDir}: run python3 -I tools/audio/make_father_voice.py");
@@ -111,9 +122,20 @@ namespace MyVrGame.EditorTools.Builders
         public static VoidEventChannel Void(string name) => Load<VoidEventChannel>(Channel(name));
         public static IntEventChannel Int(string name) => Load<IntEventChannel>(Channel(name));
         public static StringEventChannel Str(string name) => Load<StringEventChannel>(Channel(name));
+        public static BoolEventChannel Bool(string name) => Load<BoolEventChannel>(Channel(name));
 
         /// <summary>A placeholder clip by file name (no extension).</summary>
         public static AudioClip Clip(string name) => Load<AudioClip>(AudioDir + "/" + name + ".wav");
+
+        /// <summary>
+        /// A cut-scene line (VO_Intro_01–03, VO_Memory_01): the VoiceStudio recording in <see cref="VoiceDir"/>
+        /// (tools/audio/make_father_voice.py, profile C, user 2026-12-13) or the placeholder tone while it is missing.
+        /// </summary>
+        public static AudioClip CutSceneVoice(string name)
+        {
+            var recorded = AssetDatabase.LoadAssetAtPath<AudioClip>(VoiceDir + "/" + name + ".wav");
+            return recorded != null ? recorded : Clip(name);
+        }
 
         private static int ImportAudio()
         {

@@ -6,6 +6,26 @@ namespace MyVrGame.Core.Tests
 {
     public sealed class GameSettingsTests
     {
+        [Test]
+        public void TierPending_BeforeXrThenXrUp_PendingUntilApplied()
+        {
+            // Review 2026-12-14: a start before XR is up must apply the tier once XR runs (players only).
+            var low = MyVrGame.Core.Settings.QualityTier.Low;
+            Assert.IsFalse(MyVrGame.Core.Settings.QualityTierValues.TierPending(-1, low, false, false), "XR not up yet");
+            Assert.IsTrue(MyVrGame.Core.Settings.QualityTierValues.TierPending(-1, low, false, true), "XR up: apply");
+            Assert.IsFalse(MyVrGame.Core.Settings.QualityTierValues.TierPending((int)low, low, false, true), "applied");
+            Assert.IsFalse(MyVrGame.Core.Settings.QualityTierValues.TierPending(-1, low, true, true), "never in the Editor");
+        }
+
+        [Test]
+        public void SetsEyeScale_PlayerWithXrOnly_NotInTheEditor()
+        {
+            // 2026-12-14: in the Editor the scale has no effect and re-setting it is the suspect for the XR shutdown crash.
+            Assert.IsTrue(MyVrGame.Core.Settings.QualityTierValues.SetsEyeScale(false, true));
+            Assert.IsFalse(MyVrGame.Core.Settings.QualityTierValues.SetsEyeScale(true, true));
+            Assert.IsFalse(MyVrGame.Core.Settings.QualityTierValues.SetsEyeScale(false, false));
+        }
+
         private string dir;
 
         [SetUp]

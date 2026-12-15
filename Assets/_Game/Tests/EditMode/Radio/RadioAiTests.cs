@@ -45,8 +45,12 @@ namespace MyVrGame.Radio.Tests
             Assert.AreEqual(Intent.I04PuzzleHelp, intent);
         }
 
+        [TestCase(null)]
         [TestCase("")]
+        [TestCase("   ")]
         [TestCase("not json")]
+        [TestCase("{\"content\":[{\"type\":\"text\",\"text\":\"not json either\"}],\"stop_reason\":\"end_turn\"}")]
+        [TestCase("{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"intent\\\":\\\"PUZZLE_HELP\\\"}\"}],\"stop_reason\":\"end_turn\"}")]
         [TestCase("{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}")]
         [TestCase("{\"content\":[],\"stop_reason\":\"refusal\"}")]
         [TestCase("{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"intent\\\":\\\"puzz\"}],\"stop_reason\":\"max_tokens\"}")]

@@ -140,6 +140,12 @@ namespace MyVrGame.Shore
             {
                 return;
             }
+            if (!controller.enabled)
+            {
+                // Something else holds the body (its controller switched off, e.g. while a view is posed for an XR
+                // capture): Move on an inactive controller only logs an error, so the step is skipped (2026-12-14).
+                return;
+            }
             if (Frozen)
             {
                 velocity = Vector3.zero;

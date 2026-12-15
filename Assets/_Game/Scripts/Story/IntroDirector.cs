@@ -42,6 +42,9 @@ namespace MyVrGame.Story
         [SerializeField] private AudioClip radioClick;
         [SerializeField] private AudioClip radioStatic;
         [SerializeField] private AudioClip[] lines = new AudioClip[0];
+        [Tooltip("Subtitle text of each line (same order as lines); 06-ui-ux.md Subtitles.")]
+        [SerializeField] private string[] lineTexts = new string[0];
+        [SerializeField] private SubtitleEventChannel subtitleRequested;
         [SerializeField] private AudioClip woodCrack;
         [SerializeField] private AudioClip jumpThud;
 
@@ -211,6 +214,10 @@ namespace MyVrGame.Story
             if (index < lines.Length)
             {
                 PlayOn(voice, lines[index]);
+                if (subtitleRequested != null && index < lineTexts.Length && lines[index] != null)
+                {
+                    subtitleRequested.Raise(new Subtitle(lineTexts[index], lines[index].length));
+                }
             }
         }
 

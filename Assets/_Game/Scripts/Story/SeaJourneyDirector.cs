@@ -21,6 +21,8 @@ namespace MyVrGame.Story
         [SerializeField] private VoidEventChannel boatDocked;
         [SerializeField] private StringEventChannel radioLineRequested;
         [SerializeField] private StringEventChannel hintContextChanged;
+        [Tooltip("Raised on every stroke that moved the boat: the radio's idle check-in waits while the player rows.")]
+        [SerializeField] private VoidEventChannel hintProgress;
         [Tooltip("Guide card request (06-ui-ux.md Guide cards): the card below is asked for when scene 3 starts.")]
         [SerializeField] private StringEventChannel guideRequested;
         [Tooltip("Guide card shown when the tutorial ends and the crossing starts (G01: talk to father).")]
@@ -50,12 +52,16 @@ namespace MyVrGame.Story
         public RowingTutorial Tutorial => tutorial;
         public bool Docked => docking != null && docking.Docked;
 
+        /// <summary>What the tutorial was last fed (scenario checks: the bow's angle to the lighthouse when a line starts).</summary>
+        public SeaInput LastInput { get; private set; }
+
         private void Awake()
         {
             tutorial = new RowingTutorial(SeaRules.Default);
             docking = new DockingCheck(dockDistance, dockSpeed);
             tutorial.Beat += OnBeat;
-            tutorial.StepChanged += OnStep;
+            tutorial.ContextChanged += OnContext;
+            tutorial.Progressed += OnProgressed;
             tutorial.TutorialFinished += OnTutorialFinished;
         }
 
@@ -106,7 +112,8 @@ namespace MyVrGame.Story
 
         private void Update()
         {
-            if (boat == null)
+            // Docked: the first-light line is the last one of the sea; nothing more may queue behind it during the fade.
+            if (boat == null || Docked)
             {
                 return;
             }
@@ -129,7 +136,10 @@ namespace MyVrGame.Story
                 DistanceRowed = Flat(p - start),
                 DistanceToLighthouse = lighthouse != null ? Flat(lighthouse.position - p) : 1000f,
                 DistanceToReef = reef != null ? Flat(reef.position - p) : 1000f,
+                PositionX = p.x,
+                PositionZ = p.z,
             };
+            LastInput = input;
             tutorial.Tick(input, Time.deltaTime);
 
             if (jetty != null)
@@ -162,17 +172,22 @@ namespace MyVrGame.Story
         private void OnBeat(SeaBeat beat)
         {
             Line(SeaLineIds.Beat(beat));
-            if (beat == SeaBeat.TurnAround && hintContextChanged != null)
-            {
-                hintContextChanged.Raise(SeaLineIds.TurnAroundContext);
-            }
         }
 
-        private void OnStep(TutorialStep step)
+        /// <summary>Tutorial step, turn-around while the bow is away, or the crossing (RowingTutorial.HintContext).</summary>
+        private void OnContext(string context)
         {
             if (hintContextChanged != null)
             {
-                hintContextChanged.Raise(SeaLineIds.Step(step));
+                hintContextChanged.Raise(context);
+            }
+        }
+
+        private void OnProgressed()
+        {
+            if (hintProgress != null)
+            {
+                hintProgress.Raise();
             }
         }
 
@@ -181,10 +196,6 @@ namespace MyVrGame.Story
             if (rowingMusic != null && !rowingMusic.isPlaying)
             {
                 rowingMusic.Play();
-            }
-            if (hintContextChanged != null)
-            {
-                hintContextChanged.Raise(SeaLineIds.CrossingContext);
             }
             if (guideRequested != null && !string.IsNullOrEmpty(crossingGuideId))
             {

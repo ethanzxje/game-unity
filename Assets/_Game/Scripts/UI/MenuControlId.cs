@@ -25,5 +25,14 @@ namespace MyVrGame.UI
         // Appended (serialized as ints in the menu prefab): keep the values above unchanged.
         WalkDirectionLook,
         WalkDirectionLookAtStart,
+        /// <summary>Start screen: begin the chapter.</summary>
+        Start,
+        /// <summary>Navigation: the Graphics page (quality tier).</summary>
+        Graphics,
+        QualityLow,
+        QualityMedium,
+        QualityHigh,
+        SubtitlesOn,
+        SubtitlesOff,
     }
 }

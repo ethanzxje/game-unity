@@ -7,6 +7,16 @@ namespace MyVrGame.Puzzle.Tests
     /// <summary>Lamp puzzle of lighthouse 1 (02-gameplay.md §5): steps 0–7, both chains in either order.</summary>
     public sealed class LampPuzzleTests
     {
+        [Test]
+        public void InLampRoom_PuzzleThroughTitle_NotStartScreenOrBefore()
+        {
+            // Review 2026-12-14: StartScreen is appended after Title in the enum but is not the lamp room.
+            Assert.IsTrue(LampPuzzle.InLampRoom(MyVrGame.Core.Flow.ChapterState.Puzzle));
+            Assert.IsTrue(LampPuzzle.InLampRoom(MyVrGame.Core.Flow.ChapterState.Title));
+            Assert.IsFalse(LampPuzzle.InLampRoom(MyVrGame.Core.Flow.ChapterState.StartScreen));
+            Assert.IsFalse(LampPuzzle.InLampRoom(MyVrGame.Core.Flow.ChapterState.Docking));
+        }
+
         private LampPuzzle puzzle;
         private readonly List<PuzzleLine> lines = new List<PuzzleLine>();
         private readonly List<int> steps = new List<int>();
@@ -39,10 +49,31 @@ namespace MyVrGame.Puzzle.Tests
         [Test]
         public void Enter_LooksAtTable_RequestsWickOutLineOnce()
         {
+            puzzle.Arrive();
+            lines.Clear();
             puzzle.Enter();
             puzzle.Enter();
             CollectionAssert.AreEqual(new[] { PuzzleLine.WickOutFrameEmpty }, lines);
             Assert.AreEqual(1, puzzle.HintStep);
+        }
+
+        [Test]
+        public void Arrive_AfterLampRoomFade_RoomLineOnceThenWickOut()
+        {
+            // 16-scene-script.md scene 4: "after the fade, into the lamp room" line, before scene 5's opening line.
+            puzzle.Arrive();
+            puzzle.Arrive();
+            puzzle.Enter();
+            CollectionAssert.AreEqual(new[] { PuzzleLine.RoomUnchanged, PuzzleLine.WickOutFrameEmpty }, lines);
+        }
+
+        [Test]
+        public void Enter_BeforeArrive_RoomLineStillFirst()
+        {
+            // The table can come into view during the fade-in: the scene-4 line must still play first.
+            puzzle.Enter();
+            puzzle.Arrive();
+            CollectionAssert.AreEqual(new[] { PuzzleLine.RoomUnchanged, PuzzleLine.WickOutFrameEmpty }, lines);
         }
 
         [Test]

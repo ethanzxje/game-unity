@@ -1,3 +1,5 @@
+using System;
+
 namespace MyVrGame.Story
 {
     /// <summary>
@@ -60,11 +62,53 @@ namespace MyVrGame.Story
             new Cue(IntroJumpFadeAt, FadeOut), new Cue(33f, JumpThud), new Cue(33.5f, JumpPulse),
         }, IntroSeconds);
 
-        /// <summary>Memory, 15 s (16-scene-script.md scene 8, user decision 2026-12-12).</summary>
-        public static CueTimeline Memory() => new CueTimeline(new[]
+        /// <summary>The father's narration starts this long after the memory opens (after its fade in), s.</summary>
+        public const float MemoryNarrationAt = 0.5f;
+
+        /// <summary>Quiet time between the end of the narration and the memory's fade out, s.</summary>
+        public const float MemoryTailSeconds = 0.5f;
+
+        /// <summary>The memory's own fade to black before it ends, s.</summary>
+        public const float MemoryFadeOutSeconds = 1f;
+
+        /// <summary>
+        /// Length of the memory for a narration of <paramref name="narrationSeconds"/>: at least the 15 s of the script,
+        /// longer when the recorded narration needs it, so the father is never cut off (decision log 2026-12-14: the
+        /// memory length comes from the clip; VO_Memory_01 is 26.5 s).
+        /// </summary>
+        public static float MemoryLength(float narrationSeconds)
         {
-            new Cue(0f, FadeIn), new Cue(0.5f, MemoryNarration), new Cue(14f, FadeOut),
-        }, MemorySeconds);
+            float needed = MemoryNarrationAt + Math.Max(0f, narrationSeconds) + MemoryTailSeconds + MemoryFadeOutSeconds;
+            return Math.Max(MemorySeconds, needed);
+        }
+
+        /// <summary>
+        /// Memory (16-scene-script.md scene 8): fade in, the narration at 0.5 s, the fade out 1 s before the end. Its
+        /// length is <see cref="MemoryLength"/> of the narration clip (15 s with no clip).
+        /// </summary>
+        public static CueTimeline Memory(float narrationSeconds = 0f)
+        {
+            float length = MemoryLength(narrationSeconds);
+            return new CueTimeline(new[]
+            {
+                new Cue(0f, FadeIn), new Cue(MemoryNarrationAt, MemoryNarration), new Cue(length - MemoryFadeOutSeconds, FadeOut),
+            }, length);
+        }
+
+        /// <summary>
+        /// Credits after the title (goal 2026-12-13: at most 15 s), then the chapter fades back to the start screen.
+        /// </summary>
+        public const float CreditsSeconds = 12f;
+
+        /// <summary>Credits pages: the team, then the sound credits (CC-BY authors, 11-open-questions.md).</summary>
+        public const int CreditsTeam = 50;
+        public const int CreditsSound = 51;
+
+        /// <summary>Credits, <see cref="CreditsSeconds"/>: team page, then the sound credits page halfway.</summary>
+        public static CueTimeline Credits() => new CueTimeline(new[]
+        {
+            new Cue(0f, CreditsTeam), new Cue(CreditsSeconds * 0.5f, CreditsSound),
+        }, CreditsSeconds);
 
         /// <summary>Ending, 30 s (03-content.md §5).</summary>
         public static CueTimeline Ending() => new CueTimeline(new[]

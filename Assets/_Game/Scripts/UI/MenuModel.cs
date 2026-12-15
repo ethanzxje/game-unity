@@ -13,6 +13,12 @@ namespace MyVrGame.UI
         public const float VolumeStep = 0.05f;
 
         public bool IsOpen { get; private set; }
+
+        /// <summary>Open as the start screen (Start / Settings / Graphics / Quit): no Continue, no going back to a game.</summary>
+        public bool IsStartScreen { get; private set; }
+
+        /// <summary>False on a Quest 3S: the High tier is hidden there (09-performance.md "Quality tiers").</summary>
+        public bool HighTierAllowed { get; set; } = true;
         public MenuPage Page { get; private set; } = MenuPage.Settings;
         public MenuConfirm Confirm { get; private set; }
 
@@ -20,13 +26,22 @@ namespace MyVrGame.UI
         public void Open()
         {
             IsOpen = true;
+            IsStartScreen = false;
             Page = MenuPage.Settings;
             Confirm = MenuConfirm.None;
+        }
+
+        /// <summary>Open as the start screen, on the Settings page.</summary>
+        public void OpenStartScreen()
+        {
+            Open();
+            IsStartScreen = true;
         }
 
         public void Close()
         {
             IsOpen = false;
+            IsStartScreen = false;
             Confirm = MenuConfirm.None;
         }
 
@@ -42,7 +57,8 @@ namespace MyVrGame.UI
                 Confirm = MenuConfirm.None;
                 return MenuAction.None;
             }
-            return MenuAction.Resume;
+            // The start screen has no game behind it to go back to.
+            return IsStartScreen ? MenuAction.None : MenuAction.Resume;
         }
 
         /// <summary>True when <paramref name="id"/> is visible and can be pressed in the current state.</summary>
@@ -54,13 +70,48 @@ namespace MyVrGame.UI
             }
             if (IsNavigation(id))
             {
-                return true;
+                return IsVisible(id);
             }
             if (id == MenuControlId.ConfirmYes || id == MenuControlId.ConfirmNo)
             {
                 return Confirm != MenuConfirm.None;
             }
+            if (!IsVisible(id))
+            {
+                return false; // hidden controls are never pressed or slid
+            }
+            if (IsQuality(id))
+            {
+                return Confirm == MenuConfirm.None && Page == MenuPage.Graphics && (id != MenuControlId.QualityHigh || HighTierAllowed);
+            }
             return Confirm == MenuConfirm.None && Page == MenuPage.Settings;
+        }
+
+        /// <summary>
+        /// Whether a navigation row is shown: the start screen has Start / Settings / Graphics / Quit, the pause menu
+        /// Continue / New Journey / Controls / Settings / Graphics / Quit. Other controls: true.
+        /// </summary>
+        public bool IsVisible(MenuControlId id)
+        {
+            switch (id)
+            {
+                case MenuControlId.Start:
+                    return IsStartScreen;
+                case MenuControlId.Continue:
+                case MenuControlId.NewJourney:
+                case MenuControlId.Controls:
+                    return !IsStartScreen;
+                case MenuControlId.QualityHigh:
+                    return HighTierAllowed;
+                case MenuControlId.MusicVolume:
+                case MenuControlId.EffectsVolume:
+                case MenuControlId.VoiceVolume:
+                    // Hidden until they drive the GameMix groups (review 2026-12-14: they changed nothing; exposed
+                    // group volumes would take the groups away from the voice-duck snapshot, 11-open-questions.md).
+                    return false;
+                default:
+                    return true;
+            }
         }
 
         /// <summary>A trigger press on <paramref name="id"/> (sliders: see <see cref="SetSlider"/>).</summary>
@@ -74,6 +125,12 @@ namespace MyVrGame.UI
             {
                 case MenuControlId.Continue:
                     return MenuAction.Resume;
+                case MenuControlId.Start:
+                    return MenuAction.StartGame;
+                case MenuControlId.Graphics:
+                    Page = MenuPage.Graphics;
+                    Confirm = MenuConfirm.None;
+                    return MenuAction.None;
                 case MenuControlId.NewJourney:
                     Confirm = MenuConfirm.NewJourney;
                     return MenuAction.None;
@@ -114,7 +171,15 @@ namespace MyVrGame.UI
         public static bool IsNavigation(MenuControlId id)
         {
             return id == MenuControlId.Continue || id == MenuControlId.NewJourney || id == MenuControlId.Controls
-                || id == MenuControlId.Settings || id == MenuControlId.Quit;
+                || id == MenuControlId.Settings || id == MenuControlId.Quit || id == MenuControlId.Start
+                || id == MenuControlId.Graphics;
+        }
+
+        /// <summary>Controls of the Graphics page: the quality tier and the subtitles switch.</summary>
+        public static bool IsQuality(MenuControlId id)
+        {
+            return id == MenuControlId.QualityLow || id == MenuControlId.QualityMedium || id == MenuControlId.QualityHigh
+                || id == MenuControlId.SubtitlesOn || id == MenuControlId.SubtitlesOff;
         }
     }
 }

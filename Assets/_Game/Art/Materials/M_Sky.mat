@@ -34,36 +34,36 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _CloudContrast: 1
-    - _CloudCoverage: 1
-    - _CloudExposure: 0.9
-    - _CloudFade: 0.08
+    - _CloudContrast: 0
+    - _CloudCoverage: 0.7
+    - _CloudExposure: 0
+    - _CloudFade: 0.14
     - _CloudHoleOuter: 2
-    - _CloudOpacity: 0.8
-    - _CloudSaturation: 0.7
-    - _CloudSilver: 0
+    - _CloudOpacity: 0.85
+    - _CloudSaturation: 0
+    - _CloudSilver: 1.1
     - _CloudSpeed: 0.03
     - _CloudStrength: 0.8
-    - _CloudYaw: 90
+    - _CloudYaw: 0
     - _Clouds: 1
     - _CloudsPhoto: 0
-    - _HorizonSharpness: 2.5
+    - _HorizonSharpness: 2.2
     - _StarBrightness: 0
     - _Stars: 0
-    - _SunHalo: 0.8
-    - _SunSize: 24
+    - _SunHalo: 0.45
+    - _SunSize: 20
     m_Colors:
-    - _AntiSunColor: {r: 0.8901961, g: 0.7254902, b: 0.7607843, a: 0}
+    - _AntiSunColor: {r: 0.8901961, g: 0.7254902, b: 0.7607843, a: 0.12}
     - _BottomColor: {r: 0.36078432, g: 0.41960785, b: 0.54901963, a: 1}
     - _CloudHole: {r: 0, g: 1, b: 0, a: 3}
     - _CloudHoleColor: {r: 0, g: 0, b: 0, a: 0}
-    - _CloudLit: {r: 1, g: 0.95686275, b: 0.9411765, a: 1}
+    - _CloudLit: {r: 1, g: 0.8509804, b: 0.6509804, a: 1}
     - _CloudShade: {r: 0.6392157, g: 0.54901963, b: 0.6117647, a: 1}
     - _CloudTint: {r: 1, g: 0.95686275, b: 0.9411765, a: 1}
     - _HorizonColor: {r: 0.95686275, g: 0.7882353, b: 0.6509804, a: 1}
-    - _SunColor: {r: 1, g: 0.8862745, b: 0.72156864, a: 0.6}
-    - _SunDirection: {r: -0.9702957, g: 0.2419219, b: 0.000000011570661, a: 0}
-    - _SunDiskColor: {r: 1, g: 0.91764706, b: 0.79607844, a: 0}
+    - _SunColor: {r: 1, g: 0.8627451, b: 0.65882355, a: 0.7}
+    - _SunDirection: {r: -0.9396926, g: 0.34202012, b: 0.000000011205723, a: 0}
+    - _SunDiskColor: {r: 1, g: 0.91764706, b: 0.79607844, a: 0.95}
     - _SunDiskCos: {r: 0.9999774, g: 0.99992216, b: 0, a: 0}
     - _TopColor: {r: 0.49411765, g: 0.5529412, b: 0.72156864, a: 1}
   m_BuildTextureStacks: []

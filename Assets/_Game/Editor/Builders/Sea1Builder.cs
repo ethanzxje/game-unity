@@ -116,6 +116,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(director, "boatDocked", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.BoatDocked));
             BuilderUtil.SetRef(director, "radioLineRequested", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.RadioLineRequested));
             BuilderUtil.SetRef(director, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
+            BuilderUtil.SetRef(director, "hintProgress", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.HintProgress));
             BuilderUtil.SetRef(director, "guideRequested", ChapterAssetsBuilder.Load<StringEventChannel>(RigBuilder.Channel("GuideRequested")));
             BuilderUtil.SetRef(director, "hapticRequested", ChapterAssetsBuilder.Load<HapticRequestEventChannel>(RigBuilder.Channel("HapticRequested")));
             BuilderUtil.SetRef(director, "lighthouse", lighthouse.transform);

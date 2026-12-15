@@ -1,6 +1,42 @@
 # Handoff
 
-Updated: 2026-12-12 · machine: mac (+quest on adb) · branch: feat/phase-1
+Updated: 2026-12-13 · machine: mac (+quest on adb) · branch: feat/radio-voice-tools
+
+## Mac 2026-12-14 — /goal Chapter 1 demo complete (code DONE; NOT committed)
+- User decision: intro back to the real-time `Intro` cut scene; Intro360 / intro_360.mp4 / IntroVideoRenderer / IntroVideoPlan removed
+  (decision log 2026-12-14). Video360Player = memory only (VideoSync kept).
+- Last checks: `verify.sh` VERIFY OK (lint 0, EditMode 940); PlayMode 88 passed / 0 failed / 1 inconclusive (TestResults.xml 08:59);
+  `xr-visibility` + `oars-in-hands` SCENARIO OK; Chapter 1 scenario TOTAL 428.8 s (band 345–510), 2 intro cuts in black.
+- FINAL: `verify.sh --playmode` VERIFY OK in one run (EditMode 947, PlayMode 88 + 1 inconclusive, scenarios 7 + 12); Chapter 1
+  TOTAL 449.8 s; review 0 BLOCKING (tier retried once XR is up; scenario line recorder uses `LineStarted`). Crash fixed: eye texture scale set in players only (`QualityTierValues.SetsEyeScale`). Roadmap line ticked.
+- Build 2026-12-14 13:35: `Builds/android/MyVrGame.apk` (dev, 222 MB) after VERIFY OK --playmode (EditMode 947, PlayMode 89 + 1
+  inconclusive, Chapter 1 447.6 s). XR previews in `docs/captures/build-2026-12-14/`. Fixed from the previews: hidden volume
+  sliders' row labels hidden too (PauseMenuFlowTests); `WalkBody.Step` skips while its controller is off (WalkBodyTests).
+  Known: gap on the Settings page where the 3 sliders were; one lamp-room table untextured; subtitles English.
+### Next
+1. [User] approve DRAFT lines; record `lamp.arrive`; render `memory_360.mp4`; voice language; lamp-room walking.
+2. [Quest] full chapter at 72 Hz, voice + duck, radio with a real key.
+
+## Mac 2026-12-13 — /goal "Chapter 1 audio + father's radio" (DONE, VERIFY OK --playmode; NOT committed)
+- Phase 1 slice, roadmap line "Chapter 1 radio and audio feel" (10-roadmap.md). Last verify: VERIFY OK --playmode 2026-12-13 —
+  lint 0, EditMode 882, PlayMode 83 + 1 old inconclusive, xr-visibility 7, oars-in-hands 12; Chapter 1 total 362.8 s.
+- Built: `RowingTutorial` (hint context restore after turn-around, `Progressed` → `HintProgress` channel, `row.stuck` / `row.circle`
+  re-armed after 5 m, follow-the-bell ×3 every 30 s, halfway/almost from the crossing start distance, 15 s crossing cooldown;
+  numbers in `SeaRules`); `FatherRadio` (+`PushToTalkGate`: A = step while `StepOffered`, frame latch; `VoiceAsker`; `SpeakingGate`
+  → `RadioSpeaking`); `RadioMixDucker` + `AudioMixBuilder` (`Audio/Mix/GameMix.mixer`, internal mixer API by reflection, 28
+  sources routed); `WitRadioVoice` null checks; `SceneBuilder` no longer needs the (git-ignored) Wit asset.
+- Recorded (VoiceStudio profile C): row.stuck 1–2, row.circle 1–2, sea.followbell 2–3, VO_Intro_01–03, VO_Memory_01 (26.5 s!).
+- Tests: RowingTutorialTests (+22), RadioVoicePipelineTests (fake IVoiceInput), RadioMixTests, FatherLinesTableTests, RadioAiTests;
+  Chapter1ScenarioTests logs "CHAPTER sea lines" and fails on out-of-context lines; its "walking frozen after memory" check now
+  waits for the room to reappear (Ending is applied behind the fade — test raced it).
+- Docs: radio/README, 02-gameplay §2–3 §9–10, 05-audio Mix/Voice, 11-open-questions, 13-assets-list, decision log (5 rows).
+### Next
+1. [User] approve DRAFT lines (row.stuck, row.circle, sea.followbell 2–3 + older DRAFTs); decide memory narration 26.5 s vs 15 s.
+2. [User] live Claude/Wit test with a real key (`radio-keys.json` + Wit asset, outside the repo) — agents only test with fakes.
+3. [Quest] hear the voice and the duck, logcat `[Radio]` (debug builds), 72 Hz.
+### Open
+- Review suggestions not done: corrective lines can go stale in the queue during the tutorial (no expiry); static uses
+  max(setting, clip length) so no overlap — the 0.35 s cap is guarded by `RadioMixTests` on the clip.
 
 ## Mac 2026-12-12 — session "Lỗi xoay gương và radio" (code DONE, VERIFY OK EditMode 801; not committed; NOT on the Quest yet)
 - Mirror (user: "không nắm được"): stand moved 0.66 → 0.49 m from the stand point (`LampRoomLayout.MirrorStandPolar` 114°, r 1.02;

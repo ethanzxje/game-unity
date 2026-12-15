@@ -1160,6 +1160,24 @@
   "text": "Let me say it again.",
   "variant": 1
  },
+ "VO_Father_row_circle_1": {
+  "channels": 1,
+  "fingerprint": "955b594c0ec7d6a6",
+  "id": "row.circle",
+  "rate": 24000,
+  "seconds": 4.03,
+  "text": "You're going round in circles. Row with both hands together.",
+  "variant": 1
+ },
+ "VO_Father_row_circle_2": {
+  "channels": 1,
+  "fingerprint": "80a98d6fc7eaf03e",
+  "id": "row.circle",
+  "rate": 24000,
+  "seconds": 4.26,
+  "text": "Both oars at the same time, kid. One side alone just spins her.",
+  "variant": 2
+ },
  "VO_Father_row_praise_1": {
   "channels": 1,
   "fingerprint": "4574492bbbe52a75",
@@ -1177,6 +1195,24 @@
   "seconds": 6.53,
   "text": "When the blades are in the water, push both hands forward, nice and even. That keeps her straight.",
   "variant": 1
+ },
+ "VO_Father_row_stuck_1": {
+  "channels": 1,
+  "fingerprint": "b3092b6b32f022dd",
+  "id": "row.stuck",
+  "rate": 24000,
+  "seconds": 6.06,
+  "text": "You're working hard, but she isn't moving. Let the blades bite the water before you push.",
+  "variant": 1
+ },
+ "VO_Father_row_stuck_2": {
+  "channels": 1,
+  "fingerprint": "52beddb97e85f93d",
+  "id": "row.stuck",
+  "rate": 24000,
+  "seconds": 5.02,
+  "text": "Easy, kid. Sink the blades first, then push. Splashing on top won't move her.",
+  "variant": 2
  },
  "VO_Father_row_takeoars_1": {
   "channels": 1,
@@ -1241,6 +1277,24 @@
   "text": "Follow the bell, kid.",
   "variant": 1
  },
+ "VO_Father_sea_followbell_2": {
+  "channels": 1,
+  "fingerprint": "41e77c1755449490",
+  "id": "sea.followbell",
+  "rate": 24000,
+  "seconds": 2.75,
+  "text": "Listen for the bell, and turn her toward it.",
+  "variant": 2
+ },
+ "VO_Father_sea_followbell_3": {
+  "channels": 1,
+  "fingerprint": "37cd00595915c45e",
+  "id": "sea.followbell",
+  "rate": 24000,
+  "seconds": 2.73,
+  "text": "Don't lose the bell, kid. It'll bring you in.",
+  "variant": 3
+ },
  "VO_Father_sea_halfway_1": {
   "channels": 1,
   "fingerprint": "05efac091da6a208",
@@ -1257,6 +1311,42 @@
   "rate": 24000,
   "seconds": 2.71,
   "text": "Rocks ahead. Slow down and go around them.",
+  "variant": 1
+ },
+ "VO_Intro_01": {
+  "channels": 1,
+  "fingerprint": "9cc8ff3770bd524a",
+  "id": "intro.1",
+  "rate": 24000,
+  "seconds": 1.63,
+  "text": "Welcome home, kid.",
+  "variant": 1
+ },
+ "VO_Intro_02": {
+  "channels": 1,
+  "fingerprint": "3bb74d0d9b944a38",
+  "id": "intro.2",
+  "rate": 24000,
+  "seconds": 8.62,
+  "text": "All seven lights out there have gone dark, and the ships have nothing left to guide them. Carry on my work for me, will you?",
+  "variant": 1
+ },
+ "VO_Intro_03": {
+  "channels": 1,
+  "fingerprint": "e7560781ff7b716c",
+  "id": "intro.3",
+  "rate": 24000,
+  "seconds": 3.22,
+  "text": "Keep the radio with you. Ask me whenever you need.",
+  "variant": 1
+ },
+ "VO_Memory_01": {
+  "channels": 1,
+  "fingerprint": "d0549f26e985af9c",
+  "id": "memory.narration",
+  "rate": 24000,
+  "seconds": 26.52,
+  "text": "You were five, the first night you climbed up to the lamp room with me. I wound the music box for you. You sat by the window and counted all seven lights out at sea, then you asked why I had to go every night. I said: so the people out at sea can find their way home. You fell asleep on my shoulder before the music stopped. ... Since you went away, every time I light the lamp, I think of you.",
   "variant": 1
  }
 }

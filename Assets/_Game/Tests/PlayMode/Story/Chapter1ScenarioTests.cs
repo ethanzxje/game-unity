@@ -18,10 +18,12 @@ using UnityEngine.TestTools;
 namespace MyVrGame.Story.Tests
 {
     /// <summary>
-    /// Milestone 9 of the Chapter 1 plan: one unbroken run from the persistent scene, no manual help — cut-scene intro →
+    /// Milestone 9 of the Chapter 1 plan (goal 2026-12-13 D12): one unbroken run from the persistent scene, no manual
+    /// help — start screen (Start pressed) → cut-scene intro (viewpoint cuts only in black) →
     /// boat (rowed by the stroke-table script through <see cref="RowingScenarioRunner"/>, steered toward the jetty) →
     /// auto-dock → lamp puzzle (the controller's Simulate* seams, in doc order) → light → keepsake (simulated gaze, key
-    /// turn) → memory → ending → title. Asserts the chapter state order and the durations of every part with a doc band
+    /// turn) → memory → ending → title → credits → back to the start screen. Branches: the player rows off course once
+    /// after the tutorial (the father says follow-the-bell) and asks the radio a question in the puzzle. Asserts the chapter state order and the durations of every part with a doc band
     /// (02-gameplay.md demo flow, 10-roadmap.md Phase 3 "Full-chapter PlayMode scenario"). Prints CHAPTER lines.
     /// Runs at Time.timeScale 1: the fades use unscaled time, so a sped-up run would stretch them in game time and the
     /// spans would no longer be what a player sees (about 4.5 min of real time).
@@ -72,6 +74,9 @@ namespace MyVrGame.Story.Tests
             }
             states.Clear();
             memoryShown = -1f;
+            offCourseSince = -1f;
+            followBellAt = -1f;
+            memoryLength = 0f;
             radio = null;
             gateway = null;
             diagnostics = null;
@@ -79,7 +84,7 @@ namespace MyVrGame.Story.Tests
 
         private static bool IsGameScene(Scene s)
         {
-            return s.name == "Persistent" || s.name == ChapterScenes.Intro || s.name == ChapterScenes.Sea ||
+            return s.name == "Persistent" || s.name == ChapterScenes.Intro || s.name == ChapterScenes.Start || s.name == ChapterScenes.Sea ||
                    s.name == ChapterScenes.LampRoom || s.name == ChapterScenes.Memory;
         }
 
@@ -126,6 +131,11 @@ namespace MyVrGame.Story.Tests
         public void TearDown()
         {
             Time.timeScale = 1f;
+            if (recorder != null)
+            {
+                Object.Destroy(recorder.gameObject);
+                recorder = null;
+            }
             if (Application.platform == RuntimePlatform.LinuxEditor)
             {
                 Application.logMessageReceived -= OnLog;
@@ -165,9 +175,24 @@ namespace MyVrGame.Story.Tests
             // Additive: a Single load would also unload the test runner's scene (the CLI then loses the run).
             yield return SceneManager.LoadSceneAsync("Persistent", LoadSceneMode.Additive);
 
+            // Start screen: Start pressed (the menu raises StartRequested; GameFlow loads the intro).
+            yield return WaitFor(() => Current == ChapterState.StartScreen && SceneManager.GetSceneByName(ChapterScenes.Start).isLoaded, 20f, "start screen");
+            ScreenFader startFader = InScene<ScreenFader>(SceneManager.GetSceneByName("Persistent"));
+            yield return WaitFor(() => startFader.Alpha < 0.05f, 10f, "start screen faded in");
+            VoidEventChannel startRequested = null;
+#if UNITY_EDITOR
+            startRequested = UnityEditor.AssetDatabase.LoadAssetAtPath<VoidEventChannel>("Assets/_Game/Data/Events/StartRequested.asset");
+#endif
+            Assert.IsNotNull(startRequested, "StartRequested channel missing: run SceneBuilder.BuildAll.");
+            startRequested.Raise();
+
             // Scene 1: the intro plays by itself.
             yield return WatchIntro();
             radio = InScene<FatherRadio>(SceneManager.GetSceneByName("Persistent"));
+            var recorderObject = new GameObject("RadioLineRecorder (test)");
+            SceneManager.MoveGameObjectToScene(recorderObject, SceneManager.GetSceneByName("Persistent"));
+            recorder = recorderObject.AddComponent<RadioLineRecorder>();
+            recorder.Watch(radio);
 
             // Scenes 2–3: row from the start to the jetty.
             yield return WaitFor(() => SceneManager.GetSceneByName(ChapterScenes.Sea).isLoaded, 10f, "Sea1 loaded");
@@ -178,7 +203,43 @@ namespace MyVrGame.Story.Tests
             Transform jetty = InSceneByName(sea, "Jetty");
             Transform bow = InSceneByName(sea, "Bow");
             int linesAtBoat = radio.LinesPlayed;
+            // Goal 2026-12-13: a sensible line order on the sea — no turn-around line while the bow points at the
+            // lighthouse, no idle check-in while the player rows.
+            var seaLines = new System.Text.StringBuilder();
+            var outOfContext = new System.Collections.Generic.List<string>();
+            System.Action<string> onLine = id =>
+            {
+                SeaInput at = director.LastInput;
+                float sinceStroke = director.Tutorial.SecondsSinceStroke;
+                seaLines.Append($"\n  {Time.time:F1} s {id} (bow {at.AngleToLighthouse:F0}° off, {at.DistanceToLighthouse:F0} m, stroke {sinceStroke:F1} s ago)");
+                bool turnAround = id == SeaLineIds.Beat(SeaBeat.TurnAround) || id.StartsWith("hint." + SeaLineIds.TurnAroundContext);
+                if (turnAround && at.AngleToLighthouse <= SeaRules.Default.FacingBackAngle)
+                {
+                    outOfContext.Add($"{id} with the bow {at.AngleToLighthouse:F0}° off the lighthouse");
+                }
+                if (id == RadioIds.CheckIn && sinceStroke < 4f)
+                {
+                    outOfContext.Add($"check-in {sinceStroke:F1} s after a stroke");
+                }
+            };
+            radio.LineStarted += onLine;
+            System.Action<string> onBell = id =>
+            {
+                if (id == SeaLineIds.Beat(SeaBeat.FollowTheBell) && offCourseSince >= 0f && followBellAt < 0f)
+                {
+                    followBellAt = Time.time;
+                }
+            };
+            radio.LineStarted += onBell;
             yield return Row(runner, boat, jetty, bow, director);
+            radio.LineStarted -= onLine;
+            radio.LineStarted -= onBell;
+            // Off-course branch (02-gameplay.md §3, SeaRules: 30° off for 20 s → follow the bell).
+            Assert.GreaterOrEqual(offCourseSince, 0f, "the off-course branch never left the course");
+            Assert.GreaterOrEqual(followBellAt, 0f, "off course for 20 s but the father never said follow the bell");
+            Debug.Log($"CHAPTER off course: follow-the-bell {followBellAt - offCourseSince:F1} s after leaving the course");
+            Debug.Log("CHAPTER sea lines:" + seaLines);
+            Assert.IsEmpty(outOfContext, "out-of-context lines on the sea:" + seaLines);
             Assert.IsTrue(director.Docked, "boat did not dock");
             Assert.AreEqual(TutorialStep.Done, director.Tutorial.Step, "tutorial not completed (grip → straight → turn → praise)");
             // 03-content.md §2 beats: take oars, go straight, turn, praise, listen to the bell — all heard.
@@ -204,10 +265,37 @@ namespace MyVrGame.Story.Tests
             Vector3 standEye = stand + Vector3.up * LampRoomLayout.EyeHeight;
             gateway.SimulateHead(standEye, Quaternion.Euler(0f, LampRoomLayout.StandYaw, 0f));
             int linesBeforePuzzle = radio.LinesPlayed;
+            // Radio-question branch (02-gameplay.md §9): the player holds A and asks for help; the father answers.
+            yield return RadioQuiet();
+            int beforeAsk = radio.LinesPlayed;
+            radio.Ask(Intent.I04PuzzleHelp);
+            yield return WaitFor(() => radio.LinesPlayed > beforeAsk, 10f, "the father answers a puzzle question");
+            Debug.Log($"CHAPTER radio question: I04PuzzleHelp → '{radio.LastLineId}'");
+            yield return RadioQuiet();
             diagnostics = () => $"radio: played {radio.LinesPlayed}, last '{radio.LastLineId}', queued {radio.Queued}, speaking {radio.IsSpeaking}, enabled {radio.isActiveAndEnabled}, hint step '{radio.Hints.Step}' level {radio.Hints.Level}, puzzle hint step {puzzle.Puzzle.HintStep}";
             yield return SolvePuzzle(puzzle);
             diagnostics = null;
             Debug.Log($"CHAPTER puzzle: {radio.LinesPlayed - linesBeforePuzzle} radio lines (check-ins included)");
+            // Scene 4 (16-scene-script.md): the room line after the lamp-room fade, before the wick-out line.
+            int arrive = IndexOf(recorder.Ids, "lamp.arrive");
+            int wickOut = IndexOf(recorder.Ids, "puzzle.wickout");
+            Debug.Log($"CHAPTER scene 4 lines: lamp.arrive #{arrive}, puzzle.wickout #{wickOut}");
+            Assert.GreaterOrEqual(arrive, 0, "lamp.arrive played in the lamp room");
+            Assert.Greater(wickOut, arrive, "lamp.arrive before puzzle.wickout");
+            // Guide cards G02–G09 (06-ui-ux.md) come from the puzzle's own events.
+            var cards = new System.Text.StringBuilder();
+            int puzzleCards = 0;
+            for (int i = 0; i < guides.SeenCount; i++)
+            {
+                string id = guides.SeenCard(i).Id;
+                cards.Append(id).Append(' ');
+                if (string.CompareOrdinal(id, "G02") >= 0 && string.CompareOrdinal(id, "G09") <= 0)
+                {
+                    puzzleCards++;
+                }
+            }
+            Debug.Log($"CHAPTER guide cards seen: {cards}");
+            Assert.GreaterOrEqual(puzzleCards, 1, "the puzzle raised at least one of G02–G09");
             yield return WaitFor(() => Current == ChapterState.LightOn, 10f, "puzzle → light");
 
             // Scenes 5–7: light sequence, find the box, wind it.
@@ -233,25 +321,33 @@ namespace MyVrGame.Story.Tests
             Assert.IsTrue(present.activeInHierarchy, "lamp room hidden at the Memory broadcast, before the fade");
             yield return WaitFor(() => SceneManager.GetSceneByName(ChapterScenes.Memory).isLoaded, 15f, "memory overlay loaded");
             memoryShown = Time.time;
+            memoryLength = InScene<Video360Player>(SceneManager.GetSceneByName(ChapterScenes.Memory)).Length;
+            Assert.GreaterOrEqual(memoryLength, 15f, "memory timeline at least 15 s (03-content.md)");
             yield return null;
             Assert.IsFalse(present.activeInHierarchy, "lamp room still shown while the memory plays (15-video-360: present-day geometry hidden)");
             Assert.IsTrue(body.Frozen, "walking not frozen while the room (and its floor) is hidden");
             Assert.Greater(body.transform.position.y, -0.1f, "the body fell through the hidden floor");
             yield return WaitFor(() => Current == ChapterState.Ending, 40f, "memory → ending");
+            // GameFlow applies Ending behind the fade, once the memory overlay is gone (ChapterStateApplied): until
+            // then the room is still hidden and walking stays frozen by design. Fade 0.5 s + unload: 5 s is ample.
+            yield return WaitFor(() => present.activeInHierarchy, 5f, "lamp room shown again after the memory");
             Assert.IsFalse(body.Frozen, "walking still frozen after the memory");
             Assert.Greater(body.transform.position.y, -0.1f, "the body fell during the memory");
             yield return WaitFor(() => Current == ChapterState.Title, 45f, "ending → title");
+            // Credits (≤ 15 s), then the fade back to the start screen.
+            yield return WaitFor(() => Current == ChapterState.StartScreen, 25f, "title → credits → start screen");
+            yield return WaitFor(() => SceneManager.GetSceneByName(ChapterScenes.Start).isLoaded, 10f, "start screen loaded again");
 
             AssertRun();
         }
 
         /// <summary>
         /// Waits for the end of the intro cut scene while checking comfort (07-comfort.md, 16-scene-script.md scene 1):
-        /// the rig only jumps between viewpoints while the screen is black, and the intro cuts at least twice.
+        /// the rig only jumps between viewpoints while the screen is black, and the intro cuts exactly twice.
         /// </summary>
         private IEnumerator WatchIntro()
         {
-            Scene persistent = SceneManager.GetSceneByName("Persistent");
+            Scene persistent = InScenePersistent();
             RigFollower rig = null;
             ScreenFader fader = null;
             foreach (GameObject root in persistent.GetRootGameObjects())
@@ -296,13 +392,15 @@ namespace MyVrGame.Story.Tests
             Assert.AreEqual(2, cuts, "the intro shows the porch, the room and the crack: exactly 2 cuts, both in black");
         }
 
+        private static Scene InScenePersistent() => SceneManager.GetSceneByName("Persistent");
+
         private void AssertRun()
         {
             ChapterState[] order =
             {
-                ChapterState.Intro, ChapterState.IntoBoat, ChapterState.RowToLighthouse, ChapterState.Docking,
+                ChapterState.StartScreen, ChapterState.Intro, ChapterState.IntoBoat, ChapterState.RowToLighthouse, ChapterState.Docking,
                 ChapterState.Puzzle, ChapterState.LightOn, ChapterState.FindKeepsake, ChapterState.Keepsake,
-                ChapterState.Memory, ChapterState.Ending, ChapterState.Title,
+                ChapterState.Memory, ChapterState.Ending, ChapterState.Title, ChapterState.StartScreen,
             };
             var log = new StringBuilder("CHAPTER run (game seconds)\n");
             for (int i = 0; i < states.Count; i++)
@@ -325,18 +423,20 @@ namespace MyVrGame.Story.Tests
             // the upper bound is checked here. The lower bound needs a human playtest (11-open-questions.md).
             Band(failures, "into the boat (tutorial, prompt player)", Span(ChapterState.IntoBoat), 0f, 45f);
             Band(failures, "puzzle", Span(ChapterState.Puzzle), 120f, 180f);
-            Band(failures, "crossing (tutorial end → dock)", Span(ChapterState.RowToLighthouse), 60f, 90f);
+            // 60–90 s crossing + the off-course branch (20 s off course before the father speaks, then the way back).
+            Band(failures, "crossing (tutorial end → dock, with the off-course branch)", Span(ChapterState.RowToLighthouse), 60f, 140f);
             Band(failures, "dock", Span(ChapterState.Docking), 0f, 10f);
             Band(failures, "light", Span(ChapterState.LightOn), 15f, 20f);
             // Keepsake: from the box being seen to the memory on screen (key turn + ~5 s of the tune + the fade).
             float memoryEntered = Entered(ChapterState.Memory);
             Band(failures, "keepsake (seen → memory shown)", memoryShown - Entered(ChapterState.Keepsake), 0f, 30f);
             Band(failures, "tune before the memory", memoryShown - memoryEntered, 4.5f, 7f);
-            // 15 s of memory + its fade back (0.5 s chapter fade).
-            Band(failures, "memory (overlay shown → ending)", Entered(ChapterState.Ending) - memoryShown, 14.5f, 16.5f);
+            // The memory lasts max(15 s, narration + 2 s) (decision log 2026-12-14: never cut the father off) + its fade back.
+            Band(failures, "memory (overlay shown → ending)", Entered(ChapterState.Ending) - memoryShown, memoryLength - 0.5f, memoryLength + 1.5f);
             Band(failures, "ending", Span(ChapterState.Ending), 28f, 32f);
+            Band(failures, "credits (title → start screen)", Span(ChapterState.Title), ChapterTimelines.CreditsSeconds, 15f + 1.5f);
             // 16-scene-script.md total ≈ 5.75–8.5 min (6–8.5 min less the 13 s cut from the intro, user decision 2026-12-12).
-            Band(failures, "total (intro → title)", Entered(ChapterState.Title) - Entered(ChapterState.Intro), 345f, 510f);
+            Band(failures, "total (intro → credits → start)", LastEntered(ChapterState.StartScreen) - Entered(ChapterState.Intro), 345f, 510f);
             Debug.Log("CHAPTER bands\n" + failures);
             Assert.IsFalse(failures.ToString().Contains("FAIL"), failures.ToString());
         }
@@ -344,6 +444,18 @@ namespace MyVrGame.Story.Tests
         private float Entered(ChapterState state)
         {
             for (int i = 0; i < states.Count; i++)
+            {
+                if (states[i].Key == state)
+                {
+                    return states[i].Value;
+                }
+            }
+            return -1f;
+        }
+
+        private float LastEntered(ChapterState state)
+        {
+            for (int i = states.Count - 1; i >= 0; i--)
             {
                 if (states[i].Key == state)
                 {
@@ -462,6 +574,29 @@ namespace MyVrGame.Story.Tests
                         turned = Mathf.Abs(Mathf.DeltaAngle(startHeading, boat.Heading)) >= 35f;
                         runner.Play(turned ? RowingStrokeKind.Normal : RowingStrokeKind.Pivot, BoatSide.Right);
                     }
+                    else if (director.Tutorial.IsFinished && followBellAt < 0f && distance > 45f)
+                    {
+                        // Off-course branch: pivot away until the bow is 50° off the lighthouse, then wait there
+                        // (the player looks around) until the father says follow the bell; then steer back as usual.
+                        if (director.LastInput.AngleToLighthouse < 50f && offCourseSince < 0f)
+                        {
+                            runner.Play(RowingStrokeKind.Pivot, BoatSide.Left);
+                        }
+                        else
+                        {
+                            if (offCourseSince < 0f)
+                            {
+                                offCourseSince = Time.time;
+                            }
+                            Assert.Less(Time.time - offCourseSince, 45f, "off course for 45 s without follow-the-bell");
+                            if (runner.Playing)
+                            {
+                                runner.Stop();
+                            }
+                            yield return null;
+                            continue;
+                        }
+                    }
                     // Near the jetty a small side offset is a big angle: steer only on large errors there, or the
                     // pivots alternate in place (seen: 4 min of pivots 6 m from the tip).
                     else if (Mathf.Abs(angle) > (distance < 20f ? 35f : 12f))
@@ -529,6 +664,22 @@ namespace MyVrGame.Story.Tests
         }
 
         private FatherRadio radio;
+        private RadioLineRecorder recorder;
+
+        private static int IndexOf(System.Collections.Generic.IReadOnlyList<string> ids, string id)
+        {
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+        private float offCourseSince = -1f;
+        private float followBellAt = -1f;
+        private float memoryLength;
 
         private bool Busy() => radio.IsSpeaking || radio.Queued > 0;
 

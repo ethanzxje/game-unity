@@ -15,6 +15,9 @@ namespace MyVrGame.Core.Flow
         /// <summary>The jump effect's fade to black, s (02-gameplay.md §4 "Jump fade to black").</summary>
         public const float JumpFadeSeconds = 0.5f;
 
+        /// <summary>Fade from the credits back to the start screen, s (slower than a chapter change: the demo ends).</summary>
+        public const float CreditsFadeSeconds = 1f;
+
         /// <summary>Tune plays this long after the key's full turn before the memory fades in, s (02-gameplay.md §6).</summary>
         public const float MemoryDelaySeconds = 5f;
 
@@ -66,6 +69,7 @@ namespace MyVrGame.Core.Flow
         {
             switch (sceneName)
             {
+                case ChapterScenes.Start: return ChapterState.StartScreen;
                 case ChapterScenes.Intro: return ChapterState.Intro;
                 case ChapterScenes.Sea: return ChapterState.IntoBoat;
                 case ChapterScenes.LampRoom: return ChapterState.Puzzle;
@@ -83,7 +87,7 @@ namespace MyVrGame.Core.Flow
             if (string.IsNullOrEmpty(openScene))
             {
                 runs = true;
-                return ChapterState.Intro;
+                return ChapterState.StartScreen;
             }
             ChapterState entry = EntryStateFor(openScene);
             runs = entry != ChapterState.None;
@@ -102,6 +106,8 @@ namespace MyVrGame.Core.Flow
             switch (state)
             {
                 case ChapterState.None when signal == ChapterSignal.Start:
+                    return Go(ChapterState.StartScreen, SceneAction.Load, ChapterScenes.Start, ChapterFadeSeconds, 0f);
+                case ChapterState.StartScreen when signal == ChapterSignal.StartPressed:
                     return Go(ChapterState.Intro, SceneAction.Load, ChapterScenes.Intro, ChapterFadeSeconds, 0f);
                 case ChapterState.Intro when signal == ChapterSignal.IntroFinished:
                     // 15-video-360.md: the intro ends on the jump into the boat (0.5 s fade).
@@ -126,6 +132,23 @@ namespace MyVrGame.Core.Flow
                     return Go(ChapterState.Ending, SceneAction.PopOverlay, null, ChapterFadeSeconds, 0f);
                 case ChapterState.Ending when signal == ChapterSignal.EndingFinished:
                     return Go(ChapterState.Title, SceneAction.None, null, 0f, 0f);
+                case ChapterState.Title when signal == ChapterSignal.CreditsFinished:
+                    // Goal 2026-12-13: after the title and the credits, fade back to the start screen (one unbroken run).
+                    return Go(ChapterState.StartScreen, SceneAction.Load, ChapterScenes.Start, CreditsFadeSeconds, 0f);
+                case ChapterState.Intro when signal == ChapterSignal.NewJourney:
+                case ChapterState.IntoBoat when signal == ChapterSignal.NewJourney:
+                case ChapterState.RowToLighthouse when signal == ChapterSignal.NewJourney:
+                case ChapterState.Docking when signal == ChapterSignal.NewJourney:
+                case ChapterState.Puzzle when signal == ChapterSignal.NewJourney:
+                case ChapterState.LightOn when signal == ChapterSignal.NewJourney:
+                case ChapterState.FindKeepsake when signal == ChapterSignal.NewJourney:
+                case ChapterState.Keepsake when signal == ChapterSignal.NewJourney:
+                case ChapterState.Memory when signal == ChapterSignal.NewJourney:
+                case ChapterState.Ending when signal == ChapterSignal.NewJourney:
+                case ChapterState.Title when signal == ChapterSignal.NewJourney:
+                    // Pause menu → New Journey (review 2026-12-14): through the chapter, not around it, so the state
+                    // machine and the scene stay in step; the load unloads the memory overlay too.
+                    return Go(ChapterState.StartScreen, SceneAction.Load, ChapterScenes.Start, ChapterFadeSeconds, 0f);
                 default:
                     return default;
             }
