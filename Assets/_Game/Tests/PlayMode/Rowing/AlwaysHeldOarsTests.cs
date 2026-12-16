@@ -124,25 +124,36 @@ namespace MyVrGame.Rowing.Tests
         }
 
         [Test]
-        public void HandHoldingAnOar_IsNotDrawn_ReleasedHandIsDrawnAgain_NeverPinned()
+        public void OarGrip_UsesOnlyItsOwnHandleAndClearsWhenTheTrackedHandLetsGo()
         {
-            // User 2026-12-12: "no virtual hand while rowing" — the hand that holds an oar is hidden (no hand on the
-            // handle, no ghost); a hand that lets go is drawn again at its tracked pose.
-            OarGeometry right = rig.Oars.Geometry(Hand.Right);
-            Vector3 target = OarMath.HandlePoint(right, 0.2f, -0.1f);
-            Run(1f, () =>
+            Vector3 left = OarMath.HandlePoint(rig.Oars.Geometry(Hand.Left),.22f,-.11f);
+            Vector3 right = OarMath.HandlePoint(rig.Oars.Geometry(Hand.Right),.2f,-.1f);
+            Run(1f,() =>
             {
-                PlaceInBoat(Hand.Left, OarMath.HandlePoint(rig.Oars.Geometry(Hand.Left), 0.2f, -0.1f), 0f);
-                PlaceInBoat(Hand.Right, target);
+                PlaceInBoat(Hand.Left,left,0f);
+                PlaceInBoat(Hand.Right,right);
             });
             rig.Oars.ApplyHandVisuals();
-            Assert.IsTrue(gateway.IsVisualHidden(Hand.Right), "right hand grips its oar: not drawn");
-            Assert.IsFalse(gateway.IsVisualHidden(Hand.Left), "left hand does not grip: drawn");
-            Assert.IsFalse(gateway.TryGetVisualAttach(Hand.Right, out _), "no hand pinned on the handle");
+            Assert.IsFalse(gateway.TryGetOarGrip(Hand.Left,out _),"the open left hand cannot stick to either handle");
+            Assert.IsTrue(gateway.TryGetOarGrip(Hand.Right,out Pose socket));
+            Transform shaft = rig.Oars.Oar(Hand.Right).transform;
+            Assert.That(Vector3.Distance(socket.position,shaft.TransformPoint(0f,rig.Oars.Geometry(Hand.Right).Inboard,0f)),
+                Is.LessThan(.0005f),"visual grip centre is the exact drawn handle");
+            Assert.That(Vector3.Dot(socket.rotation*Vector3.right,shaft.up),Is.LessThan(-.999f),
+                "the right wrist spans the cylinder instead of meeting it end-on");
+            Assert.IsFalse(gateway.TryGetVisualAttach(Hand.Right,out _),"rowing does not steal puzzle palm ownership");
 
-            Run(1f, () => PlaceInBoat(Hand.Right, target, 0f));
+            Run(1f,() =>
+            {
+                PlaceInBoat(Hand.Right,right,0f);
+                PlaceInBoat(Hand.Left,left);
+            });
             rig.Oars.ApplyHandVisuals();
-            Assert.IsFalse(gateway.IsVisualHidden(Hand.Right), "Grip released: the hand is drawn again");
+            Assert.IsFalse(gateway.TryGetOarGrip(Hand.Right,out _));
+            Assert.IsTrue(gateway.TryGetOarGrip(Hand.Left,out socket));
+            shaft=rig.Oars.Oar(Hand.Left).transform;
+            Assert.That(Vector3.Dot(socket.rotation*Vector3.right,shaft.up),Is.GreaterThan(.999f),
+                "the left wrist is mirrored correctly on its own side");
         }
 
         [Test]

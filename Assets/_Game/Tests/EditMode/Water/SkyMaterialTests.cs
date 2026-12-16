@@ -74,7 +74,8 @@ namespace MyVrGame.Water.Tests
         }
 
         // RowingGame's sunset (user request 2026-12-12): the photo cloud layer is the Sunset HDRI on the Quest import
-        // RowingGame used (cube, no mips, <= 1024 per face, ASTC 6x6 on Android).
+        // (cube, no mips, <= 1024 per face). ASTC 4x4 on Android since the world look pass (2026-12-15): 6x6 on RGBM
+        // showed blocks in the clouds; 4x4 = 1 B/texel, 6 MB per cube, one cube loaded per scene.
         [Test]
         public void PhotoClouds_UseTheSunsetHdri_WithinTheQuestBudget()
         {
@@ -88,7 +89,7 @@ namespace MyVrGame.Water.Tests
             TextureImporterPlatformSettings android = ti.GetPlatformTextureSettings("Android");
             Assert.IsTrue(android.overridden);
             Assert.LessOrEqual(android.maxTextureSize, 1024);
-            Assert.AreEqual(TextureImporterFormat.ASTC_6x6, android.format);
+            Assert.AreEqual(TextureImporterFormat.ASTC_4x4, android.format);
         }
     }
 }

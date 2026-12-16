@@ -83,11 +83,11 @@ PrefabInstance:
     - target: {fileID: -1561802403968792712, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: e78435e74478a88a18e4478b6865fa5d, type: 2}
+      objectReference: {fileID: 2100000, guid: 4bee1129363d94711821d97ab3a8c280, type: 2}
     - target: {fileID: 320265877310567395, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: e78435e74478a88a18e4478b6865fa5d, type: 2}
+      objectReference: {fileID: 2100000, guid: 4bee1129363d94711821d97ab3a8c280, type: 2}
     - target: {fileID: 919132149155446097, guid: cdf7dd0ddc1924e428f9029a88ae57d4, type: 3}
       propertyPath: m_Name
       value: SeaRocks_A_Model

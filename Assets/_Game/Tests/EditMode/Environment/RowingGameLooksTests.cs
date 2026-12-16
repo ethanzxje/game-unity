@@ -155,7 +155,9 @@ namespace MyVrGame.Environment.Tests
             TextureImporterPlatformSettings android = ti.GetPlatformTextureSettings("Android");
             Assert.IsTrue(android.overridden);
             Assert.LessOrEqual(android.maxTextureSize, 1024);
-            Assert.AreEqual(TextureImporterFormat.ASTC_6x6, android.format);
+            // ASTC 4x4 since the world look pass (2026-12-15, SkyBuilder.PhotoCloudCube): 6x6 on RGBM showed blocks in the
+            // clouds; 6 MB per cube, one cloud cube loaded per scene.
+            Assert.AreEqual(TextureImporterFormat.ASTC_4x4, android.format);
         }
 
         [Test]

@@ -35,6 +35,7 @@ namespace MyVrGame.EditorTools.Builders
         {
             BuilderUtil.RefuseDirtyScenes();
             var log = new StringBuilder();
+            RenderQualityBuilder.Build(log);
             RigBuilder.Build(log);
             ArtImportBuilder.Build(log);
             MenuBuilder.Build(log);
@@ -50,6 +51,8 @@ namespace MyVrGame.EditorTools.Builders
             BuildPersistent(log);
             // Every source of the built scenes and the boat prefab into its mixer group (05-audio.md Mix).
             AudioMixBuilder.RouteAll(log);
+            // Last: bakes the finished interiors (Intro, LampRoom); any later scene change would need a new bake.
+            LightBakeBuilder.BuildAll(log);
             UpdateBuildList(log);
             AssetDatabase.SaveAssets();
             return log.ToString();

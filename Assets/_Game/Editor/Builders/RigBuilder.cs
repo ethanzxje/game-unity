@@ -45,6 +45,7 @@ namespace MyVrGame.EditorTools.Builders
         /// <summary>Build (or rebuild) the rig prefab and return its asset.</summary>
         public static GameObject Build(StringBuilder log)
         {
+            PlayerRowingVisualBuilder.ImportModels();
             var ovrPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OvrCameraRigPrefab);
             if (ovrPrefab == null)
             {

@@ -1,3 +1,4 @@
+using MyVrGame.EditorTools.Builders;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -104,5 +105,59 @@ namespace MyVrGame.Environment.Tests
             Assert.That(s.SunIntensity, Is.InRange(0.05f, 1.3f));
             Assert.IsNotNull(Load("Sunset").Reflection, "reflection not baked (run the scene builder)");
         }
+
+        // World look pass (04-art-direction.md "Mood per time of day", user 2026-12-15): Sea1 keeps the Sunset sky but is
+        // colder before lighthouse 1 is lit — same sun and photo clouds, a violet-mixed horizon (= fog colour), cooler
+        // ambient, fog 50-300 m so far rocks and lighthouses sit in mist.
+        [Test]
+        public void SunsetCool_IsTheSunsetSky_ColderAndMistier()
+        {
+            EnvironmentState warm = Load("Sunset").Values;
+            EnvironmentState cool = Load("SunsetCool").Values;
+            Assert.AreEqual(1f, cool.CloudPhoto, "the same HDRI cloud layer");
+            Assert.AreEqual(warm.SunElevation, cool.SunElevation, 0.01f, "same sun (the mirror puzzle needs it)");
+            Assert.AreEqual(warm.SunAzimuth, cool.SunAzimuth, 0.01f);
+            Assert.AreEqual(warm.CloudYaw, cool.CloudYaw, 0.01f);
+            Assert.Less(Warmth(cool.SkyHorizon), Warmth(warm.SkyHorizon), "horizon / fog colour colder");
+            Assert.Less(Warmth(cool.AmbientEquator), Warmth(warm.AmbientEquator), "ambient colder");
+            Assert.Less(Warmth(cool.CloudLit), Warmth(warm.CloudLit), "clouds colder");
+            Assert.AreEqual(50f, cool.FogStart, 0.01f);
+            Assert.AreEqual(300f, cool.FogEnd, 0.01f);
+            Assert.That(cool.SunIntensity, Is.InRange(0.05f, 1.3f));
+            Assert.IsNotNull(Load("SunsetCool").Reflection, "reflection not baked (run the scene builder)");
+        }
+
+        [Test]
+        public void ReferenceCoastUsesSeparatelyBakedDawnAndSharesTheRealGallerySun()
+        {
+            const string presets="Assets/_Game/Data/Environment/TOD_";
+            const string seaName=ReferenceCoastBuilder.SeaPreset, galleryName=ReferenceCoastBuilder.GalleryPreset;
+            string sea=System.IO.File.ReadAllText("Assets/_Game/Scenes/Sea1.unity");
+            string gallery=System.IO.File.ReadAllText("Assets/_Game/Scenes/LampRoom.unity");
+            StringAssert.Contains(AssetDatabase.AssetPathToGUID(presets+seaName+".asset"),sea);
+            StringAssert.Contains(AssetDatabase.AssetPathToGUID(presets+galleryName+".asset"),gallery);
+            foreach(string older in new[]{"Sea1MoonlitCoast","Sea1GoldenDawn","Sea1CoastalSunset"})
+                StringAssert.DoesNotContain(AssetDatabase.AssetPathToGUID(presets+older+".asset"),sea);
+            var coast=Load(seaName);
+            var room=Load(galleryName);
+            Assert.IsNotNull(coast.Reflection);
+            Assert.IsNotNull(room.Reflection);
+            Assert.AreNotSame(coast.Reflection,room.Reflection);
+            foreach(string older in new[]{"Sea1MoonlitCoast","Sea1GoldenDawn","Sea1CoastalSunset"})
+                Assert.AreNotSame(Load(older).Reflection,coast.Reflection);
+            Assert.IsFalse(coast.Values.UsesPhotoClouds || room.Values.UsesPhotoClouds);
+            Assert.AreEqual(0f,coast.Values.Stars);
+            Assert.AreEqual(0f,room.Values.Stars);
+            Assert.IsFalse(coast.Values.ShowsMoonDisc || room.Values.ShowsMoonDisc);
+            Assert.Greater(coast.Values.SkyTop.b,coast.Values.SkyTop.r+.25f,"rich blue-violet above the sunrise");
+            Assert.Greater(coast.Values.SunLightColor.g,coast.Values.SunLightColor.b+.17f,"gold dawn light");
+            Assert.AreEqual(12.5f,room.Values.SunElevation,.001f,"the exact previously verified incident angle");
+            Assert.AreEqual(270f,room.Values.SunAzimuth,.001f,"the incident ray still comes through the real gallery window");
+            Vector3 mapped=Quaternion.Euler(0f,112.5f,0f)*SunMath.TowardSun(room.Values.SunElevation,room.Values.SunAzimuth);
+            Assert.That(Vector3.Angle(mapped,SunMath.TowardSun(coast.Values.SunElevation,coast.Values.SunAzimuth)),Is.LessThan(.07f));
+        }
+
+        /// <summary>Red minus blue: higher = warmer.</summary>
+        private static float Warmth(Color c) => c.r - c.b;
     }
 }

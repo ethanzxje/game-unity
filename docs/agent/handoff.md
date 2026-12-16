@@ -1,6 +1,165 @@
 # Handoff
 
+## Mac 2026-12-16 — Research-driven Sea1 water optics replacement
+
+- `Sea1Pelagic.shader` is now the Sea1 material, not a small alteration to the old coast variant. Range 0.49 m at a
+  sampled submerged shelf, 1.79 m by the start, 26 m offshore; authored shelf/bed map from 8,790 coastline
+  intersections plus 67,197 rock source triangles. Two Snell-based bottom lookups only in nearby shallows,
+  color absorption along the path, rough Fresnel and 64-pixel off-axis harbor cubemaps. No SSR, URP depth/opaque
+  texture, realtime probes, or FFT. Boat control, contacts, 35,137-triangle water mesh, island/wood, and radio unchanged.
+- 8 Sea1 EditMode + 7 CPU/HLSL parity tests passed, and 8 same-angle Simulator images at t=12 passed with no console
+  errors. S12 shows a distinct bottom; S11 has shallow-to-deep and shore reflections; S13 no longer has dark grazing tears.
+  Highest estimated peak of tested views 139,787 (S2). This is not GPU timing, Quest stereo or 72 Hz acceptance.
+- Technical rationale and references: [sea1-pelagic-research.md](sea1-pelagic-research.md).
+  Verified captures index: [sea1-pelagic](../captures/sea1-pelagic/README.md).
+  The new source is uncommitted; no device install/deploy. Previously verified alternate APKs remain unchanged.
+
+## Mac 2026-12-16 — The house sits on an island; solid pier and stone pass
+
+- New keeper island (`Art/blender/keeper_home_island.py`, 43,612 / 12,412 / 4,272 triangles) and retaining terrace
+  under the actual house. In Sea1 only the house moves 2.5 m inland and 1.20 m up, with seven 0.183-m stone rises,
+  a timber rail and a level landing meeting the old prefab ramp. Scene-local steps add eight walk surfaces; no new
+  terrain colliders in the rowing channel. The Intro house, jetty anchors, bell, boat/control/renderer water and radio remain.
+- Both pier decks are now 92-mm closed, capped and beveled plank sections, never a planar proxy/one-sided distant slab.
+  `Art/blender/solid_pier.py` deliberately does not edit the pre-existing `sea1_props.py` and asserts closed
+  manifold source shells. Near and far prefabs additionally test visible undersides and end grain in Unity.
+- `Sea1Slate.shader` combines triplanar grain from one 1024 local photo (Poly Haven `rock_face_03`, CC0),
+  restrained color at the scale of bedding/joints, grain-derived relief and a darker wet band. Scope: Sea1 rock instances
+  only, shared prefab atlases untouched. The Unity integration required an explicit synchronous shader import; this was
+  verified by reviewing the replacement images after two failed interim material previews.
+- Before/new image index: `docs/captures/sea1-home-island/README.md`. Five same-pose screenshots and zero console
+  errors; after 7 Sea1 tests + 11 Jetty tests. Highest estimated triangles in those five views: 139,787 (S2, 610,213
+  below the nominal ceiling); S6 104,845. Headset timing, comfort and stereo are pending (no adb device).
+- The previous independent APK is preserved: `Builds/android/TheSevenLights-Sea1-Realism-2026-12-16.apk`
+  (202 MiB, signed package verified). The newer local build is
+  `Builds/android/home-island-2026-12-16/TheSevenLights-HomeIsland-Wood-Slate-2026-12-16.apk`
+  (212,714,171 bytes, v2 signature and archive integrity checked). The older package hashes match their pre-build values.
+  Neither the newer nor either older APK was installed, released or used for a headset measurement in this pass.
+
+## Mac 2026-12-16 — Sea1 realism revision after direct visual feedback (working tree)
+
+- The first revision was too subtle. In the same saved S2/S6/S5 poses, with the expected active sunset, I isolated the
+  bright stripes: S2 no-sun-glint matches S2 baseline byte for byte, while removing reflection removes the bright comb
+  and leaves only weaker wave-normal stripes. Source and evidence: \`Water.shader\` Sea1-only coast variant,
+  \`docs/captures/sea1-sea-art-v2/diagnostic/\`.
+- The latest water uses a broad horizon-safe sky reflection with one cubemap tap, separate nonparallel visual wave
+  scales, roughness transfer, and a local wash/contact-darkening strip baked from 8,863 intersections. CPU wave geometry,
+  rowing feedback and controls do not change. The camera, time-of-day preset, and current-lane decision stay the same.
+- New visible ledges: \`Art/blender/sea1_headlands.py\` exports HomeWavecutHeadland (26,352/9,312/2,976 triangles)
+  and KeeperSeawardShelf (32,940/11,640/3,720). A second pass lowered the central shelf to keep the lighthouse entrance
+  readable and drew the home headland away from the dock. Scene-only siding, timber and glass finishes have a small
+  textured sky fill without a second light or edits to the Intro prefab. No collision geometry was added.
+- \`Sea1WorldTests\` 7 PASS, lint/docs/game console 0 errors. Final capture fixed only the water render clock to 12 s
+  at \`docs/captures/sea1-sea-art-v2/final/\`; the diagnostic toggles froze within each comparison, not with a logged exact
+  match to the final wave phase. XR Simulator does not certify right-eye presentation, animation, APK behavior or
+  device frame time. APK generation/Quest acceptance are separate; no install or release is authorized.
+
+## Mac 2026-12-16 — Chapter 1 graphics pilot (working tree, not committed)
+
+- Paddle effects are tied to world-space blade/wave contact: quiet ballistic entry droplets, an oriented pull wake in the
+  existing ripple batch, and brief drips from the wet edge. No physics, control, haptic, audio, or radio change. VFX-only
+  milestone: `VERIFY OK --playmode`, EditMode **985**, PlayMode **90 + 1 existing inconclusive**, XR visibility **7**,
+  oars-in-hands **12**. New tests cover blade/plane contact and ballistic lifetime.
+- Sea1 gets its own water material, using the SunsetCool scene reflection. The builder measures the actual exposed
+  coast geometry into a local 1024-pixel contact mask and transfers unresolved distant detail to roughness. No currents
+  or ocean floor restored. No changes to wave phase or contact physics. Before/after XR: `docs/captures/world-look/after/Sea1`
+  and `docs/captures/sea1-docking-pilot/after-water`. Tests and XR for coast/POV/room are filed in the same pilot folder.
+- Separate Blender scripts in `Art/blender/`: `keeper_coast.py`, `keeper_terrace.py`, `jetty_joinery.py`,
+  `table_joinery.py`, `boat_pov.py`, and `keeper_memory.py`. They keep the existing prop originals and texture
+  atlases. LampRoom tables keep their footprints and top colliders; the Intro desk attaches the old center rail to its
+  left legs. Boat legs/boots are visual-only while seated; sleeves follow visible, valid Meta wrists and still hide
+  when the hands are hidden to hold the oars. The current train of captures is XR Simulator only.
+- LampRoom puzzle rays use narrow, soft shells; instructions move above-left of the manipulation area. Guide text,
+  timeouts, puzzle state, fades, lens geometry and radio remain the same. The actual 3840 × 1920 Blender still now
+  replaces the empty Memory360 fallback. No `memory_360.mp4` was installed or rendered and the existing narration stays.
+- The 750k visible-triangle ceiling is not a target to fill with arbitrary subdivisions. The editor command
+  `tools/scenarios/sea1-graphics-budget.sh` estimates camera-frustum union after predicted LOD, counting each renderer
+  once; the XR profiler's submitted triangles are a separate counter. The 8-view Simulator run peaked at **104,753**
+  on S2_Jetty (17,012 coast, 52,604 world, 35,137 water), with **645,247** below the geometry ceiling. This is not a
+  device or peak-frame guarantee; see `docs/captures/sea1-docking-pilot/mesh-budget.tsv` for per-view and per-category counts.
+  The mandatory Quest 3/3S A/B at 72 Hz (GPU time, stale frames, 15 min thermals, stereo water/reflections and sleeve
+  comfort) is **PENDING Quest**: no headset on adb.
+  Keep the tier and render scale unchanged until that measurement. Do not stage or commit without the owner's request.
+- Scope still open: animated Memory360 video; broad Intro/LampRoom materials and lighting; geometry revisions for the
+  central tower/lantern, Fresnel puzzle pieces and the boat/oars (reused here); full-chapter geometry sweeps beyond
+  Sea1. A full body and high-density visual tier were not added. The radio remains out of scope.
+
 Updated: 2026-12-13 · machine: mac (+quest on adb) · branch: feat/radio-voice-tools
+
+## Mac 2026-12-15 — World look pass (plan approved by the user; NOT committed)
+- Plan: `/Users/ethan/.claude/plans/h-y-nghi-n-c-u-c-ch-glistening-lagoon-of-1710ea65-2dd0-41ad-af2a-60c8d0771156.md`
+  (steps 0 standard+baseline → 1 sky/light → 2 water → 3 Blender redraws → 4 VR layout → 5 close). User answers: art bible =
+  open sea + lighthouses; every model may be redrawn (team originals kept); Sea1 = Sunset but colder.
+- Done step 0: `04-art-direction.md` rewritten (style, "World scale (VR)", palette, SunsetCool row, asset rows, "Chapter 1
+  views"); decision log row 2026-12-15. New views Sea1 S3–S6, LampRoom L5. Baseline `docs/captures/world-look/before/`;
+  art-reviewer 4–6/10. User approved the A/B/C model list: A = home island (missing), sea rocks + reef, both jetties,
+  lamp-room wall/floor rust texture, big Fresnel lens + spare pieces; B = islet base, lighthouse stripes, flat plinths
+  (mirror/keepsake stands), intro wall boards/pillar; C = radio, smoke, bow planks.
+- Done step 1 (sky): preset `SunsetCool` (TimeOfDayBuilder, Sea1 uses it; tests TimeOfDayPresetTests), photo cloud cube
+  ASTC 6×6 → 4×4 (SkyBuilder.PhotoCloudCube; SkyMaterialTests). Captures `world-look/step1/Sea1`.
+- Deferred: URP MSAA 4→2 / shadow 50→25 m (no builder owns the RP asset; decide after a Quest measurement); lightmap bake
+  of Intro/LampRoom after the models are final.
+- Gotchas: Intro_Crack capture is black because the 35 s intro timeline ends during capture (camera.png shows Sea1) —
+  pause the intro for after-captures. Partial builder runs must end with `AudioMixBuilder.RouteAll` (memory).
+- No Quest on adb: every 72 Hz / GPU ms check is PENDING Quest.
+- Step 2 water: glint kept (user-tuned 2026-12-12, test-guarded); waterline contact is baked into the rock texture instead
+  of a Sea1 shore mask. Lamp-room sea plane still B.
+- Step 3 (A) rocks DONE: `Art/blender/sea_rocks.py` v2 → SeaRocks_A/B/C + Reef (Reef moved out of sea1_props.py),
+  shared baked material `SR_Rock` (Quest3ArtBuilder: SeaRockTextures, PlaceProp(Material)); reef ≤ 0.75 m and within 4 m
+  of its centre (existing gameplay tests); S3_Midway view moved to 45 m so the reef is in frame. Tests:
+  OwnPropsPrefabTests.SeaRocksAndReef_ShareTheBakedSeaStone_WithinBudget; photo HDRIs 4×4 in RowingGameLooksTests;
+  texture count 192. VERIFY OK (EditMode 950) after BuildAll. Captures `world-look/step3c/Sea1`.
+- Step 3 (A) jetties + home DONE: sea1_props.py build_jetty adds fascia boards, a tip ladder, a bell post; build_bell
+  (LH_Iron, Quest3ArtBuilder.BuildJetty assigns it); Sea1Builder.BellOnJetty puts SFX_Bell in the bell. Home "island" =
+  the father's WoodHouse (stilt house of the Intro) at the home jetty root (Sea1Builder.BuildHomeHouse, lights off).
+  Tests: Quest3ArtPrefabTests.Jetties_HaveATipLadder_TheLighthouseOneAnIronBell, Sea1WorldTests. VERIFY OK (EditMode 952).
+  Captures `world-look/step3d/Sea1` (S1 75 draw calls / 134 k tris). STOP POINT 2: show the user Sea1 before/after.
+- User 2026-12-15 /goal "finish the whole plan" (= OK past stop point 2). User review: "rocks not realistic; side on from the
+  jetty a cluster reads as one piece" → sea_rocks.py v3 (sculpted HIGH → decimated LOW, baked selected-to-active; platform +
+  scree; IslandRim outcrops round the lighthouse islet in Beacon prefab, SR_Rock, MeshCollider). Captures `world-look/step3f/Sea1`.
+- Lamp room A DONE: rust strength per pack in weather_textures.py (RUST LampRoom 0.4, dull brown; test
+  LampRoomWallsAndFloor_HaveNoOrangeRustBlotches), LR_LensGlass / FL_Glass dark grey-green metallic 0.72/0.65 (test
+  LensGlass_IsDarkGreyGreen_Reflective). B plinths DONE: Art/blender/pedestal.py → Pedestal.prefab, LampRoomBuilder.Pedestal
+  (mesh hand surface; FurnitureColliders no longer lists the *StandTop boxes). Captures `world-look/step3e/LampRoom`.
+  VERIFY OK (EditMode 958).
+- User 2026-12-15: "use free online materials / models for realism; one level only, < 750 k tris" → decision log row;
+  09-performance "Chapter 1 level <= 750 k". sea_rocks.py v3.1: Poly Haven CC0 `rock_face_03` + `mossy_rock` box-projected
+  in the bake (sources `Art/textures/polyhaven/`), UVs through a smoothed proxy (few large islands), SR_Rock albedo+normal
+  4096 / MS 2048 (Quest3ArtBuilder.SeaRockTextureSize), LOD0 7/10/11 k, reef 5 k, rim 16 k. Islet loose stones 26 → 16, smaller.
+- B DONE: lighthouse stripes faded (FADE), Intro wood chips no longer pale blobs (weather_textures damage; test
+  WoodTextures_HaveNoPaleChipBlotches), lamp beam 2 nested shells + BeamFade, Intro EyeClearance 0.6 (0.7 finds no room shot).
+- BUG found by art + code review: lamp-room sea on M_Water_Opaque z-fought the floor (Water.shader pins vertices to the
+  global _WaterLevel). Now a glossy Lit plane at SeaY; test Sea1WorldTests.LampRoomSea_IsAPlaneBelowTheGallery_NotTheWaterShader.
+- Step 4 tests: Story/WorldLayoutTests (Sea1 route 5 m clear, reef 1.5–8 m beside it; lamp-room tops >= 5 cm apart →
+  KeepsakePolar radius 1.08 → 1.04). Review fixes: Assume → Assert in the new scene tests, HomeHouse lights checked on the
+  loaded scene, stacked <summary> fixed.
+- Step 5: after-captures `docs/captures/world-look/after/{Sea1,LampRoom,Intro}` (max 99 draw calls / 252 k tris);
+  art-reviewer before→after: S3 6.0→7.2, S4 5.6→7.4, S6 6.4→7.6, others held; its blocking A1 (teal through the lamp-room
+  floor) fixed and recaptured. verify --playmode VERIFY OK (EditMode 967, PlayMode 89 + 1 inconclusive, xr-visibility 7,
+  oars 12) before the last fixes; final `verify.sh` VERIFY OK (EditMode 967) after them.
+- Stop-hook round (goal not finished): plan step 1 leftovers DONE — `RenderQualityBuilder` (first step of BuildAll) puts
+  Mobile_RPAsset on the Medium tier (MSAA 2x, shadows 25 m × 1; test RenderQualityTests); `LightBakeBuilder` (last step of
+  BuildAll) bakes Intro (2 maps) and LampRoom (1 map), Baked Indirect, non-directional, 10 texels/m, sun (+ lamp-room Fill)
+  Mixed, story lights realtime, 1 m probe grid; lightmap UVs generated for LampRoom/WoodHouse/FloorCrack (Package.Lightmapped);
+  tests LightBakeTests. B2 DONE: `Art/blender/jetty_dressing.py` → JettyDressing/HomeDressing (crates, lobster pot, rope
+  coil, float; Quest3ArtBuilder.AddDressing; test Jetties_CarryFishingGear_AwayFromTheDockingTip). B4 curtain: builder copy
+  `WH_House_LODn_SoftCloth.asset` with averaged fold normals per sheet face (Quest3ArtBuilder.SoftenCurtain; test
+  WoodHouseCurtain_FoldsShadeSoft). Step 4: WorldLayoutTests.Intro_NothingWithinHalfAMetreOfTheEye (closest LOD0 triangle
+  to seat + SeatedEye). Gotcha: Intro `Shot_*` transforms are the seat on the floor, the eye is SeatedEye (1.2 m) above.
+- BUG fixed 2026-12-16: CreditsDirector counted the deltaTime of the frame the Title state was raised in, so after a long
+  scene-change frame the credits ended at 11.99 s < CreditsSeconds (Chapter1ScenarioTests credits band FAIL x3). Now that
+  frame advances 0 s; test CreditsDirectorTests.Title_TheEnteringFramesDeltaIsNotCounted. Final `verify.sh --playmode`
+  VERIFY OK: EditMode 977, PlayMode 90 + 1 inconclusive, xr-visibility 7, oars 12; chapter bands all PASS.
+- C items DONE (step 0 review): radio RD_Screen amber emissive + RD_LED lit (test Radio_ScreenGlowsAmber_LedLit); bow planks
+  pale chips gone with the wood recipe fix (test WoodTextures_HaveNoPaleChipBlotches now covers RB2_Wood/WoodIn); the "smoke
+  puff" is a cloud in the photo sky cube, softer since ASTC 4×4 (step 1). Final `verify.sh --playmode` on this state:
+  VERIFY OK — EditMode 980, PlayMode 90 + 1 inconclusive, xr-visibility 7, oars 12. adb: no device (Quest checks blocked on the user).
+### Next
+1. [Quest] GPU ms / 72 Hz for Sea1, LampRoom (beam overdraw, lightmaps), Intro; memory pass (4K SR_Rock, lightmaps). PENDING Quest.
+2. Left (not blocking): Intro_Room side wall (small house, 0.6 m clear), WoodHouse siding texel density, lens glass darker
+   than the reviewer likes, C items if the user wants them. Optional: Poly Haven `coast_rocks_05` scan for scree, photo wood
+   for the jetties (UV rework).
+3. Nothing committed: commit only when the user asks.
 
 ## Mac 2026-12-14 — /goal Chapter 1 demo complete (code DONE; NOT committed)
 - User decision: intro back to the real-time `Intro` cut scene; Intro360 / intro_360.mp4 / IntroVideoRenderer / IntroVideoPlan removed

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using MyVrGame.EditorTools.Builders;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -359,6 +360,27 @@ namespace MyVrGame.Art.Tests
             Assert.IsNull(Find(root, "IslandApron_LOD0").GetComponent<Collider>(), "the apron does not collide (boat lane at the jetty)");
         }
 
+        // World look pass 2026-12-15 (user: "side on, from the jetty, it reads as one piece"; 04-art-direction.md
+        // "World scale": islet rim 1.5-4 m): sea-stone outcrops round the islet's shore, taller than the 1.7 m slab, in the
+        // shared SR_Rock, colliding, within the islet base budget (<= 24 k with the apron and boulders).
+        [Test]
+        public void Beacon_IslandRimOutcropsStandRoundTheShore()
+        {
+            GameObject root = Open(Beacon);
+            Bounds island = RenderBounds(root, "Island_LOD0");
+            Bounds rim = RenderBounds(root, "IslandRim_LOD0");
+            Assert.That(rim.max.y, Is.InRange(2.5f, 4.2f), "rim rocks stand above the 1.7 m slab");
+            Assert.Less(rim.min.y, -1f, "and reach under the water");
+            Assert.Greater(rim.size.x, island.size.x, "round the shore, not on top");
+            Transform lod0 = Find(root, "IslandRim_LOD0");
+            Assert.AreEqual("SR_Rock", lod0.GetComponent<Renderer>().sharedMaterial.name);
+            Assert.IsNotNull(lod0.GetComponent<MeshCollider>(), "the boat bumps into the rim");
+            int tris = lod0.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3
+                + Find(root, "IslandApron_LOD0").GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3
+                + Find(root, "IslandBoulders_LOD0").GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3;
+            Assert.LessOrEqual(tris, 24000, "islet base LOD0 budget (user 2026-12-15: scene < 750 k)");
+        }
+
         // The jetty model keeps the frame the docking logic uses (SeaJourneyDirector: tip at the origin, 10 m along +Z,
         // 1 m half width) and the old deck height (top 0.56 m).
         [Test]
@@ -375,6 +397,157 @@ namespace MyVrGame.Art.Tests
             Assert.IsNotNull(deck, "deck collider");
             Assert.AreEqual(0.56f, deck.center.y + deck.size.y * 0.5f, 1e-3f, "deck top");
             Assert.AreEqual(2, root.GetComponentInChildren<LODGroup>().lodCount);
+        }
+
+        // World look pass 2026-12-15 (04-art-direction.md "World scale"): the jetties read from the boat — a ladder into the
+        // water at the tip (rails above the deck as handles) — and the lighthouse jetty shows the bell the player steers
+        // by: an iron bell on a post at the tip, where Sea1 plays SFX_Bell from.
+        // World look pass 2026-12-15, plan B2 "signs of life" (Art/blender/jetty_dressing.py): crates, a lobster pot, a
+        // rope coil and a float on each jetty, about 2 m or more from the tip where the boat docks, within 1 k triangles a
+        // mesh, on the existing pack materials (no new texture).
+        // World look pass 2026-12-15, C (art review S1: the radio did not read from the bow): its LCD glows amber and its
+        // LED lights, so it reads at ~1.5 m from the seat.
+        [Test]
+        public void Radio_ScreenGlowsAmber_LedLit()
+        {
+            var screen = AssetDatabase.LoadAssetAtPath<Material>(Quest3ArtBuilder.MaterialsRoot + "/Radio/RD_Screen.mat");
+            var led = AssetDatabase.LoadAssetAtPath<Material>(Quest3ArtBuilder.MaterialsRoot + "/Radio/RD_LED.mat");
+            Assert.IsNotNull(screen);
+            Assert.IsNotNull(led);
+            Assert.IsTrue(screen.IsKeywordEnabled("_EMISSION"), "screen emission");
+            Color e = screen.GetColor("_EmissionColor");
+            Assert.Greater(e.r, e.b * 2f, "amber, not white or blue");
+            Assert.Greater(e.maxColorComponent, 0.5f);
+            Assert.IsTrue(led.IsKeywordEnabled("_EMISSION"), "LED emission");
+            Assert.Greater(led.GetColor("_EmissionColor").maxColorComponent, 1f);
+        }
+
+        // World look pass 2026-12-15 (art review Intro_Crack: stiff folded curtain): the house uses a copy of its mesh in
+        // which the curtain's fold edges share one normal per side, so no hard crease is left between its panels.
+        [Test]
+        public void WoodHouseCurtain_FoldsShadeSoft()
+        {
+            GameObject root = Open(Quest3ArtBuilder.WoodHousePrefab);
+            Transform node = Find(root, "WH_House_LOD0");
+            Mesh mesh = node.GetComponent<MeshFilter>().sharedMesh;
+            StringAssert.EndsWith("_SoftCloth", mesh.name, "the softened copy, not the FBX mesh");
+            int sub = System.Array.FindIndex(node.GetComponent<MeshRenderer>().sharedMaterials, m => m.name == Quest3ArtBuilder.CurtainMaterial);
+            Assert.GreaterOrEqual(sub, 0);
+            Vector3[] v = mesh.vertices;
+            Vector3[] n = mesh.normals;
+            var seen = new Dictionary<Vector3Int, List<Vector3>>();
+            int curtain = 0, creases = 0;
+            foreach (int i in new HashSet<int>(mesh.GetTriangles(sub)))
+            {
+                if (node.TransformPoint(v[i]).z - root.transform.position.z <= Quest3ArtBuilder.CurtainMinZ)
+                {
+                    continue;
+                }
+                curtain++;
+                var key = Vector3Int.RoundToInt(v[i] * 1000f);
+                if (!seen.TryGetValue(key, out List<Vector3> list))
+                {
+                    seen[key] = list = new List<Vector3>();
+                }
+                foreach (Vector3 other in list)
+                {
+                    // Same face of the sheet (Quest3ArtBuilder.CurtainFront) but a different normal = a hard crease.
+                    if (Quest3ArtBuilder.CurtainFront(node, other) == Quest3ArtBuilder.CurtainFront(node, n[i])
+                        && Vector3.Dot(other, n[i]) < 0.999f)
+                    {
+                        creases++;
+                    }
+                }
+                list.Add(n[i]);
+            }
+            Assert.Greater(curtain, 20, "curtain vertices found");
+            Assert.AreEqual(0, creases, "split normals left on the curtain's folds");
+        }
+
+        [TestCase("Jetty.prefab", "JettyDressing")]
+        [TestCase("Jetty_Home.prefab", "HomeDressing")]
+        public void Jetties_CarryFishingGear_AwayFromTheDockingTip(string prefab, string dressing)
+        {
+            GameObject root = Open(PrefabsDir + prefab);
+            foreach ((string part, string mat) in new[] { ("Wood", "LH_Wood"), ("Rope", "WH_Rope"), ("Float", "LH_RedMetal") })
+            {
+                Transform t = null;
+                foreach (Transform c in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (c.name == $"{dressing}_{part}_LOD0")
+                    {
+                        t = c;
+                    }
+                }
+                Assert.IsNotNull(t, $"{dressing}_{part}_LOD0");
+                var r = t.GetComponent<MeshRenderer>();
+                Assert.AreEqual(mat, r.sharedMaterial.name, part);
+                Assert.LessOrEqual(t.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, 1000, part);
+                Vector3 min = root.transform.InverseTransformPoint(r.bounds.min);
+                Vector3 max = root.transform.InverseTransformPoint(r.bounds.max);
+                Assert.GreaterOrEqual(Mathf.Min(min.z, max.z), 1.9f, $"{part} clear of the docking tip");
+            }
+        }
+
+        [TestCase("Jetty", "Jetty")]
+        [TestCase("Jetty_Home", "JettyHome")]
+        public void JettySolidWood_HasAnOutwardTopAndBottomInBothLods(string prefab, string model)
+        {
+            GameObject root = Open(PrefabsDir + prefab + ".prefab");
+            for (int lod = 0; lod < 2; lod++)
+            {
+                Transform part = Find(root, model + "_LOD" + lod);
+                Mesh mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                int[] ids = mesh.triangles;
+                var toLocal = root.transform.worldToLocalMatrix * part.localToWorldMatrix;
+                int top = 0, underside = 0, endGrain = 0;
+                for (int i = 0; i < ids.Length; i += 3)
+                {
+                    Vector3 a = toLocal.MultiplyPoint3x4(v[ids[i]]);
+                    Vector3 b = toLocal.MultiplyPoint3x4(v[ids[i + 1]]);
+                    Vector3 c = toLocal.MultiplyPoint3x4(v[ids[i + 2]]);
+                    Vector3 m = (a + b + c) / 3f;
+                    Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+                    if (m.z > 0.9f && m.z < 2.1f)
+                    {
+                        if (m.y > 0.548f && m.y < 0.569f && n.y > 0.94f) top++;
+                        if (m.y > 0.459f && m.y < 0.480f && n.y < -0.94f) underside++;
+                        if (m.y > 0.477f && m.y < 0.545f && n.x * Mathf.Sign(m.x) > 0.92f) endGrain++;
+                    }
+                }
+                Assert.GreaterOrEqual(top, 6, "several distinct top surfaces");
+                Assert.GreaterOrEqual(underside, 6, "no back-face hole under the boards");
+                Assert.GreaterOrEqual(endGrain, 6, "open ends would still look like paper from the side");
+            }
+        }
+
+        [Test]
+        public void Jetties_HaveATipLadder_TheLighthouseOneAnIronBell()
+        {
+            foreach (string prefab in new[] { "Jetty.prefab", "Jetty_Home.prefab" })
+            {
+                GameObject root = Open(PrefabsDir + prefab);
+                string lod0 = prefab == "Jetty.prefab" ? "Jetty_LOD0" : "JettyHome_LOD0";
+                Bounds b = RenderBounds(root, lod0);
+                Assert.Greater(b.max.y, 0.56f + 0.8f, prefab + ": ladder rails / posts stand above the deck");
+                Assert.Less(b.min.z, 0f, prefab + ": the ladder hangs off the tip face");
+            }
+            GameObject jetty = Open(PrefabsDir + "Jetty.prefab");
+            Renderer bell = null;
+            foreach (Renderer r in jetty.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name == "Jetty_Bell_LOD0")
+                {
+                    bell = r;
+                }
+            }
+            Assert.IsNotNull(bell, "bell model");
+            Assert.AreEqual("LH_Iron", bell.sharedMaterial.name);
+            Vector3 c = jetty.transform.InverseTransformPoint(bell.bounds.center);
+            Assert.AreEqual(0.45f, c.x, 0.1f, "bell over the deck, opposite the ladder");
+            Assert.That(c.y, Is.InRange(2.0f, 2.6f), "bell hangs above head height of a standing adult");
+            Assert.Less(c.z, 0.5f, "bell at the tip");
         }
 
         [Test]
@@ -415,6 +588,118 @@ namespace MyVrGame.Art.Tests
             Assert.GreaterOrEqual(checkedFiles, 40, "weathered textures of the packs + the rowboat albedo");
         }
 
+        // World look pass 2026-12-15 (art-reviewer L1 / Start: big orange blotches on the lamp room walls and floor at arm's
+        // length): a kept lamp room is painted and swept, rust only creeps in, dull brown (weather_textures.py RUST).
+        // Saturated rust orange stays under 3 % of the wall and floor textures (it was 10-16 %).
+        [TestCase("LR_FloorPlate_Albedo.png")]
+        [TestCase("LR_IronPaint_Albedo.png")]
+        public void LampRoomWallsAndFloor_HaveNoOrangeRustBlotches(string file)
+        {
+            string path = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath).FullName, TexturesRoot, "LampRoom", "Textures", file);
+            var tex = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes(path)), path);
+                Color32[] px = tex.GetPixels32();
+                int orange = 0;
+                foreach (Color32 c in px)
+                {
+                    if (c.r > c.g * 1.35f && c.r > c.b * 1.8f && c.r > 64)
+                    {
+                        orange++;
+                    }
+                }
+                Assert.LessOrEqual(orange / (float)px.Length, 0.03f, file);
+            }
+            finally
+            {
+                Object.DestroyImmediate(tex);
+            }
+        }
+
+        // World look pass 2026-12-15 (art review Intro_Room: pale "paint splash" chips on the dark wall boards;
+        // weather_textures.py damage, wood chips now lift the local colour). Pixels more than 0.12 brighter than their
+        // 33 px neighbourhood stay under 0.25 % (they were 0.32 % on the floor, 0.83 % on the furniture).
+        // Also the boat's planks (art review S1 "noisy blotches on the bow planks", C item, same chip recipe).
+        [TestCase("WoodHouse", "WH_Siding_Albedo.png")]
+        [TestCase("WoodHouse", "WH_Floor_Albedo.png")]
+        [TestCase("WoodHouse", "WH_Furniture_Albedo.png")]
+        [TestCase("RowBoatEdit1", "RB2_Wood_Albedo.png")]
+        [TestCase("RowBoatEdit1", "RB2_WoodIn_Albedo.png")]
+        public void WoodTextures_HaveNoPaleChipBlotches(string pack, string file)
+        {
+            string path = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath).FullName, TexturesRoot, pack, "Textures", file);
+            var tex = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes(path)), path);
+                int w = tex.width, h = tex.height;
+                Color32[] px = tex.GetPixels32();
+                var lum = new float[w * h];
+                for (int i = 0; i < px.Length; i++)
+                {
+                    lum[i] = (0.2126f * px[i].r + 0.7152f * px[i].g + 0.0722f * px[i].b) / 255f;
+                }
+                // Integral image; the border (one box radius) is left out.
+                const int r = 16;
+                var sum = new double[(w + 1) * (h + 1)];
+                for (int y = 0; y < h; y++)
+                {
+                    double row = 0;
+                    for (int x = 0; x < w; x++)
+                    {
+                        row += lum[y * w + x];
+                        sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row;
+                    }
+                }
+                int bright = 0;
+                for (int y = r; y < h - r; y++)
+                {
+                    for (int x = r; x < w - r; x++)
+                    {
+                        int x0 = x - r, x1 = x + r + 1, y0 = y - r, y1 = y + r + 1;
+                        double box = sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0];
+                        if (lum[y * w + x] - box / ((2 * r + 1) * (2 * r + 1)) > 0.12f)
+                        {
+                            bright++;
+                        }
+                    }
+                }
+                Assert.LessOrEqual(bright / (float)((w - 2 * r) * (h - 2 * r)), 0.0025f, file);
+            }
+            finally
+            {
+                Object.DestroyImmediate(tex);
+            }
+        }
+
+        // World look pass 2026-12-15 (art-reviewer S2: saturated toy-red tower stripes against the cool sunset;
+        // weather_textures.py FADE): the painted bands are faded by sun and salt. Mean HSV saturation was 0.58 / 0.71.
+        [TestCase("LH_BrickRed_Albedo.png", 0.45f)]
+        [TestCase("LH_RedMetal_Albedo.png", 0.62f)]
+        public void LighthouseRedBands_AreFaded(string file, float maxSaturation)
+        {
+            string path = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath).FullName, TexturesRoot, "LightHouse", "Textures", file);
+            var tex = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes(path)), path);
+                double sum = 0;
+                Color32[] px = tex.GetPixels32();
+                foreach (Color32 c in px)
+                {
+                    int max = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+                    int min = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+                    sum += max > 0 ? (max - min) / (double)max : 0.0;
+                }
+                Assert.LessOrEqual(sum / px.Length, maxSaturation, file);
+            }
+            finally
+            {
+                Object.DestroyImmediate(tex);
+            }
+        }
+
         [Test]
         public void Beacon_HasLensBeaconDoorAndNoOldLampRoom()
         {
@@ -438,6 +723,23 @@ namespace MyVrGame.Art.Tests
             Assert.GreaterOrEqual(mat.GetFloat("_Smoothness"), 0.9f);
         }
 
+        // World look pass 2026-12-15 (04-art-direction.md palette; art-reviewer L1: the lens read as mint plastic): the
+        // opaque lens glass is a dark, grey-green base with a strong metallic reflection, never a pale saturated mint.
+        [TestCase("Assets/_Game/Art/Materials/Quest3/LampRoom/LR_LensGlass.mat")]
+        [TestCase("Assets/_Game/Art/Materials/Quest3/FresnelLens/FL_Glass.mat")]
+        public void LensGlass_IsDarkGreyGreen_Reflective(string path)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Assert.IsNotNull(mat, path);
+            Color c = mat.GetColor("_BaseColor");
+            float max = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            float min = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+            Assert.LessOrEqual(max, 0.42f, "dark base: the reflection carries the glass");
+            Assert.LessOrEqual((max - min) / max, 0.3f, "grey-green, not saturated mint");
+            Assert.GreaterOrEqual(mat.GetFloat("_Metallic"), 0.6f);
+            Assert.GreaterOrEqual(mat.GetFloat("_Smoothness"), 0.95f);
+        }
+
         [Test]
         public void Quest3Textures_UseAstcOnAndroid()
         {
@@ -451,14 +753,16 @@ namespace MyVrGame.Art.Tests
                 Assert.IsTrue(a.overridden, path);
                 Assert.AreEqual(normal ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6, a.format, path);
                 Assert.AreEqual(normal ? TextureImporterType.NormalMap : TextureImporterType.Default, ti.textureType, path);
-                Assert.LessOrEqual(a.maxTextureSize, 2048, path);
+                // SR_Rock: the level's one shared sea-stone atlas may be 4K (user 2026-12-15, 750 k tris level budget).
+                Assert.LessOrEqual(a.maxTextureSize, path.Contains("/SR_Rock_") ? 4096 : 2048, path);
                 count++;
             }
             // 66 (RowBoat, Radio, LightHouse, LampRoom, MusicBox; lamp room v3: LR_Cloth out, LR_TableWood in, still 9 sets) + WoodHouse 42 + Ship1 30 + FloorCrack 3 (FC_RawWood;
             // its WH_Floor copy is not imported, WoodHouse's is reused) + second delivery 45 (Hands 3, OilLantern 6,
             // Matchstick 6, Matchbox 3, Mirror 12, Rock1 3, RowBoatEdit1 12) + own RepairTable 3 (RT_Wood, baked by
-            // Art/blender/repair_table.py, 2026-12-12).
-            Assert.AreEqual(189, count, "Albedo + Normal + MetallicSmoothness per material set");
+            // Art/blender/repair_table.py, 2026-12-12) + own SeaRocks 3 (SR_Rock, baked by Art/blender/sea_rocks.py v2,
+            // world look pass 2026-12-15).
+            Assert.AreEqual(192, count, "Albedo + Normal + MetallicSmoothness per material set");
         }
 
         [Test]
@@ -500,6 +804,110 @@ namespace MyVrGame.Art.Tests
             foreach (Light l in lights)
             {
                 Assert.AreEqual(LightShadows.None, l.shadows, $"{l.name}: point-light shadows are too expensive on Quest");
+            }
+        }
+
+        [TestCase("Jetty", "JettyStructural")]
+        [TestCase("Jetty_Home", "HomeJettyStructural")]
+        public void JettyJoinery_TiesTheDeckToThePiles_WithoutNewColliders(string prefab, string model)
+        {
+            GameObject root = Open(PrefabsDir + prefab + ".prefab");
+            Transform joinery = Find(root, model);
+            Assert.IsNotNull(joinery);
+            Assert.IsNull(joinery.GetComponentInChildren<Collider>());
+            LOD[] lods = joinery.GetComponent<LODGroup>().GetLODs();
+            Assert.AreEqual(2, lods.Length);
+            MeshRenderer wood = lods[0].renderers[0] as MeshRenderer;
+            Assert.IsNotNull(wood);
+            Assert.That(wood.bounds.max.y, Is.InRange(0.44f, 0.51f), "meets the existing stringers under the deck");
+            Assert.Less(wood.bounds.min.y, -0.31f, "supports are embedded in the piles below water");
+            Assert.AreEqual(6, root.GetComponentsInChildren<CapsuleCollider>().Length);
+        }
+
+        [Test]
+        public void FurnitureBracing_DoesNotMoveTheDeskOrThePuzzleTableTops()
+        {
+            GameObject root = Open(WoodHouse);
+            Transform brace = Find(root, "DeskCrossbar");
+            Assert.IsNotNull(brace);
+            Renderer renderer = brace.GetComponentInChildren<Renderer>();
+            Bounds r = renderer.bounds;
+            Assert.AreEqual(-1.962f, r.center.x, 0.035f, "inside the two western desk legs");
+            Assert.AreEqual(2.085f, r.center.y, 0.015f);
+            Assert.AreEqual(-1.905f, r.center.z, 0.035f, "bridge the legs front to back");
+            Assert.AreEqual(0.425f, r.size.z, 0.015f);
+            Assert.IsNull(brace.GetComponentInChildren<Collider>(), "do not change navigation or hand constraints");
+            LOD[] lods = Find(root, "WH_House").GetComponent<LODGroup>().GetLODs();
+            CollectionAssert.Contains(lods[0].renderers, renderer);
+            CollectionAssert.DoesNotContain(lods[1].renderers, renderer);
+
+            GameObject table = Open(Quest3ArtBuilder.RepairTablePrefab);
+            Bounds t = table.GetComponentInChildren<Renderer>().bounds;
+            Assert.AreEqual(0.74f, t.max.y, 0.003f, "puzzle pieces stay on the same surface");
+            Assert.AreEqual(0f, t.min.y, 0.003f);
+            Assert.AreEqual(0.72f, table.GetComponent<BoxCollider>().center.y, 0.001f);
+        }
+
+        [Test]
+        public void PlayerPov_HasExactlyTwoWristOnlyHandVisualsAndNoBody()
+        {
+            GameObject rig = Open("Assets/_Game/Prefabs/XRRig.prefab");
+            Assert.IsNull(rig.GetComponent<MyVrGame.Controls.FirstPersonSleeves>());
+            Assert.IsNotNull(rig.GetComponent<MyVrGame.Controls.PlayerWristHands>());
+            int replacements = 0;
+            foreach (Transform node in rig.GetComponentsInChildren<Transform>(true))
+            {
+                if (!node.name.StartsWith("WristOnly_",System.StringComparison.Ordinal)) continue;
+                replacements++;
+                var skin = node.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                Assert.IsNotNull(skin);
+                Assert.That(skin.bones.Length,Is.GreaterThanOrEqualTo(17),"complete articulated fingers");
+                var baked = new Mesh();
+                try
+                {
+                    skin.BakeMesh(baked);
+                    float behindWrist = 1f;
+                    foreach (Vector3 vertex in baked.vertices)
+                    {
+                        Vector3 world = skin.transform.TransformPoint(vertex);
+                        behindWrist = Mathf.Min(behindWrist,node.InverseTransformPoint(world).z);
+                    }
+                    Assert.Greater(behindWrist,-.015f,"skin is cut at wrist, not sleeve/forearm");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(baked);
+                }
+            }
+            Assert.AreEqual(2,replacements);
+            GameObject boat = Open(BoatBuilder.PrefabPath);
+            Assert.IsNull(boat.GetComponentInChildren<MyVrGame.Boat.BoatSeat>().transform.Find("BoatPovLegs"));
+        }
+
+        [Test]
+        public void PlayerOars_AreSolidArtAtTheirUnchangedPhysicalPins()
+        {
+            GameObject boat = Open(BoatBuilder.PrefabPath);
+            int count = 0;
+            foreach (var oar in boat.GetComponentsInChildren<MyVrGame.Rowing.OarBody>(true))
+            {
+                count++;
+                Transform mount = oar.transform.Find("PlayerOarArt");
+                Assert.IsNotNull(mount);
+                Assert.AreEqual(Vector3.zero,mount.localPosition);
+                Assert.AreEqual(Quaternion.identity,mount.localRotation);
+                Assert.IsEmpty(mount.GetComponentsInChildren<Collider>());
+                Assert.AreEqual(2,mount.GetComponentsInChildren<MeshRenderer>().Length);
+                Bounds stock = mount.Find(PlayerRowingVisualBuilder.AshName).GetComponent<MeshFilter>().sharedMesh.bounds;
+                Assert.AreEqual(-oar.Tuning.Outboard,stock.min.y,.002f);
+                Assert.AreEqual(oar.Tuning.HandleEnd,stock.max.y,.002f);
+                Assert.AreEqual(oar.Tuning.BladeWidth,stock.size.x,.003f);
+                Assert.Greater(stock.size.z,.035f,"rounded shaft and real thin spoon blade, not a plane");
+            }
+            Assert.AreEqual(2,count);
+            foreach (Transform t in boat.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "RB2_Oar_L" || t.name == "RB2_Oar_R") Assert.IsFalse(t.gameObject.activeInHierarchy);
             }
         }
 

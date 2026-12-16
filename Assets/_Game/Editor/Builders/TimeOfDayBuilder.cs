@@ -28,6 +28,8 @@ namespace MyVrGame.EditorTools.Builders
         public const string Night = "Night";
         /// <summary>RowingGame's sunset ("calm dusk", region 1) with its HDRI cloud layer (user request 2026-12-12).</summary>
         public const string Sunset = "Sunset";
+        /// <summary>Sea1 before lighthouse 1 is lit: the Sunset sky, colder and mistier (user 2026-12-15).</summary>
+        public const string SunsetCool = "SunsetCool";
         /// <summary>RowingGame regions 2-7 (WeatherBuilder.Region02 … Region07), values unchanged.</summary>
         public const string Rain = "Rain";
         public const string Fog = "Fog";
@@ -37,7 +39,7 @@ namespace MyVrGame.EditorTools.Builders
         public const string StarryNight = "StarryNight";
         public static readonly string[] PresetNames =
         {
-            Dawn, Morning, Afternoon, Night, Sunset, Rain, Fog, Wind, Storm, ClearNight, StarryNight,
+            Dawn, Morning, Afternoon, Night, Sunset, SunsetCool, Rain, Fog, Wind, Storm, ClearNight, StarryNight,
         };
 
         /// <summary>The HDRI of a preset's photo cloud layer, or null (the relit-mask presets).</summary>
@@ -45,7 +47,8 @@ namespace MyVrGame.EditorTools.Builders
         {
             switch (name)
             {
-                case Sunset: return SkyBuilder.CloudSourcePath;
+                case Sunset:
+                case SunsetCool: return SkyBuilder.CloudSourcePath;
                 case Rain:
                 case Fog:
                 case Storm: return SkyBuilder.OvercastSkyPath;
@@ -71,6 +74,7 @@ namespace MyVrGame.EditorTools.Builders
                 case Afternoon: return AfternoonValues();
                 case Night: return NightValues();
                 case Sunset: return SunsetValues();
+                case SunsetCool: return SunsetCoolValues();
                 case Rain: return RainValues();
                 case Fog: return FogValues();
                 case Wind: return WindValues();
@@ -254,6 +258,32 @@ namespace MyVrGame.EditorTools.Builders
             Stars = 0f, FogStart = 60f, FogEnd = 320f,
             AmbientSky = Hex("8C94BF"), AmbientEquator = Hex("B89E99"), AmbientGround = Hex("384761"),
         };
+
+        // Sea1 before the light (04-art-direction.md, user 2026-12-15: "sunset, a bit colder"; 01-concept.md: cold before
+        // a light is lit, warm after — the warm half is LampRoomLighting). Same sun, HDRI and cloud yaw as Sunset, so the
+        // mirror puzzle and the glint path stay where they are; the horizon (= fog colour) takes 25 % of mist violet
+        // #807CA8, the clouds and ambient lose their peach, fog closes in to 50-300 m so the far rocks and lighthouses
+        // sit in mist (03-content.md §2: deep sea blue #032141, mist violet #807CA8).
+        private static EnvironmentState SunsetCoolValues()
+        {
+            EnvironmentState s = SunsetValues();
+            s.SunLightColor = Hex("FFE4C6");
+            s.SunIntensity = 0.95f;
+            s.SkyTop = Hex("7486B4");
+            s.SkyHorizon = Hex("D7B6A7");
+            s.SkyBelowHorizon = Hex("4E5A80");
+            s.SunGlow = 0.55f;
+            s.SunHalo = 0.7f;
+            s.CloudLit = Hex("F0E6EC");
+            s.CloudExposure = 0.88f;
+            s.CloudSaturation = 0.6f;
+            s.FogStart = 50f;
+            s.FogEnd = 300f;
+            s.AmbientSky = Hex("7F8BBF");
+            s.AmbientEquator = Hex("A0909E");
+            s.AmbientGround = Hex("2E3B58");
+            return s;
+        }
 
         // Chapter 3: night after dusk. The directional light is the moon (cool, dim); deep blue sky with a faint lavender
         // horizon, stars, moonlit clouds. Lanterns (amber) carry the scene. Art review 2026-12-12: moon disk not pure white

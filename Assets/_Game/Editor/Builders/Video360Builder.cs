@@ -213,10 +213,29 @@ namespace MyVrGame.EditorTools.Builders
             NightRoom,
         }
 
-        /// <summary>A generated 2:1 equirectangular still (u = yaw, front = centre column; v = pitch).</summary>
+        public static string RefreshMemoryStill()
+        {
+            BuilderUtil.RefuseDirtyScenes();
+            Texture2D still = Still("Still_Memory", Placeholder.NightRoom);
+            AssetDatabase.SaveAssets();
+            return $"Memory still: {still.width} × {still.height}, no scene or audio change";
+        }
+
+        /// <summary>Equirectangular still (u = yaw, front = centre column; v = pitch).</summary>
         private static Texture2D Still(string name, Placeholder kind)
         {
             string path = Dir + "/" + name + ".png";
+            const string panorama = "Art/previews/keeper_memory/KeeperMemory_3840.png";
+            if (name == "Still_Memory" && File.Exists(panorama))
+            {
+                byte[] authored = File.ReadAllBytes(panorama);
+                bool changed = !File.Exists(path) || !System.Linq.Enumerable.SequenceEqual(authored, File.ReadAllBytes(path));
+                if (changed)
+                {
+                    File.WriteAllBytes(path, authored);
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                }
+            }
             if (!File.Exists(path))
             {
                 const int w = 1920;

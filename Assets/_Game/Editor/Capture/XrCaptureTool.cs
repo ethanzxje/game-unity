@@ -337,6 +337,176 @@ namespace MyVrGame.EditorTools.Capture
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Reproducible scene-geometry estimate: one instance of each selected renderer in either eye, not the
+        /// per-pass submission counter. Uses the saved/predicted LOD; does not claim pixel occlusion or GPU timing.
+        /// </summary>
+        public static string MeshBudget(string view,bool breakdown=false)
+        {
+            Camera camera = EyeCamera();
+            if (camera == null)
+            {
+                return "error: no eye camera";
+            }
+
+            Matrix4x4 leftProjection = camera.stereoEnabled
+                ? camera.GetStereoProjectionMatrix(Camera.StereoscopicEye.Left) : camera.projectionMatrix;
+            Matrix4x4 rightProjection = camera.stereoEnabled
+                ? camera.GetStereoProjectionMatrix(Camera.StereoscopicEye.Right) : camera.projectionMatrix;
+            Matrix4x4 leftView = camera.stereoEnabled
+                ? camera.GetStereoViewMatrix(Camera.StereoscopicEye.Left) : camera.worldToCameraMatrix;
+            Matrix4x4 rightView = camera.stereoEnabled
+                ? camera.GetStereoViewMatrix(Camera.StereoscopicEye.Right) : camera.worldToCameraMatrix;
+            Plane[] left = GeometryUtility.CalculateFrustumPlanes(leftProjection * leftView);
+            Plane[] right = GeometryUtility.CalculateFrustumPlanes(rightProjection * rightView);
+            float scale = Mathf.Max(Mathf.Abs(leftProjection[1, 1]), Mathf.Abs(rightProjection[1, 1]));
+            Vector3 eye = camera.transform.position;
+            var controlled = new HashSet<Renderer>();
+            var selected = new HashSet<Renderer>();
+            foreach (LODGroup group in Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None))
+            {
+                if (!group.enabled)
+                {
+                    continue;
+                }
+                LOD[] lods = group.GetLODs();
+                Vector3 s = group.transform.lossyScale;
+                float size = group.size * Mathf.Max(Mathf.Abs(s.x), Mathf.Max(Mathf.Abs(s.y), Mathf.Abs(s.z)));
+                float height = size * scale * 0.5f * QualitySettings.lodBias;
+                if (!camera.orthographic)
+                {
+                    height /= Mathf.Max(0.001f, Vector3.Distance(eye, group.transform.TransformPoint(group.localReferencePoint)));
+                }
+
+                int tier = lods.Length;
+                for (int i = Mathf.Max(0, QualitySettings.maximumLODLevel); i < lods.Length; i++)
+                {
+                    if (height >= lods[i].screenRelativeTransitionHeight)
+                    {
+                        tier = i;
+                        break;
+                    }
+                }
+                for (int i = 0; i < lods.Length; i++)
+                {
+                    foreach (Renderer r in lods[i].renderers)
+                    {
+                        if (r != null)
+                        {
+                            controlled.Add(r);
+                            if (i == tier)
+                            {
+                                selected.Add(r);
+                            }
+                        }
+                    }
+                }
+            }
+
+            int count = 0;
+            long coast = 0, world = 0, boat = 0, water = 0, rest = 0, particles = 0;
+            var detailed=new long[8]; // survey-only: rocks, trees/scrub, turf, water, hull/oars, tower, architecture, other
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || r.forceRenderingOff || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
+                    || (camera.cullingMask & (1 << r.gameObject.layer)) == 0
+                    || (controlled.Contains(r) && !selected.Contains(r))
+                    || (!GeometryUtility.TestPlanesAABB(left, r.bounds) && !GeometryUtility.TestPlanesAABB(right, r.bounds)))
+                {
+                    continue;
+                }
+                if (r is ParticleSystemRenderer)
+                {
+                    ParticleSystem system = r.GetComponent<ParticleSystem>();
+                    if (system != null)
+                    {
+                        particles += system.particleCount * 2L;
+                    }
+                    continue;
+                }
+
+                long tris = Triangles(r);
+                if (tris == 0)
+                {
+                    continue;
+                }
+                count++;
+                int group = BudgetGroup(r.transform);
+                if (group == 1) coast += tris;
+                else if (group == 2) world += tris;
+                else if (group == 3) boat += tris;
+                else if (group == 4) water += tris;
+                else rest += tris;
+                if(breakdown)detailed[LandmarkBudgetGroup(r.transform,group)]+=tris;
+            }
+            long total = coast + world + boat + water + rest + particles;
+            if(breakdown)
+                return string.Join("\t",view,count,detailed[0],detailed[1],detailed[2],detailed[3],
+                    detailed[4],detailed[5],detailed[6],detailed[7],particles,total,750000L-total);
+            return string.Join("\t", view, count, coast, world, boat, water, rest, particles, total, 750000L - total);
+        }
+
+        // Still an Editor geometry survey, not a submitted GPU counter. Include all authored LOD tiers and
+        // renderer instances in active Sea1 (not inactive backups, canvases, or temporary particles).
+        public static string MeshInventory(string scenePath)
+        {
+            var unique=new HashSet<Mesh>();
+            long assetTriangles=0,instancedTriangles=0,staticTriangles=0;
+            int renderers=0;
+            foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if(r.gameObject.scene.path!=scenePath || !r.enabled || r.forceRenderingOff
+                    || r.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly)continue;
+                Mesh mesh=r is MeshRenderer?r.GetComponent<MeshFilter>()?.sharedMesh:(r as SkinnedMeshRenderer)?.sharedMesh;
+                if(mesh==null)continue;
+                long tris=Triangles(r);
+                renderers++;
+                instancedTriangles+=tris;
+                if(r.gameObject.isStatic)staticTriangles+=tris;
+                if(unique.Add(mesh))
+                    for(int i=0;i<mesh.subMeshCount;i++)assetTriangles+=(long)mesh.GetIndexCount(i)/3L;
+            }
+            return string.Join("\t",scenePath,renderers,unique.Count,assetTriangles,instancedTriangles,staticTriangles);
+        }
+
+        private static int LandmarkBudgetGroup(Transform t,int role)
+        {
+            if(role==3)return 4;
+            if(role==4)return 3;
+            static bool Has(string n,string bit)=>n.IndexOf(bit,StringComparison.OrdinalIgnoreCase)>=0;
+            for(var item=t;item!=null;item=item.parent)
+            {
+                string n=item.name;
+                if(Has(n,"Groundcover")||Has(n,"ledge grass"))return 2;
+                if(Has(n,"Conifer") && !Has(n,"headland and open arch")||Has(n,"Bark")||Has(n,"Shrub")
+                    ||Has(n,"Botanical")||Has(n,"Vegetation")||Has(n,"Scrub"))return 1;
+                if(Has(n,"Ivory lighthouse and keeper cottage"))return 5;
+                if(Has(n,"TidalArch")||Has(n,"BasaltHeadland")||Has(n,"ArchScree")
+                    ||Has(n,"HeadlandRock")||Has(n,"RockFace")||Has(n,"LayeredRock")
+                    ||Has(n,"Cliff")||Has(n,"Headland_")||Has(n,"Bedrock")||Has(n,"StackRock")
+                    ||Has(n,"RockRidge")||Has(n,"CoastDressing")||Has(n,"ShoreRocks"))return 0;
+                if(Has(n,"hamlet")||Has(n,"catwalk")||Has(n,"Jetty")||Has(n,"WoodHouse"))return 6;
+            }
+            return 7;
+        }
+
+        private static int BudgetGroup(Transform t)
+        {
+            while (t != null)
+            {
+                switch (t.name)
+                {
+                    case "CoastDressing": return 1;
+                    case "World": return 2;
+                    case "BoatRig": return 3;
+                    case "Water":
+                    case "WaterRipples": return 4;
+                }
+                t = t.parent;
+            }
+            return 0;
+        }
+
         private static long Triangles(Renderer r)
         {
             Mesh mesh = null;

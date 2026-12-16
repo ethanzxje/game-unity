@@ -49,6 +49,9 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly Color LampYellow = new Color32(0xF4, 0xC6, 0x6B, 0xFF);
         private static readonly Color Amber = new Color32(0xB8, 0x79, 0x36, 0xFF);
         private static readonly Color DeepSea = new Color32(0x03, 0x21, 0x41, 0xFF);
+        /// <summary>Sea seen from the gallery: the Sea1 deep water colour (WaterSurfaceBuilder.DeepColor) darkened, so the
+        /// sky reflection on the smooth plane carries the light.</summary>
+        private static readonly Color LampRoomSea = new Color32(0x1A, 0x4A, 0x50, 0xFF);
         private static readonly Color Wood = new Color32(0x6B, 0x4A, 0x2F, 0xFF);
 
         public static void Build(StringBuilder log)
@@ -184,8 +187,7 @@ namespace MyVrGame.EditorTools.Builders
             // Mirror on its swivel stand at the player's front right, in a visible sun shaft from the west windows.
             Vector3 mirrorPos = LampRoomLayout.MirrorStand;
             Vector3 toSun = -sun.transform.forward;
-            Pillar(present.transform, "MirrorStand", mirrorPos - Vector3.up * MirrorCentreAboveBase, Wood);
-            Box(present.transform, "MirrorStandTop", mirrorPos - Vector3.up * (MirrorCentreAboveBase + 0.015f), new Vector3(0.32f, 0.03f, 0.32f), Wood, false);
+            Pedestal(present.transform, "MirrorStand", mirrorPos - Vector3.up * MirrorCentreAboveBase);
             var mirror = new GameObject("Mirror");
             mirror.transform.SetParent(present.transform, false);
             // Starts half toward the sun, half toward the lens wall: lit from the first frame, its spot on the wall ahead.
@@ -242,11 +244,12 @@ namespace MyVrGame.EditorTools.Builders
             Prim(PrimitiveType.Cylinder, reflected.transform, "Core", new Vector3(0f, 0f, 0.5f), new Vector3(0.03f, 0.5f, 0.03f),
                 Transparent("M_ReflectedBeam", new Color(1f, 0.9f, 0.65f, 0.35f)), false).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
+            PaintTaskRays(shaft.transform, reflected.transform.Find("Core"));
+
             // Music box on its own small stand at the player's front right (the model's shelf is out of reach without
             // walking), dark until the light comes on.
             Vector3 musicBoxPos = LampRoomLayout.Keepsake;
-            Pillar(present.transform, "KeepsakeStand", musicBoxPos - Vector3.up * 0.03f, Wood);
-            Box(present.transform, "KeepsakeStandTop", musicBoxPos - Vector3.up * 0.015f, new Vector3(0.32f, 0.03f, 0.32f), Wood, false);
+            Pedestal(present.transform, "KeepsakeStand", musicBoxPos);
             GameObject boxVisual = PlaceMusicBox(present.transform, musicBoxPos, out Grabbable musicBox,
                 out Grabbable key, out Transform lid);
             Light reveal = AddLight(present.transform, "MusicBoxReveal", LightType.Point, LampYellow, 1.2f, 1.2f);
@@ -268,12 +271,18 @@ namespace MyVrGame.EditorTools.Builders
             cone.transform.SetParent(beam.transform, false);
             cone.AddComponent<MeshFilter>().sharedMesh = ConeMesh();
             var coneR = cone.AddComponent<MeshRenderer>();
-            coneR.sharedMaterial = Transparent("M_BeamCone", new Color(LampYellow.r, LampYellow.g, LampYellow.b, 0.12f));
+            // Two nested shells at 0.07 each add up to ~0.14 in the core and fade outward; BeamFade fades it along its length.
+            Material beamMat = Transparent("M_BeamCone", new Color(LampYellow.r, LampYellow.g, LampYellow.b, 0.07f));
+            beamMat.SetTexture("_BaseMap", BeamFade());
+            coneR.sharedMaterial = beamMat;
             coneR.shadowCastingMode = ShadowCastingMode.Off;
 
             // The sea below and the ending's ship on its way to the reef, 150 m out toward the sea window.
+            // World look pass 2026-12-15 (art-reviewer L5: a flat dark plane). NOT the game's water material: Water.shader
+            // puts its vertices at the global _WaterLevel (Sea1's 0 m) and ignores this plane's height, so it cut through
+            // the lamp-room floor and hid the ship. A glossy plane that mirrors the sunset sky; fog does the distance.
             GameObject seaPlane = Prim(PrimitiveType.Plane, present.transform, "Sea", new Vector3(0f, SeaY, -150f),
-                new Vector3(60f, 1f, 60f), Lit("M_SeaPlaceholder", DeepSea, 0.15f), false);
+                new Vector3(60f, 1f, 60f), Lit("M_SeaPlaceholder", LampRoomSea, 0.12f), false);
             GameObject ship = PlaceShip(present.transform, log);
 
             // The reef the ship is heading for (16-scene-script.md scene 9): visible rocks 150 m out on the ship's course.
@@ -438,6 +447,7 @@ namespace MyVrGame.EditorTools.Builders
             hidden.GetArrayElementAtIndex(0).enumValueIndex = (int)ChapterState.Memory;
             visSo.ApplyModifiedPropertiesWithoutUndo();
 
+            LampRoomFinishBuilder.Install(scene,present.transform,log);
             FurnitureColliders.LampRoom(present.transform, log); // what the drawn hands stop at (02-gameplay.md controls)
             BuildViews();
             BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
@@ -465,6 +475,9 @@ namespace MyVrGame.EditorTools.Builders
             View(views, "L2_Table", eye, Quaternion.LookRotation(LampRoomLayout.RepairTable - eye));
             View(views, "L3_Mirror", eye, Quaternion.LookRotation(LampRoomLayout.MirrorStand - eye));
             View(views, "L4_MusicBox", eye, Quaternion.LookRotation(LampRoomLayout.Keepsake - eye));
+            // The sea seen through the glass behind the lens (−Z), from the walkable ring (04-art-direction.md, 2026-12-15).
+            Vector3 window = LampRoomLayout.Point(new Vector3(300f, 1.5f, LampRoomLayout.EyeHeight));
+            View(views, "L5_Window", window, Quaternion.LookRotation(new Vector3(-0.35f, -0.12f, -1f)));
         }
 
         private static void View(GameObject parent, string name, Vector3 position, Quaternion rotation)
@@ -607,7 +620,7 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>The father's voice comes out of this radio (3D) with its small light (shared with the boat radio).</summary>
-        public static RadioSpeaker AddSpeaker(Transform radio)
+        public static RadioSpeaker AddSpeaker(Transform radio,bool showLed=true)
         {
             var go = new GameObject("RadioSpeaker");
             go.transform.SetParent(radio, false);
@@ -620,11 +633,11 @@ namespace MyVrGame.EditorTools.Builders
             source.minDistance = 0.6f;
             source.maxDistance = 10f;
             source.dopplerLevel = 0f;
-            GameObject led = Prim(PrimitiveType.Sphere, go.transform, "Led", new Vector3(0f, 0.02f, 0f), Vector3.one * 0.008f,
-                Unlit("M_RadioLed", new Color(1f, 0.55f, 0.2f)), false);
+            GameObject led = showLed ? Prim(PrimitiveType.Sphere, go.transform, "Led",
+                new Vector3(0f,.02f,0f),Vector3.one*.008f,Unlit("M_RadioLed",new Color(1f,.55f,.2f)),false) : null;
             BuilderUtil.SetRef(speaker, "anchor", ChapterAssetsBuilder.Load<RadioSpeakerAnchor>(ChapterAssetsBuilder.SpeakerAnchorPath));
             BuilderUtil.SetRef(speaker, "source", source);
-            BuilderUtil.SetRef(speaker, "led", led);
+            if(led!=null)BuilderUtil.SetRef(speaker, "led", led);
             return speaker;
         }
 
@@ -896,11 +909,38 @@ namespace MyVrGame.EditorTools.Builders
             return table;
         }
 
-        private static void Pillar(Transform parent, string name, Vector3 top, Color color)
+        /// <summary>
+        /// Turned-wood pedestal (Quest3ArtBuilder.PedestalPrefab; world look pass 2026-12-15, it replaces a cylinder under a
+        /// flat box) with the top of its plate at <paramref name="top"/>: the 1 m model is scaled along Y to that height,
+        /// one side of the plate square to the room's axis.
+        /// </summary>
+        private static void Pedestal(Transform parent, string name, Vector3 top)
         {
-            float h = Mathf.Max(0.05f, top.y);
-            Prim(PrimitiveType.Cylinder, parent, name, new Vector3(top.x, h * 0.5f, top.z), new Vector3(0.04f, h * 0.5f, 0.04f),
-                Lit("M_" + ColorName(color), color, 0.7f), false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Quest3ArtBuilder.PedestalPrefab);
+            if (prefab == null)
+            {
+                throw new System.InvalidOperationException($"Missing {Quest3ArtBuilder.PedestalPrefab} (run Quest3ArtBuilder first).");
+            }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(new Vector3(top.x, 0f, top.z),
+                Quaternion.Euler(0f, LampRoomLayout.YawTowardAxis(top), 0f));
+            go.transform.localScale = new Vector3(1f, Mathf.Max(0.05f, top.y), 1f);
+            // Hands rest on and slide along the turned shape itself (FurnitureColliders hand surface layer).
+            MeshFilter lod0 = null;
+            foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (f.name.EndsWith("_LOD0", System.StringComparison.Ordinal))
+                {
+                    lod0 = f;
+                }
+            }
+            if (lod0 == null)
+            {
+                throw new System.InvalidOperationException($"{Quest3ArtBuilder.PedestalPrefab} has no _LOD0 mesh.");
+            }
+            FurnitureColliders.AddMeshSurface(lod0.transform, lod0.sharedMesh);
         }
 
         private static string ColorName(Color c) => ColorUtility.ToHtmlStringRGB(c);
@@ -987,7 +1027,117 @@ namespace MyVrGame.EditorTools.Builders
             return m;
         }
 
-        /// <summary>Open cone along +Z: the visible beam (40 m, 3 m radius at the far end), 24 sides.</summary>
+        /// <summary>Refresh the existing two puzzle rays, retaining their transforms and gameplay links.</summary>
+        public static string RefreshTaskRays()
+        {
+            BuilderUtil.RefuseDirtyScenes();
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            bool opened = !scene.isLoaded;
+            if (opened)
+            {
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            }
+            try
+            {
+                Transform present = null;
+                foreach (GameObject root in scene.GetRootGameObjects())
+                {
+                    if (root.name == "Present")
+                    {
+                        present = root.transform;
+                        break;
+                    }
+                }
+                if (present == null || present.Find("SunShaft") == null || present.Find("ReflectedBeam/Core") == null)
+                {
+                    throw new System.InvalidOperationException("LampRoom task ray objects missing.");
+                }
+                PaintTaskRays(present.Find("SunShaft"), present.Find("ReflectedBeam/Core"));
+                AssetDatabase.SaveAssets();
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene))
+                {
+                    throw new System.InvalidOperationException("Unable to save the LampRoom task ray finish.");
+                }
+                return "LampRoom: both optical cue rays use soft one-sided shells; control references retained.";
+            }
+            finally
+            {
+                if (opened && !scene.isDirty)
+                {
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
+
+        private static void PaintTaskRays(Transform shaft, Transform reflection)
+        {
+            const string shader = "MyVrGame/SoftRay";
+            Mesh mesh = SoftRayMesh();
+            Material incoming = MaterialAsset("M_SunShaft", shader);
+            Material reflected = MaterialAsset("M_ReflectedBeam", shader);
+            incoming.SetColor("_BaseColor", new Color(1f, 0.88f, 0.60f, 0.23f));
+            reflected.SetColor("_BaseColor", new Color(1f, 0.90f, 0.65f, 0.39f));
+            shaft.GetComponent<MeshFilter>().sharedMesh = mesh;
+            shaft.GetComponent<MeshRenderer>().sharedMaterial = incoming;
+            reflection.GetComponent<MeshFilter>().sharedMesh = mesh;
+            reflection.GetComponent<MeshRenderer>().sharedMaterial = reflected;
+            shaft.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            reflection.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            EditorUtility.SetDirty(incoming);
+            EditorUtility.SetDirty(reflected);
+        }
+
+        private static Mesh SoftRayMesh()
+        {
+            const int sides = 28;
+            const string path = MaterialsDir + "/TaskRayShell.asset";
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null)
+            {
+                return mesh;
+            }
+
+            // Match the base Unity cylinder's radius and axis, but leave both ends open.
+            var v = new Vector3[(sides + 1) * 2];
+            var n = new Vector3[v.Length];
+            var uv = new Vector2[v.Length];
+            var tris = new int[sides * 6];
+            for (int i = 0; i <= sides; i++)
+            {
+                float t = (float)i / sides;
+                float a = t * Mathf.PI * 2f;
+                var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                int j = i * 2;
+                v[j] = radial * 0.5f - Vector3.up;
+                v[j + 1] = radial * 0.5f + Vector3.up;
+                n[j] = n[j + 1] = radial;
+                uv[j] = new Vector2(t, 0f);
+                uv[j + 1] = new Vector2(t, 1f);
+                if (i < sides)
+                {
+                    int k = i * 6;
+                    tris[k] = j;
+                    tris[k + 1] = j + 1;
+                    tris[k + 2] = j + 2;
+                    tris[k + 3] = j + 2;
+                    tris[k + 4] = j + 1;
+                    tris[k + 5] = j + 3;
+                }
+            }
+            mesh = new Mesh { name = "TaskRayShell", vertices = v, normals = n, uv = uv, triangles = tris };
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        /// <summary>Radii of the beam's nested shells (outer first), as a fraction of the full cone: the stacked additive
+        /// layers make the edge fall off softly instead of one hard polygon (art review 2026-12-15).</summary>
+        public static readonly float[] BeamShells = { 1f, 0.55f };
+
+        /// <summary>Open cones along +Z, one per <see cref="BeamShells"/>: the visible beam (40 m, 3 m radius at the far
+        /// end), 32 sides each. Two shells only: every shell is a full-width additive layer when looking along the beam
+        /// (overdraw on the tile GPU; measure on Quest).</summary>
         private static Mesh ConeMesh()
         {
             string path = MaterialsDir + "/BeamCone.asset";
@@ -997,25 +1147,62 @@ namespace MyVrGame.EditorTools.Builders
                 mesh = new Mesh { name = "BeamCone" };
                 AssetDatabase.CreateAsset(mesh, path);
             }
-            const int sides = 24;
-            var v = new Vector3[sides * 2];
-            var tris = new int[sides * 6];
-            for (int i = 0; i < sides; i++)
+            const int sides = 32;
+            int per = sides * 2;
+            var v = new Vector3[per * BeamShells.Length];
+            var uv = new Vector2[v.Length];
+            var tris = new int[sides * 6 * BeamShells.Length];
+            for (int s = 0; s < BeamShells.Length; s++)
             {
-                float a = i * Mathf.PI * 2f / sides;
-                v[i] = new Vector3(Mathf.Cos(a) * 0.08f, Mathf.Sin(a) * 0.08f, 0.1f);
-                v[sides + i] = new Vector3(Mathf.Cos(a) * 3f, Mathf.Sin(a) * 3f, 40f);
-                int n = (i + 1) % sides;
-                int k = i * 6;
-                tris[k] = i; tris[k + 1] = sides + i; tris[k + 2] = n;
-                tris[k + 3] = n; tris[k + 4] = sides + i; tris[k + 5] = sides + n;
+                float r = BeamShells[s];
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides;
+                    int b = s * per;
+                    v[b + i] = new Vector3(Mathf.Cos(a) * 0.08f * r, Mathf.Sin(a) * 0.08f * r, 0.1f);
+                    v[b + sides + i] = new Vector3(Mathf.Cos(a) * 3f * r, Mathf.Sin(a) * 3f * r, 40f);
+                    uv[b + i] = new Vector2(0.5f, 0f);
+                    uv[b + sides + i] = new Vector2(0.5f, 1f);
+                    int n = (i + 1) % sides;
+                    int k = (s * sides + i) * 6;
+                    tris[k] = b + i; tris[k + 1] = b + sides + i; tris[k + 2] = b + n;
+                    tris[k + 3] = b + n; tris[k + 4] = b + sides + i; tris[k + 5] = b + sides + n;
+                }
             }
             mesh.Clear();
             mesh.vertices = v;
+            mesh.uv = uv;
             mesh.triangles = tris;
             mesh.RecalculateBounds();
             EditorUtility.SetDirty(mesh);
             return mesh;
+        }
+
+        /// <summary>Alpha fade along the beam (V = 0 at the lamp, 1 at 40 m): bright near the lens, gone in the distance.</summary>
+        private static Texture2D BeamFade()
+        {
+            string path = MaterialsDir + "/BeamFade.asset";
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (tex == null)
+            {
+                tex = new Texture2D(4, 64, TextureFormat.RGBA32, false) { name = "BeamFade" };
+                AssetDatabase.CreateAsset(tex, path);
+            }
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var px = new Color32[4 * 64];
+            for (int y = 0; y < 64; y++)
+            {
+                float t = y / 63f;
+                byte a = (byte)Mathf.RoundToInt(255f * Mathf.Pow(1f - t, 1.6f));
+                for (int x = 0; x < 4; x++)
+                {
+                    px[y * 4 + x] = new Color32(255, 255, 255, a);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            EditorUtility.SetDirty(tex);
+            return tex;
         }
     }
 }

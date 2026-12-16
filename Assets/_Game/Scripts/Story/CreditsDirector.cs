@@ -26,6 +26,7 @@ namespace MyVrGame.Story
         private bool running;
         private bool paused;
         private bool done;
+        private int startFrame = -1;
 
         public bool IsRunning => running;
         public bool IsFinished => done;
@@ -70,6 +71,7 @@ namespace MyVrGame.Story
             if ((ChapterState)state == ChapterState.Title && !running && !done)
             {
                 running = true;
+                startFrame = Time.frameCount;
             }
         }
 
@@ -84,7 +86,10 @@ namespace MyVrGame.Story
             {
                 return;
             }
-            timeline.Advance(Time.deltaTime);
+            // The frame the title state was entered: its deltaTime passed before the credits began. Counting it ended the
+            // credits up to one frame early (11.99 s < CreditsSeconds after a long scene-change frame; bug 2026-12-16,
+            // caught by Chapter1ScenarioTests credits band). Only the cues at 0 s fire on that frame.
+            timeline.Advance(Time.frameCount == startFrame ? 0f : Time.deltaTime);
             if (timeline.Finished)
             {
                 running = false;

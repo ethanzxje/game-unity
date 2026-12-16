@@ -47,15 +47,28 @@ namespace MyVrGame.EditorTools.Builders
         private const string PropsExportDir = "Art/models/export";
         private const string LightHouseMaterialsDir = "Assets/_Game/Art/Materials/Quest3/LightHouse";
         private static readonly string[] PropModels = { "Jetty.fbx", "JettyHome.fbx", "Reef.fbx", "IslandBase.fbx",
-            "SeaRocks_A.fbx", "SeaRocks_B.fbx", "SeaRocks_C.fbx", "RepairTable.fbx" };
+            "SeaRocks_A.fbx", "SeaRocks_B.fbx", "SeaRocks_C.fbx", "RepairTable.fbx", "Pedestal.fbx", "IslandRim.fbx",
+            "JettyDressing.fbx", "HomeDressing.fbx", "WoodHouseDeskBracing.fbx",
+            "KeeperIslandApron.fbx", "HomeTidalShelf.fbx", "KeeperSplitStack.fbx",
+            "HomeWavecutHeadland.fbx", "KeeperSeawardShelf.fbx",
+            "JettySolidTimber.fbx", "HomeJettySolidTimber.fbx", "KeeperHomeIsland.fbx", "KeeperQuaySteps.fbx", "KeeperQuayRails.fbx",
+            "JettyStructural.fbx", "HomeJettyStructural.fbx", "KeeperTerrace.fbx" };
         /// <summary>Sea rock outcrops (Art/blender/sea_rocks.py, user request 2026-12-12): 3, 5 and 8 rocks.</summary>
         public static readonly string[] SeaRocks = { "SeaRocks_A", "SeaRocks_B", "SeaRocks_C" };
         private static readonly float[] SeaRocksLods = { 0.12f, 0.005f };
+        private static readonly float[] PedestalLods = { 0.15f, 0.01f };
         public static string SeaRocksPrefab(string name) => PrefabsDir + "/" + name + ".prefab";
         /// <summary>Lamp-room repair table (Art/blender/repair_table.py, user request 2026-12-12): old chipped wood, own
         /// baked RT_Wood set copied to <c>{ModelsRoot}/RepairTable/Textures</c>.</summary>
         public const string RepairTablePrefab = PrefabsDir + "/RepairTable.prefab";
+        /// <summary>Turned-wood pedestal of the lamp room (Art/blender/pedestal.py, world look pass 2026-12-15): origin on the
+        /// floor, top plate (0.32 m square) at exactly 1 m; LampRoomBuilder scales it along Y to the stand height.</summary>
+        public const string PedestalPrefab = PrefabsDir + "/Pedestal.prefab";
         private static readonly string[] RepairTableTextures = { "RT_Wood_Albedo.png", "RT_Wood_Normal.png", "RT_Wood_MetallicSmoothness.png" };
+        /// <summary>Sea stone shared by the outcrops and the reef (Art/blender/sea_rocks.py v2, world look pass 2026-12-15):
+        /// one 2048 atlas baked from height (wet base, barnacle band, moss), copied to <c>{ModelsRoot}/SeaRocks/Textures</c>.</summary>
+        private const string SeaRockMaterial = "SR_Rock";
+        private static readonly string[] SeaRockTextures = { "SR_Rock_Albedo.png", "SR_Rock_Normal.png", "SR_Rock_MetallicSmoothness.png" };
         /// <summary>
         /// The lamp room's puzzle lens (Art/blender/puzzle_lens.py, user request 2026-12-12): replaces the vendor lens
         /// (Lens_Glass / Lens_Frame). One mesh of brass (base, band rings, ribs), one of the glass that is never missing,
@@ -74,6 +87,7 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly float[] JettyLods = { 0.3f, 0.01f };
         private static readonly float[] ReefLods = { 0.25f, 0.01f };
         private static readonly float[] IslandBaseLods = { 0.35f, 0.01f };
+        private static readonly float[] IslandRimLods = { 0.3f, 0.01f };
         public static readonly string[] FresnelLensPieces = { "FL_Lens_L", "FL_Lens_M", "FL_Lens_S" };
 
         /// <summary>FloorCrack stages in order (0 = intact). Only stage 0 is active in the prefab.</summary>
@@ -85,6 +99,9 @@ namespace MyVrGame.EditorTools.Builders
         public const string LensGlassMaterial = MaterialsRoot + "/LampRoom/LR_LensGlass.mat";
 
         private const int MaxTextureSize = 2048;
+        /// <summary>The one sea-stone atlas shared by every rock of the level (photo detail baked from Poly Haven CC0
+        /// rock_face_03; user 2026-12-15: one level only, push realism) is the only 4K set: albedo + normal at 4K, smoothness at 2K (~33 MB ASTC with mips; check in the Quest memory pass).</summary>
+        private const int SeaRockTextureSize = 4096;
 
         /// <summary>Local rotation of a Y-up prefab under a Z-up (Blender-frame) vendor socket.</summary>
         public static readonly Quaternion SocketToUnity = Quaternion.Euler(90f, 0f, 0f);
@@ -99,6 +116,7 @@ namespace MyVrGame.EditorTools.Builders
             public bool ClipLoop;
             public bool AllClips;         // import every take under its own name (hands: Open, Grip)
             public float DefaultSmoothness;
+            public bool Lightmapped;      // static interior baked by LightBakeBuilder: Unity generates lightmap UVs (uv2)
         }
 
         private static readonly Package Radio = new Package { Name = "Radio", Fbx = "Radio_Quest3.fbx", DefaultSmoothness = 0.75f };
@@ -115,10 +133,10 @@ namespace MyVrGame.EditorTools.Builders
         /// hole, <c>LensSlot_L/M/S</c> under <c>Lens_Pivot</c>, the three <c>Prop_SpareLens_*</c> pieces nest into it, the
         /// display table is 1.1 × 0.52 m. The vendor Scripts/ and Editor/ are not imported.
         /// </summary>
-        private static readonly Package LampRoom = new Package { Name = "LampRoom", Fbx = "LampRoom_Quest3.fbx", Readable = true, DefaultSmoothness = 0.3f };
+        private static readonly Package LampRoom = new Package { Name = "LampRoom", Fbx = "LampRoom_Quest3.fbx", Readable = true, DefaultSmoothness = 0.3f, Lightmapped = true };
         private static readonly Package MusicBox = new Package { Name = "MusicBox", Fbx = "Music_Box_Quest3.fbx", Clip = "LidOpen", ClipLoop = false, DefaultSmoothness = 0.5f };
-        private static readonly Package WoodHouse = new Package { Name = "WoodHouse", Fbx = "WoodHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f };
-        private static readonly Package FloorCrack = new Package { Name = "FloorCrack", Fbx = "FloorCrack_Quest3.fbx", DefaultSmoothness = 0.5f };
+        private static readonly Package WoodHouse = new Package { Name = "WoodHouse", Fbx = "WoodHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f, Lightmapped = true };
+        private static readonly Package FloorCrack = new Package { Name = "FloorCrack", Fbx = "FloorCrack_Quest3.fbx", DefaultSmoothness = 0.5f, Lightmapped = true };
         private static readonly Package Ship1 = new Package { Name = "Ship1", Fbx = "Ship1_Quest3.fbx", Readable = true, DefaultSmoothness = 0.5f };
         private static readonly Package FresnelLens = new Package { Name = "FresnelLens", Fbx = "FresnelLens_Quest3.fbx", Readable = true, DefaultSmoothness = 0.96f };
         // Second delivery (drive 2026-12-12): lamp-room puzzle props, a coastal rock, the player's hands, the reworked boat.
@@ -147,7 +165,7 @@ namespace MyVrGame.EditorTools.Builders
         public const string RowBoatEdit1Prefab = PrefabsDir + "/RowBoatEdit1.prefab";
 
         // Textures sampled on clamped UVs (the matchstick's wood strip runs 0..1 along the stick: Repeat bleeds the head end).
-        private static readonly HashSet<string> ClampTextures = new HashSet<string> { "MS_Wood" };
+        private static readonly HashSet<string> ClampTextures = new HashSet<string> { "MS_Wood", SeaRockMaterial };
 
         // Materials one package takes from another (same textures in both vendor packs; the copy is not imported).
         private static readonly Dictionary<string, Package> SharedMaterials = new Dictionary<string, Package> { { "WH_Floor", WoodHouse } };
@@ -168,12 +186,16 @@ namespace MyVrGame.EditorTools.Builders
         // lens glass starts OPAQUE (13.9k tris of overdraw otherwise).
         private static readonly Dictionary<string, Untextured> UntexturedDefs = new Dictionary<string, Untextured>
         {
-            { "RD_Screen", new Untextured { Color = new Color(0.40f, 0.43f, 0.37f), Smoothness = 0.75f } },
-            { "RD_LED", new Untextured { Color = new Color(0.44f, 0.46f, 0.41f), Smoothness = 0.75f } },
+            // World look pass 2026-12-15, C (art review S1: the radio did not read from the bow): an amber backlit LCD and a
+            // lit green power LED, the warm accent of the boat (04-art-direction.md: warm accents only on lamps and lights).
+            { "RD_Screen", new Untextured { Color = new Color(0.40f, 0.33f, 0.18f), Smoothness = 0.75f, Emission = new Color(1f, 0.62f, 0.22f) * 0.9f } },
+            { "RD_LED", new Untextured { Color = new Color(0.2f, 0.4f, 0.15f), Smoothness = 0.75f, Emission = new Color(0.35f, 1f, 0.3f) * 2.5f } },
             { "LR_Glass", new Untextured { Color = new Color(0.85f, 0.92f, 0.95f, 0.12f), Smoothness = 0.95f, Transparent = true } },
             // User 2026-12-12 (the lamp looked like plastic): a near-white opaque base at smoothness 0.98 reads as white plastic. A darker
             // green-blue base with more metallic lets the sky reflection carry the glassy look (still opaque: no overdraw).
-            { "LR_LensGlass", new Untextured { Color = new Color(0.42f, 0.60f, 0.57f, 1f), Smoothness = 0.96f, Metallic = 0.55f } },
+            // World look pass 2026-12-15 (art-reviewer: still "mint plastic"): thick glass shows the dark room through it and
+            // mirrors the bright sky, so a darker, greyer base with more metallic lets the reflection do the work.
+            { "LR_LensGlass", new Untextured { Color = new Color(0.27f, 0.35f, 0.34f, 1f), Smoothness = 0.97f, Metallic = 0.72f } },
             { "LR_Wick", new Untextured { Color = new Color(0.55f, 0.5f, 0.42f), Smoothness = 0.05f } },
             { "LH_Glass", new Untextured { Color = new Color(0.85f, 0.92f, 0.92f, 0.18f), Smoothness = 0.95f, Transparent = true } },
             { "LH_Lens", new Untextured { Color = new Color(0.88f, 0.9f, 0.9f), Smoothness = 0.92f, Metallic = 0.6f } },
@@ -182,7 +204,7 @@ namespace MyVrGame.EditorTools.Builders
             { "FC_CrackDark", new Untextured { Color = new Color(0.02f, 0.012f, 0.008f), Smoothness = 0.05f } },
             { "SH_GlassDark", new Untextured { Color = new Color(0.03f, 0.04f, 0.045f), Smoothness = 0.93f } },
             // Fresnel lens props start OPAQUE like LR_LensGlass (vendor's transparent option = heavy overdraw on Quest).
-            { "FL_Glass", new Untextured { Color = new Color(0.55f, 0.72f, 0.67f), Smoothness = 0.96f, Metallic = 0.15f } },
+            { "FL_Glass", new Untextured { Color = new Color(0.30f, 0.38f, 0.37f), Smoothness = 0.97f, Metallic = 0.65f } },
             // Puzzle lens brass (Art/blender/puzzle_lens.py): LR_Brass without its texture (the lens has no UVs); the mean
             // of the room brass albedo made warmer; metallic 0.95, smoothness 0.5 (0.8 / 0.6 with a pale colour looked like yellow plastic, user 2026-12-12).
             { "PL_Brass", new Untextured { Color = new Color(0.78f, 0.57f, 0.25f), Smoothness = 0.5f, Metallic = 0.95f } },
@@ -235,12 +257,16 @@ namespace MyVrGame.EditorTools.Builders
             BuildMusicBox(log);
             BuildLampRoom(log);
             BuildRowboatVisual(log);
-            BuildBeacon(log);
-            BuildJetty(log, "Jetty", "Jetty.fbx", JettyPrefab, 10f, new[] { 0.15f, 2.6f, 5.05f });
-            BuildJetty(log, "Jetty_Home", "JettyHome.fbx", HomeJettyPrefab, 6f, new[] { 0.15f, 2.95f, 5.85f });
-            BuildReef(log);
-            BuildSeaRocks(log);
+            string rockDir = MaterialsRoot + "/SeaRocks";
+            BuilderUtil.EnsureFolder(rockDir);
+            Material rock = SetupMaterial(new Package { Name = "SeaRocks", DefaultSmoothness = 0.15f }, rockDir, SeaRockMaterial, lit);
+            BuildBeacon(rock, log);
+            BuildJetty(log, "Jetty", "JettySolidTimber.fbx", JettyPrefab, 10f, new[] { 0.15f, 2.6f, 5.05f });
+            BuildJetty(log, "Jetty_Home", "HomeJettySolidTimber.fbx", HomeJettyPrefab, 6f, new[] { 0.15f, 2.95f, 5.85f });
+            BuildReef(rock, log);
+            BuildSeaRocks(rock, log);
             BuildRepairTable(lit, log);
+            BuildPedestal(log);
             BuildPuzzleLens(lit, log);
             BuildWoodHouse(log);
             BuildShip(log);
@@ -286,7 +312,10 @@ namespace MyVrGame.EditorTools.Builders
                     throw new InvalidOperationException($"Unexpected texture {path} (only Albedo/Normal/MetallicSmoothness belong here).");
                 }
                 ti.GetSourceTextureWidthAndHeight(out int w, out int h);
-                int max = Mathf.Min(MaxTextureSize, Mathf.NextPowerOfTwo(Mathf.Max(w, h)));
+                bool seaRock = file.StartsWith(SeaRockMaterial + "_", StringComparison.Ordinal);
+                // Its smoothness map is nearly flat for stone: 2K is enough (saves ~8 MB).
+                seaRock &= !file.Contains("MetallicSmoothness");
+                int max = Mathf.Min(seaRock ? SeaRockTextureSize : MaxTextureSize, Mathf.NextPowerOfTwo(Mathf.Max(w, h)));
                 string before = TextureSignature(ti);
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 ti.sRGBTexture = albedo;
@@ -352,7 +381,7 @@ namespace MyVrGame.EditorTools.Builders
             imp.meshCompression = ModelImporterMeshCompression.Off;
             imp.importNormals = ModelImporterNormals.Import;
             imp.importTangents = ModelImporterTangents.CalculateMikk;
-            imp.generateSecondaryUV = false;
+            imp.generateSecondaryUV = p.Lightmapped;
             imp.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             imp.materialLocation = ModelImporterMaterialLocation.InPrefab;
             if (p.Clip == null && !p.AllClips)
@@ -856,7 +885,7 @@ namespace MyVrGame.EditorTools.Builders
             }
         }
 
-        private static void BuildBeacon(StringBuilder log)
+        private static void BuildBeacon(Material rock, StringBuilder log)
         {
             var root = new GameObject("Beacon_Lighthouse");
             GameObject inst = Place(Model(LightHouse), root.transform, "LightHouse_Quest3");
@@ -870,6 +899,11 @@ namespace MyVrGame.EditorTools.Builders
             // Only the boulders collide; the apron stays under the boat's draft next to the jetty.
             GameObject islandBase = PlaceProp("IslandBase.fbx", root.transform, "IslandBase", "LH_Rock", IslandBaseLods);
             AddMeshCollider(islandBase, "IslandBoulders_LOD0", "IslandBoulders_LOD1");
+            // World look pass 2026-12-15 (user: side on, the islet read as one flat piece): a rim of sea-stone outcrops
+            // 1.2-3.4 m tall round the shore (Art/blender/sea_rocks.py IslandRim, same frame, SR_Rock), the jetty lane
+            // and the path to the door left open. Collides (LOD1) like the boulders.
+            GameObject rim = PlaceProp("IslandRim.fbx", root.transform, "IslandRim", rock, IslandRimLods);
+            AddMeshCollider(rim, "IslandRim_LOD0", "IslandRim_LOD1");
             Save(root, ArtImportBuilder.BeaconPrefab, log);
         }
 
@@ -883,7 +917,24 @@ namespace MyVrGame.EditorTools.Builders
             var root = new GameObject(name);
             try
             {
-                PlaceProp(fbx, root.transform, "Jetty_Model", "LH_Wood", JettyLods);
+                GameObject model = PlaceProp(fbx, root.transform, "Jetty_Model", "LH_Wood", JettyLods);
+                string structure = name == "Jetty" ? "JettyStructural" : "HomeJettyStructural";
+                PlaceProp(structure + ".fbx", root.transform, structure, "LH_Wood", JettyLods);
+                AddDressing(root.transform, name == "Jetty" ? "JettyDressing.fbx" : "HomeDressing.fbx");
+                // The lighthouse jetty's bell (sea1_props.py build_bell, world look pass 2026-12-15) is iron, one draw call.
+                Material iron = null;
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.name.Contains("_Bell_"))
+                    {
+                        iron = iron != null ? iron : AssetDatabase.LoadAssetAtPath<Material>(LightHouseMaterialsDir + "/LH_Iron.mat");
+                        if (iron == null)
+                        {
+                            throw new InvalidOperationException("LH_Iron missing (lighthouse pack not configured).");
+                        }
+                        r.sharedMaterial = iron;
+                    }
+                }
                 BoxCollider deck = root.AddComponent<BoxCollider>();
                 deck.center = new Vector3(0f, 0.5f, length * 0.5f);
                 deck.size = new Vector3(2f, 0.12f, length);
@@ -909,13 +960,25 @@ namespace MyVrGame.EditorTools.Builders
             Save(root, prefabPath, log);
         }
 
+        /// <summary>Refresh the two approved, collider-free brace kits without rebuilding unrelated art prefabs.</summary>
+        public static string RefreshJettyStructure()
+        {
+            BuilderUtil.RefuseDirtyScenes();
+            var log = new StringBuilder();
+            ImportOwnArt(log);
+            BuildJetty(log, "Jetty", "JettySolidTimber.fbx", JettyPrefab, 10f, new[] { 0.15f, 2.6f, 5.05f });
+            BuildJetty(log, "Jetty_Home", "HomeJettySolidTimber.fbx", HomeJettyPrefab, 6f, new[] { 0.15f, 2.95f, 5.85f });
+            AssetDatabase.SaveAssets();
+            return log.ToString();
+        }
+
         /// <summary>Reef: six low rocks around the origin on the still water (about 5 × 4 m), MeshCollider of LOD1.</summary>
-        private static void BuildReef(StringBuilder log)
+        private static void BuildReef(Material rock, StringBuilder log)
         {
             var root = new GameObject("Reef");
             try
             {
-                GameObject inst = PlaceProp("Reef.fbx", root.transform, "Reef_Model", "LH_Rock", ReefLods);
+                GameObject inst = PlaceProp("Reef.fbx", root.transform, "Reef_Model", rock, ReefLods);
                 AddMeshCollider(inst, "Reef_LOD0", "Reef_LOD1");
             }
             catch
@@ -927,14 +990,14 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>Sea rock outcrops: origin on the still water, the rocks go 1.2 m under it; MeshCollider of LOD1.</summary>
-        private static void BuildSeaRocks(StringBuilder log)
+        private static void BuildSeaRocks(Material rock, StringBuilder log)
         {
             foreach (string name in SeaRocks)
             {
                 var root = new GameObject(name);
                 try
                 {
-                    GameObject inst = PlaceProp(name + ".fbx", root.transform, name + "_Model", "LH_Rock", SeaRocksLods);
+                    GameObject inst = PlaceProp(name + ".fbx", root.transform, name + "_Model", rock, SeaRocksLods);
                     AddMeshCollider(inst, name + "_LOD0", name + "_LOD1");
                 }
                 catch
@@ -971,6 +1034,29 @@ namespace MyVrGame.EditorTools.Builders
             top.center = new Vector3(0f, 0.72f, 0f);
             top.size = new Vector3(0.6f, 0.04f, 0.5f);
             Save(root, RepairTablePrefab, log);
+        }
+
+        /// <summary>Pedestal: the lamp room pack's LR_Wood (tiling), LOD0 16 sides / LOD1 8; no collider (the mirror and the
+        /// music box are held by their own logic, the pedestal is not a hand surface).</summary>
+        private static void BuildPedestal(StringBuilder log)
+        {
+            string matPath = MaterialsRoot + "/LampRoom/LR_Wood.mat";
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (wood == null)
+            {
+                throw new InvalidOperationException($"Material {matPath} missing (lamp room pack not configured).");
+            }
+            var root = new GameObject("Pedestal");
+            try
+            {
+                PlaceProp("Pedestal.fbx", root.transform, "Pedestal_Model", wood, PedestalLods);
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                throw;
+            }
+            Save(root, PedestalPrefab, log);
         }
 
         /// <summary>
@@ -1012,19 +1098,202 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>Instance of an own prop model with one material of the lighthouse pack on every renderer and its LODs.</summary>
+        /// <summary>Signs of life on a jetty (Art/blender/jetty_dressing.py, world look pass 2026-12-15 B2): fish crates and
+        /// a lobster pot (LH_Wood), a rope coil (WoodHouse WH_Rope), a faded float (LH_RedMetal); 3 draw calls, no
+        /// collider (all about 2 m or more from the tip where the boat docks).</summary>
+        private static void AddDressing(Transform jetty, string fbx)
+        {
+            GameObject dressing = PlaceProp(fbx, jetty, "Dressing", "LH_Wood", JettyLods);
+            var rope = AssetDatabase.LoadAssetAtPath<Material>(MaterialsRoot + "/WoodHouse/WH_Rope.mat");
+            var red = AssetDatabase.LoadAssetAtPath<Material>(LightHouseMaterialsDir + "/LH_RedMetal.mat");
+            if (rope == null || red == null)
+            {
+                throw new InvalidOperationException("WH_Rope / LH_RedMetal missing (packs not configured).");
+            }
+            foreach (Renderer r in dressing.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name.Contains("_Rope_"))
+                {
+                    r.sharedMaterial = rope;
+                }
+                else if (r.name.Contains("_Float_"))
+                {
+                    r.sharedMaterial = red;
+                }
+            }
+        }
+
+        /// <summary>Import the original, visual-only coastal kit for the targeted Sea1 art update.</summary>
+        public static string RefreshCoastModels()
+        {
+            BuilderUtil.RefuseDirtyScenes();
+            var log = new StringBuilder();
+            ImportOwnArt(log);
+            AssetDatabase.SaveAssets();
+            return log.ToString();
+        }
+
+        public const string Sea1SlatePath = "Assets/_Game/Art/Materials/M_Sea1WetStone.mat";
+        private const string SlateGrainPath = "Assets/_Game/Art/Textures/Sea1Slate/SlateGrain1024.jpg";
+
+        public static Material Sea1Slate()
+        {
+            Shader shader = Shader.Find("MyVrGame/Sea1Slate");
+            Texture2D photo = AssetDatabase.LoadAssetAtPath<Texture2D>(SlateGrainPath);
+            if (shader == null || photo == null)
+            {
+                throw new InvalidOperationException("The Sea1 slate shader or its imported grain is missing.");
+            }
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(Sea1SlatePath);
+            if (mat == null || mat.shader != shader)
+            {
+                var authored = new Material(shader) { name = "M_Sea1WetStone" };
+                if (mat == null)
+                {
+                    AssetDatabase.CreateAsset(authored, Sea1SlatePath);
+                    mat = authored;
+                }
+                else
+                {
+                    EditorUtility.CopySerialized(authored, mat);
+                    UnityEngine.Object.DestroyImmediate(authored);
+                }
+            }
+            mat.SetTexture("_BaseMap", photo);
+            mat.SetColor("_BaseColor", Color.white);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        public static void ApplySea1Slate(Transform world, Transform masonry)
+        {
+            Material slate = Sea1Slate();
+            foreach (Renderer r in world.GetComponentsInChildren<Renderer>(false))
+            {
+                if (masonry != null && r.transform.IsChildOf(masonry))
+                {
+                    continue;
+                }
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] != null && (mats[i].name == "LH_Rock" || mats[i].name == "SR_Rock"))
+                    {
+                        mats[i] = slate;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                {
+                    r.sharedMaterials = mats;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(r);
+                }
+            }
+        }
+
+        public static GameObject PlaceQuayArt(string name, Transform parent, bool timber)
+        {
+            return timber
+                ? PlaceProp(name + ".fbx", parent, name, "LH_Wood", new[] { 0.26f, 0.014f })
+                : PlaceProp(name + ".fbx", parent, name, Sea1Slate(), new[] { 0.26f, 0.014f });
+        }
+
+        public static GameObject PlaceCoastModule(string name, Transform parent, Vector3 position, float yaw, bool tidalBedrock = false)
+        {
+            var module = new GameObject(name);
+            module.transform.SetParent(parent, false);
+            module.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            if (tidalBedrock)
+            {
+                PlaceProp(name + ".fbx", module.transform, name + "_Mesh", Sea1Slate(), new[] { 0.18f, 0.07f, 0.01f });
+            }
+            else
+            {
+                PlaceProp(name + ".fbx", module.transform, name + "_Mesh", "LH_Rock", new[] { 0.23f, 0.09f, 0.012f });
+            }
+            return module;
+        }
+
+        public static void ApplySea1HouseFinish(Transform house)
+        {
+            const string dir = MaterialsRoot + "/WoodHouse/";
+            Material siding = SceneFinish("M_Sea1HomeSiding", dir + "WH_Siding.mat",
+                new Color(1.03f, 0.97f, 0.88f), new Color(0.23f, 0.19f, 0.13f));
+            Material trim = SceneFinish("M_Sea1HomeTimber", dir + "WH_Timber.mat",
+                new Color(1.04f, 0.93f, 0.83f), new Color(0.21f, 0.15f, 0.105f));
+            Material glass = SceneFinish("M_Sea1HomeGlass", dir + "WH_Glass.mat",
+                new Color(0.89f, 0.81f, 0.64f, 0.44f), new Color(0.20f, 0.105f, 0.034f));
+            foreach (Renderer renderer in house.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] materials = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    Material m = materials[i];
+                    if (m == null)
+                    {
+                        continue;
+                    }
+                    switch (m.name)
+                    {
+                        case "WH_Siding": materials[i] = siding; changed = true; break;
+                        case "WH_Timber": materials[i] = trim; changed = true; break;
+                        case "WH_Glass": materials[i] = glass; changed = true; break;
+                    }
+                }
+                if (changed)
+                {
+                    renderer.sharedMaterials = materials;
+                }
+            }
+        }
+
+        private static Material SceneFinish(string name, string source, Color tint, Color skyBounce)
+        {
+            const string output = "Assets/_Game/Art/Materials/";
+            var original = AssetDatabase.LoadAssetAtPath<Material>(source);
+            if (original == null)
+            {
+                throw new InvalidOperationException("Missing base material: " + source);
+            }
+            var authored = new Material(original) { name = name };
+            authored.SetColor("_BaseColor", tint);
+            // Textured, baked-in facade fill rather than extra lights, which would also touch gameplay actors.
+            authored.SetTexture("_EmissionMap", original.GetTexture("_BaseMap"));
+            authored.SetColor("_EmissionColor", skyBounce);
+            authored.EnableKeyword("_EMISSION");
+            authored.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(output + name + ".mat");
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(authored, output + name + ".mat");
+                return authored;
+            }
+            EditorUtility.CopySerialized(authored, existing);
+            UnityEngine.Object.DestroyImmediate(authored);
+            EditorUtility.SetDirty(existing);
+            return existing;
+        }
+
         private static GameObject PlaceProp(string fbx, Transform parent, string name, string materialName, float[] lods)
+        {
+            string matPath = LightHouseMaterialsDir + "/" + materialName + ".mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                throw new InvalidOperationException($"Material {matPath} missing (lighthouse pack not configured).");
+            }
+            return PlaceProp(fbx, parent, name, mat, lods);
+        }
+
+        private static GameObject PlaceProp(string fbx, Transform parent, string name, Material mat, float[] lods)
         {
             string path = PropsModelsDir + "/" + fbx;
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (asset == null)
             {
                 throw new InvalidOperationException($"Model {path} did not import.");
-            }
-            string matPath = LightHouseMaterialsDir + "/" + materialName + ".mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-            if (mat == null)
-            {
-                throw new InvalidOperationException($"Material {matPath} missing (lighthouse pack not configured).");
             }
             GameObject inst = Place(asset, parent, name);
             foreach (Renderer r in inst.GetComponentsInChildren<Renderer>(true))
@@ -1092,6 +1361,32 @@ namespace MyVrGame.EditorTools.Builders
             {
                 copied += CopyIfChanged(projectRoot, OwnTexturesDir + "/RepairTable/" + tex, ModelsRoot + "/RepairTable/Textures/" + tex) ? 1 : 0;
             }
+            BuilderUtil.EnsureFolder(ModelsRoot + "/SeaRocks/Textures");
+            foreach (string tex in SeaRockTextures)
+            {
+                copied += CopyIfChanged(projectRoot, OwnTexturesDir + "/SeaRocks/" + tex, ModelsRoot + "/SeaRocks/Textures/" + tex) ? 1 : 0;
+            }
+            BuilderUtil.EnsureFolder("Assets/_Game/Art/Textures/Sea1Slate");
+            copied += CopyIfChanged(projectRoot, OwnTexturesDir + "/Sea1Slate/SlateGrain1024.jpg", SlateGrainPath) ? 1 : 0;
+            var grain = AssetImporter.GetAtPath(SlateGrainPath) as TextureImporter;
+            if (grain == null)
+            {
+                throw new FileNotFoundException(SlateGrainPath);
+            }
+            string grainBefore = TextureSignature(grain);
+            grain.sRGBTexture = true;
+            grain.mipmapEnabled = true;
+            grain.wrapMode = TextureWrapMode.Repeat;
+            grain.maxTextureSize = 1024;
+            TextureImporterPlatformSettings androidGrain = grain.GetPlatformTextureSettings("Android");
+            androidGrain.overridden = true;
+            androidGrain.maxTextureSize = 1024;
+            androidGrain.format = TextureImporterFormat.ASTC_6x6;
+            grain.SetPlatformTextureSettings(androidGrain);
+            if (TextureSignature(grain) != grainBefore)
+            {
+                grain.SaveAndReimport();
+            }
             BuilderUtil.EnsureFolder(ModelsRoot + "/PuzzleLens");
             foreach ((string export, string target) in OwnModels())
             {
@@ -1155,7 +1450,7 @@ namespace MyVrGame.EditorTools.Builders
         {
             foreach (string fbx in PropModels)
             {
-                yield return (fbx, PropsModelsDir + "/" + fbx);
+                yield return (fbx == "RepairTable.fbx" ? "RepairTableBraced.fbx" : fbx, PropsModelsDir + "/" + fbx);
             }
             yield return ("PuzzleLens.fbx", PuzzleLensModelPath);
         }
@@ -1195,6 +1490,95 @@ namespace MyVrGame.EditorTools.Builders
         /// (02-gameplay.md 4b, decision log 2026-12-12); door behaviour is later gameplay work. Stairs and the door sill
         /// get invisible ramp colliders (<see cref="AddWalkRamps"/>) so walking over them has no step pops.
         /// </summary>
+        public const string CurtainMaterial = "WH_Cloth";
+        /// <summary>The window curtain is the WH_Cloth part on the house's +Z side (prefab z above this); the small cloth on
+        /// the -Z side is a flat table runner and stays as modelled.</summary>
+        public const float CurtainMinZ = 0.5f;
+
+        /// <summary>
+        /// World look pass 2026-12-15 (art review Intro_Crack: "the curtain is a stiff folded sheet"): the modeller's
+        /// curtain is a zig-zag of flat panels with split normals, so every fold reads as a hard crease. A copy of the
+        /// house mesh (the team's FBX is untouched) gets one averaged normal per fold edge on the curtain's front and back
+        /// faces, so the folds shade as soft drapes. Saved next to the model as WH_House_LODn_SoftCloth.asset.
+        /// </summary>
+        private static void SoftenCurtain(Transform node, StringBuilder log)
+        {
+            var mf = node.GetComponent<MeshFilter>();
+            var mr = node.GetComponent<MeshRenderer>();
+            int sub = Array.FindIndex(mr.sharedMaterials, m => m != null && m.name == CurtainMaterial);
+            if (mf == null || sub < 0)
+            {
+                throw new InvalidOperationException($"{node.name}: no {CurtainMaterial} part (WoodHouse model changed?)");
+            }
+            Mesh mesh = UnityEngine.Object.Instantiate(mf.sharedMesh);
+            mesh.name = node.name + "_SoftCloth";
+            Vector3[] v = mesh.vertices;
+            Vector3[] n = mesh.normals;
+            var curtain = new HashSet<int>();
+            foreach (int i in mesh.GetTriangles(sub))
+            {
+                if (node.TransformPoint(v[i]).z > CurtainMinZ) // house root at the origin while the prefab is built
+                {
+                    curtain.Add(i);
+                }
+            }
+            var groups = new Dictionary<Vector3Int, List<int>>();
+            foreach (int i in curtain)
+            {
+                var key = Vector3Int.RoundToInt(v[i] * 1000f);
+                if (!groups.TryGetValue(key, out List<int> list))
+                {
+                    groups[key] = list = new List<int>();
+                }
+                list.Add(i);
+            }
+            var soft = (Vector3[])n.Clone();
+            int changed = 0;
+            foreach (List<int> list in groups.Values)
+            {
+                foreach (int i in list)
+                {
+                    // Average only over the same face of the thin sheet (front vs back must not cancel): the side is the
+                    // sign of the prefab-space normal's z (the curtain hangs across the window, facing the room or the glass).
+                    bool front = CurtainFront(node, n[i]);
+                    Vector3 sum = Vector3.zero;
+                    foreach (int j in list)
+                    {
+                        if (CurtainFront(node, n[j]) == front)
+                        {
+                            sum += n[j];
+                        }
+                    }
+                    if (sum.sqrMagnitude > 1e-8f && Vector3.Dot(sum.normalized, n[i]) < 0.9999f)
+                    {
+                        soft[i] = sum.normalized;
+                        changed++;
+                    }
+                }
+            }
+            mesh.normals = soft;
+            mesh.RecalculateTangents();
+            string dir = ModelsRoot + "/WoodHouse/Meshes";
+            BuilderUtil.EnsureFolder(dir);
+            string path = dir + "/" + mesh.name + ".asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing != null)
+            {
+                EditorUtility.CopySerialized(mesh, existing);
+                UnityEngine.Object.DestroyImmediate(mesh);
+                mesh = existing;
+            }
+            else
+            {
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            mf.sharedMesh = mesh;
+            log.AppendLine($"WoodHouse: curtain softened on {node.name} ({curtain.Count} vertices, {changed} normals averaged)");
+        }
+
+        /// <summary>Which face of the curtain sheet a normal belongs to (prefab-space z sign).</summary>
+        public static bool CurtainFront(Transform node, Vector3 localNormal) => node.TransformDirection(localNormal).z >= 0f;
+
         private static void BuildWoodHouse(StringBuilder log)
         {
             var root = new GameObject("WoodHouse");
@@ -1206,8 +1590,11 @@ namespace MyVrGame.EditorTools.Builders
                 AddBox(Find(inst, "WH_Door_Mesh"));
                 OpenDoor(Find(inst, "WH_Door"));
                 AddWalkRamps(root.transform);
+                SoftenCurtain(Find(inst, "WH_House_LOD0"), log);
+                SoftenCurtain(Find(inst, "WH_House_LOD1"), log);
                 AddLods(Find(inst, "WH_House").gameObject, Find(inst, "WH_House"), HouseLods);
                 AddLods(Find(inst, "WH_Dock").gameObject, Find(inst, "WH_Dock"), HouseLods);
+                AddDeskBracing(root.transform, Find(inst, "WH_House").GetComponent<LODGroup>());
                 Find(inst, "WH_Floor_Panel_Normal").gameObject.SetActive(false);
                 Find(inst, "WH_Floor_Panel_Cracked").gameObject.SetActive(false);
                 foreach ((string node, float range, float intensity) in HouseLights)
@@ -1243,6 +1630,43 @@ namespace MyVrGame.EditorTools.Builders
                 throw;
             }
             Save(root, WoodHousePrefab, log);
+        }
+
+        /// <summary>Regenerate only the two furniture prefabs from their authored Blender parts.</summary>
+        public static string RefreshJoinery()
+        {
+            BuilderUtil.RefuseDirtyScenes();
+            var log = new StringBuilder();
+            ImportOwnArt(log);
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null)
+            {
+                throw new InvalidOperationException("URP Lit shader not found.");
+            }
+            BuildRepairTable(lit, log);
+            BuildWoodHouse(log);
+            AssetDatabase.SaveAssets();
+            return log.ToString();
+        }
+
+        private static void AddDeskBracing(Transform house, LODGroup lodGroup)
+        {
+            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(PropsModelsDir + "/WoodHouseDeskBracing.fbx");
+            Material wood = AssetDatabase.LoadAssetAtPath<Material>(MaterialsRoot + "/WoodHouse/WH_Furniture.mat");
+            if (asset == null || wood == null)
+            {
+                throw new InvalidOperationException("WoodHouse desk bracing source or material was not imported.");
+            }
+
+            // Art only; the vendor desk, its gameplay colliders, and its prefab's relative anchors stay in place.
+            GameObject brace = Place(asset, house, "DeskCrossbar");
+            Renderer renderer = brace.GetComponentInChildren<MeshRenderer>();
+            renderer.sharedMaterial = wood;
+            LOD[] lods = lodGroup.GetLODs();
+            var near = new List<Renderer>(lods[0].renderers) { renderer };
+            lods[0].renderers = near.ToArray();
+            lodGroup.SetLODs(lods);
+            lodGroup.RecalculateBounds();
         }
 
         /// <summary>Door swing (degrees about world up, + = inward: the door leaf lies along +X from the hinge, the room is −Z).</summary>

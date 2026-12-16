@@ -4,12 +4,12 @@ namespace MyVrGame.Water
 {
     /// <summary>
     /// Pushes the water state to the shader each frame (wave terms, wrapped water time, level, wave-fade centre) and
-    /// keeps the radial water mesh centred under the camera, moved in steps of the finest vertex spacing. The mesh is
-    /// polar, so vertices still change world position at each step: that is harmless because every wave term is a
-    /// function of the world position and the waves are faded out before the spacing grows past Nyquist (the fade
-    /// distances below). The mesh is generated once (Awake) so no mesh asset is stored. 0 B per frame. Same clock as
-    /// physics: <see cref="WaterTime.Wrap"/> of the engine time.
+    /// keeps the radial mesh under the final seated camera pose. Sea1 uses a continuous centre: moving a radially
+    /// sampled surface by a whole cell used to abruptly change which triangle represented the same world point.
+    /// Other profiles keep their legacy centre. The mesh is generated once (Awake); rendering keeps the same clock
+    /// as physics: <see cref="WaterTime.Wrap"/> of the engine time.
     /// </summary>
+    [DefaultExecutionOrder(120)] // after RigFollower (100), before the surface-bound visual effects
     [RequireComponent(typeof(WaterSource))]
     public sealed class WaterSurfaceApplier : MonoBehaviour
     {
@@ -18,6 +18,7 @@ namespace MyVrGame.Water
         public const float DefaultFadeEnd = 12f;
 
         [SerializeField] private MeshFilter surface;
+        [SerializeField] private Sea1SwellDriver sea1Swell;
         [SerializeField] private WaterMeshSettings mesh = WaterMeshSettings.Default;
         [Tooltip("Waves fade out between these distances from the camera (m): the vertex spacing there (0.15 m to 10 m, then growing) must stay below half the shortest wavelength (0.7 m). The CPU sampler equals the shader only inside the start distance.")]
         [SerializeField] private float waveFadeStart = DefaultFadeStart;
@@ -52,6 +53,21 @@ namespace MyVrGame.Water
         public void ClearCenterOverride()
         {
             hasCenter = false;
+        }
+
+        /// <summary>Sea1 option: keep comparable triangle count but spend rings on true longer offshore waves.</summary>
+        public void ConfigureSea1SwellMesh(Sea1SwellDriver driver)
+        {
+            ReleaseMesh();
+            sea1Swell = driver;
+            mesh = WaterMeshSettings.Default;
+            mesh.innerRadius = 7f;
+            mesh.innerSpacing = .148f;
+            mesh.growthLength = 2.6f;
+            mesh.swellMidRadius = 47f;
+            mesh.swellMidSpacing = 1.21f;
+            mesh.swellFarRadius = 86f;
+            mesh.swellFarSpacing = 2.3f;
         }
 
         /// <summary>Create the mesh when the surface has none (Awake does this; the capture tool calls it in Edit mode).</summary>
@@ -101,11 +117,16 @@ namespace MyVrGame.Water
                 }
             }
             shaderParams.PushCenter(c.x, c.z, waveFadeStart, waveFadeEnd);
+            if (sea1Swell != null)
+            {
+                sea1Swell.SetView(c);
+            }
             if (surfaceTransform != null)
             {
                 float step = mesh.innerSpacing;
-                surfaceTransform.position = new Vector3(
-                    Mathf.Round(c.x / step) * step, source.LevelY, Mathf.Round(c.z / step) * step);
+                surfaceTransform.position = sea1Swell != null
+                    ? new Vector3(c.x, source.LevelY, c.z)
+                    : new Vector3(Mathf.Round(c.x / step) * step, source.LevelY, Mathf.Round(c.z / step) * step);
             }
         }
 

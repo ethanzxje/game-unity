@@ -1,0 +1,6 @@
+# Meta XR Simulator | quality=Mobile rp=Mobile_RPAsset msaa=2 eyeMsaa=1 scale=0.8 eye=1344x1408 | wave t=12
+S6_Back	76	76	224284	35	118197
+S9_HomeOblique	62	62	199660	28	101753
+S10_HomeUnderside	67	67	217300	32	115181
+S2_Jetty	56	56	390772	38	190025
+S4_Rocks	9	9	132390	7	62977

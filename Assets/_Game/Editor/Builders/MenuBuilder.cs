@@ -282,6 +282,17 @@ namespace MyVrGame.EditorTools.Builders
             return BuilderUtil.LoadOrCreate<T>(RigBuilder.Channel(name));
         }
 
+        public const float PuzzleGuideYaw = -18f;
+        public const float PuzzleGuideBelowEye = -7f;
+
+        public static string RefreshPuzzleGuidePlacement()
+        {
+            BuilderUtil.RefuseDirtyScenes();
+            BuildData();
+            AssetDatabase.SaveAssets();
+            return $"Puzzle guide cards: {PuzzleGuideYaw}° yaw / {PuzzleGuideBelowEye}° below eye; text and rules unchanged.";
+        }
+
         private static void BuildData()
         {
             BuilderUtil.LoadOrCreate<UiText>(UiTextPath);
@@ -325,7 +336,9 @@ namespace MyVrGame.EditorTools.Builders
             so.FindProperty("subLine").stringValue = sub;
             so.FindProperty("doneRule").enumValueIndex = (int)rule;
             so.FindProperty("timeoutSeconds").floatValue = timeout;
-            so.FindProperty("yawOffsetDegrees").floatValue = yaw;
+            bool puzzle = id != "G01";
+            so.FindProperty("yawOffsetDegrees").floatValue = puzzle ? PuzzleGuideYaw : yaw;
+            so.FindProperty("degreesBelowEye").floatValue = puzzle ? PuzzleGuideBelowEye : 12f;
             so.ApplyModifiedPropertiesWithoutUndo();
             return card;
         }

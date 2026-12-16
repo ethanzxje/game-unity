@@ -272,18 +272,23 @@ namespace MyVrGame.EditorTools.Builders
         private static Vector3 FindViewpoint(Vector3 target, Vector3 baseDir, float distance, float[] turns, out float turn, out bool found)
         {
             Vector3 look = new Vector3(target.x, FloorY + 1.0f, target.z);
-            for (int i = 0; i < turns.Length; i++)
+            // World look pass 2026-12-15: the preferred distance first, then a little farther and nearer, so a clear
+            // spot is found before falling back to one with furniture in the face.
+            foreach (float d in new[] { distance, distance * 1.18f, distance * 0.82f })
             {
-                Vector3 dir = Quaternion.Euler(0f, turns[i], 0f) * baseDir;
-                Vector3 eye = new Vector3(target.x, FloorY + SeatedEye, target.z) + dir * distance;
-                bool floor = Physics.Raycast(eye, Vector3.down, out RaycastHit hit, SeatedEye + 0.3f) &&
-                             Mathf.Abs(hit.point.y - FloorY) < 0.15f;
-                bool sight = !Physics.Linecast(eye, look);
-                if (floor && SeatClear(eye) && sight)
+                for (int i = 0; i < turns.Length; i++)
                 {
-                    turn = turns[i];
-                    found = true;
-                    return new Vector3(eye.x, FloorY, eye.z);
+                    Vector3 dir = Quaternion.Euler(0f, turns[i], 0f) * baseDir;
+                    Vector3 eye = new Vector3(target.x, FloorY + SeatedEye, target.z) + dir * d;
+                    bool floor = Physics.Raycast(eye, Vector3.down, out RaycastHit hit, SeatedEye + 0.3f) &&
+                                 Mathf.Abs(hit.point.y - FloorY) < 0.15f;
+                    bool sight = !Physics.Linecast(eye, look);
+                    if (floor && SeatClear(eye) && ViewClear(eye, look) && sight)
+                    {
+                        turn = turns[i];
+                        found = true;
+                        return new Vector3(eye.x, FloorY, eye.z);
+                    }
                 }
             }
             turn = turns[0];
@@ -294,14 +299,27 @@ namespace MyVrGame.EditorTools.Builders
 
         /// <summary>
         /// Room for a seated viewer at <paramref name="eye"/>: a 0.25 m capsule from 0.45 m above the floor up to 0.1 m
-        /// over the eye (head, chest, knees), plus 0.35 m in front of the eye so no shelf or wall fills the view.
+        /// over the eye (head, chest, knees), plus nothing within <see cref="EyeClearance"/> of the eye (04-art-direction.md
+        /// "World scale": in VR an object that close reads as touching the face and fills a third of the view).
         /// </summary>
         private static bool SeatClear(Vector3 eye)
         {
             Vector3 low = new Vector3(eye.x, FloorY + 0.45f, eye.z);
             Vector3 high = eye + Vector3.up * 0.1f;
-            return !Physics.CheckCapsule(low, high, 0.25f) && !Physics.CheckSphere(eye, 0.35f);
+            return !Physics.CheckCapsule(low, high, 0.25f) && !Physics.CheckSphere(eye, EyeClearance);
         }
+
+        /// <summary>Clear 0.9 m ahead of the eye toward <paramref name="look"/>, 0.4 m around the line (no pillar or
+        /// shelf framing a third of the shot, art review 2026-12-15 Intro_Room).</summary>
+        private static bool ViewClear(Vector3 eye, Vector3 look)
+        {
+            Vector3 dir = look - eye;
+            return dir.sqrMagnitude < 1e-6f || !Physics.SphereCast(eye, 0.4f, dir.normalized, out _, 0.9f);
+        }
+
+        /// <summary>Nothing within this distance of a viewpoint's eye, m. 0.6 (art bible minimum 0.5; 0.7 leaves no room shot): at 0.5 the room
+        /// shot still had a wall filling half the frame at arm's length (art review 2026-12-15, after-captures).</summary>
+        public const float EyeClearance = 0.6f;
 
         /// <summary>
         /// Temporary MeshColliders on every visible LOD0 (or non-LOD) mesh of <paramref name="root"/> that has none, so

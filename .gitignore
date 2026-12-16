@@ -34,3 +34,21 @@ Assets/WitConfiguration.asset.meta
 Assets/InitTestScene*.unity
 Assets/InitTestScene*.unity.meta
 
+
+# Images in docs (captures, screenshots) — keep locally, never commit
+/docs/**/*.png
+/docs/**/*.jpg
+/docs/**/*.jpeg
+/docs/**/*.gif
+/docs/**/*.webp
+/docs/**/*.bmp
+/docs/**/*.tga
+/docs/**/*.exr
+/docs/**/*.tif
+/docs/**/*.tiff
+/docs/**/*.svg
+
+# Local temp / agent scratch
+/.utmp/
+/Assets/_AgentScratch/
+/Assets/_AgentScratch.meta

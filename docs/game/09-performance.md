@@ -115,7 +115,7 @@ Rules:
 | Main thread CPU | ≤ 8 ms | Unity Profiler (development build) |
 | Physics (boat hull + paddle + ≤ 10 floating props) | ≤ 1.0 ms per frame (steps per frame × step cost; 1/72 s or 1/144 s, `08-architecture.md`) | ProfilerMarker `Boat.Hull`, `Paddle.Blade` |
 | Draw calls per frame (multiview) | ≤ 250 | Frame Debugger (Meta example range for busy scenes: 200–300) |
-| Triangles in view | ≤ 1.0 M | Meta example range 1.3–1.8 M; we keep headroom for water and foliage |
+| Triangles in view | ≤ 1.0 M hard cap; Chapter 1 level ≤ 750 k (user 2026-12-15: one level only, spend on realism) | Meta example range 1.3–1.8 M; we keep headroom for water and foliage |
 | GC allocation per frame in gameplay | 0 B | Profiler |
 | Texture memory | ≤ 600 MB | Memory Profiler; starting point |
 | Load time to first interactive frame | ≤ 10 s | stopwatch in the scenario |

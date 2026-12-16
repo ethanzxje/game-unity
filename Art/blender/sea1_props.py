@@ -3,7 +3,7 @@
 # 1.7 m thin slab whose flat bottom sits exactly on the water, with a rock apron that goes under the surface plus
 # shore boulders (user report 2026-12-12: the models must read as a finished game).
 # No new textures: the meshes are UV-mapped onto the lighthouse pack's tiling LH_Wood / LH_Rock materials.
-# Output (Art/models/export): Jetty.fbx, JettyHome.fbx, Reef.fbx, IslandBase.fbx, each with <Name>_LOD0 / _LOD1 meshes.
+# Output (Art/models/export): Jetty.fbx, JettyHome.fbx, IslandBase.fbx (Reef.fbx moved to sea_rocks.py v2, 2026-12-15), each with <Name>_LOD0 / _LOD1 meshes.
 # Frames (Blender; Unity +Z = Blender -Y, Unity +X = Blender -X, checked by the bounds after import):
 #   Jetty / JettyHome: origin = tip on the still water, deck runs 10 m / 6 m along Blender -Y (Unity +Z), 2 m wide,
 #   deck top 0.56 m.
@@ -147,7 +147,7 @@ JETTIES = {
 }
 
 
-def build_jetty(col, lod, name):
+def build_jetty(col, lod, name, bell=False):
     JETTY_LENGTH, PILE_ROWS, seed = JETTIES[name]
     rng = random.Random(seed)
     bm = bmesh.new()
@@ -205,6 +205,9 @@ def build_jetty(col, lod, name):
         for sx in (-1.0, 1.0):
             lean = Vector((rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0.0))
             top_z = (1.18 + rng.uniform(-0.06, 0.08)) if tall else 0.36
+            if bell and row == 0 and sx < 0:
+                lean = Vector((0.0, 0.0, 0.0))
+                top_z = BELL_POST_TOP   # the bell post (see build_bell)
             base = Vector((sx * 1.06, y, -2.2)) - lean * 2.2
             top = Vector((sx * 1.06, y, top_z)) + lean * top_z
             pile(bm, uv, rng, base, top, 0.11 + rng.uniform(-0.01, 0.012), sides)
@@ -216,7 +219,74 @@ def build_jetty(col, lod, name):
             b = Vector((0.98, y - 0.13, -0.62))
             d_axis = (b - a).normalized()
             board(bm, uv, rng, (a + b) * 0.5, (d_axis, Y, d_axis.cross(Y).normalized()), ((b - a).length * 0.5, 0.02, 0.055), 0)
+    # World look pass 2026-12-15: from the boat (eye 0.9 m, deck top 0.56 m) the deck is seen almost edge on and read as
+    # loose slats over piles. A fascia board on each side gives it a solid edge.
+    for sx in (-1.0, 1.0):
+        board(bm, uv, rng, Vector((sx * (JETTY_HALF_WIDTH + 0.025), -JETTY_LENGTH * 0.5, DECK_TOP - 0.11)), (X, Y, Z),
+              (0.025, JETTY_LENGTH * 0.5, 0.1), 1)
+    # Ladder down the tip face into the water, its rails standing 0.85 m above the deck as grab handles.
+    rail_top, rail_bottom = DECK_TOP + 0.85, -1.0
+    for sx in (-1.0, 1.0):
+        board(bm, uv, rng, Vector((LADDER_X + sx * 0.22, 0.07, (rail_top + rail_bottom) * 0.5)), (X, Y, Z),
+              (0.03, 0.04, (rail_top - rail_bottom) * 0.5), 2)
+    if lod == 0:
+        for k in range(5):
+            board(bm, uv, rng, Vector((LADDER_X, 0.07, DECK_TOP - 0.28 - k * 0.3)), (X, Y, Z), (0.2, 0.025, 0.022), 0)
+    if bell:
+        # Bell post: the tip pile on -X rises to BELL_POST_TOP, an arm reaches over the deck, the bell hangs from it.
+        arm_z = BELL_POST_TOP - 0.12
+        board(bm, uv, rng, Vector(((-1.06 + BELL_X) * 0.5 - 0.05, -0.15, arm_z)), (X, Y, Z),
+              ((BELL_X + 1.06) * 0.5 + 0.12, 0.05, 0.06), 0)
+        if lod == 0:
+            # Knee brace under the arm.
+            a, b = Vector((-1.0, -0.15, arm_z - 0.5)), Vector((-0.7, -0.15, arm_z - 0.06))
+            d_axis = (b - a).normalized()
+            board(bm, uv, rng, (a + b) * 0.5, (d_axis, Y, d_axis.cross(Y).normalized()), ((b - a).length * 0.5, 0.035, 0.035), 0)
     return finish(bm, "%s_LOD%d" % (name, lod), "LH_Wood", col)
+
+
+# The lighthouse jetty's bell (Sea1Builder plays SFX_Bell from it: navigation by sound, 03-content.md). Jetty frame:
+# tip at the origin, bell centre at Blender (BELL_X, -0.15, BELL_Z) = Unity local (-BELL_X, BELL_Z, 0.15).
+LADDER_X = 0.45
+BELL_X = -0.45
+BELL_POST_TOP = 2.75
+BELL_Z = 2.32   # bell centre height (mouth 2.12, crown 2.52)
+# Lathe profile of a ship's bell: (height from the mouth, radius), m.
+BELL_PROFILE = ((0.0, 0.165), (0.03, 0.16), (0.09, 0.13), (0.2, 0.115), (0.3, 0.105), (0.36, 0.08), (0.4, 0.035))
+
+
+def build_bell(col, lod, name):
+    """Bronze bell under the arm of the bell post, plus its clapper; LH_Iron (one extra draw call)."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    sides = 14 if lod == 0 else 8
+    mouth_z = BELL_Z - 0.2
+    rings = []
+    for h, r in BELL_PROFILE:
+        ring = []
+        for i in range(sides):
+            a = 2.0 * math.pi * i / sides
+            ring.append(bm.verts.new((BELL_X + r * math.cos(a), -0.15 + r * math.sin(a), mouth_z + h)))
+        rings.append(ring)
+    for k in range(len(rings) - 1):
+        for i in range(sides):
+            j = (i + 1) % sides
+            f = bm.faces.new((rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]))
+            for loop, (u, v) in zip(f.loops, ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))):
+                loop[uv].uv = (u / sides, v / (len(rings) - 1))
+    bm.faces.new(rings[-1])   # crown cap
+    # Inside of the bell (a darker hollow when seen from below): the mouth ring closed one step up.
+    inner = [bm.verts.new((BELL_X + 0.14 * math.cos(2.0 * math.pi * i / sides), -0.15 + 0.14 * math.sin(2.0 * math.pi * i / sides),
+                           mouth_z + 0.05)) for i in range(sides)]
+    for i in range(sides):
+        j = (i + 1) % sides
+        bm.faces.new((rings[0][j], rings[0][i], inner[i], inner[j]))
+    bm.faces.new(list(reversed(inner)))
+    # Shackle on the crown, up to the arm.
+    board(bm, uv, random.Random(3), Vector((BELL_X, -0.15, BELL_POST_TOP - 0.12 - 0.06 - 0.09)), (X, Y, Z), (0.02, 0.02, 0.1), 2)
+    if lod == 0:
+        board(bm, uv, random.Random(4), Vector((BELL_X, -0.15, mouth_z - 0.04)), (X, Y, Z), (0.025, 0.025, 0.04), 2)
+    return finish(bm, "%s_Bell_LOD%d" % (name, lod), "LH_Iron", col, smooth_angle=40.0)
 
 
 # ---------------------------------------------------------------- rock
@@ -362,12 +432,14 @@ def boulder_layout(centre, radius):
     bins = len(radius)
     out = []
     tries = 0
-    while len(out) < 26 and tries < 400:
+    # World look pass 2026-12-15 (art-reviewer S2: egg-shaped boulders as big as the tower base): the sculpted IslandRim
+    # outcrops (sea_rocks.py) now make the shore; these are only the small loose stones between them.
+    while len(out) < 16 and tries < 400:
         tries += 1
         i = rng.randrange(bins)
         theta = -math.pi + (i + rng.random()) * 2 * math.pi / bins
         big = rng.random() < 0.35
-        s = rng.uniform(0.85, 1.5) if big else rng.uniform(0.35, 0.75)
+        s = rng.uniform(0.55, 0.9) if big else rng.uniform(0.25, 0.5)
         rr = radius[i] + rng.uniform(0.1, 1.9)
         x = centre[0] + math.cos(theta) * rr
         y = centre[1] + math.sin(theta) * rr
@@ -377,7 +449,7 @@ def boulder_layout(centre, radius):
             continue
         if any((x - o[0][0]) ** 2 + (y - o[0][1]) ** 2 < (0.8 * (s + o[1][0])) ** 2 for o in out):
             continue
-        size = (s * rng.uniform(0.85, 1.2), s * rng.uniform(0.85, 1.2), s * rng.uniform(0.45, 0.7))
+        size = (s * rng.uniform(0.85, 1.3), s * rng.uniform(0.7, 1.1), s * rng.uniform(0.35, 0.55))
         z = -0.25 * size[2] + rng.uniform(-0.1, 0.12)
         out.append(((x, y, z), size, big, rock_params(rng)))
     return out
@@ -413,13 +485,13 @@ def export(objs, name):
 def main():
     centre, radius = island_outline(96)
     col = collection()
-    jetty = [build_jetty(col, 0, "Jetty"), build_jetty(col, 1, "Jetty")]
+    jetty = [build_jetty(col, 0, "Jetty", bell=True), build_jetty(col, 1, "Jetty", bell=True),
+             build_bell(col, 0, "Jetty"), build_bell(col, 1, "Jetty")]
     home = [build_jetty(col, 0, "JettyHome"), build_jetty(col, 1, "JettyHome")]
-    reef = [build_reef(col, 0), build_reef(col, 1)]
     layout = boulder_layout(centre, radius)
     base = [build_apron(col, 0, centre, radius), build_apron(col, 1, centre, radius),
             build_boulders(col, 0, layout), build_boulders(col, 1, layout)]
-    for objs, name in ((jetty, "Jetty.fbx"), (home, "JettyHome.fbx"), (reef, "Reef.fbx"), (base, "IslandBase.fbx")):
+    for objs, name in ((jetty, "Jetty.fbx"), (home, "JettyHome.fbx"), (base, "IslandBase.fbx")):
         path = export(objs, name)
         print("EXPORTED", path, {o.name: tris(o) for o in objs})
     # Preview layout in Blender only (the exports above are in their own frames): jetty at the tip, reef beside it.
@@ -428,8 +500,6 @@ def main():
         o.rotation_euler = (0.0, 0.0, math.pi)
     for o in home:
         o.location = (30.0, -20.0, 0.0)
-    for o in reef:
-        o.location = (24.0, -6.0, 0.0)
     for o in col.objects:
         if o.name.endswith("_LOD1"):
             o.hide_set(True)

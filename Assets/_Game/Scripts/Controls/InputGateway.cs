@@ -43,6 +43,8 @@ namespace MyVrGame.Controls
         private readonly Vector3[] attachPoint = new Vector3[2];
 
         private readonly bool[] attached = new bool[2];
+        private readonly Pose[] oarGrip = new Pose[2];
+        private readonly bool[] hasOarGrip = new bool[2];
         private readonly bool[] visualHidden = new bool[2];
         private readonly HandState[] simulated = new HandState[2];
         private readonly bool[] isSimulated = new bool[2];
@@ -90,9 +92,8 @@ namespace MyVrGame.Controls
         }
 
         /// <summary>
-        /// Pin <paramref name="hand"/>'s drawn hand to <paramref name="palmWorld"/> (the oar handle while rowing, user
-        /// 2026-12-12 "attach the virtual hands to the oars"). Visual only: <see cref="HandVisualClamp"/> draws the palm
-        /// there, grabbing and the oars keep reading the tracked pose. Set every frame by its owner; cleared with
+        /// Pin <paramref name="hand"/>'s drawn hand to <paramref name="palmWorld"/> for a puzzle grab.
+        /// Visual only; the regular tracked pose remains unchanged. The oar has a separate oriented socket. Set every frame by its owner; cleared with
         /// <see cref="ClearVisualAttach"/>.
         /// </summary>
         public void SetVisualAttach(Hand hand, Vector3 palmWorld)
@@ -113,10 +114,23 @@ namespace MyVrGame.Controls
             return attached[(int)hand];
         }
 
+        /// <summary>Only the rowing renderer consumes this visual socket; gameplay keeps the tracked hand.</summary>
+        public void SetOarGrip(Hand hand, Pose socket)
+        {
+            oarGrip[(int)hand] = socket;
+            hasOarGrip[(int)hand] = true;
+        }
+
+        public void ClearOarGrip(Hand hand) => hasOarGrip[(int)hand] = false;
+
+        public bool TryGetOarGrip(Hand hand, out Pose socket)
+        {
+            socket = oarGrip[(int)hand];
+            return hasOarGrip[(int)hand];
+        }
+
         /// <summary>
-        /// Stop drawing <paramref name="hand"/>'s hand (and its ghost) while <paramref name="hidden"/>: the oars hide the
-        /// hand that holds them (user 2026-12-12 "no virtual hand while rowing"). Visual only, applied by
-        /// <see cref="HandVisualClamp"/>; the owner sets it back to false when it lets go.
+        /// Explicit generic hand visibility override, visual only. The rowing grip has its own socket and owner.
         /// </summary>
         public void SetVisualHidden(Hand hand, bool hidden)
         {

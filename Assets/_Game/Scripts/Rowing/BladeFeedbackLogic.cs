@@ -38,6 +38,44 @@ namespace MyVrGame.Rowing
         public float RushVolume;
     }
 
+    /// <summary>Blade geometry and local water contact for VFX only, never used to calculate rowing forces.</summary>
+    public struct BladeVisualContact
+    {
+        public Vector3 Point;
+        public Vector3 Drain;
+        public Vector3 Normal;
+
+        public static BladeVisualContact FromBlade(Vector3 tip, Vector3 heel, Vector3 width, Vector3 probe, float waterY, Vector3 normal)
+        {
+            var surface = new Vector3(probe.x, waterY, probe.z);
+            float edgeSide = Vector3.Dot(width, normal) > 0f ? -1f : 1f;
+            Vector3 a = tip + width * edgeSide;
+            Vector3 b = heel + width * edgeSide;
+            float da = Vector3.Dot(a - surface, normal);
+            float db = Vector3.Dot(b - surface, normal);
+            float t = 0.5f;
+            if ((da < 0f) != (db < 0f))
+            {
+                t = da / (da - db);
+            }
+            else if (da >= 0f && db >= 0f)
+            {
+                t = da <= db ? 0f : 1f;
+            }
+            Vector3 p = Vector3.Lerp(a, b, t);
+            p.y -= Vector3.Dot(p - surface, normal) / Mathf.Max(0.1f, normal.y);
+            return new BladeVisualContact { Point = p, Drain = da <= db ? a : b, Normal = normal };
+        }
+
+        /// <summary>Seconds for a ballistic drop to return to the local water plane, before a particle collision.</summary>
+        public static float FallTime(float height, float verticalVelocity, float gravity)
+        {
+            float g = Mathf.Max(0.01f, gravity);
+            float v = verticalVelocity;
+            return (v + Mathf.Sqrt(v * v + 2f * g * Mathf.Max(0f, height))) / g;
+        }
+    }
+
     /// <summary>
     /// Numbers of the blade–water feedback (02-gameplay.md "Feedback matrix", 09-performance.md ripple budget). Kept
     /// in <see cref="OarFeedback"/>'s inspector; the Tuning table records the tuned values.

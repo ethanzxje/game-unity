@@ -1,5 +1,6 @@
 using MyVrGame.Rowing;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace MyVrGame.Rowing.Tests
 {
@@ -11,6 +12,39 @@ namespace MyVrGame.Rowing.Tests
 
         private static BladeFrame In(float speed, float force) =>
             new BladeFrame { InWater = true, RelativeSpeed = speed, Force = force };
+
+        [Test]
+        public void VisualContact_SpawnsWhereTheLowerBladeEdgeCrossesTheWave()
+        {
+            BladeVisualContact contact = BladeVisualContact.FromBlade(
+                new Vector3(2f, 0.1f, 7f), new Vector3(2f, 0.5f, 9f), Vector3.right * 0.1f,
+                new Vector3(2f, 0.3f, 8f), 0.25f, Vector3.up);
+            Assert.AreEqual(0.25f, contact.Point.y, 1e-5f);
+            Assert.AreEqual(7.75f, contact.Point.z, 1e-5f);
+            Assert.AreEqual(7f, contact.Drain.z, 1e-5f, "drips stay on the blade until emitted");
+        }
+
+        [Test]
+        public void VisualContact_FollowsSlopedSurface_AndDrainsFromTheLowerEdge()
+        {
+            Vector3 normal = new Vector3(-0.15f, 1f, 0f).normalized;
+            Vector3 probe = new Vector3(0f, 0.3f, 0f);
+            BladeVisualContact contact = BladeVisualContact.FromBlade(
+                new Vector3(0f, 0.35f, 1f), new Vector3(0f, 0.4f, 0f), new Vector3(0.1f, 0.1f, 0f),
+                probe, probe.y, normal);
+            Assert.AreEqual(0f, Vector3.Dot(contact.Point - probe, normal), 1e-5f);
+            Assert.Less(contact.Drain.y, probe.y);
+        }
+
+        [TestCase(0.12f, -0.35f)]
+        [TestCase(0.01f, 1.2f)]
+        public void Droplets_ExpireAtWaterLevel(float height, float velocity)
+        {
+            const float g = 9.81f;
+            float t = BladeVisualContact.FallTime(height, velocity, g);
+            Assert.Greater(t, 0f);
+            Assert.AreEqual(0f, height + velocity * t - 0.5f * g * t * t, 1e-5f);
+        }
 
         [Test]
         public void Entry_StartsEverythingInTheSameStep()
@@ -121,6 +155,35 @@ namespace MyVrGame.Rowing.Tests
             }
             Assert.That(risingEdges, Is.InRange(12, 14), "pulses in 1 s");
             Assert.That(on, Is.InRange(30, 42), "about half of the steps are on");
+        }
+
+        [Test]
+        public void Sea1SurfaceVisuals_RequireClearWaterAndActualSweep()
+        {
+            Sea1BladeContact visual = default;
+            Assert.AreEqual(Sea1BladeContact.Marks.Entry,visual.Step(true,-.01f,.3f,.0f,.9f,20f,Dt));
+            for(int i=0;i<72;i++)
+            {
+                // A stationary dipped blade can register drag from hull drift, but should not paint a new curl.
+                Assert.AreEqual(Sea1BladeContact.Marks.None,visual.Step(true,-.08f,.5f,.012f,.9f,40f,Dt));
+            }
+            for(int i=0;i<15;i++)
+            {
+                Assert.AreEqual(Sea1BladeContact.Marks.None,visual.Step(false,.022f,0f,0f,0f,0f,Dt));
+                Assert.AreEqual(Sea1BladeContact.Marks.None,visual.Step(true,-.009f,.1f,0f,.2f,3f,Dt));
+            }
+            int pulls = 0, lifts = 0;
+            for(int i=0;i<36;i++)
+            {
+                if (visual.Step(true,-.06f,.52f,1.4f,1.1f,66f,Dt)==Sea1BladeContact.Marks.Pull) pulls++;
+            }
+            for(int i=0;i<15;i++)
+            {
+                if (visual.Step(false,.072f,0f,0f,0f,0f,Dt)==Sea1BladeContact.Marks.Lift) lifts++;
+            }
+            Assert.That(pulls,Is.InRange(2,3));
+            Assert.AreEqual(1,lifts);
+            Assert.AreEqual(Sea1BladeContact.Marks.Entry,visual.Step(true,-.016f,.17f,.45f,.6f,18f,Dt));
         }
 
         [Test]

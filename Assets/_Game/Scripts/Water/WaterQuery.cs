@@ -32,6 +32,7 @@ namespace MyVrGame.Water
         }
 
         public IWaveField Waves => waves;
+        public bool HasSea1Surface => waves is Sea1CombinedWaves;
         public IWaterLevel Level => level;
         public ICurrentField Current => current;
 

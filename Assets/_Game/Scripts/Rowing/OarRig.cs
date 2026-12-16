@@ -34,17 +34,12 @@ namespace MyVrGame.Rowing
         [SerializeField] private InputGatewayAnchor inputAnchor;
         [Tooltip("On (user 2026-12-12): a hand holds its oar only while its Grip is held. Off: a tracked hand always holds it.")]
         [SerializeField] private bool gripToHold = true;
-        [Tooltip("On (user 2026-12-12): the hand that holds an oar is not drawn (no hand on the handle, no ghost).")]
-        [SerializeField] private bool hideHandVisuals = true;
-        [Tooltip("Only while hideHandVisuals is off: draw the hands on the oar handles while they hold them.")]
-        [SerializeField] private bool pinHandVisuals;
         [Tooltip("Easy (default): blades dip themselves on the push, course held. Realistic: the hands lift the blades.")]
         [SerializeField] private RowingStyle style = RowingStyle.Easy;
 
         // Indexed by (int)Hand: 0 = left hand and port oar, 1 = right hand and starboard oar.
         private readonly OarBody[] oars = new OarBody[2];
-        private readonly bool[] handPinned = new bool[2];
-        private readonly bool[] handHidden = new bool[2];
+        private readonly bool[] visualGrip = new bool[2];
         private readonly Rigidbody[] oarBodies = new Rigidbody[2];
         private readonly OarGeometry[] geometry = new OarGeometry[2];
         private readonly ConfigurableJoint[] pinJoints = new ConfigurableJoint[2];
@@ -72,6 +67,9 @@ namespace MyVrGame.Rowing
         public bool ManualStepping { get; set; }
 
         public OarTuning Tuning => tuning;
+
+        // Audio/visual contact uses the existing hull reference to tell a sweep from a parked blade.
+        internal Vector3 HullVelocityAt(Vector3 point) => boatBody != null ? boatBody.GetPointVelocity(point) : Vector3.zero;
 
         /// <summary>
         /// Easy or Realistic rowing (GameSettings.rowing; 02-gameplay.md "Rowing"). The settings menu sets it; the
@@ -138,7 +136,7 @@ namespace MyVrGame.Rowing
         /// <summary>Distance of the oar's pivot from its oarlock pin after the last physics step, m.</summary>
         public float PinDrift(Hand hand) => pinDrift[(int)hand];
 
-        /// <summary>True when the ghost hand should be shown for <paramref name="hand"/> (07-comfort.md: over 30 mm).</summary>
+        /// <summary>Diagnostic only: the controller is more than 30 mm from its handle, not a second rendered hand.</summary>
         public bool GhostVisible(Hand hand)
         {
             int i = (int)hand;
@@ -560,8 +558,8 @@ namespace MyVrGame.Rowing
         }
 
         /// <summary>
-        /// Tell the gateway how to draw each hand this frame: hidden while it holds its oar (or pinned on the handle when
-        /// hiding is off), as tracked otherwise. Called every LateUpdate; public for the scripted tests.
+        /// Bind each held wrist to its own interpolated physical oar. Contents of the hand state,
+        /// hand drive, collision joints, and surface feedback are unchanged.
         /// </summary>
         public void ApplyHandVisuals()
         {
@@ -573,28 +571,43 @@ namespace MyVrGame.Rowing
             for (int i = 0; i < 2; i++)
             {
                 OarBody oar = oars[i];
-                bool holds = tracked[i] && oar != null;
-                bool hide = hideHandVisuals && holds;
-                if (hide != handHidden[i])
+                bool holds = tracked[i] && oar != null && boatBody != null && (seat == null || seat.Occupied);
+                Hand hand = (Hand)i;
+                if (holds)
                 {
-                    // Only our own flag: ashore nothing else hides the hands this way.
-                    gateway.SetVisualHidden((Hand)i, hide);
-                    handHidden[i] = hide;
+                    Transform t = oar.transform; // the visible interpolated oar, not a stale rigidbody pose
+                    Vector3 hullForward = boatBody.transform.forward;
+                    HandState state = gateway.GetHand(hand);
+                    Vector3 hint = !scripted && state.Tracked ? state.Rotation * Vector3.forward : hullForward;
+                    Quaternion orientation = GripRotation(hand,t.up,hullForward,hint);
+                    gateway.SetOarGrip(hand,new Pose(t.TransformPoint(0f,geometry[i].Inboard,0f),orientation));
+                    visualGrip[i] = true;
                 }
-                if (pinHandVisuals && !hideHandVisuals && holds)
+                else if (visualGrip[i])
                 {
-                    // The drawn (interpolated) oar's handle: the hand sits on what the player sees.
-                    Transform t = oar.transform;
-                    gateway.SetVisualAttach((Hand)i, t.position + t.rotation * new Vector3(0f, geometry[i].Inboard, 0f));
-                    handPinned[i] = true;
-                }
-                else if (handPinned[i])
-                {
-                    // Only undo our own pin (ashore the puzzle grabber may pin the hand on a mirror rim).
-                    gateway.ClearVisualAttach((Hand)i);
-                    handPinned[i] = false;
+                    gateway.ClearOarGrip(hand);
+                    visualGrip[i] = false;
                 }
             }
+        }
+
+        /// <summary>Make the local finger span X parallel to the cylinder so each palm actually closes around it.</summary>
+        public static Quaternion GripRotation(Hand hand, Vector3 towardsGrip, Vector3 hullForward, Vector3 userForward)
+        {
+            Vector3 across = (hand == Hand.Right ? -towardsGrip : towardsGrip).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(hullForward,across);
+            if (forward.sqrMagnitude < .01f)
+            {
+                forward = Vector3.Cross(across,Vector3.up);
+            }
+            forward.Normalize();
+            Vector3 intent = Vector3.ProjectOnPlane(userForward,across);
+            if (intent.sqrMagnitude > .13f)
+            {
+                float wristRoll = Mathf.Clamp(Vector3.SignedAngle(forward,intent,across),-19f,19f);
+                forward = Quaternion.AngleAxis(wristRoll,across)*forward;
+            }
+            return Quaternion.LookRotation(forward,Vector3.Cross(forward,across));
         }
 
         private void OnDisable()
@@ -602,16 +615,11 @@ namespace MyVrGame.Rowing
             InputGateway gateway = input != null ? input : (inputAnchor != null ? inputAnchor.Gateway : null);
             for (int i = 0; i < 2; i++)
             {
-                if (gateway != null && handPinned[i])
+                if (gateway != null && visualGrip[i])
                 {
-                    gateway.ClearVisualAttach((Hand)i);
+                    gateway.ClearOarGrip((Hand)i);
                 }
-                if (gateway != null && handHidden[i])
-                {
-                    gateway.SetVisualHidden((Hand)i, false);
-                }
-                handPinned[i] = false;
-                handHidden[i] = false;
+                visualGrip[i] = false;
             }
         }
     }

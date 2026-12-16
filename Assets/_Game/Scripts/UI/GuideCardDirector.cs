@@ -230,7 +230,8 @@ namespace MyVrGame.UI
             {
                 return;
             }
-            cardYaw = follow.Update(cardYaw, HeadYawLocal(), deltaTime);
+            // After looking away, return to the card's own side of the view, never over the central work area.
+            cardYaw = follow.Update(cardYaw, HeadYawLocal() + card.YawOffsetDegrees, deltaTime);
             Vector3 position = PanelPlacement.AroundHead(headAtShow, cardYaw, card.Distance, card.DegreesBelowEye);
             Quaternion rotation = Quaternion.LookRotation(position - headAtShow, Vector3.up);
             view.transform.SetLocalPositionAndRotation(position, rotation);

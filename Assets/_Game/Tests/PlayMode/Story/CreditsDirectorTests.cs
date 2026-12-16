@@ -59,6 +59,24 @@ namespace MyVrGame.Story.Tests
             f.SetValue(target, value);
         }
 
+        // Bug 2026-12-16 (Chapter1ScenarioTests: credits 11.99 s < CreditsSeconds): when the title state is raised before
+        // the director's Update in the same frame (another script's Update), that frame's deltaTime passed before the
+        // credits began and must not count.
+        [UnityTest]
+        public IEnumerator Title_TheEnteringFramesDeltaIsNotCounted()
+        {
+            CreditsDirector d = go.GetComponent<CreditsDirector>();
+            Time.captureDeltaTime = 0.5f; // a long scene-change frame
+            yield return null;
+            state.Raise((int)ChapterState.Title);
+            typeof(CreditsDirector).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(d, null);
+            Assert.IsTrue(d.IsRunning);
+            Assert.AreEqual(0f, d.PlayTime, 1e-4f, "no time before the title");
+            Assert.IsTrue(team.activeSelf, "the team page still shows on the first frame");
+            yield return null;
+            Assert.AreEqual(0.5f, d.PlayTime, 1e-3f, "the next frame counts");
+        }
+
         [UnityTest]
         public IEnumerator Title_TeamThenSound_FinishedOnceWithinFifteenSeconds()
         {

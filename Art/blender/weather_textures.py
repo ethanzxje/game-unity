@@ -29,6 +29,14 @@ RECIPES = {
     "prop": ["Atlas"],   # MusicBox, Radio atlases: light handling dirt only
 }
 SKIP_PACKS = {"RowBoat", "FresnelLens"}
+# Rust strength per pack (1 = as first painted). World look pass 2026-12-15: the lamp room's walls and floor read as big
+# orange blotches at arm's length (art-reviewer, L1/Start); a kept lamp room is painted and swept, rust only creeps in,
+# browner and duller than on the outdoor iron.
+RUST = {"LampRoom": 0.4}
+RUST_COLOUR_DULL = (0.27, 0.19, 0.13)
+# Colour fade per <pack>/<material> (0 = as delivered, 1 = grey). World look pass 2026-12-15 (art-reviewer S2: the tower
+# stripes are a saturated toy red against the cool sunset): sun and salt fade a painted band to a dusty brick red.
+FADE = {"LightHouse/BrickRed": (0.42, 0.9), "LightHouse/RedMetal": (0.3, 0.92)}   # (desaturate, brightness)
 LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
 
 
@@ -101,7 +109,7 @@ def bend_normal(px, sx, sy):
 
 # recipe -> (chipped share of the surface %, bare material colour, dents (count, r lo, r hi), gouges count, normal strength)
 DAMAGE = {
-    "wood": (1.5, (0.63, 0.53, 0.39), (5, 0.015, 0.04), 14, 0.9),
+    "wood": (0.6, (0.63, 0.53, 0.39), (5, 0.015, 0.04), 14, 0.9),
     "masonry": (3.0, (0.52, 0.49, 0.44), (4, 0.02, 0.05), 0, 1.1),
     "metal": (1.0, (0.20, 0.20, 0.21), (9, 0.03, 0.08), 6, 0.7),
     "brass": (0.8, (0.55, 0.45, 0.20), (8, 0.03, 0.07), 4, 0.6),
@@ -123,7 +131,13 @@ def damage(rgb, smooth, recipe, rng, size):
     rim = step(flake, threshold - 0.035, threshold) * (1.0 - chip)
     dents = stamps(rng, size, dent_count, r_lo, r_hi) if dent_count else np.zeros((size, size), dtype=np.float32)
     gouges = stamps(rng, size, gouge_count, 0.003, 0.007, 14.0) if gouge_count else np.zeros((size, size), dtype=np.float32)
-    rgb = tint(rgb, bare, chip * 0.65)
+    if recipe == "wood":
+        # World look pass 2026-12-15 (art review, Intro_Room: pale orange "paint splashes" on the dark wall boards): a knock
+        # in old wood shows the same wood a little fresher, not a fixed tan, so the chip lifts the local colour only.
+        fresh = np.clip(desaturate(rgb, np.full(rgb.shape[:2], 0.25, dtype=np.float32)) * 1.22, 0.0, 1.0)
+        rgb = rgb * (1.0 - (chip * 0.5)[:, :, None]) + fresh * (chip * 0.5)[:, :, None]
+    else:
+        rgb = tint(rgb, bare, chip * 0.65)
     rgb = rgb * (1.0 - 0.30 * rim)[:, :, None]
     rgb = rgb * (1.0 - 0.15 * dents)[:, :, None]                  # dirt gathers in the hollows
     rgb = tint(rgb, bare, step(gouges, 0.3, 0.8) * 0.4)
@@ -145,7 +159,7 @@ def desaturate(rgb, amount):
     return rgb + (lum - rgb) * amount[:, :, None]
 
 
-def weather(rgb, recipe, rng, size):
+def weather(rgb, recipe, rng, size, wear=1.0):
     """Returns (rgb, smoothness scale 0..1, metallic scale 0..1). Rows of the image run along V: streaks follow V."""
     blotch = tile_noise(rng, size, 3, 3, 4)
     patch = tile_noise(rng, size, 7, 7, 4)
@@ -174,11 +188,13 @@ def weather(rgb, recipe, rng, size):
         smooth = 0.6 - 0.2 * grime
     elif recipe in ("metal", "brass"):
         rust_colour = (0.36, 0.17, 0.07) if recipe == "metal" else (0.20, 0.33, 0.27)   # brass goes verdigris
-        rust = step(patch * 0.65 + fine * 0.35, 0.50, 0.66)
+        if wear < 1.0 and recipe == "metal":
+            rust_colour = RUST_COLOUR_DULL
+        rust = step(patch * 0.65 + fine * 0.35, 0.50, 0.66) * wear
         heavy = step(blotch, 0.5, 0.8) * rust
         rgb = tint(rgb, rust_colour, rust * 0.7)
         rgb = tint(rgb, (0.16, 0.08, 0.04) if recipe == "metal" else (0.12, 0.18, 0.15), heavy * 0.45)
-        drips = step(streak, 0.6, 0.85) * 0.3
+        drips = step(streak, 0.6, 0.85) * 0.3 * wear
         rgb = tint(rgb, rust_colour, drips)
         rgb = rgb * (0.93 + 0.14 * fine)[:, :, None]
         smooth = 1.0 - 0.7 * rust - 0.2 * drips
@@ -242,11 +258,15 @@ def original(pack, name):
     return backup
 
 
+# Set ONLY_PACKS in the exec globals to redo some packs only (the result per pack does not depend on the others).
+ONLY_PACKS = globals().get("ONLY_PACKS")
+
+
 def main():
     done = []
     for pack in sorted(os.listdir(PACKS_DIR)):
         tex_dir = os.path.join(PACKS_DIR, pack, "Textures")
-        if pack in SKIP_PACKS or not os.path.isdir(tex_dir):
+        if pack in SKIP_PACKS or not os.path.isdir(tex_dir) or (ONLY_PACKS and pack not in ONLY_PACKS):
             continue
         for name in sorted(os.listdir(tex_dir)):
             if not name.endswith("_Albedo.png"):
@@ -262,7 +282,10 @@ def main():
                 continue  # square tiles / atlases only
             seed = sum(ord(c) * (i + 1) for i, c in enumerate(stem)) % (2 ** 31)
             rng = np.random.default_rng(seed)
-            rgb, smooth, metal = weather(albedo[:, :, :3], recipe, rng, size)
+            rgb, smooth, metal = weather(albedo[:, :, :3], recipe, rng, size, RUST.get(pack, 1.0))
+            fade = FADE.get(pack + "/" + material)
+            if fade is not None:
+                rgb = desaturate(rgb, np.full(rgb.shape[:2], fade[0], dtype=np.float32)) * fade[1]
             rgb, smooth, sx, sy = damage(rgb, smooth, recipe, rng, size)
             normal_name = stem + "_Normal.png"
             if sx is not None and os.path.exists(os.path.join(tex_dir, normal_name)):

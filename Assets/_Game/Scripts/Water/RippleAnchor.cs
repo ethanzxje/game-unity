@@ -41,5 +41,30 @@ namespace MyVrGame.Water
             field.Spawn(position.x, position.z, Time.time, radius, speed, lifeSeconds, amount, Time.frameCount);
             return true;
         }
+
+        public bool TrySpawnTrace(Vector3 position, float radius, float speed, float lifeSeconds, float amount,
+            Vector2 axis, float stretch, RippleField.TraceKind shape, Vector2 drift)
+        {
+            if (field == null)
+            {
+                return false;
+            }
+            field.SpawnTrace(position.x,position.z,Time.time,radius,speed,lifeSeconds,amount,Time.frameCount,
+                axis,stretch,shape,drift);
+            return true;
+        }
+
+        /// <summary>Spawn an oriented blade disturbance in the same bounded mesh and pool as ordinary rings.</summary>
+        public bool TrySpawnBlade(Vector3 position, float radius, float speed, float lifeSeconds, float amount,
+            Vector2 axis, float stretch, float breakup)
+        {
+            if (field == null)
+            {
+                return false;
+            }
+            field.SpawnBlade(position.x, position.z, Time.time, radius, speed, lifeSeconds, amount, Time.frameCount,
+                axis, stretch, breakup);
+            return true;
+        }
     }
 }

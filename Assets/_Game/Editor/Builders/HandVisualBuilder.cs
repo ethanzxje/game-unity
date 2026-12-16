@@ -60,6 +60,7 @@ namespace MyVrGame.EditorTools.Builders
             so.FindProperty("snapSeparation").floatValue = SnapSeparation;
             so.FindProperty("resetSeparation").floatValue = ResetSeparation;
             so.ApplyModifiedPropertiesWithoutUndo();
+            PlayerRowingVisualBuilder.InstallHands(rig,gateway);
             log.AppendLine($"[HandSurface] rig: HandVisualClamp, palm sphere {PalmRadius * 100f:F1} cm, layer {layer} ({FurnitureColliders.HandSurfaceLayer}), "
                 + $"ghost past {GhostSeparation * 1000f:F0} mm (alpha {GhostAlpha:F2}, {GhostMaterialPath})");
         }

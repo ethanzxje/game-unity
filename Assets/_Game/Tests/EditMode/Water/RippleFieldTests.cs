@@ -1,5 +1,6 @@
 using MyVrGame.Water;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace MyVrGame.Water.Tests
 {
@@ -35,6 +36,34 @@ namespace MyVrGame.Water.Tests
             Assert.AreEqual(1, f.LiveCount);
             f.Tick(11.5f);
             Assert.AreEqual(0, f.LiveCount, "ripples fade in 1.5 s (04-art-direction.md)");
+        }
+
+        [Test]
+        public void ReusedBladeSlot_ResetsItsShapeForAnOrdinaryRing()
+        {
+            var f = new RippleField(1);
+            int slot = f.SpawnBlade(0f, 0f, 0f, 0.1f, 0.5f, 1.5f, 1f, 0, Vector2.up * 4f, 2f, 1f);
+            Assert.AreEqual(Vector2.up, f.Axis(slot));
+            Assert.AreEqual(new Vector2(2f, 1f), f.Profile(slot));
+            f.Spawn(0f, 0f, 0.1f, 0.1f, 0.5f, 1.5f, 1f, 1);
+            Assert.AreEqual(Vector2.right, f.Axis(slot));
+            Assert.AreEqual(new Vector2(1f, 0f), f.Profile(slot));
+            Assert.AreEqual(1, f.LiveCount);
+        }
+
+        [Test]
+        public void RealTrace_AdvectsAndClearsItsSlotOnReuse()
+        {
+            var f = new RippleField(1);
+            int s = f.SpawnTrace(1f,2f,0f,.15f,.28f,.65f,.5f,0,Vector2.right,1.66f,
+                RippleField.TraceKind.Pull,new Vector2(1f,0f));
+            Assert.AreEqual((float)RippleField.TraceKind.Pull,f.Profile(s).y);
+            Assert.That(f.CenterAt(s,.5f).x,Is.InRange(1.18f,1.26f));
+            f.Spawn(3f,4f,.6f,.1f,.45f,1f,.8f,1);
+            Assert.AreEqual(Vector2.right,f.Axis(s));
+            Assert.AreEqual(0f,f.Profile(s).y);
+            Assert.AreEqual(new Vector2(3f,4f),f.CenterAt(s,1.1f));
+            Assert.AreEqual(1,f.LiveCount);
         }
 
         [Test]

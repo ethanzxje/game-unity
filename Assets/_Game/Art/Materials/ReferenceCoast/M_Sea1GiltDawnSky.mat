@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Sea1GiltDawnSky
+  m_Shader: {fileID: 4800000, guid: 231b00acf6e594169bfeed03a3377e7b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _CLOUDS
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CloudCube:
+        m_Texture: {fileID: 8900000, guid: d5868880a8e8c43dfa1d864be7c78d7a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CloudMask:
+        m_Texture: {fileID: 8900000, guid: a9fc1a89afc0dcdf39c05f11302ff704, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CloudContrast: 0
+    - _CloudCoverage: 0.38
+    - _CloudExposure: 0
+    - _CloudFade: 0.092
+    - _CloudHoleOuter: 2
+    - _CloudOpacity: 0.67
+    - _CloudSaturation: 0
+    - _CloudSilver: 0.33
+    - _CloudSpeed: 0.03
+    - _CloudStrength: 0.8
+    - _CloudYaw: 154.5
+    - _Clouds: 1
+    - _CloudsPhoto: 0
+    - _HorizonSharpness: 2.76
+    - _StarBrightness: 0
+    - _Stars: 0
+    - _SunHalo: 0.49
+    - _SunSize: 16.8
+    m_Colors:
+    - _AntiSunColor: {r: 0.6, g: 0.6745098, b: 0.7372549, a: 0.12}
+    - _BottomColor: {r: 0.29803923, g: 0.44313726, b: 0.5647059, a: 1}
+    - _CloudHole: {r: 0, g: 1, b: 0, a: 3}
+    - _CloudHoleColor: {r: 0, g: 0, b: 0, a: 0}
+    - _CloudLit: {r: 0.9843137, g: 0.88235295, b: 0.6431373, a: 1}
+    - _CloudShade: {r: 0.4117647, g: 0.5372549, b: 0.6784314, a: 1}
+    - _CloudTint: {r: 1, g: 0.95686275, b: 0.9411765, a: 1}
+    - _HorizonColor: {r: 0.827451, g: 0.7921569, b: 0.61960787, a: 1}
+    - _SunColor: {r: 1, g: 0.85882354, b: 0.40784314, a: 0.56}
+    - _SunDirection: {r: 0.37361234, g: 0.21643962, b: 0.90197986, a: 0}
+    - _SunDiskColor: {r: 1, g: 0.94509804, b: 0.67058825, a: 1.02}
+    - _SunDiskCos: {r: 0.9999774, g: 0.99992216, b: 0, a: 0}
+    - _TopColor: {r: 0.34117648, g: 0.627451, b: 0.85490197, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -1,0 +1,5 @@
+# Meta XR Simulator | quality=Mobile rp=Mobile_RPAsset msaa=2 eyeMsaa=1 scale=0.8 eye=1344x1408 | wave t=12
+S17_CrestAndRunup	60	60	243874	20	119901
+S16_SunlitPocket	62	62	247906	15	117337
+S12_DockShelfDown	61	61	246374	24	120957
+S15_QuayWaveGauge	63	63	245690	28	121873

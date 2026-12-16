@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Sea1ReferencePelagic
+  m_Shader: {fileID: 4800000, guid: d45f86ed2a9fd4a0db71928e1cd060a0, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2490
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Bathymetry:
+        m_Texture: {fileID: 2800000, guid: 581df3cd785b749ffba5dc27a161d5e0, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BedGrain:
+        m_Texture: {fileID: 2800000, guid: 63ef1c54c44064a91bba56191e34f8ce, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HomeEnv:
+        m_Texture: {fileID: 8900000, guid: 92589908064fa49afaa98ed4ab90e10d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _KeeperEnv:
+        m_Texture: {fileID: 8900000, guid: ec7a830fd3055450db767a542d6ccaf0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RippleA:
+        m_Texture: {fileID: 18700000, guid: beb3bdfc8fbfe434c96eeab2259df149, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RippleB:
+        m_Texture: {fileID: 18700000, guid: 7c349ee4fae0cf76ead7b3568607ba25, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandFilm:
+        m_Texture: {fileID: 2800000, guid: 36aa262d94b2745f8a114515dfc7f3e9, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CoastalMoon: 0
+    - _ReferenceColor: 1
+    m_Colors:
+    - _BathymetryRect: {r: -96, g: -96, b: 0.0052083335, a: 26}
+    - _HomeEnvPosition: {r: -30.161522, g: 0.49, b: -18.847813, a: 0}
+    - _KeeperEnvPosition: {r: 39.20565, g: 0.55, b: 21.24514, a: 0}
+    - _ReferenceKelp: {r: -29.80797, g: -24.009695, b: -20.47416, a: -29.10086}
+    - _RippleAParams: {r: 0.18867923, g: 0.15491934, b: 96, a: 16}
+    - _RippleBParams: {r: 0.729927, g: 0.17435595, b: 48, a: 32}
+    - _SandFilmRect: {r: -54.5625, g: -47.4375, b: 0.041666668, a: 3.2}
+    - _SandPocket: {r: -42.52882, g: -35.387043, b: 0.70710677, a: 0.70710677}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

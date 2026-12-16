@@ -17,6 +17,7 @@ namespace MyVrGame.Puzzle
         [SerializeField] private float coldIntensity = 0.6f;
         [SerializeField] private float warmIntensity = 1.4f;
         [SerializeField] private Light lamp;
+        [SerializeField] private bool localFlameOwnsLamp;
         [SerializeField] private float lampIntensity = 2.5f;
         [SerializeField] private float flareIntensity = 6f;
         [Tooltip("Beam root on the lens frame: turned on when lit and swept about the vertical.")]
@@ -54,7 +55,7 @@ namespace MyVrGame.Puzzle
             {
                 beam.gameObject.SetActive(false);
             }
-            if (lamp != null)
+            if (!localFlameOwnsLamp && lamp != null)
             {
                 lamp.enabled = false;
             }
@@ -89,7 +90,7 @@ namespace MyVrGame.Puzzle
             {
                 beam.gameObject.SetActive(true);
             }
-            if (lamp != null)
+            if (!localFlameOwnsLamp && lamp != null)
             {
                 lamp.enabled = true;
             }
@@ -116,7 +117,7 @@ namespace MyVrGame.Puzzle
                 Apply(w);
                 warm = w >= 1f && t >= 1f;
             }
-            if (lamp != null && t <= 1.1f)
+            if (!localFlameOwnsLamp && lamp != null && t <= 1.1f)
             {
                 // Flare in the first second, then settle.
                 lamp.intensity = Mathf.Lerp(flareIntensity, lampIntensity, Mathf.Clamp01(t));

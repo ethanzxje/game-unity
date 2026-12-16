@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0fd67947cbef4bc1b546d0504ce8d2a, type: 3}
+  m_Name: Sea1DirectionalSwells
+  m_EditorClassIdentifier: MyVrGame.Water::MyVrGame.Water.Sea1SwellProfile
+  waves:
+  - directionDegrees: 68
+    wavelength: 16.2
+    amplitude: 0.133
+    steepness: 0
+    phase: 0.185
+  - directionDegrees: 104
+    wavelength: 11.35
+    amplitude: 0.103
+    steepness: 0
+    phase: 0.571
+  - directionDegrees: 30
+    wavelength: 8.1
+    amplitude: 0.069
+    steepness: 0
+    phase: 0.393
+  - directionDegrees: 148
+    wavelength: 6.75
+    amplitude: 0.053
+    steepness: 0
+    phase: 0.731
+  - directionDegrees: -24
+    wavelength: 4.62
+    amplitude: 0.045
+    steepness: 0
+    phase: 0.05
+  - directionDegrees: 205
+    wavelength: 3.58
+    amplitude: 0.031
+    steepness: 0
+    phase: 0.845

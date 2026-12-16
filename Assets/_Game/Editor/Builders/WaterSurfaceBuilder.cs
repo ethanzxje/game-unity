@@ -299,6 +299,175 @@ namespace MyVrGame.EditorTools.Builders
             return existing;
         }
 
+        public const string Sea1CoastPath = TexturesDir + "/T_Sea1Waterline.asset";
+        public const string Sea1WaterPath = MaterialsDir + "/M_Sea1Water.mat";
+        private const int CoastTexels = 1024;
+        private const float CoastMin = -96f;
+        private const float CoastSize = 192f;
+        public const float CoastBand = 1.30f;
+
+        /// <summary>Match the active Sea1 sky and bake a local, visual-only waterline from the unchanged geometry.</summary>
+        public static void ApplySea1Look(Scene scene, Transform coast, StringBuilder log)
+        {
+            WaterSurfaceApplier applier = Sea1Builder.InScene<WaterSurfaceApplier>(scene);
+            var renderer = applier.GetComponentInChildren<MeshRenderer>();
+            WaterSource source = applier.GetComponent<WaterSource>();
+            Material baseline = renderer.sharedMaterial;
+            var surface = new Material(baseline);
+            surface.name = "M_Sea1Water";
+            // The active scene reflection is the SunsetCool cubemap, not the RowingPool HDRI projected around (0,0).
+            surface.DisableKeyword("_WATER_WORLD_REFL");
+            surface.SetFloat("_WorldRefl", 0f);
+            surface.SetTexture("_WorldReflection", null);
+            surface.EnableKeyword("_WATER_COAST");
+            surface.SetFloat("_CoastEnabled", 1f);
+            // The Sea1 branch samples its own broad, stable sky lobe. Keep the alternate three-tap variant out.
+            surface.DisableKeyword("_WATER_REFL_STRETCH");
+            surface.SetFloat("_ReflStretch", 0f);
+            surface.SetTexture("_CoastTex", BakeSea1Waterline(coast, source.LevelY, log));
+            surface.SetVector("_CoastRect", new Vector4(CoastMin, CoastMin, 1f / CoastSize, CoastBand));
+            Material saved = AssetDatabase.LoadAssetAtPath<Material>(Sea1WaterPath);
+            if (saved == null)
+            {
+                AssetDatabase.CreateAsset(surface, Sea1WaterPath);
+                saved = surface;
+            }
+            else
+            {
+                EditorUtility.CopySerialized(surface, saved);
+                UnityEngine.Object.DestroyImmediate(surface);
+                EditorUtility.SetDirty(saved);
+            }
+            renderer.sharedMaterial = saved;
+        }
+
+        private static Texture2D BakeSea1Waterline(Transform coast, float level, StringBuilder log)
+        {
+            var distances = new byte[CoastTexels * CoastTexels];
+            for (int i = 0; i < distances.Length; i++)
+            {
+                distances[i] = 255;
+            }
+            int intersections = 0;
+            foreach (MeshFilter filter in coast.GetComponentsInChildren<MeshFilter>())
+            {
+                Mesh model = filter.sharedMesh;
+                Renderer r = filter.GetComponent<Renderer>();
+                if (model == null || r == null || !r.enabled ||
+                    r.bounds.min.y > level || r.bounds.max.y <= level ||
+                    filter.name.EndsWith("_LOD1", StringComparison.OrdinalIgnoreCase) ||
+                    filter.name.EndsWith("_LOD2", StringComparison.OrdinalIgnoreCase) ||
+                    filter.name.EndsWith("_LOD3", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                Vector3[] vertices = model.vertices;
+                Matrix4x4 toWorld = filter.transform.localToWorldMatrix;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    vertices[i] = toWorld.MultiplyPoint3x4(vertices[i]);
+                }
+                int[] triangles = model.triangles;
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    if (TryWaterline(vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]],
+                        level, out Vector2 a, out Vector2 b))
+                    {
+                        PaintWaterline(distances, CoastTexels, CoastMin, CoastSize, CoastBand, a, b);
+                        intersections++;
+                    }
+                }
+            }
+            if (intersections == 0)
+            {
+                throw new InvalidOperationException("Sea1 waterline: the visible shore meshes did not touch the water.");
+            }
+
+            var baked = new Texture2D(CoastTexels, CoastTexels, TextureFormat.R8, true, true)
+            {
+                name = "T_Sea1Waterline",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Trilinear,
+            };
+            baked.SetPixelData(distances, 0);
+            baked.Apply(true, false);
+            Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(Sea1CoastPath);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(baked, Sea1CoastPath);
+                existing = baked;
+            }
+            else
+            {
+                EditorUtility.CopySerialized(baked, existing);
+                UnityEngine.Object.DestroyImmediate(baked);
+                EditorUtility.SetDirty(existing);
+            }
+            log.AppendLine($"Sea1 waterline: {intersections} segments, {CoastTexels} px across {CoastSize:F0} m, lights/physics untouched");
+            return existing;
+        }
+
+        /// <summary>Intersect a triangle with the horizontal water plane, returning its segment in world XZ.</summary>
+        public static bool TryWaterline(Vector3 a, Vector3 b, Vector3 c, float level, out Vector2 start, out Vector2 end)
+        {
+            start = end = default;
+            bool ab = Cross(a, b, level, out Vector2 x);
+            bool bc = Cross(b, c, level, out Vector2 y);
+            bool ca = Cross(c, a, level, out Vector2 z);
+            if (!ab && !bc && !ca)
+            {
+                return false;
+            }
+            start = ab ? x : y;
+            end = ca ? z : y;
+            return (end - start).sqrMagnitude > 1e-10f;
+        }
+
+        private static bool Cross(Vector3 a, Vector3 b, float level, out Vector2 p)
+        {
+            if ((a.y > level) == (b.y > level))
+            {
+                p = default;
+                return false;
+            }
+            Vector3 hit = Vector3.LerpUnclamped(a, b, (level - a.y) / (b.y - a.y));
+            p = new Vector2(hit.x, hit.z);
+            return true;
+        }
+
+        /// <summary>Write the nearest distance to a shoreline segment, leaving all deep-water pixels at 255.</summary>
+        public static void PaintWaterline(byte[] map, int texels, float min, float size, float band, Vector2 a, Vector2 b)
+        {
+            float unit = size / texels;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.x, b.x) - band - min) / unit));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.y, b.y) - band - min) / unit));
+            int x1 = Mathf.Min(texels - 1, Mathf.CeilToInt((Mathf.Max(a.x, b.x) + band - min) / unit));
+            int y1 = Mathf.Min(texels - 1, Mathf.CeilToInt((Mathf.Max(a.y, b.y) + band - min) / unit));
+            Vector2 axis = b - a;
+            float inv = 1f / Mathf.Max(axis.sqrMagnitude, 1e-8f);
+            float bandSquared = band * band;
+            for (int y = y0; y <= y1; y++)
+            {
+                float z = min + (y + 0.5f) * unit;
+                for (int x = x0; x <= x1; x++)
+                {
+                    var q = new Vector2(min + (x + 0.5f) * unit, z) - a;
+                    Vector2 fromLine = q - axis * Mathf.Clamp01(Vector2.Dot(q, axis) * inv);
+                    float d = fromLine.sqrMagnitude;
+                    if (d < bandSquared)
+                    {
+                        byte next = (byte)Mathf.RoundToInt(255f * Mathf.Sqrt(d) / band);
+                        int index = y * texels + x;
+                        if (next < map[index])
+                        {
+                            map[index] = next;
+                        }
+                    }
+                }
+            }
+        }
+
         // --- Procedural textures (no downloads): periodic sums of waves, so they tile exactly.
 
         private struct RippleTextures

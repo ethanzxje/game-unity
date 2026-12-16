@@ -83,7 +83,7 @@ PrefabInstance:
     - target: {fileID: -7233075283232194306, guid: 8e51ce662c0ae4d18a1e1f4b55dc667b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: e78435e74478a88a18e4478b6865fa5d, type: 2}
+      objectReference: {fileID: 2100000, guid: 4bee1129363d94711821d97ab3a8c280, type: 2}
     - target: {fileID: 919132149155446097, guid: 8e51ce662c0ae4d18a1e1f4b55dc667b, type: 3}
       propertyPath: m_Name
       value: Reef_Model
@@ -91,7 +91,7 @@ PrefabInstance:
     - target: {fileID: 8112842627285583114, guid: 8e51ce662c0ae4d18a1e1f4b55dc667b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: e78435e74478a88a18e4478b6865fa5d, type: 2}
+      objectReference: {fileID: 2100000, guid: 4bee1129363d94711821d97ab3a8c280, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

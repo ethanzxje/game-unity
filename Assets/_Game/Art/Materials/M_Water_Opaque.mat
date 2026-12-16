@@ -68,7 +68,7 @@ Material:
     m_Colors:
     - _Absorption: {r: 1.5, g: 0.6, b: 0.95, a: 0}
     - _BedColor: {r: 0.43254292, g: 0.6868891, b: 0.6551791, a: 0}
-    - _BedEstimate: {r: 0.15889958, g: 0.13407151, b: 0.09434662, a: 0}
+    - _BedEstimate: {r: 0.14500576, g: 0.12234862, b: 0.08609717, a: 0}
     - _BodyLight: {r: 0.72, g: 1.18, b: 0.25, a: 0.6}
     - _BodyScatter: {r: 0.75, g: 1.6, b: 0.6, a: 0}
     - _ClarityRange: {r: 0.3, g: 1.5, b: 0, a: 0}
@@ -77,7 +77,7 @@ Material:
     - _FoamColor: {r: 0.8666667, g: 0.84705883, b: 0.79607844, a: 1}
     - _FoamParams: {r: 0.125, g: 0.333, b: 0.8, a: 0.25}
     - _GlintParams: {r: 500, g: 6, b: 0.7, a: 0}
-    - _IrradianceRef: {r: 0.49656117, g: 0.49656117, b: 0, a: 0}
+    - _IrradianceRef: {r: 0.45314303, g: 0.49656117, b: 0, a: 0}
     - _LagoonRect: {r: -56, g: -56, b: 0.008928572, a: 0.008928572}
     - _MacroParams: {r: 0.06, g: 0.3, b: 0.0016666667, a: -0.0033333334}
     - _NormalAParams: {r: 0.45, g: 0.085, b: 0.031666666, a: 0.12}

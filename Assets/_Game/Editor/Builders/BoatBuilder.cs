@@ -450,6 +450,7 @@ namespace MyVrGame.EditorTools.Builders
 
         private static GameObject BuildRigPrefab(StringBuilder log)
         {
+            PlayerRowingVisualBuilder.ImportModels();
             var boatTuning = TuningAsset<BoatTuning>(BoatTuningPath);
             var oarTuning = TuningAsset<OarTuning>(OarTuningPath);
             var waterAnchor = BuilderUtil.LoadOrCreate<WaterAnchor>(WaterAnchorPath);
@@ -595,7 +596,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(rowingSettings, "settings", BuilderUtil.LoadOrCreate<MyVrGame.Core.Settings.GameSettingsAnchor>(RigBuilder.SettingsAnchorPath));
             BuilderUtil.SetRef(rowingSettings, "oars", oarRig);
 
-            // The model's own oar meshes follow the physics oars (no second set of oars).
+            // The visible player oars use the same physics shafts and remain noncolliding.
             // Knocks: the oar on a rock → that hand; the hull on something → both hands.
             var hapticChannel = AssetDatabase.LoadAssetAtPath<HapticRequestEventChannel>(RigBuilder.Channel("HapticRequested"));
             foreach (OarBody o in new[] { left, right })
@@ -607,11 +608,7 @@ namespace MyVrGame.EditorTools.Builders
                 BuilderUtil.SetRef(impact, "boatCollided", collided);
             }
 
-            OarVisual oarVisual = root.AddComponent<OarVisual>();
-            BuilderUtil.SetRef(oarVisual, "leftOar", left);
-            BuilderUtil.SetRef(oarVisual, "rightOar", right);
-            BuilderUtil.SetRef(oarVisual, "leftVisual", FindDeep(visualGo.transform, "RB2_Oar_L"));
-            BuilderUtil.SetRef(oarVisual, "rightVisual", FindDeep(visualGo.transform, "RB2_Oar_R"));
+            PlayerRowingVisualBuilder.InstallOars(root.transform,left,right,log);
 
             BuilderUtil.EnsureFolder(SceneBuilder.CodeRoot + "/Prefabs");
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, PrefabPath, InteractionMode.AutomatedAction);

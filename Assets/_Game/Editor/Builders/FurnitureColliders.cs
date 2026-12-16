@@ -23,12 +23,13 @@ namespace MyVrGame.EditorTools.Builders
         /// <summary>
         /// LampRoom scene objects that get a surface: the static room mesh (v3: floor, walls, pedestal, the shelf and the
         /// display table with the loose lens panels, all part of Room_Static), then single props (their own box): our
-        /// repair table and the mirror stand's top.
+        /// repair tables. The turned pedestals under the mirror and the music box get their own mesh surface when
+        /// LampRoomBuilder places them (world look pass 2026-12-15).
         /// </summary>
         public const string LampRoomMesh = "Room_Static";
         private static readonly string[] LampRoomProps =
         {
-            "Door_Mesh", "RepairTable", "LensTable", "MirrorStandTop", "KeepsakeStandTop",
+            "Door_Mesh", "RepairTable", "LensTable",
         };
 
         /// <summary>WoodHouse prefab: the visible house mesh (furniture included), then objects that copy their collider.</summary>

@@ -12,6 +12,7 @@ namespace MyVrGame.Water
     {
         [SerializeField] private WaterAnchor anchor;
         [SerializeField] private WaveSet waveSet;
+        [SerializeField] private Sea1SwellDriver sea1Swells;
         [SerializeField] private float levelY;
         [SerializeField] private CurrentLaneSettings lane;
 
@@ -28,6 +29,10 @@ namespace MyVrGame.Water
         public WaterQuery BuildQuery()
         {
             IWaveField waves = waveSet != null ? new WaveSampler(waveSet) : null;
+            if (sea1Swells != null && sea1Swells.Field != null)
+            {
+                waves = new Sea1CombinedWaves(waves,sea1Swells.Field);
+            }
             ICurrentField current = lane.enabled ? lane.Create() : null;
             return new WaterQuery(waves, new ConstantWaterLevel(levelY), current);
         }

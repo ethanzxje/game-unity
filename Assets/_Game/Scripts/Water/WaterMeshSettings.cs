@@ -27,6 +27,11 @@ namespace MyVrGame.Water
         public float outerRadius;
 
         public int minSegments;
+        [UnityEngine.Tooltip("Optional Sea1 long-wave sampling range (0 = use the legacy mesh).")]
+        public float swellMidRadius;
+        public float swellMidSpacing;
+        public float swellFarRadius;
+        public float swellFarSpacing;
 
         public static WaterMeshSettings Default => new WaterMeshSettings
         {
@@ -46,7 +51,16 @@ namespace MyVrGame.Water
                 return innerSpacing;
             }
             float grown = innerSpacing * UnityEngine.Mathf.Exp(UnityEngine.Mathf.Min((r - innerRadius) / growthLength, 20f));
-            return UnityEngine.Mathf.Min(grown, maxSpacingPerRadius * r);
+            float spacing = UnityEngine.Mathf.Min(grown, maxSpacingPerRadius * r);
+            if (swellMidSpacing > 0f && r < swellMidRadius)
+            {
+                spacing = UnityEngine.Mathf.Min(spacing,swellMidSpacing);
+            }
+            else if (swellFarSpacing > 0f && r < swellFarRadius)
+            {
+                spacing = UnityEngine.Mathf.Min(spacing,swellFarSpacing);
+            }
+            return spacing;
         }
     }
 }

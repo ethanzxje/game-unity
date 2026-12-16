@@ -55,7 +55,7 @@ namespace MyVrGame.Boat
 
         private void OnEnable()
         {
-            occupied = true;
+            Occupied = true;
             if (anchor != null)
             {
                 anchor.Set(this);

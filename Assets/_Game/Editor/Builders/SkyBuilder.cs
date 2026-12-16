@@ -178,7 +178,8 @@ namespace MyVrGame.EditorTools.Builders
         public static float PhotoCloudYawUnderSun(float sunAzimuth) => Mathf.Repeat(sunAzimuth - 180f, 360f);
 
         /// <summary>Load the HDRI as a cubemap for the photo cloud layer, first setting its import for Quest (cube, no
-        /// mips, clamp, ≤ 1024² per face, ASTC 6×6 on Android: stored RGBM, decoded in the shader), as in RowingGame.
+        /// mips, clamp, ≤ 1024² per face, ASTC 4×4 on Android: stored RGBM, decoded in the shader; 6×6 showed blocks in
+        /// the clouds, world look pass 2026-12-15). 1024² already matches the 4096-wide HDRIs' texel density.
         /// Reimports only when a setting differs.</summary>
         public static Cubemap PhotoCloudCube(string path = CloudSourcePath)
         {
@@ -192,7 +193,7 @@ namespace MyVrGame.EditorTools.Builders
             if (ti.mipmapEnabled) { ti.mipmapEnabled = false; dirty = true; }
             if (ti.wrapMode != TextureWrapMode.Clamp) { ti.wrapMode = TextureWrapMode.Clamp; dirty = true; }
             if (ti.maxTextureSize != CloudFaceSize) { ti.maxTextureSize = CloudFaceSize; dirty = true; }
-            dirty |= Override(ti, "Android", TextureImporterFormat.ASTC_6x6);
+            dirty |= Override(ti, "Android", TextureImporterFormat.ASTC_4x4);
             dirty |= Override(ti, "Standalone", TextureImporterFormat.Automatic);
             if (dirty)
             {

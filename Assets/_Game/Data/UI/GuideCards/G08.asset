@@ -23,6 +23,6 @@ MonoBehaviour:
   controllerArt: {fileID: 0}
   doneRule: 0
   timeoutSeconds: 0
-  yawOffsetDegrees: 0
+  yawOffsetDegrees: -18
   distance: 1.3
-  degreesBelowEye: 12
+  degreesBelowEye: -7

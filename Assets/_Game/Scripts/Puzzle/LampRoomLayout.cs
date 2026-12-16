@@ -95,9 +95,10 @@ namespace MyVrGame.Puzzle
 
         /// <summary>
         /// The keepsake music box (after the light): on its own small stand at the player's front left, mirroring the
-        /// mirror stand; top 0.85 m. (The model's shelf socket, <see cref="MusicBoxPolar"/>, is out of reach.)
+        /// mirror stand; top 0.85 m. (The model's shelf socket, <see cref="MusicBoxPolar"/>, is out of reach.) Radius
+        /// 1.04 m (was 1.08): its pedestal plate keeps 5 cm from the lens table (world look pass 2026-12-15, WorldLayoutTests).
         /// </summary>
-        public static readonly Vector3 KeepsakePolar = new Vector3(57f, 1.08f, 0.85f);
+        public static readonly Vector3 KeepsakePolar = new Vector3(57f, 1.04f, 0.85f);
 
         /// <summary>
         /// The model's display table (v4: wooden, against the wall left of the door seen from the room: 1.1 m along the

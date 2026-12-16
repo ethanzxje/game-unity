@@ -82,6 +82,11 @@ Shader "MyVrGame/Water"
         [NoScaleOffset] _LagoonTex ("Lagoon data", 2D) = "black" {}
         _LagoonRect ("Lagoon rect: min x, min z, 1/size x, 1/size z", Vector) = (-64, -64, 0.0078125, 0.0078125)
 
+        [Header(Local coastline)]
+        [Toggle(_WATER_COAST)] _CoastEnabled ("Scene coastline", Float) = 0
+        [NoScaleOffset] _CoastTex ("Waterline distance", 2D) = "white" {}
+        _CoastRect ("Minimum x,z; reciprocal size; band metres", Vector) = (-96, -96, 0.00520833, 1.15)
+
         [Header(Opaque fallback)]
         [Toggle(_WATER_OPAQUE)] _Opaque ("Opaque fallback", Float) = 0
         [HideInInspector] _SrcBlend ("Src", Float) = 1
@@ -110,6 +115,7 @@ Shader "MyVrGame/Water"
             #pragma shader_feature_local_fragment _WATER_OPAQUE
             #pragma shader_feature_local_fragment _WATER_WORLD_REFL
             #pragma shader_feature_local_fragment _WATER_REFL_STRETCH
+            #pragma shader_feature_local_fragment _WATER_COAST
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/GlobalIllumination.hlsl"
@@ -119,6 +125,7 @@ Shader "MyVrGame/Water"
             TEXTURE2D_ARRAY(_RippleB);
             TEXTURE2D(_FoamTex);
             TEXTURE2D(_LagoonTex);
+            TEXTURE2D(_CoastTex);
             TEXTURECUBE(_WorldReflection);
             SAMPLER(sampler_WorldReflection);
             // Global (WaterShaderParams.PushCurrent): 1 = this scene has the baked current, 0 = none. The lagoon texture
@@ -149,6 +156,7 @@ Shader "MyVrGame/Water"
                 float4 _FoamParams;
                 float4 _ShoreFoam;
                 float4 _LagoonRect;
+                float4 _CoastRect;
                 float _FlowPeriod;
                 float _FresnelF0;
             CBUFFER_END
@@ -249,6 +257,19 @@ Shader "MyVrGame/Water"
                 float2 flow = lagoon.ba * _WaterCurrent;
                 float speed = length(flow);
                 half laneMask = half(saturate(speed / _ShoreFoam.z));
+            #if defined(_WATER_COAST)
+                shoreDist = SAMPLE_TEXTURE2D(_CoastTex, sampler_LinearClamp, (p - _CoastRect.xy) * _CoastRect.z).r * _CoastRect.w;
+                // Keep near detail in the seated view; trade distant normal detail for roughness, not lake-wide bands.
+                float viewMetres = length(p - _WorldSpaceCameraPos.xz);
+                half distant = half(smoothstep(9.0, 67.0, viewMetres));
+                half resolved = lerp(1.0h, 0.48h, distant);
+                // Two broad, nonparallel fields; these only modulate the optics, never displace the surface.
+                float wind1 = dot(p, float2(0.38, 0.21));
+                float wind2 = dot(p, float2(-0.22, 0.51));
+                half gust = half(sin(wind1 + 1.2 * sin(wind2 + _WaterTime * 0.094) + _WaterTime * 0.17));
+            #else
+                const half resolved = 1.0h;
+            #endif
 
                 // Macro layer: cascade A, frame 0, at a large scale rotated 37 deg (~17 m). It only adds its own small
                 // slope and modulates ripple strength / roughness (wind patches); it never warps the ripple UVs (domain
@@ -342,11 +363,12 @@ Shader "MyVrGame/Water"
                 half F4B = half(saturate((_RippleBand.w - (lf + 2.0)) * invB));
                 half keepA = sqrt(saturate(F4A / max(F2A, 1e-3h)));
                 half keepB = sqrt(saturate(F4B / max(F2B, 1e-3h)));
-                half2 detail = (sA * keepA + sB * keepB) * ampScale;
+                half2 detail = (sA * keepA + sB * keepB) * (ampScale * resolved);
                 half fade = input.waveFade;
                 // Per-axis variances (float: they are ~1e-3, fp16 keeps them but loses the small differences).
                 float varRipple = varScale * (_SlopeVar.x + _SlopeVar.y + _SlopeVar.z);
-                float varSub = varScale * (_SlopeVar.x * (1.0 - F4A) + _SlopeVar.y * (1.0 - F4B) + _SlopeVar.z)
+                float varSub = varScale * (_SlopeVar.x * (1.0 - F4A * resolved * resolved)
+                    + _SlopeVar.y * (1.0 - F4B * resolved * resolved) + _SlopeVar.z)
                     + _SlopeVar.w * (1.0 - fade) + _WindPatchVar.z * laneMask;
                 float sigmaSub = sqrt(varSub);
                 // Fresnel sigma: the Fresnel normal below carries no ripples, so all ripple variance counts there.
@@ -360,6 +382,14 @@ Shader "MyVrGame/Water"
                 // the body: lighting the body colour per ripple facet is what made the water read as moulded candy
                 // (user report 2026-12-12); the body is a volume.
                 half3 n = normalize(half3(ng.x - macroSlope.x - detail.x, ng.y, ng.z - macroSlope.y - detail.y));
+            #if defined(_WATER_COAST)
+                // The old use of displaced geometric slope across the entire optical model reproduced broad wave
+                // stripes, even with glint off. Geometry still follows the CPU WaveSet; only the optical normal changes.
+                half patchVariance = lerp(0.58h, 1.0h, gust * 0.5h + 0.5h);
+                half2 surfaceSlope = (sA * keepA * 0.67h + sB * keepB * 1.25h) * resolved * ampScale * patchVariance;
+                nF = normalize(half3(-surfaceSlope.x * 0.11h, 1.0h, -surfaceSlope.y * 0.11h));
+                n = normalize(half3(-surfaceSlope.x, 1.0h, -surfaceSlope.y));
+            #endif
 
                 // Irradiance (no self-lit colour): sun scaled by its elevation + ambient SH from above, relative to the
                 // reference light of the palette.
@@ -427,7 +457,22 @@ Shader "MyVrGame/Water"
                 half ndv = saturate(dot(n, V));
                 float alpha = 1.41421356 * sigmaSub;
                 half3 r0 = reflect(-V, n);
-            #if defined(_WATER_REFL_STRETCH)
+            #if defined(_WATER_COAST)
+                // View-dependent, not ripple-dependent at the horizon. Sampling above the sharp sky transition
+                // stops each shallow crest from flipping between luminous cloud and dark horizon. One cubemap tap.
+                half3 skyDir = normalize(half3(-V.x + n.x * 0.16h,
+                    max(0.095h, V.y * 0.72h) + gust * 0.012h, -V.z + n.z * 0.16h));
+                half3 refl = WaterReflection(skyDir, positionWS, 0.51h + distant * 0.14h);
+                half facet = (eA.y - eA2.x) * 0.85h + (eB.x - eB2.y) * 0.54h;
+                half micro = facet * (1.0h - distant) * (0.33h + 0.31h * patchVariance);
+                refl *= 0.89h + (0.18h * gust + micro);
+                half flatNdotV = saturate(V.y);
+                half grazing = 1.0h - flatNdotV;
+                // Cold green/grey depth in the foreground, silvery mauve at the horizon, broken cloudy patches between.
+                fresnel = lerp(0.035h, 0.61h, grazing * grazing * grazing) * (0.92h + gust * 0.08h);
+                P *= lerp(half3(0.62h, 0.86h, 0.79h), half3(0.86h, 0.97h, 0.94h), distant);
+                P *= 0.94h + gust * 0.10h + micro * 0.30h;
+            #elif defined(_WATER_REFL_STRETCH)
                 half perceptual = half(sqrt(max(alpha * max(float(ndv), _ReflectionParams.z), 1e-4)));
                 half3 tV = half3(normalize(float3(viewDir.x, 0.0, viewDir.z) + float3(1e-5, 0.0, 0.0)));
                 half spread = half(_ReflectionParams.y * sigmaSub);
@@ -492,6 +537,18 @@ Shader "MyVrGame/Water"
                 half shoreNoise = (eA.x * 2.0h - 1.0h) * 1.6h;
                 // Capped opacity: the waterline band is a soft, lit off-white fringe, never a white stripe (user report).
                 half shore = (1.0h - half(smoothstep(_ShoreFoam.x, _ShoreFoam.y, shoreDist + shoreNoise * 0.4h * _FoamParams.w))) * half(_ShoreFoam.w);
+            #if defined(_WATER_COAST)
+                // Light catches little arcs of wash against the wet rock; nothing is stamped across open sea.
+                half tide = half(sin(wind1 * 4.7 + wind2 * 1.6 + _WaterTime * 1.2));
+                half lace = half(smoothstep(0.32, 0.66, eA.y * 0.54h + eB2.x * 0.46h + tide * 0.06h));
+                half shelf = 1.0h - half(smoothstep(0.12, 1.23, shoreDist + eA.x * 0.06h));
+                half wash = 1.0h - half(smoothstep(0.12, 0.59, shoreDist + tide * 0.11h + (eB2.y - 0.5h) * 0.27h));
+                half contact = 1.0h - half(smoothstep(0.035, 0.31, shoreDist));
+                P = lerp(P, P * half3(0.75h, 0.91h, 0.77h) + half3(0.013h, 0.022h, 0.014h), shelf * 0.52h);
+                P *= 1.0h - 0.34h * contact;
+                shore = min(0.38h, wash * (0.085h + 0.31h * lace) + 0.085h * contact);
+                glint *= (0.48h + 0.52h * patchVariance) * lerp(1.0h, 0.70h, distant) * (1.0h - shelf * 0.7h);
+            #endif
                 half foam = saturate(max(streak, shore));
                 // Flowing water reads a little lighter even where no streak crosses (the current is visible from afar).
                 half laneTint = inCurrent * 0.3h;
