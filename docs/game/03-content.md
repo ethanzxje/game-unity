@@ -2,7 +2,7 @@
 
 ## Structure
 
-The demo is one continuous run of about 5.75–8.5 min (total length target, user 2026-12-12, intro cut to 35 s; the submission text says 5–7 min, and slow players overrun in levels 2 and 3). Its levels follow the full game's
+The demo targets one continuous 5.75–8.5 minute run, including the 20 second intro. The submission text says 5–7 minutes. Levels 2 and 3 can take longer. Its levels follow the full game's
 loop once: row to a lighthouse, light it, open the keepsake, live the memory.
 
 | # | Level / chapter | Goal | New mechanic or twist | Length (min) | Status (todo / greybox / art / final) |
@@ -10,7 +10,7 @@ loop once: row to a lighthouse, light it, open the keepsake, live the memory.
 | 1 | Intro: the father's house at sunset | understand the goal: the 7 lights are dark, carry on the father's work, the radio can be asked | the radio comes alive with the father's voice; a cut scene with fixed viewpoints and no figure, the radio on the father's desk comes alive | 0.75–0.85 | greybox |
 | 2 | Open sea: home jetty → lighthouse 1 | row to lighthouse 1 and dock | two-hand rowing taught by the father's voice; navigation by a bell, not a marker; the AI radio opens | 1.7–2.4 | todo |
 | 3 | Lamp room of lighthouse 1 | light the lamp, then find and wind the music box | the damp match (red herring) → sunlight through a mirror; Fresnel rings; the light reveals a hidden keepsake | 2.75–4.5 | todo |
-| 4 | Memory: the lamp room, years ago | live the first 360° memory of the father | 360° memory with his voice in 3D, clear of radio static | 0.25 | todo |
+| 4 | Memory: the lamp room, years ago | hear the first memory of the father | amber light and 3D voice from the box | 0.4 | in game |
 | 5 | Ending: the light at work | see why the light matters | a ship turns away from a reef thanks to the light the player lit | 0.5 | todo |
 
 **Full game (outside the demo):** 7 lighthouses, each with its own kind of lighting puzzle. Stops alternate between a
@@ -26,30 +26,16 @@ player stands and walks (user 2026-12-12).
 
 ### 1. Intro: the father's house at sunset
 
-- **Path and sightlines:** there is no player path. The intro is a **cut scene built in Unity** (real-time; a 360°
-  video version was dropped 2026-12-14, decision log), seen from
-  **fixed viewpoints** (user decisions 2026-12-12; not a 360° video, not first person, no character figure; nobody
-  lifts the radio). It is a short sequence of fixed viewpoints joined by fades. The player's head
-  stays tracked so they can look around freely, their virtual hands are hidden, and the camera never moves, rotates
-  or pans on its own. The viewpoint changes only while the screen is black.
-  1. From the house's porch: the sea at sunset, with all **7 lighthouses** visible on the horizon (170–300 m, inside
-     the fog end) and all dark.
-  2. Inside the father's room, a fixed viewpoint 1.7 m from the desk front, from the side: the old radio on the
-     desk clicks on by itself.
-  3. (Optional) a crack opens in the floor.
-  4. Fade to black with a light vibration: the jump into the boat.
+- The player stands in front of the desk. Only the head is tracked for interaction during this scene. The view stays fixed in the room and the player can look around.
+- Scripted hands take the radio to chest height. The thumb presses once for the click, again for static and a third time for the voice. Controller input is blocked and the player's hands are hidden until the scene unloads.
 - **Beats:**
   1. Radio click → static → the father's voice, as if writing to his child: welcome home.
   2. The seven lights are dark and ships have nothing to guide them; carry on my work.
   3. Take the radio with you and ask me if you need anything.
 - **Ends when:** the player is seated in the boat. From now on the radio stays with the player; there is no separate
   pick-up step.
-- **Length:** 33–37 s (timeline 35 s: lines back to back, limited by 20 s of placeholder voice). Target: the player understands the goal within 60 s.
-- **Checkpoint:** none (the demo has no save, see Checkpoints and save points).
-- **Art:** sunset, warm low sun, cold sea; the father's room in weathered wood with the radio on the desk; the 7
-  lighthouses as dark silhouettes; no character figure.
-- **Audio:** distant waves heard from inside the house, a soft sunset wind, slow quiet intro music (guitar or piano),
-  the radio click, static then the father's voice, wood cracking (optional), a thud and creaking wood on the jump.
+- The scene lasts 20 seconds. One fade to black follows the third line. New Journey starts at the desk before the first click.
+- The low sun lights the weathered desk. Distant waves, wind and soft music sit under the radio.
 
 ### 2. Open sea: home jetty → lighthouse 1
 
@@ -63,7 +49,6 @@ player stands and walks (user 2026-12-12).
 | Reef cluster (should) | 55 m along the route, 6 m left of the straight line, rocks visible above the water | the straight line stays clear; the reef rewards steering without blocking the route |
 | Ending reef | 150 m beyond lighthouse 1, out to sea in the beam's direction | used only in the ending |
 | Lighthouses 2–7 | dark silhouettes on the horizon, 400–1,500 m away, in different directions | not reachable in the demo |
-| Intro porch shot | 3 dark lighthouses at random places each load: lighthouse 1 nearest the house (105–140 m), two more 200–300 m away, far from it (decision log 2026-12-12) | the rest of the seven are out of sight |
 | Sun | low in the west, behind lighthouse 1's lamp-room window | warms the scene and powers the mirror puzzle |
 
 - **Player path:** a straight row of 110 m at the 1.5 m/s cruise speed (~73 s), with an optional small detour around
@@ -91,9 +76,9 @@ docking thresholds are in the gameplay doc.
 
 - **Ends when:** the boat docks by itself (bow ≤ 1.5 m from the jetty, speed ≤ 0.8 m/s), the jump plays (0.5 s fade,
   light vibration) and the player is in the lamp room.
-- **Checkpoint:** none.
-- **Art:** calm sea at sunset with small waves, a cold palette (deep sea blue `#032141`, mist violet `#807CA8`); low-poly
-  rocks; the lighthouse and jetty in weathered stone and wood.
+- **Restart Checkpoint** returns to the boat at the home jetty, including the rowing tutorial.
+- **Art** keeps the low sun gold over blue water and lavender shadows. Fractured slate, a painted keeper's cottage
+  and weathered piers frame the crossing.
 - **Audio:** waves louder near the hull; wind from a fixed direction; oar splashes at each blade, scaled by force; the
   bell, louder as the boat gets closer; quiet rowing music under the waves; short static before each line of the
   father; on the reef, a short wood-on-rock knock; on docking, the hull against the wooden jetty and a thud on the jump.
@@ -130,27 +115,21 @@ docking thresholds are in the gameplay doc.
   asked. The level moves on when the box has been in view for ~1 s: the **look at keepsake** event (`KeepsakeSeen`)
   moves the chapter from finding the keepsake to the keepsake scene.
 - **Keepsake (30 s):** the father: "Do you remember this music box?" Then, 3 s later, "Wind it up." One full turn of
-  the key starts the tune, and ~5 s later the scene fades into the memory.
+  the key starts the tune and the memory.
 - **Length:** puzzle 2–3 min; with the light, the transition and the keepsake, 2.75–4.5 min.
-- **Checkpoint:** none.
-- **Art:** a cold, dim room at the start, with only a streak of sunset light coming through the west window; warm amber
-  once lit (lamp yellow `#F4C66B`, amber `#B87936`); handwritten notebook pages with no puzzle hints; the notches on
-  the rings and the frame must read clearly at arm's length.
+- **Restart Checkpoint** returns to arrival in the lamp room with the puzzle reset.
+- **Art** uses cool shade inside the room and the crossing's low golden sun through the west window.
+  The wick warms the room once lit. Handwritten pages give no puzzle hints. Keep the notches on
+  the rings and frame clear at arm's length.
 - **Audio:** wind through the door gaps and the sea echoing inside; the matchbox tray sliding; the scrape and sparks
   of the match; the mirror's swivel creak; the wick crackling as it catches; a "clack" for each locked ring; the lens
   frame turning; the flame bursting and the light music; music-box key clicks, then the tune.
 
 ### 4. Memory: the lamp room, years ago
 
-- **What the player sees:** the same lamp room at night when the child was five, as a 360° image or video around the
-  player's seat. Out at sea, **all 7 lighthouses are burning** (in the present they are all dark).
-- **Beat:** story beat 1 of 7 (see Narrative). The father's voice comes from a fixed point in the scene, clear and warm,
-  with no radio static, over the music box tune.
-- **Ends when:** the scene fades back to the lamp room.
-- **Length:** 15 s.
-- **Art:** night palette with the 7 lights glowing on the horizon; ≤ 4K, 2:1 equirectangular.
-- **Audio:** present-day sounds fade out; the music box tune underneath; the father's 3D voice; a quiet, distant night
-  sea.
+Stay in the lit gallery with the music box. A short fade and warmer amber fill mark the memory.
+The father remembers the child's first night at the light. His voice and the tune follow the box.
+The room returns to its lit state after max(15 s, narration + 2 s).
 
 ### 5. Ending: the light at work
 
@@ -160,14 +139,16 @@ docking thresholds are in the gameplay doc.
 - **Beats:** the father says the ship avoided the reef thanks to the light the player just lit, and that keeping the
   flame means keeping others safe. His last line: six lights to go, and he believes the player can light them.
   The stormy night is never mentioned.
-- **Length:** 30 s.
+- The 26 s ending score starts with the turn. The ship waits for the player to look, with a distant horn if needed. Allow up to 7 s of visible approach for the beam to reach the sail. The title holds for just over 6 s before credits.
 - **Art:** warm sea under the beam; the ship as a simple silhouette with lit windows; title card.
 - **Audio:** orchestral ending music peaking as the title appears; the ship's horn; calm waves; radio static stopping
   completely on the title.
 
 ## Checkpoints and save points
 
-- **Demo:** no save. It is one 5.75–8.5 min run. The Menu button pauses, and taking the headset off pauses too.
+- During a run, **Restart Checkpoint** reloads the current scene at its entry. Learned guide cards stay in Controls.
+  **New Journey** clears that history and replays the entire intro. Neither action changes settings. The demo
+  keeps no progress across launches. The watch-only intro keeps its usual input lock.
 - **Full game:** the game saves each time a lighthouse is lit. Continuing resumes in the boat at that lighthouse's
   jetty.
 
@@ -217,13 +198,12 @@ ending.
   player can ask him anything by holding A (see the gameplay doc for intents and hint rules).
 - **Objects:** keepsakes, the notebook's handwritten pages and the lamp room itself tell the story. The keepsake is
   revealed by the light the player has just lit.
-- **360° memories:** entered through a keepsake, with a fade in and out. The father's voice comes from a point inside
-  the scene. The camera is never moved.
-- **The sea:** the 7 lighthouses dark in the present and burning in the memory; a cold sea that warms when a light
+- **Memories** begin at the keepsake. The voice follows it and the camera stays with the player.
+- **The sea** has seven dark lighthouses, a cold sea that warms when a light
   comes on; the ending's ship.
-- **No camera takeover:** the intro (a Unity cut scene with fixed viewpoints) and the ending are fixed viewpoints joined by
-  fades, always head-tracked, never panned or rotated for the player.
-- **Subtitles (should):** the father's lines as subtitles anchored in the world, never stuck to the player's face.
+- The player looks around freely from the desk in the intro and from the sea window in the ending. The rig
+  stays still during both scenes. A distant horn calls attention to the ship if the player looks away.
+- The father's dialogue is audio only. Guide cards still teach the controls.
 
-Voice lines and text live in the string tables (see the UI/UX doc). The father speaks English; the player may speak
-English.
+Voice lines and text live in the string tables (see the UI/UX doc). The father speaks Vietnamese (user 2026-12-17; `text_vi`); the radio still listens
+in English (open question).

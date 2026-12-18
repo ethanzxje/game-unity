@@ -1,0 +1,8 @@
+texture	axis	grainX	grainY
+# target wood colour from the hull: [0.4519999921321869, 0.3840000033378601, 0.3160000145435333]
+WH_Timber	x	1307991	124103
+WH_Siding	x	1321989	658859
+WH_Floor	y	999544	875170
+WH_Deck	y	941314	850401
+WH_Post	x	1100766	172033
+LH_Wood	x	241340	73191

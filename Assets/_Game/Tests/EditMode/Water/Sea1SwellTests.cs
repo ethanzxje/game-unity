@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using MyVrGame.EditorTools.Builders;
 using MyVrGame.Water;
 using NUnit.Framework;
 using UnityEditor;
@@ -88,6 +89,52 @@ namespace MyVrGame.Water.Tests
         }
 
         [Test]
+        public void RockContacts_DampenBothWaveSets_AndLeaveOpenWaterUnchanged()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(Sea1Builder.ScenePath);
+            bool loaded = scene.isLoaded;
+            if (!loaded) scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Sea1Builder.ScenePath,
+                UnityEditor.SceneManagement.OpenSceneMode.Additive);
+            try
+            {
+                var driver = Sea1Builder.InScene<Sea1SwellDriver>(scene);
+                var source = driver.GetComponent<WaterSource>();
+                var water = source.BuildQuery();
+                var shortWaves = new WaveSampler(source.Waves);
+                Texture2D map = AssetDatabase.LoadAssetAtPath<Texture2D>(Sea1ShelvesBuilder.RockAmplitudePath);
+                Assert.AreEqual(TextureFormat.R8, map.format);
+                Assert.IsTrue(map.isReadable);
+                Assert.AreEqual(1, map.mipmapCount);
+                Assert.AreEqual(FilterMode.Bilinear, map.filterMode);
+                Assert.AreEqual(TextureWrapMode.Clamp, map.wrapMode);
+                Assert.AreEqual(1f, driver.AmplitudeAt(ReferenceCoastBuilder.Buoy.x, ReferenceCoastBuilder.Buoy.z),
+                    "a floating prop cannot leave a stationary seam");
+                int calm = 0, edge = 0, open = 0;
+                for (int i = 0; i < 2048; i++)
+                {
+                    float x = (i % 64 - 32) * 1.4f, z = (i / 64 - 16) * 2.8f;
+                    float k = driver.AmplitudeAt(x, z);
+                    if (k == 0f) calm++;
+                    else if (k < 1f) edge++;
+                    else open++;
+                    shortWaves.Sample(x, z, 12f, out var sample);
+                    driver.Field.Sample(new Vector2(x, z), 12f, out float swell, out _, out float rise);
+                    water.Sample(x, z, 12f, out var w);
+                    Assert.AreEqual(source.LevelY + k * (sample.Height + swell), w.SurfaceY, .0001f);
+                    Assert.AreEqual(k * (sample.OrbitalVelocity.y + rise), w.Velocity.y, .0001f);
+                    if (k == 0f) Assert.AreEqual(Vector3.up, w.Normal);
+                }
+                Assert.That(calm, Is.Positive);
+                Assert.That(edge, Is.Positive);
+                Assert.That(open, Is.GreaterThan(1024));
+                long before = System.GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 512; i++) water.Sample(i * .2f - 48f, 21f, 12f, out _);
+                Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before);
+            }
+            finally { if (!loaded) UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true); }
+        }
+
+        [Test]
         public void GpuVertexHeightAndSlopeMatchTheCpuField()
         {
             var terms=Terms();
@@ -116,6 +163,10 @@ namespace MyVrGame.Water.Tests
             Assert.IsNotNull(probe);
             Assert.IsTrue(probe.isSupported);
             var mat = new Material(probe);
+            var map = AssetDatabase.LoadAssetAtPath<Texture2D>(Sea1ShelvesBuilder.RockAmplitudePath);
+            mat.SetTexture("_Sea1RockAmplitude", map);
+            float min = Sea1ShelvesBuilder.Min, inv = 1f / Sea1ShelvesBuilder.Extent;
+            mat.SetVector("_Sea1ShoreRect", new Vector4(min, min, inv, 0f));
             var input = new Texture2D(Count,1,TextureFormat.RGBAFloat,false,true) { filterMode=FilterMode.Point };
             var output = new Texture2D(Count,1,TextureFormat.RGBAFloat,false,true);
             var rt = new RenderTexture(Count,1,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
@@ -131,14 +182,19 @@ namespace MyVrGame.Water.Tests
                 output.Apply(false);
                 Color[] px=output.GetPixels();
                 float err=0f, slopeErr=0f, verticalErr=0f;
+                int damped=0;
                 for(int i=0;i<Count;i++)
                 {
                     field.Sample(new Vector2(points[i].r,points[i].g),points[i].b,out float y,out Vector2 norm,out float rising);
+                    float k=map.GetPixelBilinear((points[i].r-min)*inv-.5f/map.width,(points[i].g-min)*inv-.5f/map.height).r;
+                    if (k>0f && k<1f) damped++;
+                    y*=k; norm*=k; rising*=k;
                     err=Mathf.Max(err,Mathf.Abs(y-px[i].r));
                     slopeErr=Mathf.Max(slopeErr,Vector2.Distance(norm,new Vector2(px[i].g,px[i].b)));
                     verticalErr=Mathf.Max(verticalErr,Mathf.Abs(rising-px[i].a));
                 }
                 Debug.Log($"[Sea1Swell] GPU vs CPU height {err*1000f:F3} mm; slope {slopeErr:F5}; rise speed {verticalErr:F5} m/s over {Count} points.");
+                Assert.That(damped,Is.Positive);
                 Assert.That(err,Is.LessThan(.003f));
                 Assert.That(slopeErr,Is.LessThan(.006f));
                 Assert.That(verticalErr,Is.LessThan(.008f));

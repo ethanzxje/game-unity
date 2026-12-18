@@ -5,7 +5,6 @@ using System.Text;
 using MyVrGame.Boat;
 using MyVrGame.Environment;
 using MyVrGame.Water;
-using MyVrGame.Radio;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -101,18 +100,24 @@ namespace MyVrGame.EditorTools.Builders
             InstallGroundcover(detail,arch.transform,island.transform,log);
             Part(detail,"Ch1RefHorizon","Three coastal horizon layers",Horizon,Sea1Builder.StartYaw,
                 Vector3.one,log,true);
-            var source=Sea1Builder.InScene<WaterSource>(scene);
-            var buoy=Part(detail,"Ch1RefBuoy","ReferenceBuoy",Buoy,25f,Vector3.one,log,true);
-            buoy.AddComponent<ReferenceCoastFloat>().Configure(source,0f,.73f,Vector3.right*.16f);
-            var sail=Part(detail,"Ch1RefSail","ReferenceSail",Route(141f,-6.4f),Sea1Builder.StartYaw+57f,
+            Part(detail,"Ch1RefBuoy",Sea1RockBuilder.BuoyName,Buoy,25f,Vector3.one,log,true);
+            Part(detail,"Ch1RefSail","ReferenceSail",Route(141f,-6.4f),Sea1Builder.StartYaw+57f,
                 Vector3.one,log,true);
-            sail.AddComponent<ReferenceCoastFloat>().Configure(source,-.15f,.24f,Sea1Builder.RouteDir*6f-Sea1Builder.RouteLeft*3.2f);
+            InstallFloats(detail,Sea1Builder.InScene<WaterSource>(scene));
             Transform jetty=world.Find("Jetty");
             DressPier(detail,jetty,island.transform);
             MarineWoodFinishBuilder.DressDock(jetty);
             MarineWoodFinishBuilder.DressDock(world.Find("HomeJetty"));
-            RestorePlainBoatAndKeepHintAudio(scene,log);
+            RestoreBoatVisual(scene,log);
             log.AppendLine("Reference coast: terrain and hamlet frame the original open navigation lane; buoy and sail use only optical water height.");
+        }
+
+        private static void InstallFloats(Transform coast,WaterSource source)
+        {
+            coast.Find(Sea1RockBuilder.BuoyName).gameObject.AddComponent<ReferenceCoastFloat>()
+                .Configure(source,0f,.73f,coast.right*.16f);
+            coast.Find("ReferenceSail").gameObject.AddComponent<ReferenceCoastFloat>()
+                .Configure(source,-.15f,.24f,coast.TransformDirection(Sea1Builder.RouteDir*6f-Sea1Builder.RouteLeft*3.2f));
         }
 
         private static void InstallGroundcover(Transform detail,Transform arch,Transform keeper,StringBuilder log)
@@ -149,21 +154,86 @@ namespace MyVrGame.EditorTools.Builders
             Sea1ShelvesBuilder.Apply(scene,world,log,rebake,true);
         }
 
-        public static void ApplyGallery(Scene scene,Transform present,StringBuilder log)
+        public static void ApplyGallery(Scene scene,Transform present,StringBuilder log,bool rebake=false)
         {
             var sun=present.Find("Sun").GetComponent<Light>();
-            CoastalNightBuilder.InstallLocalSky(scene,sun,GalleryPreset,MaterialRoot,Values(true),log);
+            CoastalNightBuilder.InstallLocalSky(scene,sun,GalleryPreset,MaterialRoot,Values(true),log,rebake);
             CoastalNightBuilder.ClearArchivedGalleryBake(scene,present,sun);
-            Transform windows=Replace(present,"Reference coastline through glass");
-            // The same world geometry in tower coordinates, low-LOD only, below the gallery floor.
-            Quaternion worldToRoom=Quaternion.Euler(0,-TowerWorldYaw,0);
-            Vector3 Map(Vector3 world)=>worldToRoom*(world-Keeper)+Vector3.up*LampRoomBuilder.SeaY;
-            Part(windows,"Ch1RefArch","Far arch",Map(Arch),Sea1Builder.StartYaw-TowerWorldYaw,
-                Vector3.one,log,true,1);
-            Part(windows,"Ch1RefHamlet","Far village",Map(Hamlet),Sea1Builder.StartYaw-7f-TowerWorldYaw,
-                VillageScale,log,true,1);
-            Part(windows,"Ch1RefHorizon","Far island horizons",Map(Horizon),Sea1Builder.StartYaw-TowerWorldYaw,
-                Vector3.one,log,true);
+            var sea=SceneManager.GetSceneByPath(Sea1Builder.ScenePath);
+            bool loaded=sea.isLoaded;
+            if(!loaded)sea=EditorSceneManager.OpenScene(Sea1Builder.ScenePath,OpenSceneMode.Additive);
+            try
+            {
+                var world=FindRoot(sea,"World").transform;
+                var tower=world.Find("ReferenceCoast/Ivory lighthouse and keeper cottage");
+                if(!tower)throw new InvalidOperationException("Sea1 is missing its keeper tower.");
+                var windows=Replace(present,"Reference coastline through glass");
+                // The shaft is off centre in the FBX. Keep the playable sill-to-sea height for the ship sightline.
+                var axis=tower.TransformPoint(new Vector3(.8f,0f,1.8f));
+                windows.rotation=Quaternion.Euler(0,-TowerWorldYaw,0);
+                windows.position=Vector3.up*LampRoomBuilder.SeaY-windows.rotation*axis;
+                CopyCoast(world,tower,windows,log);
+                // Keep wind, ripples and scenic drift on the same clock without a second wave mesh or boat anchor.
+                var clock=new GameObject("Gallery water clock");
+                clock.transform.SetParent(windows,false);
+                var source=clock.AddComponent<WaterSource>();
+                var water=new SerializedObject(source);
+                water.FindProperty("levelY").floatValue=LampRoomBuilder.SeaY;
+                water.ApplyModifiedPropertiesWithoutUndo();
+                clock.AddComponent<WaterSurfaceApplier>();
+                InstallFloats(windows.Find("World/ReferenceCoast"),source);
+                var sky=sun.GetComponent<EnvironmentApplier>();
+                BuilderUtil.SetRef(sky,"coastFrame",windows);
+                sky.ApplyNow();
+            }
+            finally
+            {
+                if(!loaded)EditorSceneManager.CloseScene(sea,true);
+            }
+        }
+
+        // A render-only snapshot of the far tier. Copy the transform chain so rotated, non-uniform scales survive.
+        private static void CopyCoast(Transform world,Transform tower,Transform windows,StringBuilder log)
+        {
+            var hidden=new HashSet<Renderer>();
+            foreach(var group in world.GetComponentsInChildren<LODGroup>())
+            {
+                var tiers=group.GetLODs();
+                for(int i=0;i<tiers.Length-1;i++)hidden.UnionWith(tiers[i].renderers);
+                if(tiers.Length>0)hidden.ExceptWith(tiers[tiers.Length-1].renderers);
+            }
+            var copies=new Dictionary<Transform,Transform>();
+            Transform Copy(Transform source)
+            {
+                if(copies.TryGetValue(source,out var existing))return existing;
+                var parent=source==world?windows:Copy(source.parent);
+                var t=new GameObject(source.name).transform;
+                t.SetParent(parent,false);
+                t.localPosition=source.localPosition;
+                t.localRotation=source.localRotation;
+                t.localScale=source.localScale;
+                copies.Add(source,t);
+                return t;
+            }
+            var tufts=world.Find(Sea1GroundCoverBuilder.RootName);
+            int count=0;
+            foreach(var r in world.GetComponentsInChildren<MeshRenderer>())
+            {
+                if(!r.enabled || hidden.Contains(r) || r.transform.IsChildOf(tower))continue;
+                // The close-range grass cells are beyond their Sea1 cull distance. Retain the meadow and trees.
+                if(tufts && r.transform.IsChildOf(tufts))continue;
+                var mesh=r.GetComponent<MeshFilter>()?.sharedMesh;
+                if(!mesh)continue;
+                var go=Copy(r.transform).gameObject;
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var visual=go.AddComponent<MeshRenderer>();
+                visual.sharedMaterials=r.sharedMaterials;
+                visual.shadowCastingMode=ShadowCastingMode.Off;
+                visual.reflectionProbeUsage=ReflectionProbeUsage.Off;
+                visual.lightProbeUsage=LightProbeUsage.Off;
+                count++;
+            }
+            log.AppendLine($"Gallery: {count} shared Sea1 meshes in the tower frame.");
         }
 
         // Limited production refresh, without reauthoring islands, the wave surface, or the LampRoom.
@@ -187,43 +257,34 @@ namespace MyVrGame.EditorTools.Builders
             var s=CoastalDawnBuilder.Values(gallery);
             s.SunElevation=SunElevation;
             s.SunAzimuth=gallery?GalleryAzimuth:SkyWorldAzimuth;
-            s.SunLightColor=new Color32(255,229,158,255);
-            s.SunIntensity=gallery?.98f:1.24f;
-            s.ShadowStrength=.85f;
-            s.SkyTop=new Color32(87,160,218,255);
-            s.SkyHorizon=new Color32(211,202,158,255);
+            s.SunLightColor=new Color32(255,210,141,255);
+            s.SunIntensity=1.52f;
+            s.ShadowStrength=.90f;
+            s.CoastalGrade=1f;
+            s.SkyTop=new Color32(128,146,200,255); // Showcase: blue-violet toward sky lavender #B9A9D3, not cyan
+            s.SkyHorizon=new Color32(232,200,157,255);
             s.SkyBelowHorizon=new Color32(76,113,144,255);
             s.HorizonSharpness=2.76f;
-            s.SunGlowColor=new Color32(255,219,104,255);
-            s.SunGlow=.56f;s.SunGlowSize=16.8f;s.SunHalo=.49f;
-            s.SunDiskColor=new Color32(255,241,171,255);
+            s.SunGlowColor=new Color32(255,187,80,255);
+            s.SunGlow=.58f;s.SunGlowSize=14.8f;s.SunHalo=.41f;
+            s.SunDiskColor=new Color32(255,239,172,255);
             s.SunDisk=1.02f;s.SunDiskSize=1.10f;
-            s.AntiSunColor=new Color32(153,172,188,255);s.AntiSun=.12f;
-            s.CloudLit=new Color32(251,225,164,255);
-            s.CloudShade=new Color32(105,137,173,255);
+            s.AntiSunColor=new Color32(185,169,211,255);s.AntiSun=.40f; // sky lavender #B9A9D3 opposite the sun
+            s.CloudLit=new Color32(255,214,151,255);
+            s.CloudShade=new Color32(124,132,170,255); // warmer, lavender-grey undersides
             s.CloudCoverage=.38f;s.CloudOpacity=.67f;s.CloudFade=.092f;s.CloudSilver=.33f;
-            s.CloudYaw=gallery?42f:154.5f;s.CloudPhoto=0f;
-            s.AmbientSky=new Color32(140,170,203,255);
-            s.AmbientEquator=new Color32(115,136,157,255);
-            s.AmbientGround=new Color32(61,72,88,255);
-            s.FogStart=gallery?72f:70f;s.FogEnd=gallery?438f:420f;
-            if(!gallery)
-            {
-                // Measured L2: unchanged dawn sky and geometric sun vector. Blue sky and neutral
-                // coast bounce fill shaded boards/rock, while a softer key protects exposed ashlar.
-                s.SunLightColor=new Color32(255,226,153,255);
-                s.SunIntensity=1.20f;
-                s.ShadowStrength=.78f;
-                s.AmbientSky=new Color32(156,182,214,255);
-                s.AmbientEquator=new Color32(148,161,180,255);
-                s.AmbientGround=new Color32(104,103,107,255);
-                s.FogStart=65f;
-                s.FogEnd=375f;
-            }
+            s.CloudYaw=154.5f-(gallery?TowerWorldYaw:0f);
+            s.CloudPhoto=0f;
+            // Keep lavender sky fill above the warm key and cool reflected sea light underneath.
+            s.AmbientSky=new Color32(177,198,233,255);
+            s.AmbientEquator=new Color32(162,179,194,255);
+            s.AmbientGround=new Color32(106,136,137,255);
+            s.FogStart=53f;
+            s.FogEnd=311f;
             return s;
         }
 
-        private static void RestorePlainBoatAndKeepHintAudio(Scene scene,StringBuilder log)
+        private static void RestoreBoatVisual(Scene scene,StringBuilder log)
         {
             var boat=Sea1Builder.InScene<BoatBody>(scene).transform;
             var visual=boat.Find("Visual");
@@ -231,62 +292,31 @@ namespace MyVrGame.EditorTools.Builders
             var trim=visual.Find("Reference bow trim");
             if(trim!=null)Object.DestroyImmediate(trim.gameObject);
 
-            // The actor that registers with FatherRadio must stay live, independently of visual art.
-            // No mesh, interaction volume, LED or controller state is generated on the audio anchor.
-            var mount=visual.Find("Radio_Mount");
-            var art=mount==null ? null : mount.Find("Radio");
-            if(art==null)throw new InvalidOperationException("Missing shared radio mount.");
-            var audio=boat.Find("Sea1 Hint Audio")?.GetComponent<RadioSpeaker>();
-            if(audio==null)
-            {
-                audio=art.GetComponentInChildren<RadioSpeaker>(true);
-                if(audio==null)audio=LampRoomBuilder.AddSpeaker(art,false);
-                audio.transform.SetParent(boat,true);
-                audio.gameObject.name="Sea1 Hint Audio";
-            }
-            var led=audio.transform.Find("Led");
-            if(led!=null)Object.DestroyImmediate(led.gameObject);
-            var audioWiring=new SerializedObject(audio);
-            audioWiring.FindProperty("led").objectReferenceValue=null;
-            audioWiring.ApplyModifiedPropertiesWithoutUndo();
-            foreach(var r in mount.GetComponentsInChildren<Renderer>(true))
-            {
-                if(!r.enabled)continue;
-                r.enabled=false;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(r);
-            }
-            foreach(var c in mount.GetComponentsInChildren<Collider>(true))
-            {
-                if(!c.enabled)continue;
-                c.enabled=false;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(c);
-            }
-            mount.gameObject.SetActive(false);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(mount.gameObject);
             int restored=Sea1OriginalHullBuilder.Restore(visual);
-            log.AppendLine($"Sea1: restored original 36e6172 hull finish on {restored} material slots; retains current oars, bare bow and hint audio.");
+            log.AppendLine($"Sea1: weathered hull on {restored} material slots. The player carries the radio.");
         }
 
-        private static GameObject Part(Transform parent,string file,string name,Vector3 position,float yaw,Vector3 scale,
-            StringBuilder log,bool noShadow=false,int onlyLod=-1)
+        internal static GameObject ImportModel(string file, bool lightmapUVs=false, bool readable=true)
         {
             string path=ArtRoot+"/"+file+".fbx";
-            string source=Path.Combine(Directory.GetParent(Application.dataPath).FullName,"Art/models/export/"+file+".fbx");
-            string local=Path.Combine(Directory.GetParent(Application.dataPath).FullName,path);
-            byte[] bytes=File.ReadAllBytes(source);
-            if(!File.Exists(local)||!new ReadOnlySpan<byte>(bytes).SequenceEqual(File.ReadAllBytes(local)))
-            {
-                File.WriteAllBytes(local,bytes);
-                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
-            }
+            Quest3ArtBuilder.CopyIfChanged(Directory.GetParent(Application.dataPath).FullName,
+                "Art/models/export/"+file+".fbx",path);
             var importer=(ModelImporter)AssetImporter.GetAtPath(path);
-            if(!importer.isReadable)
+            if(importer.isReadable!=readable || (lightmapUVs && !importer.generateSecondaryUV))
             {
-                importer.isReadable=true;
+                importer.isReadable=readable;
+                if(lightmapUVs) importer.generateSecondaryUV=true;
                 importer.SaveAndReimport();
             }
             var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if(asset==null)throw new InvalidOperationException("Missing authored reference FBX "+file);
+            return asset;
+        }
+
+        private static GameObject Part(Transform parent,string file,string name,Vector3 position,float yaw,Vector3 scale,
+            StringBuilder log,bool noShadow=false)
+        {
+            var asset=ImportModel(file);
             var go=Object.Instantiate(asset,parent,false);
             go.name=name;go.transform.localPosition=position;
             go.transform.localRotation=Quaternion.Euler(0f,yaw,0f);go.transform.localScale=scale;
@@ -297,8 +327,6 @@ namespace MyVrGame.EditorTools.Builders
                 var m=r.GetComponent<MeshFilter>()?.sharedMesh;
                 if(m==null)continue;
                 int lod=r.name.EndsWith("_LOD1",StringComparison.OrdinalIgnoreCase)?1:0;
-                if(onlyLod>=0 && lod!=onlyLod)
-                {r.enabled=false;continue;}
                 if(m.colors.Length!=m.vertexCount)
                     throw new InvalidOperationException("Missing original vertex finish in "+r.name);
                 var mats=r.sharedMaterials;
@@ -314,9 +342,9 @@ namespace MyVrGame.EditorTools.Builders
                 if(lod==0){near.Add(r);nearTris+=m.triangles.Length/3;}
                 else {far.Add(r);farTris+=m.triangles.Length/3;}
             }
-            if(onlyLod<0 && (file=="Ch1RefArch" || file=="Ch1RefKeeperIsland"))
+            if(file=="Ch1RefArch" || file=="Ch1RefKeeperIsland")
                 SplitCanopyLod(go.transform,near,far,file=="Ch1RefArch"?.56f:.55f);
-            if(onlyLod<0 && far.Count>0)
+            if(far.Count>0)
             {
                 var group=go.AddComponent<LODGroup>();
                 group.fadeMode=LODFadeMode.None;
@@ -327,9 +355,9 @@ namespace MyVrGame.EditorTools.Builders
             return go;
         }
 
-        private static void SplitCanopyLod(Transform parent,List<Renderer> near,List<Renderer> far,float transition)
+        internal static void SplitCanopyLod(Transform parent,List<Renderer> near,List<Renderer> far,float transition)
         {
-            static bool Tree(Renderer r)=>Contains(r.name,"ShoreConifers")||Contains(r.name,"Bark")||Contains(r.name,"Keeper_Scrub");
+            static bool Tree(Renderer r)=>Contains(r.name,"Conifers")||Contains(r.name,"Bark")||Contains(r.name,"Keeper_Scrub");
             var high=near.FindAll(Tree);
             var low=far.FindAll(Tree);
             if(high.Count==0 || low.Count==0)throw new InvalidOperationException("Both wind-pruned canopy tiers are required.");
@@ -365,7 +393,7 @@ namespace MyVrGame.EditorTools.Builders
         {
             if(Contains(name,"WarmFixtures") || Contains(name,"HamletGlass"))return Material("Glow",4,.12f,0,.70f);
             if(Contains(name,"UnlitGlass") || Contains(name,"Glazing"))return Material("LanternGlassDark",4,.18f,0,0);
-            if(Contains(name,"Limestone"))return Material("IvoryAshlar",0,.33f,0,0,new Color(1.30f,1.22f,1.08f));
+            if(Contains(name,"Limestone"))return Material("IvoryAshlar",-1,.33f,0,0,new Color(1.30f,1.22f,1.08f));
             if(Contains(name,"Horizon"))return Material("Horizon",2,.02f,0,0);
             if(Contains(name,"CoastalTurf"))return Material("TurfSward",2,.18f,0,0);
             if(Contains(name,"TurfFringe"))return Material("TurfFringe",2,.10f,0,0);
@@ -374,11 +402,12 @@ namespace MyVrGame.EditorTools.Builders
             if(Contains(name,"Bark"))return Material("Bark",1,.51f,0,0);
             if(Contains(name,"Conifer")||Contains(name,"Vegetation")||Contains(name,"Botanical")||Contains(name,"Shrub")||Contains(name,"Scrub"))
                 return Material("Leaves",2,.23f,0,0);
-            if(Contains(name,"Iron")||Contains(name,"Roof")||Contains(name,"Cap")||Contains(name,"Metal"))
+            if(name==Sea1RockBuilder.BuoyName||Contains(name,"Iron")||Contains(name,"Roof")||Contains(name,"Cap")||Contains(name,"Metal"))
                 return Material("MarineIron",3,.43f,0,0);
             if(Contains(name,"Hamlet") && Contains(name,"Timber"))return MarineWoodFinishBuilder.Hamlet();
+            if(Contains(name,"CottageAndRails"))return MarineWoodFinishBuilder.Cottage();
             if(Contains(name,"Wood")||Contains(name,"Timber")||Contains(name,"Skiff")||Contains(name,"Gunwale")||
-                Contains(name,"CottageAndRails")||Contains(name,"Hemp")||Contains(name,"Cloth")||Contains(name,"Sail"))
+                Contains(name,"Hemp")||Contains(name,"Cloth")||Contains(name,"Sail"))
                 return Material("WoodCloth",1,.46f,0,0);
             return Material("BedRock",0,.46f,.91f,0);
         }
@@ -397,7 +426,9 @@ namespace MyVrGame.EditorTools.Builders
                 m=new Material(shader){name=name};AssetDatabase.CreateAsset(m,path);
             }
             m.SetColor("_BaseColor",tint??Color.white);
-            m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Textures/Sea1Slate/SlateGrain1024.jpg"));
+            m.SetTexture("_BaseMap",ChapterAssetsBuilder.Load<Texture2D>(id == "IvoryAshlar"
+                ? Quest3ArtBuilder.ModelsRoot + "/LightHouse/Textures/LH_StoneCream_Albedo.png"
+                : "Assets/_Game/Art/Textures/Sea1Slate/SlateGrain1024.jpg"));
             m.SetFloat("_Surface",kind);m.SetFloat("_Weather",grain);
             m.SetFloat("_Wet",damp);m.SetFloat("_Lamp",glow);
             SetLocal(m,"_COAST_BEDROCK",id=="BedRock");
@@ -541,7 +572,7 @@ namespace MyVrGame.EditorTools.Builders
             int Largest(Vector3 v)=>v.x>=v.y&&v.x>=v.z?0:v.y>=v.z?1:2;
         }
 
-        private static Transform Replace(Transform parent,string name)
+        internal static Transform Replace(Transform parent,string name)
         {
             var old=parent.Find(name);if(old!=null)Object.DestroyImmediate(old.gameObject);
             var t=new GameObject(name).transform;t.SetParent(parent,false);return t;

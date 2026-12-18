@@ -6,7 +6,7 @@ namespace MyVrGame.Puzzle
 {
     /// <summary>
     /// An object the player can take with one hand (<see cref="HandGrabber"/> drives it). Kinematic: it follows the hand
-    /// per <see cref="GrabMode"/> and stays where it is released ("release to keep the angle", 02-gameplay.md §5).
+    /// per <see cref="GrabMode"/>. Loose lamp-room props rest on tabletops or glide home on release.
     /// Props read its state (held, slide offset, twist) and may switch <see cref="CanGrab"/> off.
     /// </summary>
     public sealed class Grabbable : MonoBehaviour
@@ -24,8 +24,18 @@ namespace MyVrGame.Puzzle
         [Tooltip("Slide mode: travel along local +Z, m.")]
         [SerializeField] private float slideTravel = 0.06f;
         [SerializeField] private bool canGrab = true;
+        [Tooltip("Loose lamp-room props only. Query-only box in the prop's local frame.")]
+        [SerializeField] private BoxCollider sweepBox;
+        [Tooltip("Clear the round socket while inserting or extracting a loose lens piece.")]
+        [SerializeField] private Transform lensSlot;
+        [Tooltip("Moving home for a loose match, on top of the matchbox.")]
+        [SerializeField] private Transform homeAnchor;
 
         private Pose home;
+        private HeldBox body;
+        private Pose releasedAt;
+        private float returnTime;
+        private bool anchored;
         private Vector3 slideZero;
         private Pose handAtGrab;
         private Pose objectInHand;
@@ -55,6 +65,28 @@ namespace MyVrGame.Puzzle
         public Vector3 GrabPoint => grabPoint != null ? grabPoint.position : transform.position;
         public bool IsHeld { get; private set; }
         public Hand Holder { get; private set; }
+        public bool UsesHeldSweep => body != null;
+        public bool Returning { get; private set; }
+        public Vector3 PullDelta { get; private set; }
+
+        /// <summary>A seated ring is driven by its slot. Its solid proxy must leave the nested hole clear.</summary>
+        public bool Seated
+        {
+            get => seated;
+            set
+            {
+                seated = value;
+                if (value)
+                {
+                    Returning = false;
+                }
+                if (sweepBox != null)
+                {
+                    sweepBox.enabled = !value;
+                }
+            }
+        }
+        private bool seated;
 
         /// <summary>Slide mode: current offset along local +Z from the closed position, m.</summary>
         public float SlideOffset { get; private set; }
@@ -78,6 +110,12 @@ namespace MyVrGame.Puzzle
         private void Awake()
         {
             home = new Pose(transform.position, transform.rotation);
+            if (mode == GrabMode.Free && sweepBox != null)
+            {
+                body = new HeldBox(sweepBox, lensSlot);
+                anchored = homeAnchor != null;
+                sweepBox.enabled = !anchored && !Seated;
+            }
             slideZero = transform.localPosition;
             renderers = reachRenderers != null && reachRenderers.Length > 0 ? reachRenderers : GetComponentsInChildren<Renderer>(true);
             baseColors = new Color[renderers.Length][];
@@ -130,7 +168,14 @@ namespace MyVrGame.Puzzle
         public bool HeldAtRim => rimRadius > 0f;
 
         /// <summary>The rim point nearest <paramref name="world"/>, in the object's local frame.</summary>
-        public Vector3 RimContactLocal(Vector3 world) => GrabReach.RimPoint(transform.InverseTransformPoint(world), rimRadius);
+        public Vector3 RimContactLocal(Vector3 world)
+        {
+            if (grabPoint != null && (world - grabPoint.position).sqrMagnitude <= rimReach * rimReach)
+            {
+                return grabPoint.localPosition;
+            }
+            return GrabReach.RimPoint(transform.InverseTransformPoint(world), rimRadius);
+        }
 
         /// <summary>
         /// Show or hide the highlight (brighter base colour through a property block, cleared again when off so the
@@ -176,22 +221,61 @@ namespace MyVrGame.Puzzle
             home = pose;
         }
 
-        /// <summary>Put the object back at its place (02-gameplay.md §5: out of reach → back after 3 s).</summary>
+        private Pose Home => homeAnchor != null ? new Pose(homeAnchor.position, homeAnchor.rotation) : home;
+
+        /// <summary>Put the object back at its place immediately.</summary>
         public void ReturnHome()
         {
             if (IsHeld)
             {
                 EndGrab();
             }
-            transform.SetPositionAndRotation(home.position, home.rotation);
+            Returning = false;
+            anchored = homeAnchor != null;
+            if (anchored)
+            {
+                sweepBox.enabled = false;
+            }
+            Pose target = Home;
+            transform.SetPositionAndRotation(target.position, target.rotation);
+        }
+
+        private void LateUpdate()
+        {
+            if (anchored)
+            {
+                transform.SetPositionAndRotation(homeAnchor.position, homeAnchor.rotation);
+            }
+            else if (Returning)
+            {
+                returnTime += Time.deltaTime;
+                if (returnTime >= HeldSweep.ReturnSeconds)
+                {
+                    ReturnHome();
+                    return;
+                }
+                Pose p = RingStack.SlidePose(releasedAt, Home, returnTime, HeldSweep.ReturnSeconds);
+                transform.SetPositionAndRotation(p.position, p.rotation);
+            }
         }
 
         /// <summary>Called by <see cref="HandGrabber"/> when a hand takes the object.</summary>
         public void BeginGrab(Hand hand, Pose handPose)
         {
+            Returning = false;
+            if (anchored)
+            {
+                anchored = false;
+                sweepBox.enabled = true;
+            }
+            if (body != null && !Seated)
+            {
+                transform.position = body.Unstick(new Pose(transform.position, transform.rotation));
+            }
             IsHeld = true;
             Holder = hand;
             handAtGrab = handPose;
+            PullDelta = Vector3.zero;
             Quaternion inv = Quaternion.Inverse(handPose.rotation);
             objectInHand = new Pose(inv * (transform.position - handPose.position), inv * transform.rotation);
             objectAtGrab = transform.rotation;
@@ -206,7 +290,16 @@ namespace MyVrGame.Puzzle
             switch (mode)
             {
                 case GrabMode.Free:
+                    PullDelta = handPose.position - handAtGrab.position;
+                    if (Seated)
+                    {
+                        break;
+                    }
                     Pose p = GrabFollow.Free(handPose, objectInHand);
+                    if (body != null)
+                    {
+                        p = body.Move(new Pose(transform.position, transform.rotation), p);
+                    }
                     transform.SetPositionAndRotation(p.position, p.rotation);
                     break;
                 case GrabMode.Swivel:
@@ -244,6 +337,13 @@ namespace MyVrGame.Puzzle
             }
             IsHeld = false;
             Released?.Invoke(Holder, this);
+            // A successful slot capture takes ownership during Released, before the fallback can start.
+            if (body != null && CanGrab && !Seated && !IsHeld)
+            {
+                releasedAt = new Pose(transform.position, transform.rotation);
+                Returning = !body.OnTable(releasedAt);
+                returnTime = 0f;
+            }
         }
 
         /// <summary>Slide mode: set the offset (also the test seam), clamped to 0..travel.</summary>

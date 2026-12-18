@@ -36,9 +36,11 @@ namespace MyVrGame.Core.Flow
         private MeshRenderer meshRenderer;
         private MaterialPropertyBlock block;
         private float alpha;
+        private float cutAlpha;
 
-        /// <summary>Current opacity, 0 = clear, 1 = fully covered.</summary>
+        /// <summary>Scene and recenter opacity. Recenter must never restore a transient story fade.</summary>
         public float Alpha => alpha;
+        public float ViewAlpha => Mathf.Max(alpha, cutAlpha);
 
         private void Awake()
         {
@@ -57,35 +59,36 @@ namespace MyVrGame.Core.Flow
         /// Fade to <paramref name="target"/> over <paramref name="seconds"/> (chapter changes use 0.5 s, 07-comfort.md);
         /// a value ≤ 0 falls back to the configured in-chapter duration.
         /// </summary>
-        public IEnumerator FadeTo(float target, float seconds)
+        public IEnumerator FadeTo(float target, float seconds, bool cut = false)
         {
             target = Mathf.Clamp01(target);
-            float duration = seconds > 0f ? seconds : (target > alpha ? fadeOutSeconds : fadeInSeconds);
-            float start = alpha;
+            float start = cut ? cutAlpha : alpha;
+            float duration = seconds > 0f ? seconds : (target > start ? fadeOutSeconds : fadeInSeconds);
             float t = 0f;
             while (t < duration)
             {
                 // Unscaled time: fades must also work while the game is paused (timeScale 0).
                 t += FadeStep(Time.unscaledDeltaTime);
-                SetAlpha(Mathf.Lerp(start, target, duration > 0f ? t / duration : 1f));
+                SetAlpha(Mathf.Lerp(start, target, duration > 0f ? t / duration : 1f), cut);
                 yield return null;
             }
-            SetAlpha(target);
+            SetAlpha(target, cut);
         }
 
         /// <summary>Set the opacity at once (no animation).</summary>
-        public void SetAlpha(float value)
+        public void SetAlpha(float value, bool cut = false)
         {
-            alpha = Mathf.Clamp01(value);
+            if (cut) cutAlpha = Mathf.Clamp01(value);
+            else alpha = Mathf.Clamp01(value);
             if (meshRenderer == null)
             {
                 return;
             }
             Color c = color;
-            c.a = alpha;
+            c.a = ViewAlpha;
             block.SetColor(ColorId, c);
             meshRenderer.SetPropertyBlock(block);
-            meshRenderer.enabled = alpha > 0f;
+            meshRenderer.enabled = c.a > 0f;
         }
     }
 }

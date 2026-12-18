@@ -36,7 +36,7 @@ namespace MyVrGame.Environment
         private WildlifeRandom random;
         private WildlifeEvent flight, pending;
         private float time, nextBird, birdStart, pendingUntil, halfFlight, arc, transit, rest, exit;
-        private Vector3 flightCentre, across, along, entry, landFrom, depart, platformFacing, exitPosition;
+        private Vector3 flightCentre, across, along, entry, landFrom, platformFacing, exitHeading;
         private Transform selectedPerch;
         private bool flying, pendingChosen, touched;
         private int lastSide, lastKind, lastPerch = -1;
@@ -212,8 +212,7 @@ namespace MyVrGame.Environment
             Vector3 pointAt=flightCentre;
             platformFacing=Vector3.ProjectOnPlane(pointAt-from,Vector3.up).normalized;
             entry=from; landFrom=pointAt-platformFacing*6.0f+Vector3.up*4.2f;
-            depart=pointAt-platformFacing*1.8f+Vector3.up*4.65f;
-            exitPosition=pointAt+(from-pointAt)*1.18f+Vector3.up*3.5f;
+            exitHeading=Vector3.zero;
             transit=random.Range(6.1f,7.7f); rest=random.Range(3.4f,6.85f); exit=random.Range(4.1f,5.15f);
             BirdSide=Vector3.Dot(pointAt-view.Boat,view.Right)>0?1:-1;
             return true;
@@ -252,6 +251,8 @@ namespace MyVrGame.Environment
         {
             const float approachEnd=.71f;
             Vector3 feet=selectedPerch.position;
+            if(age >= transit + rest - .74f && exitHeading == Vector3.zero)
+                exitHeading = WildlifeRhythm.ExitHeading(feet - window.BoatPosition, platformFacing);
             if(age<transit)
             {
                 float u=age/transit;
@@ -280,29 +281,30 @@ namespace MyVrGame.Environment
                 Perched=true;
                 models[0].sharedMesh=perchedGullMesh;
                 float look=Mathf.Sin((age-transit)*.79f)*12f+Mathf.Sin((age-transit)*1.61f)*4f;
-                Pose(0,feet,Quaternion.AngleAxis(look,Vector3.up)*platformFacing,0,1,0,0,0);
+                Vector3 facing=Quaternion.AngleAxis(look,Vector3.up)*platformFacing;
+                float turn=Smooth(transit+rest-.74f,transit+rest,age);
+                if(turn>0f)
+                    facing=Vector3.Slerp(facing,exitHeading,turn);
+                Pose(0,feet,facing,0,1,0,0,0);
             }
             else
             {
                 Perched=false;
-                float u=(age-transit-rest)/exit;
-                if(u>1f && (u>1.38f || !StillVisible())) {StopFlight();return;}
-                float v=Smooth(0,.49f,u);
-                Vector3 p=Curve(feet+Vector3.up*PerchBodyY,feet+Vector3.up*3.4f,depart,exitPosition,Mathf.Min(u,1.35f));
-                if(u<.046f)
-                {
-                    Pose(0,p-Vector3.up*PerchBodyY,platformFacing,0,1,0,0,0);return;
-                }
+                float seconds=age-(transit+rest);
+                float u=seconds/exit;
+                float fade=WildlifeRhythm.ExitFade(u);
+                if(u>1f && (fade>=1f || !StillVisible())) {StopFlight();return;}
+                Vector3 p=feet+Vector3.up*PerchBodyY+WildlifeRhythm.Departure(exitHeading,seconds,out Vector3 velocity);
                 models[0].sharedMesh=gullMesh;
-                Vector3 dir=Vector3.Lerp(platformFacing+Vector3.up*.5f,exitPosition-depart,v);
-                Pose(0,p,dir,-8f*v,1f,Mathf.Sin(age*18f)*.56f,.19f,1f-Smooth(.046f,.34f,u));
+                float beat=1f-Smooth(.8f,1.6f,seconds);
+                Pose(0,p,velocity,-8f*beat,1f,.10f+Mathf.Sin(age*18f)*.56f*beat,.19f*beat,1f-Smooth(0,.32f,seconds),fade);
             }
         }
 
         private bool StillVisible()
             =>window.TryView(out CoastalView v) && pool[0].enabled && v.Visible(pool[0].transform.position,.018f);
 
-        private void Pose(int i,Vector3 p,Vector3 forward,float bank,float scale,float lift,float bend,float fold)
+        private void Pose(int i,Vector3 p,Vector3 forward,float bank,float scale,float lift,float bend,float fold,float fade=0f)
         {
             var r=pool[i];
             var d=p-window.BoatPosition;
@@ -310,7 +312,7 @@ namespace MyVrGame.Environment
             if(!r.enabled)return;
             r.transform.SetPositionAndRotation(p,Quaternion.LookRotation(forward)*Quaternion.AngleAxis(bank,Vector3.forward));
             r.transform.localScale=Vector3.one*scale;
-            wingData[i].SetVector(Wing,new Vector4(lift,bend,birds[i].Phase,fold));
+            wingData[i].SetVector(Wing,new Vector4(lift,bend,fade,fold));
             r.SetPropertyBlock(wingData[i]);
         }
 

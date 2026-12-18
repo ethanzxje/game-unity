@@ -10,6 +10,15 @@ float4 _Sea1SwellB[6];          // amplitude, unused, phase offset, unused
 float4 _Sea1SwellBoat;          // moving centre XZ, protected start, protected end
 float4 _Sea1SwellView;          // same eye centre as the generated radial mesh
 float4 _Sea1SwellBoatVelocity;  // moving guard's interpolated velocity, world XZ
+TEXTURE2D(_Sea1RockAmplitude);
+float4 _Sea1ShoreRect;
+
+float Sea1RockAmplitude(float2 p)
+{
+    if (_Sea1SwellActive < .5) return 1.0;
+    float2 uv = (p - _Sea1ShoreRect.xy) * _Sea1ShoreRect.z;
+    return SAMPLE_TEXTURE2D_LOD(_Sea1RockAmplitude, sampler_LinearClamp, uv, 0).r;
+}
 
 float Sea1SwellSmooth(float2 v, float low, float high, out float2 grad)
 {
@@ -82,6 +91,6 @@ float Sea1SurfaceY(float2 worldXZ,float t)
     }
     WaterWaves(rest,t,WaterWaveFade(rest),disp,height,shortNormal);
     Sea1Swell(worldXZ,t,surge,longSlope);
-    return _WaterLevel+height+surge;
+    return _WaterLevel+(height+surge)*Sea1RockAmplitude(worldXZ);
 }
 #endif

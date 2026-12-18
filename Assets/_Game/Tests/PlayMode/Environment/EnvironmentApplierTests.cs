@@ -119,6 +119,29 @@ namespace MyVrGame.Environment.Tests
         }
 
         [UnityTest]
+        public IEnumerator AdditiveCoast_InterpolatesTheBakedLightAtBothLandings()
+        {
+            var previous = SceneManager.GetActiveScene();
+            yield return SceneManager.LoadSceneAsync("Sea1", LoadSceneMode.Additive);
+            var sea = SceneManager.GetSceneByName("Sea1");
+            SceneManager.SetActiveScene(sea);
+            float until = Time.realtimeSinceStartup + 5f;
+            while ((LightmapSettings.lightProbes == null || LightmapSettings.lightProbes.cellCountSelf == 0) &&
+                Time.realtimeSinceStartup < until) yield return null;
+            int probes = LightmapSettings.lightProbes != null ? LightmapSettings.lightProbes.countSelf : 0;
+            int cells = LightmapSettings.lightProbes != null ? LightmapSettings.lightProbes.cellCountSelf : 0;
+            LightProbes.GetInterpolatedProbe(new Vector3(-38f, .9f, -38f), null, out var home);
+            LightProbes.GetInterpolatedProbe(new Vector3(36f, .9f, 36f), null, out var arrival);
+            SceneManager.SetActiveScene(previous);
+            yield return SceneManager.UnloadSceneAsync(sea);
+            Assert.Greater(probes, 0, "no loaded probe data");
+            Assert.Greater(cells, 0, $"no interpolation cells for {probes} probes after activation");
+            Assert.Greater(home[1, 0], 0f);
+            Assert.Greater(arrival[1, 0], 0f);
+            Assert.AreNotEqual(home, arrival, "both landings returned the same ambient fallback");
+        }
+
+        [UnityTest]
         public IEnumerator InactiveScene_LeavesTheLightingSettings_UntilItBecomesActive()
         {
             // GameFlow loads a content scene additively, then activates it: RenderSettings belong to the active scene.

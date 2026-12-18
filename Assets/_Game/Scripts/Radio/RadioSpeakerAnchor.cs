@@ -3,25 +3,25 @@ using UnityEngine;
 
 namespace MyVrGame.Radio
 {
-    /// <summary>Runtime anchor: the radio speaker of the loaded content scene registers here; the father's radio (persistent scene) plays through it.</summary>
+    /// <summary>The set on the table takes over while present, regardless of additive scene load order.</summary>
     [CreateAssetMenu(menuName = "MyVrGame/Anchors/Radio Speaker Anchor", fileName = "RadioSpeakerAnchor")]
     public sealed class RadioSpeakerAnchor : ScriptableObject
     {
-        [NonSerialized] private RadioSpeaker speaker;
+        [NonSerialized] private RadioSpeaker carried;
+        [NonSerialized] private RadioSpeaker table;
 
-        public RadioSpeaker Speaker => speaker;
+        public RadioSpeaker Speaker => table != null ? table : carried;
 
         public void Set(RadioSpeaker value)
         {
-            speaker = value;
+            if (value.Carried) carried = value;
+            else table = value;
         }
 
         public void Clear(RadioSpeaker value)
         {
-            if (speaker == value)
-            {
-                speaker = null;
-            }
+            if (table == value) table = null;
+            if (carried == value) carried = null;
         }
     }
 }

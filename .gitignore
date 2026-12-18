@@ -52,3 +52,6 @@ Assets/InitTestScene*.unity.meta
 /.utmp/
 /Assets/_AgentScratch/
 /Assets/_AgentScratch.meta
+
+# Python bytecode (tools/)
+__pycache__/

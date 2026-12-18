@@ -67,7 +67,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: A
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c6011273964fa404d9aec400fb903734, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 424c82eba61feccb09b527234c026dd0, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -685,7 +685,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: "A \xB7 RIGHT CONTROLLER"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c6011273964fa404d9aec400fb903734, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 424c82eba61feccb09b527234c026dd0, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -822,7 +822,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: No need to hold the radio.
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c6011273964fa404d9aec400fb903734, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 424c82eba61feccb09b527234c026dd0, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -959,7 +959,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: Hold A to speak, release to send.
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c6011273964fa404d9aec400fb903734, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 424c82eba61feccb09b527234c026dd0, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -1171,7 +1171,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: TALK TO FATHER
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c6011273964fa404d9aec400fb903734, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 424c82eba61feccb09b527234c026dd0, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}

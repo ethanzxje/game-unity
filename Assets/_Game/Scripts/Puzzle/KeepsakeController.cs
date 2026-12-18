@@ -10,7 +10,7 @@ namespace MyVrGame.Puzzle
     /// Scenes 6–7 bridge (02-gameplay.md §6): drives <see cref="KeepsakeLogic"/> from <c>lightIsLit</c>, the gaze and
     /// the key's twist; shows the music box only after the light, lets it be grabbed only in scene 7; raises
     /// <c>lightSequenceFinished</c>, <c>keepsakeSeen</c>, <c>keepsakeOpened</c>; requests the father's lines; clicks and
-    /// vibrates per key notch and plays the tune. 0 allocations per frame.
+    /// vibrates per key notch and starts the memory. 0 allocations per frame.
     /// </summary>
     public sealed class KeepsakeController : MonoBehaviour
     {
@@ -39,7 +39,6 @@ namespace MyVrGame.Puzzle
         [SerializeField] private float notchClickGap = 0.14f;
         /// <summary>The notch click is the brightest sound of the game; kept well under the tune.</summary>
         [SerializeField, Range(0f, 1f)] private float notchClickVolume = 0.35f;
-        [SerializeField] private AudioSource tune;
 
         private KeepsakeLogic logic;
         private OneShotSpacer notchSpacer;
@@ -175,10 +174,6 @@ namespace MyVrGame.Puzzle
                     break;
                 case KeepsakeCue.Opened:
                     lidT = 0f;
-                    if (tune != null)
-                    {
-                        tune.Play();
-                    }
                     ApplyVisibility();
                     Raise(keepsakeOpened);
                     break;

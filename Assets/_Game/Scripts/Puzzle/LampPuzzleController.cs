@@ -87,7 +87,9 @@ namespace MyVrGame.Puzzle
         private float[] ringSlideTime;
         private Pose[] ringSlideFrom;
         private Hand[] ringSlideHand;
-        private bool[] ringLocked;
+        private bool[] pullingClear;
+        private Transform[] looseParents;
+        private float mirrorPulse;
         private Vector3 lastHead;
         private bool matchWasHeld;
         private bool lensWasAimed;
@@ -122,7 +124,12 @@ namespace MyVrGame.Puzzle
             ringSlideTime = new float[rings.Length];
             ringSlideFrom = new Pose[rings.Length];
             ringSlideHand = new Hand[rings.Length];
-            ringLocked = new bool[rings.Length];
+            pullingClear = new bool[rings.Length];
+            looseParents = new Transform[rings.Length];
+            for (int i = 0; i < rings.Length; i++)
+            {
+                if (rings[i] != null) looseParents[i] = rings[i].transform.parent;
+            }
             PlaceHole();
             for (int i = 0; i < ringGhosts.Length; i++)
             {
@@ -261,7 +268,8 @@ namespace MyVrGame.Puzzle
             Vector3 head = matchHead.position;
             if (match.IsHeld)
             {
-                Vector3 local = striker.InverseTransformPoint(head);
+                // Strike tolerances are metres. The primitive holding the striker has nonuniform millimetre scale.
+                Vector3 local = Quaternion.Inverse(striker.rotation) * (head - striker.position);
                 float distance = Mathf.Abs(local.y);
                 if (Mathf.Abs(local.z) > strikerHalfLength || Mathf.Abs(local.x) > 0.02f)
                 {
@@ -314,9 +322,16 @@ namespace MyVrGame.Puzzle
             {
                 lightSpot.gameObject.SetActive(lit);
             }
-            if (reflectedBeam != null && reflectedBeam.gameObject.activeSelf != lit)
+            bool guiding = lit && mirror != null && mirror.IsHeld;
+            if (reflectedBeam != null && reflectedBeam.gameObject.activeSelf != guiding)
             {
-                reflectedBeam.gameObject.SetActive(lit);
+                reflectedBeam.gameObject.SetActive(guiding);
+            }
+            mirrorPulse -= dt;
+            if (guiding && !puzzle.WickLit && mirrorPulse <= 0f && d < 0.5f)
+            {
+                Haptic(mirror.Holder, new Vector2(MirrorAim.Strength(d), 0.035f));
+                mirrorPulse = 0.12f;
             }
             if (!lit)
             {
@@ -399,7 +414,7 @@ namespace MyVrGame.Puzzle
             for (int i = 0; i < n; i++)
             {
                 Grabbable r = rings[i];
-                if (r == null || ringSlots[i] == null || ringLocked[i])
+                if (r == null || ringSlots[i] == null || i >= puzzle.RingCount)
                 {
                     continue;
                 }
@@ -415,7 +430,29 @@ namespace MyVrGame.Puzzle
                     }
                     continue;
                 }
+                if (r.Seated)
+                {
+                    if (r.IsHeld && lensFrame != null)
+                    {
+                        Vector3 outward = Vector3.ProjectOnPlane(ringSlots[i].position - lensFrame.transform.position, Vector3.up).normalized;
+                        if (puzzle.TryRemove(i, Vector3.Dot(r.PullDelta, outward)))
+                        {
+                            r.transform.SetParent(looseParents[i], true);
+                            r.Seated = false;
+                            pullingClear[i] = true;
+                            RefreshGrips();
+                        }
+                    }
+                    continue;
+                }
                 RingProximity near = r.IsHeld ? OwnSlotProximity(i, capture, preview) : RingProximity.Far;
+                // Extraction is shorter than the magnet radius. Rearm only after clearing the seat.
+                if (near != RingProximity.Capture) pullingClear[i] = false;
+                if (!puzzle.CanSeat(i) || pullingClear[i])
+                {
+                    if (near != RingProximity.Far) puzzle.CheckOrder(i);
+                    near = RingProximity.Far;
+                }
                 bool isNear = near != RingProximity.Far;
                 if (isNear && !ringNear[i] && tuning != null)
                 {
@@ -435,7 +472,7 @@ namespace MyVrGame.Puzzle
         private void OnRingReleased(Hand hand, Grabbable ring)
         {
             int i = System.Array.IndexOf(rings, ring);
-            if (i < 0 || i >= ringSlots.Length || ringSlots[i] == null || ringSliding[i] || ringLocked[i])
+            if (i < 0 || i >= ringSlots.Length || ringSlots[i] == null || ring.Seated || pullingClear[i] || !puzzle.CanSeat(i))
             {
                 return;
             }
@@ -445,7 +482,9 @@ namespace MyVrGame.Puzzle
                 return;
             }
             // Taken by its slot: no more grabbing; it slides to the slot pose and locks there (UpdateRings).
+            ring.Seated = true;
             ring.CanGrab = false;
+            if (i > 0) rings[i - 1].CanGrab = false;
             ringSliding[i] = true;
             ringSlideTime[i] = 0f;
             ringSlideFrom[i] = new Pose(ring.transform.position, ring.transform.rotation);
@@ -457,13 +496,21 @@ namespace MyVrGame.Puzzle
         private void LockRing(int i)
         {
             ringSliding[i] = false;
-            ringLocked[i] = true;
             Grabbable ring = rings[i];
             ring.transform.SetParent(ringSlots[i], true);
             ring.transform.SetPositionAndRotation(ringSlots[i].position, ringSlots[i].rotation);
             Haptic(ringSlideHand[i], tuning.ringLockHaptic);
             Play(clack);
             puzzle.RingLocked(i);
+            RefreshGrips();
+        }
+
+        private void RefreshGrips()
+        {
+            for (int i = 0; i < rings.Length; i++)
+            {
+                if (rings[i] != null && rings[i].Seated) rings[i].CanGrab = puzzle.CanRemove(i);
+            }
         }
 
         private void UpdateLens()
@@ -495,7 +542,7 @@ namespace MyVrGame.Puzzle
             for (int i = 0; i < returnables.Length; i++)
             {
                 Grabbable g = returnables[i];
-                if (g == null || !g.CanGrab)
+                if (g == null || g.UsesHeldSweep || !g.CanGrab)
                 {
                     continue;
                 }
@@ -645,11 +692,11 @@ namespace MyVrGame.Puzzle
             mirror.transform.rotation = Quaternion.LookRotation(normal, Vector3.up) * faceToRoot;
         }
 
-        /// <summary>Put piece <paramref name="index"/> (0 = L, 1 = M, 2 = S) in its own slot and let go (steps 4–6; any order).</summary>
+        /// <summary>Put piece <paramref name="index"/> (0 = L, 1 = M, 2 = S) in its own slot and let go (steps 4–6, outside in).</summary>
         public void SimulatePlaceRing(int index)
         {
             if (ringSlots == null || index < 0 || index >= rings.Length || index >= ringSlots.Length || rings[index] == null ||
-                ringSlots[index] == null)
+                ringSlots[index] == null || !puzzle.CanSeat(index) || rings[index].Seated)
             {
                 return;
             }

@@ -28,6 +28,7 @@ namespace MyVrGame.UI.Tests
             Assert.IsTrue(model.IsAvailable(MenuControlId.Quit));
             Assert.IsFalse(model.IsAvailable(MenuControlId.Continue));
             Assert.IsFalse(model.IsAvailable(MenuControlId.NewJourney));
+            Assert.IsFalse(model.IsAvailable(MenuControlId.RestartCheckpoint));
             Assert.IsFalse(model.IsAvailable(MenuControlId.Controls));
         }
 
@@ -62,6 +63,23 @@ namespace MyVrGame.UI.Tests
             Assert.AreEqual(MenuAction.None, model.Press(MenuControlId.Quit, settings));
             Assert.AreEqual(MenuConfirm.Quit, model.Confirm);
             Assert.AreEqual(MenuAction.Quit, model.Press(MenuControlId.ConfirmYes, settings));
+        }
+
+        [Test]
+        public void Graphics_AllThreeTierButtonsFitInsidePanel()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(
+                MyVrGame.EditorTools.Builders.MenuBuilder.MenuPrefabPath);
+            var panel = (UnityEngine.RectTransform)prefab.transform.Find("Panel");
+            int count = 0;
+            foreach (var control in panel.GetComponentsInChildren<MenuControl>(true))
+            {
+                if (!MenuModel.IsQuality(control.Id)) continue;
+                var rect = (UnityEngine.RectTransform)control.transform;
+                Assert.Less(rect.anchoredPosition.x + rect.rect.xMax, panel.rect.xMax, control.name);
+                count++;
+            }
+            Assert.AreEqual(3, count);
         }
 
         [Test]

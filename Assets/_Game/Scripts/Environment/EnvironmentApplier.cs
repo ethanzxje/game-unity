@@ -22,6 +22,9 @@ namespace MyVrGame.Environment
         [SerializeField] private Material skyTemplate;
         [Tooltip("Optional: star dome + moon disc of the night looks (shown / hidden and placed per preset).")]
         [SerializeField] private NightSky nightSky;
+        [Tooltip("Sea1's world frame when its coast is viewed from the gallery.")]
+        [SerializeField] private Transform coastFrame;
+        private static readonly int WorldToCoast = Shader.PropertyToID("_WorldToCoast");
 
         private Material skyInstance;
         private TimeOfDayPreset blendFrom;
@@ -111,6 +114,14 @@ namespace MyVrGame.Environment
             }
         }
 
+        // Unity leaves the interpolation mesh stale when probe data arrives or leaves additively.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RegisterProbeUpdates()
+        {
+            LightProbes.needsRetetrahedralization -= LightProbes.Tetrahedralize;
+            LightProbes.needsRetetrahedralization += LightProbes.Tetrahedralize;
+        }
+
         private void OnEnable()
         {
             SceneManager.activeSceneChanged += OnActiveSceneChanged;
@@ -120,6 +131,8 @@ namespace MyVrGame.Environment
         private void OnDisable()
         {
             SceneManager.activeSceneChanged -= OnActiveSceneChanged;
+            if (coastFrame != null && gameObject.scene == SceneManager.GetActiveScene())
+                Shader.SetGlobalMatrix(WorldToCoast, Matrix4x4.zero);
         }
 
         private void OnDestroy()
@@ -131,6 +144,12 @@ namespace MyVrGame.Environment
         {
             if (next == gameObject.scene)
             {
+                // The first additive scene can have data but no prior cells to invalidate.
+                var probes = LightmapSettings.lightProbes;
+                if (probes != null && probes.countSelf > 0 && probes.cellCountSelf == 0)
+                {
+                    LightProbes.Tetrahedralize();
+                }
                 settingsPending = true;
             }
         }
@@ -174,6 +193,7 @@ namespace MyVrGame.Environment
             {
                 return false;
             }
+            Shader.SetGlobalMatrix(WorldToCoast, coastFrame != null ? coastFrame.worldToLocalMatrix : Matrix4x4.zero);
             EnvironmentWriter.WriteRenderSettings(current, sky, sun, reflection);
             settingsPending = false;
             return true;

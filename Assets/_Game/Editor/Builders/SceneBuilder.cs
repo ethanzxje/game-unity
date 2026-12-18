@@ -45,13 +45,12 @@ namespace MyVrGame.EditorTools.Builders
             AudioMixBuilder.Build(log);
             IntroBuilder.Build(log);
             StartScreenBuilder.Build(log);
-            Video360Builder.Build(log);
             Sea1Builder.Build(log);
             LampRoomBuilder.Build(log);
             BuildPersistent(log);
             // Every source of the built scenes and the boat prefab into its mixer group (05-audio.md Mix).
             AudioMixBuilder.RouteAll(log);
-            // Last: bakes the finished interiors (Intro, LampRoom); any later scene change would need a new bake.
+            // Bake the finished interiors and coast after all geometry and materials are in place.
             LightBakeBuilder.BuildAll(log);
             UpdateBuildList(log);
             AssetDatabase.SaveAssets();
@@ -99,6 +98,7 @@ namespace MyVrGame.EditorTools.Builders
                 ChapterAssetsBuilder.LightIsLit, ChapterAssetsBuilder.LightSequenceFinished, ChapterAssetsBuilder.KeepsakeSeen,
                 ChapterAssetsBuilder.KeepsakeOpened, ChapterAssetsBuilder.MemoryFinished, ChapterAssetsBuilder.EndingFinished,
                 ChapterAssetsBuilder.CreditsFinished, ChapterAssetsBuilder.StartRequested, ChapterAssetsBuilder.NewJourneyRequested,
+                ChapterAssetsBuilder.RestartCheckpointRequested,
             };
             foreach (string signal in signals)
             {
@@ -108,6 +108,7 @@ namespace MyVrGame.EditorTools.Builders
             HideHandsInCutScenes(eye.transform.root, log);
 
             // The father's radio lives here so its hint state survives scene changes (02-gameplay.md §9–10).
+            LampRoomBuilder.AddSpeaker(eye.transform.root, eye.transform);
             var radioGo = new GameObject("FatherRadio");
             FatherRadio radio = radioGo.AddComponent<FatherRadio>();
             BuilderUtil.SetRef(radio, "gatewayAnchor", AssetDatabase.LoadAssetAtPath<InputGatewayAnchor>(RigBuilder.InputAnchorPath));
@@ -118,10 +119,10 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(radio, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
             BuilderUtil.SetRef(radio, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
             BuilderUtil.SetRef(radio, "radioFadeRequested", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.RadioFadeRequested));
+            BuilderUtil.SetRef(radio, "restartCheckpointRequested", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.RestartCheckpointRequested));
             BuilderUtil.SetRef(radio, "hintProgress", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.HintProgress));
             BuilderUtil.SetRef(radio, "stepOffered", ChapterAssetsBuilder.Bool(ChapterAssetsBuilder.StepOffered));
             BuilderUtil.SetRef(radio, "radioSpeaking", ChapterAssetsBuilder.Bool(ChapterAssetsBuilder.RadioSpeaking));
-            BuilderUtil.SetRef(radio, "subtitleRequested", MenuBuilder.SubtitleChannel());
             // Music and ambience duck under the father's voice (05-audio.md Mix; snapshots of AudioMixBuilder.MixerPath).
             AudioMixBuilder.AddDucker(radioGo, log);
             BuildRadioVoice(radio, log);
@@ -220,7 +221,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(shore, "fader", fader);
             BuilderUtil.SetRef(shore, "hapticRequested", haptics);
             BuilderUtil.SetRef(shore, "onFootChanged", onFoot);
-            // Walking freezes while the memory overlay hides the lamp room (its floor), see ShoreRules.FreezesWalking.
+            // Walking pauses for both story sequences. See ShoreRules.FreezesWalking.
             BuilderUtil.SetRef(shore, "chapterStateApplied", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateApplied));
         }
 
@@ -280,8 +281,7 @@ namespace MyVrGame.EditorTools.Builders
         }
 
         /// <summary>
-        /// The player's hands are not drawn while the player only watches: the intro cut scene and the 360° memory
-        /// (16-scene-script.md scenes 1 and 8). One <see cref="ChapterStateVisibility"/> per hand visual of the rig.
+        /// The desk intro has its own hands. Keep tracked hands visible when holding the music box.
         /// </summary>
         private static void HideHandsInCutScenes(Transform rig, StringBuilder log)
         {
@@ -292,7 +292,7 @@ namespace MyVrGame.EditorTools.Builders
                 Transform hand = LampRoomBuilder.FindDeep(rig, name);
                 if (hand == null)
                 {
-                    log.AppendLine($"WARNING: rig has no {name}; it stays visible in the intro and the memory");
+                    log.AppendLine($"WARNING: rig has no {name}; it stays visible in the intro");
                     continue;
                 }
                 ChapterStateVisibility vis = go.AddComponent<ChapterStateVisibility>();
@@ -300,16 +300,15 @@ namespace MyVrGame.EditorTools.Builders
                 BuilderUtil.SetRef(vis, "target", hand.gameObject);
                 var so = new SerializedObject(vis);
                 SerializedProperty hidden = so.FindProperty("hiddenIn");
-                hidden.arraySize = 2;
+                hidden.arraySize = 1;
                 hidden.GetArrayElementAtIndex(0).enumValueIndex = (int)ChapterState.Intro;
-                hidden.GetArrayElementAtIndex(1).enumValueIndex = (int)ChapterState.Memory;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 count++;
             }
-            log.AppendLine($"hands hidden in Intro and Memory: {count} hand visual(s)");
+            log.AppendLine($"hands hidden in Intro: {count} hand visual(s)");
         }
 
-        /// <summary>Persistent scene first, then every other scene under <see cref="ScenesDir"/> in name order.</summary>
+        /// <summary>Persistent scene first, then every non-archived scene under <see cref="ScenesDir"/> in name order.</summary>
         private static void UpdateBuildList(StringBuilder log)
         {
             var list = new List<EditorBuildSettingsScene>();
@@ -319,7 +318,7 @@ namespace MyVrGame.EditorTools.Builders
             foreach (string guid in AssetDatabase.FindAssets("t:Scene", new[] { ScenesDir }))
             {
                 string p = AssetDatabase.GUIDToAssetPath(guid);
-                if (p != persistent)
+                if (p != persistent && p != Video360Builder.ScenePath(ChapterScenes.Memory))
                 {
                     others.Add(p);
                 }

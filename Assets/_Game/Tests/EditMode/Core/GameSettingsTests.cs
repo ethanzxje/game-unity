@@ -124,6 +124,20 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
+        public void Load_VersionOneWithRetiredCaptionFlag_PreservesOtherSettings()
+        {
+            Directory.CreateDirectory(dir);
+            var store = new GameSettingsStore(dir);
+            File.WriteAllText(store.FilePath, "{\"version\":1,\"subtitles\":false,\"voiceVolume\":0.35,\"language\":\"vi\"}");
+            var settings = store.Load();
+            Assert.IsFalse(store.LastLoadWasReset);
+            Assert.AreEqual(.35f, settings.voiceVolume, .0001f);
+            Assert.AreEqual("vi", settings.language);
+            store.Save(settings);
+            StringAssert.DoesNotContain("subtitles", File.ReadAllText(store.FilePath));
+        }
+
+        [Test]
         public void Load_CorruptFile_ResetsAndReports()
         {
             Directory.CreateDirectory(dir);

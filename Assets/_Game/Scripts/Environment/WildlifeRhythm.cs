@@ -47,6 +47,28 @@ namespace MyVrGame.Environment
         }
         public float FirstDelay() => random.Range(4.4f, 8.9f);
 
+        public static Vector3 ExitHeading(Vector3 fromBoat, Vector3 approach)
+        {
+            Vector3 away = Vector3.ProjectOnPlane(fromBoat, Vector3.up).normalized;
+            if (away == Vector3.zero) return -approach;
+            Vector3 side = Vector3.Cross(Vector3.up, away);
+            if (Vector3.Dot(side, approach) > 0f) side = -side;
+            return (away * .65f + side).normalized;
+        }
+
+        public static float ExitFade(float progress) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 1.38f, progress));
+
+        // Metres from the perched body. Ease out of a 23° climb, glide level, then gradually descend.
+        public static Vector3 Departure(Vector3 heading, float seconds, out Vector3 velocity)
+        {
+            float climb = Mathf.Min(seconds, 1.6f);
+            float descent = Mathf.Max(0f, seconds - 3f);
+            float height = 3.4f * climb * (1f - climb / 3.2f) - .08f * descent * descent;
+            velocity = 8f * heading + Vector3.up * (3.4f * (1f - climb / 1.6f) - .16f * descent);
+            return 8f * seconds * heading + Vector3.up * height;
+        }
+
         public WildlifeEvent Next()
         {
             // Weighted independent choices, excluding the immediately preceding behavior—not a round-robin.

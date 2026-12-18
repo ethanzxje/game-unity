@@ -18,26 +18,24 @@ and structure are in English.
   **DRAFT** (2026-12-12) written from the key ideas, for Ngân / the user to approve; the same wording is in
   `Assets/_Game/Data/Radio/father_lines.tsv` (columns `status`, `text_vi`: FINAL = this file, SHEET = team-sheet
   O5/O6, DRAFT = to approve).
-- **Decided 2026-12-12 (user):** the intro is a Unity cut scene shown from fixed viewpoints (not a pre-rendered 360° first
-  person video); the memory (scene 8) lasts 15 s; the demo total is 6–8.5 min.
-  **Update 2026-12-12 (late, user):** no character figure in the intro; the radio stays on the desk (nobody lifts it);
-  the room shot is a fixed viewpoint 1.7 m from the desk front, from the side; the intro is 35 s (33–37 s); the demo
-  total is **5.75–8.5 min**; guide G01 is requested at the end of the rowing tutorial.
+- **Updated 2026-12-17** The intro runs for about 20 s at one standing viewpoint. The scripted hands lift the
+  radio from the desk while the player can look around. The memory runs for the length of the narration plus two seconds, with a 15 s minimum. The overall target remains
+  **5.75–8.5 min**. Guide G01 appears at the end of the rowing tutorial.
 
 ## Overview
 
 | # | Scene | Starts when | Length | Ends when |
 |---|---|---|---|---|
 | 0 | Màn hình bắt đầu (start screen: Start / Settings / Quit) | Mở game; sau credits | — | Bấm Start |
-| 1 | Intro (cảnh cắt real-time trong Unity) | Bấm Start | 33–37 s | Người chơi đã ngồi trên thuyền (sau hiệu ứng nhảy) |
-| 2 | Lên thuyền (boarding, rowing tutorial) | Hiệu ứng nhảy lên thuyền xong (hết intro) | 30–45 s | Chèo được khoảng 10 m |
+| 1 | Intro (góc nhìn thứ nhất) | Bấm Start | ~20 s | Người chơi ngồi trên thuyền cùng radio |
+| 2 | Lên thuyền (boarding, rowing tutorial) | Cảnh biển hiện ra sau màn đen cuối intro | 30–45 s | Chèo được khoảng 10 m |
 | 3 | Chèo tới hải đăng (row to the lighthouse) | Sau cảnh 2 | 60–90 s | Thuyền chạm bến |
 | 4 | Cập bến, vào phòng đèn (dock, enter the lamp room) | Thuyền đủ gần bến và đủ chậm | 10 s | Fade xong |
 | 5 | Câu đố thắp đèn (lighting puzzle) | Vào phòng đèn | 2–3 min | Bấc cháy, đủ 3 vòng và thấu kính xoay đúng hướng |
 | 6 | Đèn sáng (the light comes on) | Câu đố xong | 15–20 s | Nhạc dứt |
 | 6→7 | Chuyển tiếp (transition to the music box) | Nhạc đèn sáng dứt (hết cảnh 6) | 0–40 s | Hộp nằm trong tầm nhìn khoảng 1 giây |
 | 7 | Kỷ vật (keepsake: music box) | Người chơi nhìn về hộp nhạc (sau chuyển tiếp 6→7) | 30 s | Mở xong kỷ vật |
-| 8 | Ký ức 360° (360° memory) | Kỷ vật đã mở | max(15 s, lời kể + 2 s) ≈ 28.5 s (cập nhật 2026-12-14) | Fade về phòng đèn |
+| 8 | Ký ức trong phòng đèn | Lên dây hộp nhạc xong | max(15 s, lời kể + 2 s) ≈ 23,7 s | Ánh sáng trở lại bình thường |
 | 9 | Cảnh kết rút gọn (short ending) | Sau ký ức | 30 s | Hiện tên game |
 | 10 | Credits | Hiện tên game | 12 s (≤ 15 s) | Fade về màn hình bắt đầu |
 | | **Total** | | **≈ 5.75–8.5 min** | Bài nộp ghi 5–7 phút. Người chơi chậm có thể vượt 7 phút, chủ yếu do cảnh 3 và cảnh 5 |
@@ -45,11 +43,8 @@ and structure are in English.
 ## 1. Intro
 
 - **Starts when:** Game bắt đầu
-- **Format (2026-12-14):** cảnh cắt real-time trong Unity (scene `Intro`); bản video 360° đã thử và bỏ (quyết định của
-  user). Phụ đề tiếng Anh cho 3 câu của cha.
-- **Player sees / does:** Hoàng hôn. Cảnh cắt dựng trong Unity, các góc nhìn cố định chuyển bằng fade (không lia
-  camera): toàn cảnh 7 ngọn đèn ngoài khơi đều tắt → quay lại căn phòng của cha: chiếc radio cũ trên bàn của cha (góc nhìn cố định cách bàn 1,7 m, nhìn từ bên cạnh; không có nhân vật, không ai cầm radio lên; cập nhật 2026-12-12) → radio rè rồi phát giọng cha → sàn xuất hiện vết nứt (tùy chọn) → người con
-  nhảy lên thuyền (fade đen, rung nhẹ). Người chơi chỉ nhìn và nghe, không thao tác.
+- **Hình thức (2026-12-17)** Người chơi đứng ngay trước bàn của cha lúc hoàng hôn. Vị trí và hướng của rig cố định. Người chơi có thể quay đầu quan sát. Ẩn tay thật và khóa toàn bộ thao tác trong cảnh này.
+- **Diễn biến** Hai bàn tay theo kịch bản nhấc chiếc radio trên bàn lên ngang ngực. Ngón cái bấm ba lần. Lần đầu nghe tiếng tách, lần hai nghe tiếng rè, lần ba nghe giọng cha. Không cắt cảnh.
 - **Key ideas of the lines (Ngân):** Khi người con bấm nút radio: tiếng rè rè, giọng cha cất lên lần đầu, như đang viết
   cho con (người chơi hiểu đây là những dòng cha để lại):
   1. Chào mừng con về nhà.
@@ -66,16 +61,13 @@ and structure are in English.
   > **[Ý 3]**
   > Con nhớ mang radio theo nhé. Cần gì thì cứ hỏi cha.
 
-- **Sound:** Sóng xa vọng vào nhà; gió hoàng hôn nhẹ; nhạc nền intro chậm, nhẹ (guitar hoặc piano); tiếng "tách" khi
-  bấm nút radio, tiếng rè rồi giọng cha; tiếng gỗ nứt khi sàn nứt (tùy chọn); tiếng "thịch" và gỗ kẽo kẹt khi nhảy
-  lên thuyền.
-- **Length:** 33–37 giây (timeline 35 giây; cập nhật 2026-12-12)
-- **Ends when:** Người chơi đã ngồi trên thuyền (sau hiệu ứng nhảy)
-- **Notes:** Radio thành vật phẩm của người chơi từ đây; trên thuyền không còn bước nhặt radio.
+- **Âm thanh** Sóng xa, gió nhẹ, nhạc nền nhỏ. Giọng cha bằng tiếng Việt phát từ radio.
+- **Thời lượng** Khoảng 20 giây, đủ cho ba câu thoại.
+- **Kết thúc** Khi cha nói xong, màn hình tối dần một lần. Người chơi đã ngồi trong thuyền cùng radio khi cảnh biển hiện ra.
 
 ## 2. Lên thuyền
 
-- **Starts when:** Hiệu ứng nhảy lên thuyền xong (hết intro)
+- **Starts when:** Cảnh biển hiện ra sau màn đen cuối intro
 - **Player sees / does:** Radio đã theo người chơi (không phải nhặt), nút A dùng được ngay. Người chơi ngồi quay mặt về
   mũi thuyền, hai tay đã cầm sẵn hai mái chèo (không bấm nút) và bắt đầu chèo; cha hướng dẫn cách chèo bằng giọng
   nói, không có thẻ guide
@@ -228,7 +220,7 @@ and structure are in English.
 
 - **Starts when:** Người chơi nhìn về hộp nhạc (sau chuyển tiếp 6→7)
 - **Player sees / does:** Mở kỷ vật: hộp nhạc. Grip cầm hộp, Trigger nắm chìa rồi xoay; mỗi nấc xoay kêu lách cách và
-  rung nhẹ. Xoay chìa 1 vòng thì nhạc phát, khoảng 5 giây sau fade vào ký ức 360°.
+  rung nhẹ. Xoay chìa đủ một vòng để mở nắp, phát nhạc và bắt đầu ký ức.
 - **Key ideas of the lines (Ngân):** Người chơi đã thấy hộp nên cha nhận ra nó thay vì chỉ chỗ: "Con còn nhớ chiếc hộp
   nhạc này không" → 3 s sau nói tiếp "Xoay dây cót để phát nhạc"
 - **Final lines:**
@@ -244,10 +236,10 @@ and structure are in English.
 - **Length:** 30 giây
 - **Ends when:** Mở xong kỷ vật
 
-## 8. Ký ức 360°
+## 8. Ký ức trong phòng đèn
 
 - **Starts when:** Kỷ vật đã mở
-- **Player sees / does:** Không gian chuyển thành cảnh quá khứ: phòng đèn năm con lên năm
+- **Player sees / does:** Khung hình tối nhẹ rồi sáng lên trong sắc hổ phách. Người chơi vẫn ở nguyên chỗ và có thể nhìn xuống hộp nhạc.
 - **Key ideas of the lines (Ngân):** Mẩu story 1/7. Giọng cha kể như đọc nhật ký, rõ và ấm (không còn nhiễu radio).
   Ý chính: đêm đầu tiên con theo cha lên phòng đèn. Cha lên dây hộp nhạc cho con nghe. Con đếm đủ bảy ngọn đèn ngoài
   khơi, hỏi vì sao đêm nào cha cũng đi; cha trả lời: để người ngoài biển biết đường về nhà. Con ngủ quên trên vai cha
@@ -261,14 +253,10 @@ and structure are in English.
   > ...
   > Từ ngày con đi xa, mỗi lần thắp đèn, cha lại nghĩ đến con.
 
-- **Sound:** Âm thanh phòng đèn mờ dần; giai điệu hộp nhạc làm nền; giọng cha 3D phát từ một vị trí trong cảnh; biển
-  đêm nhỏ, xa; fade về.
-- **Length:** max(15 giây, lời kể + 2 giây): bản thu `VO_Memory_01` dài ~26,5 giây nên ký ức dài ~28,5 giây; không
-  bao giờ cắt lời cha (cập nhật 2026-12-14, `ChapterTimelines.MemoryLength`)
-- **Ends when:** Fade về phòng đèn
-- **Notes:**
-  - Cách làm: Rose chốt ở việc 9, Ethan tư vấn.
-  - Rose: cảnh quá khứ phải thấy 7 ngọn đèn đang sáng ngoài khơi (hiện tại thì đều tắt).
+- Giai điệu phát ngay khi mở hộp. Sau 0,5 giây, lời cha vang lên từ chính hộp nhạc, kể cả khi cầm trên tay.
+- Thời lượng theo `ChapterTimelines.MemoryLength`, tối thiểu 15 giây và luôn dư 2 giây so với lời kể.
+  Bản thu tiếng Việt `VO_Memory_01` dài 21,7 giây nên cảnh dài khoảng 23,7 giây.
+- Nhạc nhỏ dần trong giây cuối. Ánh sáng phòng đèn được khôi phục khi chuyển sang cảnh kết.
 
 ## 9. Cảnh kết rút gọn
 
@@ -289,7 +277,8 @@ and structure are in English.
 
 - **Sound:** Nhạc kết dàn nhạc, lên cao trào đúng lúc hiện tên game; còi tàu tu tu khi tàu quay đầu; sóng êm; nhiễu
   radio tắt hẳn khi hiện tên game.
-- **Length:** 30 giây
+- Tàu ở cách người chơi khoảng 106 m, bên phải khung kính. Nếu người chơi nhìn đi nơi khác, tàu kéo còi từ xa rồi đợi. Khi người chơi nhìn lại, tàu đổi hướng lúc ánh đèn chạm cánh buồm, chậm nhất sau 7 giây quan sát.
+- Phần kết kéo dài 26 giây kể từ lúc tàu đổi hướng. Tên game hiện hơn 6 giây trước phần ghi công.
 - **Ends when:** Hiện tên game "THE SEVEN LIGHTS" (chữ, trên tấm thẻ cạnh cửa sổ); đá ngầm thấy được cách 150 m trên
   đường tàu; sau đó credits 12 giây (đội làm game, nguồn âm thanh CC BY 4.0) rồi fade về màn hình bắt đầu
 
@@ -299,8 +288,8 @@ Found while importing; nothing else was changed. Each needs a decision-log row o
 
 | Topic | This script (sheet O7) | Other doc |
 |---|---|---|
-| Intro format | **2026-12-14:** real-time Unity cut scene kept (a 360° video version was tried and dropped, decision log); cut scene assembled in Unity, fixed viewpoints joined by fades. **Decided 2026-12-12 (user):** Unity cut scene; update (late): no figure, fixed viewpoint beside the desk, radio stays on the desk, 35 s | `15-video-360.md`: pre-rendered 360° video, shot 2 **first person** at the desk; `03-content.md` §1: first person, own hands — **synced 2026-12-12** (03, 15, 08 now say Unity cut scene, third person) |
-| Memory length | 15 s (**decided 2026-12-12 (user)**); **2026-12-14:** max(15 s, narration + 2 s) so the recorded 26.5 s narration is never cut | `03-content.md` §4: 15 s; `15-video-360.md`: memory video 25 s — **synced 2026-12-12** (15 s) |
-| Total demo length | ≈ 5.75–8.5 min (**decided 2026-12-12 (user)**, intro cut to 35 s; submission says 5–7 min) | `03-content.md` Checkpoints: one 6–7.5 min run — **synced 2026-12-12** (6–8.5 min) |
+| Intro format | First-person desk view, scripted hands, one exit fade (2026-12-17). | Supersedes the porch, side and floor shots in the earlier production notes. |
+| Memory length | max(15 s, narration + 2 s), about 23.7 s | Same room as the puzzle since 2026-12-17. The archived video plans no longer determine the timing. |
+| Total demo length | ≈ 5.75–8.5 min including the 20 s intro. The submission says 5–7 min. | `03-content.md` Checkpoints: one 6–7.5 min run — **synced 2026-12-12** (6–8.5 min) |
 | Scene 6→7 transition (music box revealed by the beam, "look at keepsake" event) | defined here | **synced 2026-12-12**: `KeepsakeSeen` event in `03-content.md` §3 and `08-architecture.md` |
 | Final Vietnamese lines | written for scenes 4–9; scenes 1–3 are **DRAFT** (2026-12-12, written from the key ideas, waiting for Ngân / the user to approve) | `03-content.md` holds English beat summaries only |

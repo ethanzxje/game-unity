@@ -72,6 +72,7 @@ namespace MyVrGame.EditorTools.Builders
                 var left = Require(boat.transform,"Oar_Left").GetComponent<OarBody>();
                 var right = Require(boat.transform,"Oar_Right").GetComponent<OarBody>();
                 InstallOars(boat.transform,left,right,log);
+                BowLanternBuilder.Install(Require(boat.transform, "Boat"));
                 if (!PrefabUtility.SaveAsPrefabAsset(boat,BoatBuilder.PrefabPath,out bool saved) || !saved)
                     throw new InvalidOperationException("Could not update the player boat visual prefab.");
             }
@@ -80,14 +81,12 @@ namespace MyVrGame.EditorTools.Builders
                 PrefabUtility.UnloadPrefabContents(boat);
             }
             AssetDatabase.SaveAssets();
-            log.AppendLine("Player POV: only two tracked wrist-only hands; narrative hands and bodies untouched.");
+            log.AppendLine("Player POV: articulated hands with short knit cuffs.");
             return log.ToString();
         }
 
         public static void InstallHands(Transform rig, InputGateway gateway)
         {
-            FirstPersonSleeves sleeves = rig.GetComponent<FirstPersonSleeves>();
-            if (sleeves != null) Object.DestroyImmediate(sleeves);
             PlayerWristHands wrists = rig.GetComponent<PlayerWristHands>();
             if (wrists == null) wrists = rig.gameObject.AddComponent<PlayerWristHands>();
             BuilderUtil.SetRef(wrists,"gateway",gateway);
@@ -95,10 +94,12 @@ namespace MyVrGame.EditorTools.Builders
                 "Assets/_Game/Art/Materials/Quest3/Hands/HD_Hands.mat");
             if (skin == null) throw new InvalidOperationException("The project's hand material is unavailable.");
             // Tone down the original pack's strong gloss and embossed veins on a hand at seated-eye distance.
-            Material wristSkin = MaterialFor("M_PlayerWristSkin",skin,Color.white,.48f);
-            wristSkin.SetFloat("_BumpScale",.45f);
+            Material wristSkin = MaterialFor("M_PlayerWristSkin",skin,new Color(.99f,.975f,.965f),.30f);
+            wristSkin.SetFloat("_BumpScale",.22f);
             EditorUtility.SetDirty(wristSkin);
-            Material end = MaterialFor("M_PlayerWristEnd",null,new Color(.61f,.46f,.39f),.17f);
+            Material end = MaterialFor("M_PlayerWristEnd",null,new Color(.245f,.37f,.395f),.17f);
+            end.shader = Shader.Find("MyVrGame/WristFade");
+            end.renderQueue = -1;
             InstallWrist(rig,wrists,"left","LeftHandVisual","L",LeftWristName,wristSkin,end);
             InstallWrist(rig,wrists,"right","RightHandVisual","R",RightWristName,wristSkin,end);
         }
@@ -114,21 +115,7 @@ namespace MyVrGame.EditorTools.Builders
             if (art == null) throw new InvalidOperationException("The wrist-only FBX is missing: "+path);
             Transform previous = rig.Find(chosenName);
             if (previous != null) Object.DestroyImmediate(previous.gameObject);
-            var obj = (GameObject)PrefabUtility.InstantiatePrefab(art,rig.gameObject.scene);
-            obj.name = chosenName;
-            obj.transform.SetParent(rig,false);
-            obj.transform.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
-            obj.transform.localScale = Vector3.one;
-            foreach (var renderer in obj.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                if (renderer.sharedMesh == null || renderer.sharedMesh.subMeshCount != 2)
-                    throw new InvalidOperationException("Wrist FBX must keep its skin and wrist end separate: "+path);
-                renderer.sharedMaterials = new[]{skin,end};
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                renderer.receiveShadows = true;
-                renderer.updateWhenOffscreen = false;
-            }
-            foreach (Animator animator in obj.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
+            GameObject obj = CreateHand(rig, art, chosenName, skin, end);
             obj.SetActive(false);
             BuilderUtil.SetRef(wrists,field+"Native",native);
             BuilderUtil.SetRef(wrists,field+"Source",source);
@@ -137,7 +124,27 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(wrists,field+"Grip",Clip(path,"_Grip"));
         }
 
-        private static AnimationClip Clip(string path,string suffix)
+        internal static GameObject CreateHand(Transform rig, GameObject art, string chosenName, Material skin, Material end)
+        {
+            var obj = (GameObject)PrefabUtility.InstantiatePrefab(art,rig.gameObject.scene);
+            obj.name = chosenName;
+            obj.transform.SetParent(rig,false);
+            obj.transform.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
+            obj.transform.localScale = Vector3.one;
+            foreach (var renderer in obj.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (renderer.sharedMesh == null || renderer.sharedMesh.subMeshCount != 2)
+                    throw new InvalidOperationException("Wrist FBX must keep its skin and wrist end separate: "+art.name);
+                renderer.sharedMaterials = new[]{skin,end};
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = true;
+                renderer.updateWhenOffscreen = false;
+            }
+            foreach (Animator animator in obj.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
+            return obj;
+        }
+
+        internal static AnimationClip Clip(string path,string suffix)
         {
             foreach (Object a in AssetDatabase.LoadAllAssetsAtPath(path))
             {
@@ -196,7 +203,7 @@ namespace MyVrGame.EditorTools.Builders
                 AssetDatabase.CreateAsset(material,path);
             }
             material.SetColor("_BaseColor",tint);
-            material.SetFloat("_Smoothness",smoothness);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness",smoothness);
             EditorUtility.SetDirty(material);
             return material;
         }

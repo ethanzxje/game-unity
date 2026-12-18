@@ -64,6 +64,8 @@ namespace MyVrGame.EditorTools.Builders
                 var authored=source!=null?source.sharedMaterials:null;
                 for(int i=0;i<mats.Length;i++)
                 {
+                    // Sea1ModelFinishBuilder already put its calmer-grain copy here: keep it (code review, finish2).
+                    if(mats[i]!=null&&mats[i].name.StartsWith(Sea1ModelFinishBuilder.Prefix,StringComparison.Ordinal))continue;
                     var original=authored!=null&&i<authored.Length?authored[i]:mats[i];
                     if(original==null)continue;
                     string n=original.name;
@@ -119,8 +121,19 @@ namespace MyVrGame.EditorTools.Builders
         public static Material Hamlet()
             => Material("Hamlet_Timber",2,null,Matrix4x4.identity,new Vector4(0f,.72f,.34f,.035f));
 
+        public static Material Cottage()
+            => Material("Keeper_Cottage",4,null,Matrix4x4.identity,new Vector4(0f,1f,0f,.024f));
+
         public static Material Catwalk()
             => Material("Catwalk_Timber",2,null,Matrix4x4.identity,new Vector4(0f,.46f,.43f,.033f));
+
+        // No wet band: the boat floor sits under the 0.54 m wet line and turned teal (art review craft2).
+        internal static Material Joinery()
+        {
+            var m=Material("Joinery",2,null,Matrix4x4.identity,new Vector4(0f,.96f,0f,.012f));
+            m.SetFloat("_WoodCalm",.7f);
+            return m;
+        }
 
         private static Material Material(string name,float mode,Material historic,Matrix4x4 frame,Vector4 finish)
         {
@@ -143,8 +156,8 @@ namespace MyVrGame.EditorTools.Builders
                 m.SetTextureOffset("_HistoricMap",historic.GetTextureOffset(tex));
             }
             else finish.x=0;
-            m.SetTexture("_WoodColor",LoadMap("MarineWoodColor.png",true,TextureImporterFormat.ASTC_6x6));
-            m.SetTexture("_WoodData",LoadMap("MarineWoodDetail.png",false,TextureImporterFormat.ASTC_5x5));
+            m.SetTexture("_WoodColor",LoadMap("MarineWoodColor.png",true,TextureImporterFormat.ASTC_4x4));
+            m.SetTexture("_WoodData",LoadMap("MarineWoodDetail.png",false,TextureImporterFormat.ASTC_4x4));
             m.SetVector("_FrameX",frame.GetRow(0));
             m.SetVector("_FrameY",frame.GetRow(1));
             m.SetVector("_FrameZ",frame.GetRow(2));

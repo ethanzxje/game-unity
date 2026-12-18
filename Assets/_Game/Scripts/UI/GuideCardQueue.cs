@@ -178,12 +178,15 @@ namespace MyVrGame.UI
             }
         }
 
-        /// <summary>New run (New Journey): nothing seen, nothing queued, no card.</summary>
-        public void ResetRun()
+        /// <summary>Discard scene-local prompts. A checkpoint keeps the Controls page history.</summary>
+        public void ResetRun(bool keepHistory = false)
         {
-            Array.Clear(seen, 0, seen.Length);
+            if (!keepHistory)
+            {
+                Array.Clear(seen, 0, seen.Length);
+                seenCount = 0;
+            }
             queueCount = 0;
-            seenCount = 0;
             Current = -1;
             Phase = GuidePhase.Hidden;
             phaseTime = 0f;

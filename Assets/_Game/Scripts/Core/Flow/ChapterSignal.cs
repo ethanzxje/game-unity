@@ -21,7 +21,8 @@ namespace MyVrGame.Core.Flow
         CreditsFinished,
         /// <summary>Start pressed on the start screen.</summary>
         StartPressed,
-        /// <summary>New Journey chosen in the pause menu during the chapter: back to the start screen (review 2026-12-14).</summary>
+        /// <summary>Replay the chapter from the opening desk sequence.</summary>
         NewJourney,
+        RestartCheckpoint,
     }
 }

@@ -24,11 +24,13 @@ namespace MyVrGame.Story.Tests
             {
                 Vector2 a = Flat(Sea1Builder.Start);
                 Vector2 b = Flat(Sea1Builder.JettyTip);
-                foreach (string name in new[] { "SeaRocks_A", "SeaRocks_B", "SeaRocks_C", "HomeHouse" })
+                foreach (string name in new[] { "SeaRocks_A", "SeaRocks_B", "SeaRocks_C", "HomeHouse",
+                    "Strata_SeaRocks_A", "Strata_SeaRocks_B", "Strata_SeaRocks_C" })
                 {
                     float d = NearestToRoute(scene, name, a, b);
                     Assert.GreaterOrEqual(d, RouteClearance, $"{name}: {d:F1} m from the route");
                 }
+                Assert.That(NearestToRoute(scene, "Strata_Reef", a, b), Is.InRange(1.5f, 8f), "reef ledges");
                 float reef = NearestToRoute(scene, "Reef", a, b);
                 Assert.That(reef, Is.InRange(1.5f, 8f), "the reef sits beside the route: in view, not on it");
             }
@@ -60,9 +62,7 @@ namespace MyVrGame.Story.Tests
 
         // 04-art-direction.md "World scale (VR)": nothing within 0.5 m of a viewpoint's eye (art review 2026-12-15:
         // Intro_Room had a pillar 0.3 m from the eye). Closest point of every visible LOD0 triangle near the shot.
-        [TestCase("Shot_Porch")]
-        [TestCase("Shot_Room")]
-        [TestCase("Shot_Crack")]
+        [TestCase("Viewpoint")]
         public void Intro_NothingWithinHalfAMetreOfTheEye(string shot)
         {
             Scene scene = EditorSceneManager.OpenScene(IntroBuilder.ScenePath, OpenSceneMode.Additive);
@@ -82,8 +82,8 @@ namespace MyVrGame.Story.Tests
                     filters.AddRange(g.GetComponentsInChildren<MeshFilter>(false));
                 }
                 Assert.IsNotNull(eye, shot);
-                // The shot is the seat on the floor; the rig puts the eye SeatedEye above it (BoatSeat).
-                Vector3 p = eye.position + Vector3.up * IntroBuilder.SeatedEye;
+                // The shot is the seat on the floor; the rig puts the eye StandingEye above it (BoatSeat).
+                Vector3 p = eye.position + Vector3.up * IntroBuilder.StandingEye;
                 float best = float.MaxValue;
                 string nearest = null;
                 foreach (MeshFilter mf in filters)

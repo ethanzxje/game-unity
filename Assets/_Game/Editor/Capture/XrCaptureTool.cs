@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Reflection;
 using System.Text;
+using MyVrGame.Environment;
 using Unity.Profiling;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR;
 using Object = UnityEngine.Object;
 
 namespace MyVrGame.EditorTools.Capture
@@ -26,6 +29,17 @@ namespace MyVrGame.EditorTools.Capture
     {
         /// <summary>Name prefix of the capture view transforms that level builders place (skill level-design).</summary>
         public const string ViewPrefix = "CaptureView_";
+        // The CLI bridge starts before the domain can answer RPCs. Signal the capture runner after reload.
+        [InitializeOnLoadMethod]
+        private static void RegisterPlaySignal()
+        {
+            EditorApplication.playModeStateChanged += state =>
+            {
+                const string request = "Temp/Sea1WaitingForPlay";
+                if (state == PlayModeStateChange.EnteredPlayMode && File.Exists(request)) File.Delete(request);
+            };
+        }
+
         public const string PersistentScenePath = "Assets/_Game/Scenes/Persistent.unity";
 
         private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -328,6 +342,7 @@ namespace MyVrGame.EditorTools.Capture
                     renderers++;
                     tris += Triangles(r);
                 }
+                tris += GrassTriangles(cam, Planes, Planes);
             }
             var sb = new StringBuilder();
             sb.Append(view).Append('\t').Append(drawCalls.Valid ? drawCalls.LastValue : -1)
@@ -439,11 +454,36 @@ namespace MyVrGame.EditorTools.Capture
                 else rest += tris;
                 if(breakdown)detailed[LandmarkBudgetGroup(r.transform,group)]+=tris;
             }
+            long fans = GrassTriangles(camera, left, right);
+            world += fans;
+            detailed[2] += fans;
             long total = coast + world + boat + water + rest + particles;
             if(breakdown)
                 return string.Join("\t",view,count,detailed[0],detailed[1],detailed[2],detailed[3],
                     detailed[4],detailed[5],detailed[6],detailed[7],particles,total,750000L-total);
             return string.Join("\t", view, count, coast, world, boat, water, rest, particles, total, 750000L - total);
+        }
+
+        private static long GrassTriangles(Camera camera, Plane[] left, Plane[] right)
+        {
+            long total = 0;
+            // Graphics.RenderMeshInstanced has no Renderer. Count individual fans in either eye.
+            foreach (var grass in Object.FindObjectsByType<Sea1Grass>(FindObjectsSortMode.None))
+            {
+                if (!grass.isActiveAndEnabled || (camera.cullingMask & (1 << grass.gameObject.layer)) == 0) continue;
+                int visible = 0;
+                float radius = grass.blades.bounds.extents.magnitude;
+                foreach (var m in grass.placements)
+                {
+                    if ((m.GetPosition() - camera.transform.position).sqrMagnitude > Sea1Grass.DrawDistance * Sea1Grass.DrawDistance) continue;
+                    var bounds = new Bounds(m.MultiplyPoint3x4(grass.blades.bounds.center),
+                        2f * radius * m.lossyScale);
+                    if (GeometryUtility.TestPlanesAABB(left, bounds) || GeometryUtility.TestPlanesAABB(right, bounds)) visible++;
+                }
+                long tris = visible * (long)grass.blades.GetIndexCount(0) / 3;
+                total += tris;
+            }
+            return total;
         }
 
         // Still an Editor geometry survey, not a submitted GPU counter. Include all authored LOD tiers and
@@ -465,6 +505,13 @@ namespace MyVrGame.EditorTools.Capture
                 if(r.gameObject.isStatic)staticTriangles+=tris;
                 if(unique.Add(mesh))
                     for(int i=0;i<mesh.subMeshCount;i++)assetTriangles+=(long)mesh.GetIndexCount(i)/3L;
+            }
+            foreach (var grass in Object.FindObjectsByType<Sea1Grass>(FindObjectsSortMode.None))
+            {
+                if (grass.gameObject.scene.path != scenePath || !grass.isActiveAndEnabled) continue;
+                long tris = grass.blades.GetIndexCount(0) / 3;
+                instancedTriangles += tris * grass.placements.Length;
+                if (unique.Add(grass.blades)) assetTriangles += tris;
             }
             return string.Join("\t",scenePath,renderers,unique.Count,assetTriangles,instancedTriangles,staticTriangles);
         }
@@ -557,6 +604,45 @@ namespace MyVrGame.EditorTools.Capture
                 rp != null ? ((Object)rp).name : "none", msaa ?? "?",
                 UnityEngine.XR.XRSettings.eyeTextureDesc.msaaSamples, scale ?? "?",
                 UnityEngine.XR.XRSettings.eyeTextureWidth, UnityEngine.XR.XRSettings.eyeTextureHeight);
+        }
+
+        /// <summary>Read both uncropped XR eye slices from the same Simulator frame, without rendering a second camera.</summary>
+        public static string SaveStereoPair(string path)
+        {
+            var displays = new List<XRDisplaySubsystem>();
+            SubsystemManager.GetSubsystems(displays);
+            var display = displays.Find(d => d.running);
+            if (display == null || !display.GetMirrorViewBlitDesc(null, out var desc, XRMirrorViewBlitMode.SideBySide)
+                || desc.blitParamsCount != 2)
+            {
+                return "error: no stereo mirror source";
+            }
+            desc.GetBlitParameter(0, out var left);
+            desc.GetBlitParameter(1, out var right);
+            RenderTexture eyes = left.srcTex;
+            if (eyes == null || eyes != right.srcTex || eyes.volumeDepth != 2 || eyes.antiAliasing != 1
+                || left.srcTexArraySlice != 0 || right.srcTexArraySlice != 1)
+            {
+                return "error: expected resolved XR array with left and right slices";
+            }
+
+            var previous = RenderTexture.active;
+            var pixels = new Texture2D(eyes.width, eyes.height, TextureFormat.RGB24, false);
+            try
+            {
+                for (int eye = 0; eye < 2; eye++)
+                {
+                    Graphics.SetRenderTarget(eyes, 0, CubemapFace.Unknown, eye);
+                    pixels.ReadPixels(new Rect(0, 0, eyes.width, eyes.height), 0, 0, false);
+                    File.WriteAllBytes(path + (eye == 0 ? ".left.png" : ".right.png"), pixels.EncodeToPNG());
+                }
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Object.DestroyImmediate(pixels);
+            }
+            return "ok";
         }
 
         /// <summary>

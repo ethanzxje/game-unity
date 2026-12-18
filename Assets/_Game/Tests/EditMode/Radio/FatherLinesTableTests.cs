@@ -144,7 +144,7 @@ namespace MyVrGame.Radio.Tests
             }
         }
 
-        /// <summary>The recorded language is English: one English wording per variant, plain ASCII letters only.</summary>
+        /// <summary>The English script (text_en, kept for the English radio input and a later English voice): one English wording per variant, plain ASCII letters only.</summary>
         [Test]
         public void EnglishWordings_CountMatchesVariants_NoneEmpty_NoVietnameseLetters()
         {

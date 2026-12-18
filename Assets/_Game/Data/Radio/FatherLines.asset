@@ -278,6 +278,20 @@ MonoBehaviour:
     - "B\u1EA5c b\xE9n l\u1EEDa r\u1ED3i. Kh\xE1 l\u1EAFm con."
     textEn:
     - The wick has caught. Well done, kid.
+  - id: puzzle.ringorder
+    step: 
+    level: 0
+    clips:
+    - {fileID: 8300000, guid: 7cd251fe700f74af59bcf11fe963ac37, type: 3}
+    meaning: Fit the rings from the outside in.
+    status: DRAFT
+    text:
+    - "Con l\u1EAFp t\u1EEB ngo\xE0i v\xE0o trong nh\xE9. V\xF2ng l\u1EDBn tr\u01B0\u1EDBc,
+      r\u1ED3i v\xF2ng v\u1EEBa, cu\u1ED1i c\xF9ng l\xE0 mi\u1EBFng nh\u1ECF \u1EDF
+      gi\u1EEFa."
+    textEn:
+    - Work from the outside in, kid. The large ring first, then the middle one, then
+      the little piece in the centre.
   - id: puzzle.ringpraise
     step: 
     level: 0
@@ -791,19 +805,16 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: e19f5a2297f2e45a7b26015515452f60, type: 3}
     - {fileID: 8300000, guid: bc6910c0af4e040ec9dff191a89fd07d, type: 3}
-    meaning: Hold the rim of a ring, turn it the right way, fit it into the groove,
-      then let go.
+    meaning: Start with the largest ring.
     status: DRAFT
     text:
-    - "C\u1EA7m v\xE0nh v\xF2ng k\xEDnh, xoay cho \u0111\xFAng chi\u1EC1u, kh\u1EDBp
-      v\xE0o r\xE3nh r\u1ED3i m\u1EDBi th\u1EA3 tay."
-    - "Con n\u1EAFm l\u1EA5y v\xE0nh v\xF2ng k\xEDnh, xoay sao cho kh\u1EDBp r\xE3nh
-      tr\xEAn khung, v\u1EEBa kh\xEDt r\u1ED3i h\xE3y bu\xF4ng tay."
+    - "Con l\u1EA5y v\xF2ng k\xEDnh l\u1EDBn nh\u1EA5t tr\xEAn b\xE0n, \u0111\u01B0a
+      s\xE1t v\xE0o v\xE0nh \u0111\u1ED3ng nh\xE9."
+    - "V\xF2ng l\u1EDBn \u1EDF ngo\xE0i c\xF9ng con \u1EA1. \u0110\u01B0a n\xF3 l\u1EA1i
+      g\u1EA7n khung \u0111\xE8n."
     textEn:
-    - Hold a ring by its rim, turn it the right way, fit it into its groove, and
-      only then let go.
-    - Take the ring by the rim and turn it until it matches the groove in the frame.
-      Let go once it sits snug.
+    - Take the largest ring from the table and bring it up to the brass rim.
+    - The big ring goes on the outside, kid. Bring it close to the frame.
   - id: hint.puzzle.5.1
     step: puzzle.5
     level: 1
@@ -832,21 +843,15 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: c980bb75722344549a399ea6b273885b, type: 3}
     - {fileID: 8300000, guid: 3e1b2af81a0c84c0d92588c27614510f, type: 3}
-    meaning: Hold the rim, turn it, fit the groove, let go; if it does not fit, turn
-      a little more and retry.
+    meaning: Fit the middle ring next.
     status: DRAFT
     text:
-    - "C\u1EA7m v\xE0nh v\xF2ng k\xEDnh, xoay cho \u0111\xFAng chi\u1EC1u, kh\u1EDBp
-      v\xE0o r\xE3nh r\u1ED3i th\u1EA3 tay. Ch\u01B0a kh\u1EDBp th\xEC xoay th\xEAm
-      m\u1ED9t ch\xFAt r\u1ED3i th\u1EA3 l\u1EA1i."
-    - "Con l\u1EA5y v\xF2ng k\u1EBF ti\u1EBFp trong khay, \u0111\u1EB7t v\xE0o r\xE3nh
-      c\xF2n tr\u1ED1ng. Kh\xF4ng v\xE0o th\xEC xoay nh\u1EB9 th\xEAm ch\xFAt n\u1EEFa,
-      r\u1ED3i th\u1EA3 l\u1EA1i."
+    - "Gi\u1EDD con l\u1EAFp v\xF2ng v\u1EEBa v\xE0o trong v\xF2ng l\u1EDBn nh\xE9."
+    - "Con \u0111\u01B0a v\xF2ng k\xEDnh c\u1EE1 v\u1EEBa v\xE0o gi\u1EEFa v\xF2ng
+      ngo\xE0i \u0111i."
     textEn:
-    - Hold the ring by its rim, turn it the right way, fit the groove and let go.
-      If it won't sit, turn it a little more and try again.
-    - Take the next ring from the tray and set it into an empty groove. If it won't
-      go in, turn it a touch more and let go again.
+    - Fit the middle ring inside the big one now.
+    - Bring the medium ring to the centre of the outer one.
   - id: hint.puzzle.6.1
     step: puzzle.6
     level: 1

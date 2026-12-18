@@ -32,6 +32,7 @@ namespace MyVrGame.Radio.Tests
             var table = AssetDatabase.LoadAssetAtPath<RadioLineTable>(ChapterAssetsBuilder.LinesAsset);
             Assert.IsNotNull(table);
             Assert.IsNotNull(table.StaticBurst);
+            Assert.IsNotNull(table.Click);
             Assert.LessOrEqual(table.StaticBurst.length, 0.35f + ImportPadding);
         }
 

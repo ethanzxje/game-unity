@@ -37,7 +37,7 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly string[] Groups = { Music, Ambience, Sfx, Voice };
 
         /// <summary>Scenes whose sources are routed (all built content scenes and the persistent one).</summary>
-        private static readonly string[] Scenes = { "Intro", "Memory360", "Sea1", "LampRoom", "RowingPool", SceneBuilder.PersistentScene };
+        private static readonly string[] Scenes = { "Intro", "Sea1", "LampRoom", "RowingPool", SceneBuilder.PersistentScene };
 
         /// <summary>Beds of the sea and the rooms (05-audio.md Sound list, "Ambience" bus), by clip name.</summary>
         private static readonly HashSet<string> AmbienceClips = new HashSet<string>

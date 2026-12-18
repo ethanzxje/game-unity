@@ -18,9 +18,6 @@ namespace MyVrGame.Core.Flow
         /// <summary>Fade from the credits back to the start screen, s (slower than a chapter change: the demo ends).</summary>
         public const float CreditsFadeSeconds = 1f;
 
-        /// <summary>Tune plays this long after the key's full turn before the memory fades in, s (02-gameplay.md §6).</summary>
-        public const float MemoryDelaySeconds = 5f;
-
         private ChapterState state = ChapterState.None;
 
         /// <summary>Raised with (from, to) on every change.</summary>
@@ -103,63 +100,54 @@ namespace MyVrGame.Core.Flow
         /// <summary>Apply <paramref name="signal"/>; returns the transition (Changed = false when ignored).</summary>
         public ChapterTransition Handle(ChapterSignal signal)
         {
+            // Re-enter via the same load and arrival cues, even at the checkpoint itself, to recreate stuck props.
+            bool restart = signal == ChapterSignal.RestartCheckpoint;
             switch (state)
             {
                 case ChapterState.None when signal == ChapterSignal.Start:
-                    return Go(ChapterState.StartScreen, SceneAction.Load, ChapterScenes.Start, ChapterFadeSeconds, 0f);
+                    return Go(ChapterState.StartScreen, SceneAction.Load, ChapterScenes.Start, ChapterFadeSeconds);
+                case not (ChapterState.None or ChapterState.StartScreen) when signal == ChapterSignal.NewJourney:
+                case ChapterState.Intro when restart:
                 case ChapterState.StartScreen when signal == ChapterSignal.StartPressed:
-                    return Go(ChapterState.Intro, SceneAction.Load, ChapterScenes.Intro, ChapterFadeSeconds, 0f);
+                    return Go(ChapterState.Intro, SceneAction.Load, ChapterScenes.Intro, ChapterFadeSeconds);
+                case ChapterState.IntoBoat or ChapterState.RowToLighthouse when restart:
                 case ChapterState.Intro when signal == ChapterSignal.IntroFinished:
                     // 15-video-360.md: the intro ends on the jump into the boat (0.5 s fade).
-                    return Go(ChapterState.IntoBoat, SceneAction.Load, ChapterScenes.Sea, JumpFadeSeconds, 0f);
+                    return Go(ChapterState.IntoBoat, SceneAction.Load, ChapterScenes.Sea, JumpFadeSeconds);
                 case ChapterState.IntoBoat when signal == ChapterSignal.TutorialFinished:
-                    return Go(ChapterState.RowToLighthouse, SceneAction.None, null, 0f, 0f);
-                case ChapterState.IntoBoat when signal == ChapterSignal.BoatDocked:
-                case ChapterState.RowToLighthouse when signal == ChapterSignal.BoatDocked:
-                    return Go(ChapterState.Docking, SceneAction.Load, ChapterScenes.LampRoom, JumpFadeSeconds, 0f);
+                    return Go(ChapterState.RowToLighthouse, SceneAction.None);
+                case ChapterState.Docking or ChapterState.Puzzle or ChapterState.LightOn or ChapterState.FindKeepsake
+                    or ChapterState.Keepsake or ChapterState.Memory or ChapterState.Ending or ChapterState.Title when restart:
+                case ChapterState.IntoBoat or ChapterState.RowToLighthouse when signal == ChapterSignal.BoatDocked:
+                    return Go(ChapterState.Docking, SceneAction.Load, ChapterScenes.LampRoom, JumpFadeSeconds);
                 case ChapterState.Docking when signal == ChapterSignal.SceneReady:
-                    return Go(ChapterState.Puzzle, SceneAction.None, null, 0f, 0f);
+                    return Go(ChapterState.Puzzle, SceneAction.None);
                 case ChapterState.Puzzle when signal == ChapterSignal.LightIsLit:
-                    return Go(ChapterState.LightOn, SceneAction.None, null, 0f, 0f);
+                    return Go(ChapterState.LightOn, SceneAction.None);
                 case ChapterState.LightOn when signal == ChapterSignal.LightSequenceFinished:
-                    return Go(ChapterState.FindKeepsake, SceneAction.None, null, 0f, 0f);
+                    return Go(ChapterState.FindKeepsake, SceneAction.None);
                 case ChapterState.FindKeepsake when signal == ChapterSignal.KeepsakeSeen:
-                    return Go(ChapterState.Keepsake, SceneAction.None, null, 0f, 0f);
+                    return Go(ChapterState.Keepsake, SceneAction.None);
                 case ChapterState.Keepsake when signal == ChapterSignal.KeepsakeOpened:
-                    return Go(ChapterState.Memory, SceneAction.PushOverlay, ChapterScenes.Memory, ChapterFadeSeconds,
-                        MemoryDelaySeconds);
+                    return Go(ChapterState.Memory, SceneAction.None);
                 case ChapterState.Memory when signal == ChapterSignal.MemoryFinished:
-                    return Go(ChapterState.Ending, SceneAction.PopOverlay, null, ChapterFadeSeconds, 0f);
+                    return Go(ChapterState.Ending, SceneAction.None);
                 case ChapterState.Ending when signal == ChapterSignal.EndingFinished:
-                    return Go(ChapterState.Title, SceneAction.None, null, 0f, 0f);
+                    return Go(ChapterState.Title, SceneAction.None);
                 case ChapterState.Title when signal == ChapterSignal.CreditsFinished:
                     // Goal 2026-12-13: after the title and the credits, fade back to the start screen (one unbroken run).
-                    return Go(ChapterState.StartScreen, SceneAction.Load, ChapterScenes.Start, CreditsFadeSeconds, 0f);
-                case ChapterState.Intro when signal == ChapterSignal.NewJourney:
-                case ChapterState.IntoBoat when signal == ChapterSignal.NewJourney:
-                case ChapterState.RowToLighthouse when signal == ChapterSignal.NewJourney:
-                case ChapterState.Docking when signal == ChapterSignal.NewJourney:
-                case ChapterState.Puzzle when signal == ChapterSignal.NewJourney:
-                case ChapterState.LightOn when signal == ChapterSignal.NewJourney:
-                case ChapterState.FindKeepsake when signal == ChapterSignal.NewJourney:
-                case ChapterState.Keepsake when signal == ChapterSignal.NewJourney:
-                case ChapterState.Memory when signal == ChapterSignal.NewJourney:
-                case ChapterState.Ending when signal == ChapterSignal.NewJourney:
-                case ChapterState.Title when signal == ChapterSignal.NewJourney:
-                    // Pause menu → New Journey (review 2026-12-14): through the chapter, not around it, so the state
-                    // machine and the scene stay in step; the load unloads the memory overlay too.
-                    return Go(ChapterState.StartScreen, SceneAction.Load, ChapterScenes.Start, ChapterFadeSeconds, 0f);
+                    return Go(ChapterState.StartScreen, SceneAction.Load, ChapterScenes.Start, CreditsFadeSeconds);
                 default:
                     return default;
             }
         }
 
-        private ChapterTransition Go(ChapterState to, SceneAction action, string scene, float fade, float delay)
+        private ChapterTransition Go(ChapterState to, SceneAction action, string scene = null, float fade = 0f)
         {
             ChapterState from = state;
             state = to;
             StateChanged?.Invoke(from, to);
-            return new ChapterTransition(from, to, action, scene, fade, delay);
+            return new ChapterTransition(from, to, action, scene, fade);
         }
     }
 }

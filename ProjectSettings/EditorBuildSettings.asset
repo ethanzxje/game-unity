@@ -15,9 +15,6 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/LampRoom.unity
     guid: e92baaa1107b5400eafe423c41dae144
   - enabled: 1
-    path: Assets/_Game/Scenes/Memory360.unity
-    guid: 8ec9a454985d84d4089904bffef97ad0
-  - enabled: 1
     path: Assets/_Game/Scenes/RowingPool.unity
     guid: ea10e153fc6984df49bc191250c30a0d
   - enabled: 1

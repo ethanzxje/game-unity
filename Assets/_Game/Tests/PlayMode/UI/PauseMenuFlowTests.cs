@@ -99,6 +99,23 @@ namespace MyVrGame.UI.Tests
             Assert.IsEmpty(otherErrors, "errors other than the Linux OVRPlugin one: " + string.Join(" | ", otherErrors));
         }
 
+        [Test]
+        public void ApplyingIntro_ClearsMenuPressedDuringFadeAndKeepsFocusPause()
+        {
+            var flow = Object.FindFirstObjectByType<GameFlow>();
+            flow.SimulateChapterState(ChapterState.StartScreen);
+            pause.SetReason(PauseReason.Menu, true);
+            pause.SetReason(PauseReason.FocusLost, true);
+            try
+            {
+                flow.SimulateChapterState(ChapterState.Intro);
+                Assert.IsFalse(pause.MenuOpen);
+                Assert.IsTrue(pause.IsPaused);
+            }
+            finally { pause.SetReason(PauseReason.FocusLost, false); }
+            Assert.IsFalse(pause.IsPaused);
+        }
+
         private IEnumerator Press(MenuControlId id)
         {
             Assert.IsTrue(menu.TryGetControlPoint(id, out Vector3 target), id.ToString());
@@ -150,6 +167,46 @@ namespace MyVrGame.UI.Tests
             Assert.IsFalse(menu.PanelVisible);
             Assert.IsFalse(pause.IsPaused);
             Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsAndControls_RenderEveryLabelInsideItsBox()
+        {
+            guides.ResetRun();
+            for (int i = 1; i <= 9; i++)
+            {
+                string id = "G0" + i;
+                Assert.IsTrue(guides.Request(id, false));
+                guides.Tick(0f);
+                guides.Done(id);
+                guides.Tick(4f);
+                guides.Tick(1f);
+                guides.Tick(1f);
+            }
+            pause.SetReason(PauseReason.Menu, true);
+            yield return null;
+            CheckTextBounds();
+            yield return Press(MenuControlId.Controls);
+            Assert.AreEqual(9, guides.SeenCount);
+            CheckTextBounds();
+            yield return Press(MenuControlId.Graphics);
+            CheckTextBounds();
+            yield return Press(MenuControlId.RestartCheckpoint);
+            CheckTextBounds();
+        }
+
+        private void CheckTextBounds()
+        {
+            foreach (var label in menu.GetComponentsInChildren<TMPro.TMP_Text>())
+            {
+                if (string.IsNullOrWhiteSpace(label.text)) continue;
+                label.ForceMeshUpdate();
+                Assert.IsFalse(label.isTextOverflowing, label.text);
+                var box = label.rectTransform.rect;
+                var bounds = label.textBounds;
+                Assert.LessOrEqual(bounds.size.x, box.width + 1f, label.text);
+                Assert.LessOrEqual(bounds.size.y, box.height + 1f, label.text);
+            }
         }
 
         [UnityTest]
@@ -236,8 +293,75 @@ namespace MyVrGame.UI.Tests
                 last = fader.Alpha;
             }
             Assert.IsTrue(started, "GameFlow loaded the first scene");
+            Assert.AreEqual(ChapterScenes.Intro, flow.CurrentScene);
+            Assert.AreEqual(ChapterState.Intro, flow.ChapterState);
+            Assert.Less(Object.FindFirstObjectByType<Story.IntroDirector>().PlayTime, 1f);
             Assert.IsFalse(pause.IsPaused, "resumed once the scene was loaded");
             Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator RestartCheckpoint_ReseatsThePlayerInAFreshBoat()
+        {
+            var flow = Object.FindFirstObjectByType<GameFlow>();
+            flow.SimulateChapterState(ChapterState.Intro);
+            flow.Signal(ChapterSignal.IntroFinished);
+            yield return WaitForLoad(flow);
+            var before = Object.FindFirstObjectByType<Boat.BoatBody>();
+            Assert.IsNotNull(before);
+            Vector3 launch = before.transform.position;
+            flow.Signal(ChapterSignal.TutorialFinished);
+            pause.SetReason(PauseReason.Menu, true);
+            yield return null;
+            yield return Press(MenuControlId.RestartCheckpoint);
+            yield return Press(MenuControlId.ConfirmYes);
+            yield return WaitForLoad(flow);
+            Assert.IsTrue(before == null);
+            Assert.AreEqual(ChapterScenes.Sea, flow.CurrentScene);
+            Assert.AreEqual(ChapterState.IntoBoat, flow.ChapterState);
+            var boat = Object.FindFirstObjectByType<Boat.BoatBody>();
+            Assert.IsNotNull(boat);
+            Assert.Less(Vector3.Distance(launch, boat.transform.position), .5f);
+            Assert.IsFalse(pause.IsPaused);
+        }
+
+        [UnityTest]
+        public IEnumerator RestartCheckpoint_ReloadsTheRoomAndKeepsSettingsAndLearnedCards()
+        {
+            GameFlow flow = Object.FindFirstObjectByType<GameFlow>();
+            flow.Signal(ChapterSignal.BoatDocked);
+            yield return WaitForLoad(flow);
+            var before = Object.FindFirstObjectByType<Puzzle.LampPuzzleController>();
+            Assert.IsNotNull(before);
+            guides.ResetRun();
+            guides.Request("G01", false);
+            yield return null;
+            pause.SetReason(PauseReason.Menu, true);
+            yield return null;
+            yield return Press(MenuControlId.RestartCheckpoint);
+            yield return Press(MenuControlId.ConfirmNo);
+            Assert.IsTrue(menu.PanelVisible);
+            Assert.IsFalse(flow.IsBusy);
+            yield return Press(MenuControlId.RestartCheckpoint);
+            yield return Press(MenuControlId.ConfirmYes);
+            Assert.IsTrue(pause.IsPaused);
+            Assert.IsFalse(menu.PanelVisible);
+            flow.Signal(ChapterSignal.NewJourney); // Double press while fading cannot change the destination.
+            yield return WaitForLoad(flow);
+            Assert.IsTrue(before == null, "stuck objects were unloaded");
+            Assert.IsNotNull(Object.FindFirstObjectByType<Puzzle.LampPuzzleController>());
+            Assert.AreEqual(ChapterState.Puzzle, flow.ChapterState);
+            Assert.AreEqual(ChapterScenes.LampRoom, flow.CurrentScene);
+            Assert.IsFalse(pause.IsPaused);
+            Assert.AreEqual("G01", guides.SeenCard(0).Id);
+            Assert.AreEqual(masterBefore, settings.Current.masterVolume);
+        }
+
+        private static IEnumerator WaitForLoad(GameFlow flow)
+        {
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (flow.IsBusy && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsFalse(flow.IsBusy);
         }
 
         [UnityTest]

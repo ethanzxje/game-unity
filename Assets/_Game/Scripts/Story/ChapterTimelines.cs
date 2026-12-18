@@ -2,12 +2,7 @@ using System;
 
 namespace MyVrGame.Story
 {
-    /// <summary>
-    /// Cue tables of Chapter 1. Intro: a cut scene built in Unity from fixed viewpoints joined by fades
-    /// (16-scene-script.md scene 1, user decision 2026-12-12; audio times kept from 15-video-360.md). Memory: 15 s
-    /// (user decision 2026-12-12). Ending: 03-content.md §5 (30 s; the order is from the doc, the exact seconds are
-    /// tuning values).
-    /// </summary>
+    /// <summary>Chapter cues on game time, paused with the chapter.</summary>
     public static class ChapterTimelines
     {
         public const int FadeOut = 1;
@@ -32,10 +27,10 @@ namespace MyVrGame.Story
         public const int RadioFade = 45;
         public const int Title = 46;
 
-        public const float IntroSeconds = 35f;
-
-        /// <summary>Time of the intro's last fade to black (the jump into the boat), s.</summary>
-        public const float IntroJumpFadeAt = 32.5f;
+        public const float ClickAt = 4f;
+        public const float StaticAt = 4.65f;
+        public const float VoiceAt = 5.5f;
+        public const float IntroSeconds = 20f;
         public const float MemorySeconds = 15f;
 
         /// <summary>Fade to black / back to clear around an intro viewpoint cut, s (shorter than the 0.5 s cue gap).</summary>
@@ -43,23 +38,15 @@ namespace MyVrGame.Story
 
         /// <summary>Extra time between a cut fade's end and the cut itself, s.</summary>
         public const float CutMarginSeconds = 0.25f;
-        public const float EndingSeconds = 30f;
+        // Strong final phrase in the existing recording (100 ms RMS peak at 19.9–20.0 s).
+        public const float TitleAt = 19.95f;
+        public const float EndingSeconds = 26f;
 
-        /// <summary>
-        /// Intro, 35 s (shortened from 48 s, user decision 2026-12-12; no character figure): porch view of the 3 dark
-        /// lights (0–4 s) → cut → the father's room, the radio on the desk clicks, static and the father's 3 lines back
-        /// to back (4.75–29 s; placeholder lines 4 / 10 / 6 s) → cut → the floor cracks (29.75–32.5 s) → black, thud and
-        /// a light pulse: the jump into the boat. Every viewpoint cut sits 0.65 s after a FadeOut (0.4 s fade + 0.25 s
-        /// margin) and before the next FadeIn (the screen is black, 07-comfort.md).
-        /// </summary>
+        /// <summary>Three button presses. GameFlow owns the single fade on IntroFinished.</summary>
         public static CueTimeline Intro() => new CueTimeline(new[]
         {
-            new Cue(4f, FadeOut), new Cue(4.65f, ShotRoom), new Cue(4.75f, FadeIn),
-            new Cue(6f, RadioClick), new Cue(6f, RadioStatic),
-            new Cue(7.5f, IntroLine1), new Cue(12f, IntroLine2), new Cue(22.5f, IntroLine3),
-            new Cue(29f, FadeOut), new Cue(29.65f, ShotCrack), new Cue(29.75f, FadeIn),
-            new Cue(30.5f, WoodCrack),
-            new Cue(IntroJumpFadeAt, FadeOut), new Cue(33f, JumpThud), new Cue(33.5f, JumpPulse),
+            new Cue(ClickAt, RadioClick), new Cue(StaticAt, RadioStatic),
+            new Cue(VoiceAt, IntroLine1), new Cue(7.75f, IntroLine2), new Cue(16f, IntroLine3),
         }, IntroSeconds);
 
         /// <summary>The father's narration starts this long after the memory opens (after its fade in), s.</summary>
@@ -68,13 +55,13 @@ namespace MyVrGame.Story
         /// <summary>Quiet time between the end of the narration and the memory's fade out, s.</summary>
         public const float MemoryTailSeconds = 0.5f;
 
-        /// <summary>The memory's own fade to black before it ends, s.</summary>
+        /// <summary>The final dimming and tune fade before the memory ends, s.</summary>
         public const float MemoryFadeOutSeconds = 1f;
 
         /// <summary>
         /// Length of the memory for a narration of <paramref name="narrationSeconds"/>: at least the 15 s of the script,
         /// longer when the recorded narration needs it, so the father is never cut off (decision log 2026-12-14: the
-        /// memory length comes from the clip; VO_Memory_01 is 26.5 s).
+        /// memory length comes from the clip).
         /// </summary>
         public static float MemoryLength(float narrationSeconds)
         {
@@ -110,11 +97,11 @@ namespace MyVrGame.Story
             new Cue(0f, CreditsTeam), new Cue(CreditsSeconds * 0.5f, CreditsSound),
         }, CreditsSeconds);
 
-        /// <summary>Ending, 30 s (03-content.md §5).</summary>
+        /// <summary>Cues relative to beam contact. The ship waits for the player before this clock starts.</summary>
         public static CueTimeline Ending() => new CueTimeline(new[]
         {
-            new Cue(3f, ShipTurns), new Cue(10f, Horn1), new Cue(11.5f, Horn2),
-            new Cue(13f, EndingLine), new Cue(20f, LastLine), new Cue(26f, RadioFade), new Cue(27f, Title),
+            new Cue(0f, ShipTurns), new Cue(0f, Horn1), new Cue(1.5f, Horn2),
+            new Cue(5.6f, EndingLine), new Cue(14.5f, LastLine), new Cue(18.5f, RadioFade), new Cue(TitleAt, Title),
         }, EndingSeconds);
     }
 }

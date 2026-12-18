@@ -57,6 +57,13 @@ namespace MyVrGame.Puzzle.Tests
         }
 
         [Test]
+        public void MirrorGuidance_CloserToWick_StrongerPulse()
+        {
+            Assert.AreEqual(0.1f, LampRoomLayout.MirrorRimReach, 0.0001f);
+            Assert.Greater(MirrorAim.Strength(.05f), MirrorAim.Strength(.4f));
+        }
+
+        [Test]
         public void RimDistance_CentreOfAMirror_IsTheRadius_OutOfRimReach()
         {
             // 02-gameplay.md §5 (user 2026-12-12): the mirror is taken by its rim only (reach 6 cm), not its face.

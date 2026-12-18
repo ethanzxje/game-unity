@@ -1,0 +1,14 @@
+# Meta XR Simulator | quality=Mobile rp=Mobile_RPAsset msaa=2 eyeMsaa=1 scale=0.8 eye=1344x1408
+# Stereo frustum union + predicted active LOD; no occlusion; particle quads estimated; Canvas excluded.
+view	meshRenderers	coast	world	boat	water	rest	particles	uniqueEstimate	remainingTo750k
+S1_Start	63	43612	168128	14240	35967	9400	0	271347	478653
+S2_Jetty	19	0	28740	0	35967	9400	0	74107	675893
+S3_Midway	34	0	83461	0	35967	9400	0	128828	621172
+S4_Rocks	20	0	101859	0	35967	9400	0	147226	602774
+S6_Back	46	43612	58604	14240	35967	9400	0	161823	588177
+S7_PovDown	31	43612	68896	16820	35967	9400	0	174695	575305
+S12_DockShelfDown	31	43612	50856	0	35967	9400	0	139835	610165
+S13_HorizonLow	26	0	131055	0	35967	9400	0	176422	573578
+S32_Seated	63	43612	164980	16312	35967	9400	0	270271	479729
+S33_Island	77	43612	163230	7316	35967	9400	0	259525	490475
+# Console errors 0

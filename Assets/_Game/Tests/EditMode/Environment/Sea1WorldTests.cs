@@ -15,6 +15,29 @@ namespace MyVrGame.Environment.Tests
     public sealed class Sea1WorldTests
     {
         [Test]
+        public void ShowcaseViews_RepeatedSetup_PreservesSeatAndLandingHeights()
+        {
+            var views = new GameObject("CaptureViews");
+            try
+            {
+                Sea1Builder.InstallShowcaseViews(views);
+                Sea1Builder.InstallShowcaseViews(views);
+                Assert.AreEqual(2, views.transform.childCount);
+                Transform seat = views.transform.Find("CaptureView_S32_Seated");
+                Transform landing = views.transform.Find("CaptureView_S33_Island");
+                Assert.That(Vector3.Distance(seat.position,
+                    Sea1Builder.Start - Sea1Builder.RouteDir * .316f + Vector3.up * .9f), Is.LessThan(.001f));
+                Assert.AreEqual(22.5f, seat.eulerAngles.y, .001f);
+                Assert.That(Vector3.Distance(landing.position,
+                    Sea1Builder.HomeJettyRoot - Sea1Builder.RouteDir * 2.49f + Vector3.up * (1.84f + 1.6f)), Is.LessThan(.001f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(views);
+            }
+        }
+
+        [Test]
         public void Waterline_IntersectsGeometry_AndLeavesDeepWaterUntouched()
         {
             Assert.IsTrue(WaterSurfaceBuilder.TryWaterline(
@@ -33,7 +56,7 @@ namespace MyVrGame.Environment.Tests
         }
 
         [Test]
-        public void Sea1Water_UsesMetricSeabedWithoutImageReflections()
+        public void Sea1Water_UsesMetricSeabedAndBakedShowcaseReflections()
         {
             Scene scene = EditorSceneManager.OpenScene(Sea1Builder.ScenePath, OpenSceneMode.Additive);
             try
@@ -53,6 +76,11 @@ namespace MyVrGame.Environment.Tests
                 Assert.IsFalse(material.IsKeywordEnabled("_COAST_CLASSIC_AMBIENT"));
                 Assert.IsFalse(material.IsKeywordEnabled("_COAST_OPTICS_QA"));
                 Assert.IsTrue(material.IsKeywordEnabled("_COAST_TRANSMISSION"));
+                Vector4 optics = material.GetVector("_ShowcaseReflect");
+                Assert.AreEqual(1f, optics.x, "preserve face-on dielectric response");
+                Assert.That(optics.y, Is.InRange(.45f, .65f), "keep a restrained sun path");
+                Assert.AreEqual(1f, optics.z, "shore foam");
+                Assert.AreEqual(1f, optics.w, "shallow caustics");
                 Assert.AreEqual(1f,material.GetFloat("_TransmissionLift"),"the verified modest transmitted-water lift stays active");
                 var dawnSun=System.Array.Find(scene.GetRootGameObjects(),g=>g.name=="Sun");
                 Assert.IsNotNull(dawnSun);
@@ -79,8 +107,14 @@ namespace MyVrGame.Environment.Tests
                 Assert.That(near.r * near.r * Sea1ShelvesBuilder.MaxDepth, Is.InRange(.07f, 8f),
                     "the near bay has visible depth, not the uniform 30 metre open-sea constant");
                 Assert.That(blueWater.r * blueWater.r * Sea1ShelvesBuilder.MaxDepth, Is.GreaterThan(22f));
-                Assert.IsNull(material.GetTexture("_HomeEnv"),"no optical image of the home shore on water");
-                Assert.IsNull(material.GetTexture("_KeeperEnv"),"no optical image of the keeper shore on water");
+                // Sea1 Showcase (decision log 2026-12-16, 04-art-direction.md "Sea"): baked, sunless reflections
+                // replace the earlier no-reflection rule. No realtime probe, SSR or planar camera.
+                Assert.IsTrue(material.IsKeywordEnabled(Sea1ShelvesBuilder.ShowcaseKeyword));
+                Assert.AreEqual(Sea1ShelvesBuilder.ShowcaseSkyPath,AssetDatabase.GetAssetPath(material.GetTexture("_ShowcaseSky")));
+                Assert.AreEqual(Sea1ShelvesBuilder.ShowcaseHomePath,AssetDatabase.GetAssetPath(material.GetTexture("_HomeEnv")));
+                Assert.AreEqual(Sea1ShelvesBuilder.ShowcaseKeeperPath,AssetDatabase.GetAssetPath(material.GetTexture("_KeeperEnv")));
+                foreach(string id in new[]{"_ShowcaseSky","_HomeEnv","_KeeperEnv"})
+                    Assert.That(material.GetTexture(id).width,Is.LessThanOrEqualTo(Sea1ShelvesBuilder.ShowcaseHarbourSize),id+" stays a small baked cube");
                 var applier = Sea1Builder.InScene<MyVrGame.Water.WaterSurfaceApplier>(scene);
                 var waterSource = applier.GetComponent<MyVrGame.Water.WaterSource>();
                 Assert.IsFalse(waterSource.HasCurrent);
@@ -120,8 +154,11 @@ namespace MyVrGame.Environment.Tests
                     "only the original home stays visually active after replacing the keeper island");
                 var reference=Find(scene,"ReferenceCoast");
                 Assert.IsNotNull(reference);
-                Assert.AreEqual(6,reference.GetComponentsInChildren<LODGroup>().Length,
-                    "four terrain/architecture LOD groups and two independent canopy LOD groups");
+                var cottage = reference.transform.Find("Keeper headland/Sea1 joinery");
+                Assert.IsNotNull(cottage);
+                Assert.IsNotNull(cottage.GetComponent<LODGroup>());
+                Assert.AreEqual(7,reference.GetComponentsInChildren<LODGroup>().Length,
+                    "four terrain/architecture groups, two independent canopies and one cottage trim group");
                 foreach (string name in new[]{"Arch coastal meadow","Keeper coastal meadow"})
                 {
                     Transform planted = reference.transform.Find(name);
@@ -195,7 +232,8 @@ namespace MyVrGame.Environment.Tests
                 Assert.AreEqual("Assets/_Game/Prefabs/Art/WoodHouse.prefab",
                     PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(house), "HomeHouse is the Intro's WoodHouse");
                 Assert.IsTrue(System.Array.Exists(house.GetComponentsInChildren<Renderer>(true), r =>
-                    System.Array.Exists(r.sharedMaterials, m => m != null && m.name == "M_Sea1HomeSiding")),
+                    System.Array.Exists(r.sharedMaterials, m => m != null && (m.name == "M_Sea1HomeSiding" ||
+                        m.name == Sea1ModelFinishBuilder.Prefix + "M_Sea1HomeSiding"))), // calmer grain copy (Sea1ModelFinishBuilder)
                     "the local facade finish must not depend on a second light or change the Intro source material");
                 Light[] lights = house.GetComponentsInChildren<Light>(true);
                 Assert.GreaterOrEqual(lights.Length, 2, "the prefab's desk lamp and lantern");

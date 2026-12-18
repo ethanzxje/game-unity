@@ -52,8 +52,7 @@ namespace MyVrGame.Shore
         public bool Active => active;
 
         /// <summary>
-        /// While true the body stands still (no walking, no gravity): the lamp room is hidden during the memory overlay,
-        /// so there would be no floor. Set by the shore controller from the chapter state.
+        /// The shore controller suspends walking and gravity during story sequences.
         /// </summary>
         public bool Frozen { get; set; }
 

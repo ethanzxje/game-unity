@@ -14,7 +14,7 @@ namespace MyVrGame.EditorTools.Builders
     public static class EndingCardsBuilder
     {
         public const string GameTitle = "THE SEVEN LIGHTS";
-        public const string GameSubtitle = "A KEEPER'S STORY";
+        public const string TitleLine2 = "A KEEPER'S STORY";
 
         private static readonly Color PanelBg = new Color(0.055f, 0.165f, 0.188f, 1f); // #0E2A30
         private static readonly Color Gold = new Color(0.957f, 0.776f, 0.420f, 1f);    // #F4C66B
@@ -27,7 +27,7 @@ namespace MyVrGame.EditorTools.Builders
             GameObject root = Card(parent, "TitleCard", position, eye, new Vector2(0.9f, 0.42f));
             Text(root.transform, "Title", new Vector3(0f, 0.07f, -0.005f), new Vector2(0.8f, 0.13f), GameTitle, Cream, FontStyles.Bold, 0.5f);
             Rule(root.transform, new Vector3(0f, -0.02f, -0.004f), 0.5f);
-            Text(root.transform, "Subtitle", new Vector3(0f, -0.09f, -0.005f), new Vector2(0.6f, 0.06f), GameSubtitle, Gold, FontStyles.Normal, 0.3f);
+            Text(root.transform, "TitleLine2", new Vector3(0f, -0.09f, -0.005f), new Vector2(0.6f, 0.06f), TitleLine2, Gold, FontStyles.Normal, 0.3f);
             return root;
         }
 
@@ -68,6 +68,8 @@ namespace MyVrGame.EditorTools.Builders
             panel.transform.localScale = new Vector3(size.x, size.y, 1f);
             var r = panel.GetComponent<MeshRenderer>();
             r.sharedMaterial = UiMaterial("M_EndingCard_UI", PanelBg);
+            // An off-axis heading can sort behind the panel when they share a queue.
+            r.sharedMaterial.renderQueue = (int)RenderQueue.Overlay + 19;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
             root.SetActive(false);
@@ -117,11 +119,14 @@ namespace MyVrGame.EditorTools.Builders
             rt.localPosition = local;
             rt.sizeDelta = size;
             TextMeshPro t = go.AddComponent<TextMeshPro>();
-            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(MenuBuilder.FontPath);
+            TMP_FontAsset font = MenuBuilder.UiFont();
             if (font != null)
             {
                 t.font = font;
             }
+            // Inactive TMP labels otherwise retain the -99 sentinel and reload default 18–72 pt
+            // limits on first enable, replacing our metre-scale bounds.
+            t.fontSize = .75f;
             t.text = text;
             t.color = color;
             t.fontStyle = style;

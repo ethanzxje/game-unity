@@ -4,9 +4,12 @@ Shader "MyVrGame/ReferenceCoast"
     {
         _BaseColor("Albedo multiplier",Color)=(1,1,1,1)
         _BaseMap("Coastal detail",2D)="gray"{}
+        [HideInInspector] _Coverage("Coverage",Float)=0
+        [HideInInspector] _Cull("Cull",Float)=2
+        [HideInInspector] _Cutoff("Shadow coverage",Range(0,1))=.5
         [NoScaleOffset] _SwardMap("Meadow blades, relief and organic soil (linear)",2D)="gray"{}
         [NoScaleOffset] _BeddingMap("Rock height, crack, mineral (linear)",2D)="gray"{}
-        _Surface("0 stone, 1 timber, 2 foliage, 3 iron, 4 glazed",Float)=0
+        _Surface("-1 ashlar, 0 stone, 1 timber, 2 foliage, 3 iron, 4 glazed",Float)=0
         _Weather("Texture strength",Range(0,1))=.35
         _Wet("Wet coastal foot",Range(0,1))=0
         _Lamp("Window emission",Range(0,1))=0
@@ -17,6 +20,9 @@ Shader "MyVrGame/ReferenceCoast"
         Pass
         {
             Name "WeatheredCoast"
+            Cull [_Cull]
+            AlphaToMask [_Coverage]
+            ZWrite On
             Tags {"LightMode"="UniversalForward"}
             HLSLPROGRAM
             #pragma target 3.5
@@ -24,11 +30,21 @@ Shader "MyVrGame/ReferenceCoast"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #pragma multi_compile_fog
-            #pragma shader_feature_local_fragment _ _COAST_BEDROCK _COAST_FOLIAGE _COAST_BARK _COAST_GRASS _COAST_MOSS _COAST_TURF _COAST_FRINGE
+            #pragma multi_compile _ LIGHTMAP_ON
+            #pragma shader_feature_local_fragment _ _COAST_BEDROCK _COAST_FOLIAGE _COAST_PINE _COAST_BARK _COAST_GRASS _COAST_MOSS _COAST_TURF _COAST_FRINGE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            // Sea1 trees: crown sway weight baked in vertex alpha as 1 - weight (FoliageWind.cs mirrors this).
+            // The Lit ShadowCaster below does not sway: at most 0.10 m of crown shadow offset, accepted on purpose.
+            #pragma shader_feature_local_vertex _COAST_WIND
+            #define COAST_WIND_MAX_SWAY .10
+            #define COAST_WIND_BEND_PERIOD 4.0
+            #define COAST_WIND_FLUTTER_PERIOD 2.5
+            #define COAST_WIND_GUST_PERIOD 30.0
+            #define COAST_WIND_PHASE .35
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Sea1Grade.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             #if defined(_COAST_TURF) || defined(_COAST_FRINGE)
                 TEXTURE2D(_SwardMap); SAMPLER(sampler_SwardMap);
@@ -82,11 +98,27 @@ Shader "MyVrGame/ReferenceCoast"
                 float4 _BaseMap_ST;
                 half _Surface, _Weather, _Wet, _Lamp;
             CBUFFER_END
-            struct A { float3 p:POSITION; half3 n:NORMAL; float2 uv:TEXCOORD0; half4 c:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float _WaterTime;
+            #if defined(_COAST_WIND)
+            float2 CoastWindOffset(float2 xz, float weight, float t)
+            {
+                const float2 dir = float2(.8,.6);
+                float phase = dot(xz, dir) * COAST_WIND_PHASE;
+                float gust = .65 + .35 * sin(TWO_PI * t / COAST_WIND_GUST_PERIOD - phase * .2);
+                float bend = sin(TWO_PI * t / COAST_WIND_BEND_PERIOD - phase);
+                float flutter = sin(TWO_PI * t / COAST_WIND_FLUTTER_PERIOD - phase * 1.7 + xz.y * .9);
+                float along = COAST_WIND_MAX_SWAY * weight * gust * (.8 * bend + .2 * flutter);
+                float across = COAST_WIND_MAX_SWAY * weight * .25 * flutter;
+                return dir * along + float2(-dir.y, dir.x) * across;
+            }
+            #endif
+            struct A { float3 p:POSITION; half3 n:NORMAL; float2 uv:TEXCOORD0; half4 c:COLOR; float2 lightmapUV:TEXCOORD1;
+                UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V
             {
                 float4 p:SV_POSITION; float3 w:TEXCOORD0; half3 n:TEXCOORD1;
                 float2 uv:TEXCOORD2; half4 dye:TEXCOORD3; half fog:TEXCOORD4;
+                DECLARE_LIGHTMAP_OR_SH(lightmapUV, vertexSH, 5);
                 UNITY_VERTEX_OUTPUT_STEREO
             };
             V Vert(A a)
@@ -95,11 +127,17 @@ Shader "MyVrGame/ReferenceCoast"
                 UNITY_SETUP_INSTANCE_ID(a);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.w=TransformObjectToWorld(a.p);
+                #if defined(_COAST_WIND)
+                    float2 sway=CoastWindOffset(CoastPosition(o.w).xz,1.0-a.c.a,_WaterTime);
+                    o.w.xz+=CoastToWorldDirection(float3(sway.x,0,sway.y)).xz;
+                #endif
                 o.p=TransformWorldToHClip(o.w);
                 o.n=TransformObjectToWorldNormal(a.n);
                 o.uv=a.uv*_BaseMap_ST.xy+_BaseMap_ST.zw;
                 o.dye=a.c;
                 o.fog=ComputeFogFactor(o.p.z);
+                OUTPUT_LIGHTMAP_UV(a.lightmapUV, unity_LightmapST, o.lightmapUV);
+                OUTPUT_SH(o.n, o.vertexSH);
                 return o;
             }
             half4 Frag(V i):SV_Target
@@ -107,13 +145,44 @@ Shader "MyVrGame/ReferenceCoast"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half3 n=normalize(i.n);
                 float3 p=i.w;
+                #if defined(_COAST_PINE)
+                half4 spray = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                // Beyond ~40 m the cut rises so a far crown opens into separate sprays instead of one blob
+                // (coverage-preserving mips keep the mean alpha, so a fixed cut reads solid at 100 m+).
+                #if defined(USING_STEREO_MATRICES)
+                    float camDist = distance(p, (unity_StereoWorldSpaceCameraPos[0] + unity_StereoWorldSpaceCameraPos[1]) * .5);
+                #else
+                    float camDist = distance(p, GetCameraPositionWS());
+                #endif
+                half far = half(saturate((camDist - 40.0) / 90.0));
+                half coverage = saturate((spray.a-(.50h+.075h*far))/max(fwidth(spray.a),.004h)+.5h);
+                clip(coverage - .01h);
+                // Both sides of a bent branch receive soft sky fill and light transmitted by the needles.
+                half3 crown = normalize(half3(n.x, abs(n.y)+.65h, n.z));
+                Light key = GetMainLight(TransformWorldToShadowCoord(p));
+                half front = saturate(.34h + .66h * dot(crown, key.direction)); // clear sun/shade split on a crown (art review, grove4)
+                half rim = saturate(dot(normalize(GetWorldSpaceViewDir(p)), -key.direction));
+                // Low floor only: a high one kept shrubs bright inside cast shadow (art review, grove9).
+                half3 ambient = max(SAMPLE_GI(i.lightmapUV, i.vertexSH, crown),half3(.27h,.30h,.36h));
+                half3 sunlit = key.color * (.78h*front + .24h*rim*rim) * key.shadowAttenuation;
+                // _BaseColor carries the grove's teal-green cast (set by Sea1FoliageBuilder); the brush tips stay lighter.
+                half3 foliage = i.dye.rgb * spray.rgb * _BaseColor.rgb * (ambient + sunlit);
+                // Aerial perspective: far crowns sink toward the horizon haze before URP fog starts to bite,
+                // so a grove at 100 m sits in the mist instead of reading as pasted-on green (art review, grove3).
+                half haze = half(saturate((camDist - 40.0) / 160.0)) * .40h; // at most 40 % at 200 m: never paler than the fogged rock (grove5, grove10)
+                half3 graded = lerp(Sea1Grade(foliage), unity_FogColor.rgb, haze);
+                return half4(MixFog(graded,i.fog), coverage);
+                #else
+                p=CoastPosition(i.w);
                 half isStone=1.0h-saturate(_Surface);
                 half wood=1.0h-saturate(abs(_Surface-1.0h));
                 half iron=1.0h-saturate(abs(_Surface-3.0h));
-                float2 plane=abs(n.x)>.60h?p.zy:p.xy;
+                half3 coastNormal=half3(CoastDirection(n));
+                float2 plane=abs(coastNormal.x)>.60h?p.zy:p.xy;
                 plane=abs(n.y)>.63h?p.xz:plane;
                 float2 uv=lerp(i.uv,plane*.71,isStone);
-                half grain=dot(SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv).rgb,half3(.213h,.715h,.072h));
+                half3 surfaceMap=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv).rgb;
+                half grain=dot(surfaceMap,half3(.213h,.715h,.072h));
                 grain=saturate((grain-.12h)*3.0h);
                 float bed=p.y*1.93+p.x*.27-p.z*.19+sin(p.x*.71+p.z*.28)*.47;
                 half streak=half(.5+.5*sin(27.0*uv.x+sin(uv.y*5.9)*.36));
@@ -123,13 +192,14 @@ Shader "MyVrGame/ReferenceCoast"
                 half wet=_Wet*(1.0h-half(smoothstep(.035,.72,p.y+(.5-float(grain))*.18)));
                 half nDotUp=saturate(n.y);
                 half3 pigment=i.dye.rgb*_BaseColor.rgb*weather;
+                // The tower shares the existing masonry albedo. Preserve its painted vertex shading.
+                if (_Surface < 0) pigment = i.dye.rgb * _BaseColor.rgb * (.48h + .87h * surfaceMap);
                 #if defined(_COAST_BEDROCK)
-                    half3 baseN=n;
                     float2 regional=p.xz*float2(.171,.207);
                     float bluff=GeoField(regional);
                     float exposure=GeoField(regional*2.37+float2(4.9,-7.3));
                     float2 formation=float2(bluff,exposure);
-                    half3 detail=Bedding(p,n,formation);
+                    half3 detail=Bedding(p,coastNormal,formation);
                     float footprint=max(length(ddx(p)),length(ddy(p)));
                     // Structural seams are singular disrupted world-space joints. Tile RGB is
                     // only shallow material breakup; it cannot stamp the same fracture on every cliff.
@@ -157,7 +227,8 @@ Shader "MyVrGame/ReferenceCoast"
                     float resolved=(1.0-smoothstep(.072,.26,footprint))*.090;
                     // Porosity is non-periodic in meters, so derivative normals cannot repeat
                     // the texture's hairline crack relief across the lit cliff.
-                    n=ReliefNormal(p,baseN,resolved*(.25*float(detail.r)+.75*stonePores-.18*float(fissure)));
+                    n=half3(CoastToWorldDirection(ReliefNormal(p,coastNormal,
+                        resolved*(.25*float(detail.r)+.75*stonePores-.18*float(fissure)))));
                 #elif defined(_COAST_TURF) || defined(_COAST_FRINGE)
                     float meadow=GeoField(p.xz*float2(.51,.61));
                     float dry=GeoField(p.xz*float2(1.27,.93)+float2(5.02,-3.11));
@@ -165,17 +236,17 @@ Shader "MyVrGame/ReferenceCoast"
                     float2 uvT=float2(p.x*.77+p.z*.28,p.z*.86-p.x*.32)+float2(dry,meadow)*.18;
                     half3 mat=SAMPLE_TEXTURE2D(_SwardMap,sampler_SwardMap,uvT).rgb;
                     half fibre=saturate(.26h+mat.r*.65h+mat.g*.27h-mat.b*.32h);
-                    half3 straw=half3(.255h,.232h,.112h);
-                    half3 fresh=lerp(half3(.075h,.123h,.042h),half3(.164h,.243h,.078h),half(meadow));
+                    half3 straw=half3(.189h,.181h,.108h);
+                    half3 fresh=lerp(half3(.044h,.084h,.050h),half3(.102h,.158h,.079h),half(meadow));
                     #if defined(_COAST_TURF)
                         half burn=smoothstep(.44h,.82h,half(.60*dry+.40*openness));
                         half3 sod=lerp(fresh,straw,burn*lerp(.24h,.64h,fibre));
-                        sod=lerp(sod,i.dye.rgb,.28h)*lerp(.59h,1.48h,fibre)*lerp(.87h,1.14h,half(meadow));
+                        sod=lerp(sod,i.dye.rgb,.19h)*lerp(.59h,1.31h,fibre)*lerp(.87h,1.14h,half(meadow));
                         half3 stony=lerp(half3(.216h,.232h,.233h),half3(.280h,.237h,.169h),half(dry));
                         half root=smoothstep(.10h,.84h,i.dye.a+mat.r*.12h-mat.b*.16h);
                         pigment=lerp(stony*(.74h+.29h*mat.g),sod,root);
                     #else
-                        pigment=lerp(i.dye.rgb,fresh,.26h)*lerp(.77h,1.15h,fibre);
+                        pigment=lerp(i.dye.rgb,fresh,.62h)*lerp(.71h,1.10h,fibre);
                     #endif
                 #elif defined(_COAST_GRASS)
                     // Packed blade colour includes cooler roots, wax-free blade faces and occasional dry tips.
@@ -195,9 +266,12 @@ Shader "MyVrGame/ReferenceCoast"
                 #else
                     pigment*=lerp(1.0h,.57h,wet);
                 #endif
-                Light sun=GetMainLight(TransformWorldToShadowCoord(p));
+                Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
                 half lambert=saturate(dot(n,sun.direction));
-                half3 sky=half3(SampleSH(n));
+                half3 sky = SAMPLE_GI(i.lightmapUV, i.vertexSH, n);
+                #if defined(LIGHTMAP_ON)
+                    half3 diffuse = sky;
+                #else
                 half3 diffuse=clamp(sky*half3(.95h,.95h,1.02h),
                     half3(.350h,.363h,.392h),half3(.56h,.58h,.62h));
                 #if defined(_COAST_BEDROCK)
@@ -216,12 +290,13 @@ Shader "MyVrGame/ReferenceCoast"
                         lambert=saturate((dot(n,sun.direction)+.23h)*.84h);
                     #endif
                 #endif
+                #endif
                 half3 result=pigment*(diffuse + sun.color*(.90h*lambert*sun.shadowAttenuation));
                 #if defined(_COAST_FOLIAGE)
                     half facing=saturate(dot(n, sun.direction));
                     result += pigment*half3(.31h,.23h,.06h)*facing*facing*.22h;
                 #endif
-                half3 view=normalize(GetWorldSpaceViewDir(p));
+                half3 view=normalize(GetWorldSpaceViewDir(i.w));
                 half l=saturate(dot(n,normalize(view+sun.direction)));
                 half shine=l*l; shine*=shine; shine*=shine;
                 half dotR=1.0h-saturate(dot(n,view));
@@ -235,8 +310,22 @@ Shader "MyVrGame/ReferenceCoast"
                     result+=half3(.055h,.062h,.071h)*(wet*.27h + iron*.45h)*dotR*dotR;
                 #endif
                 result+=_Lamp*(.67h+.33h*nDotUp)*pigment*half3(1.30h,.92h,.48h);
-                return half4(MixFog(result,i.fog),1);
+                return half4(MixFog(Sea1Grade(result),i.fog),1);
+                #endif
             }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "BakePigment"
+            Tags { "LightMode"="Meta" }
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex CoastMetaVert
+            #pragma fragment CoastMetaFrag
+            #pragma multi_compile_instancing
+            #define COAST_BOUNCE_ALBEDO clamp(v.dye.rgb, .02h, .78h)
+            #include "Sea1BounceMeta.hlsl"
             ENDHLSL
         }
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"

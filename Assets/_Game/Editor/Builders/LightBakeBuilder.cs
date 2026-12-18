@@ -41,6 +41,16 @@ namespace MyVrGame.EditorTools.Builders
                 log.AppendLine("LampRoom: scene-local coastal lighting, using its separate offline mirror/room reflection.");
             }
             else Bake(LampRoomBuilder.ScenePath, "Present", new[] { "Fill" }, log);
+            // Sea1 Showcase stone AO and tree wind are baked into mesh copies before the GI bake reads them.
+            // The water cubes are refreshed afterwards as a separate command (Sea1ShelvesBuilder.RefreshShowcaseWater).
+            log.AppendLine(Sea1RockBuilder.Apply());
+            log.AppendLine(Sea1ModelFinishBuilder.Apply());
+            log.AppendLine(Sea1FoliageBuilder.Apply());
+            log.AppendLine(Sea1GroundCoverBuilder.Apply());
+            log.AppendLine(Sea1SkyBuilder.Apply());
+            log.AppendLine(Sea1LightingBuilder.Bake());
+            // Refresh the view through the windows after the final coast materials, rock AO and canopy tiers exist.
+            log.AppendLine(LampRoomFinishBuilder.Refresh(true));
         }
 
         /// <summary>Bakes <paramref name="scenePath"/>: statics under the root named <paramref name="interiorRoot"/>,
@@ -56,22 +66,7 @@ namespace MyVrGame.EditorTools.Builders
             {
                 throw new System.InvalidOperationException($"{scenePath}: no '{interiorRoot}' to bake");
             }
-            int statics = 0;
-            Bounds bounds = new Bounds(root.position, Vector3.zero);
-            foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(false))
-            {
-                Vector3 off = r.bounds.center - root.position;
-                if (!Bakeable(r) || new Vector2(off.x, off.z).magnitude > InteriorRadius)
-                {
-                    continue;
-                }
-                StaticEditorFlags flags = GameObjectUtility.GetStaticEditorFlags(r.gameObject);
-                GameObjectUtility.SetStaticEditorFlags(r.gameObject, flags | StaticEditorFlags.ContributeGI);
-                r.receiveGI = ReceiveGI.Lightmaps;
-                bounds.Encapsulate(r.bounds);
-                statics++;
-            }
-
+            Bounds bounds = PrepareInterior(scene, root, ReceiveGI.Lightmaps, out int statics);
             int mixed = 0;
             foreach (GameObject g in scene.GetRootGameObjects())
             {
@@ -83,7 +78,6 @@ namespace MyVrGame.EditorTools.Builders
                 }
             }
 
-            AddProbes(scene, bounds);
             if (!Lightmapping.Bake())
             {
                 throw new System.InvalidOperationException($"{scenePath}: lightmap bake failed or was cancelled");
@@ -94,6 +88,29 @@ namespace MyVrGame.EditorTools.Builders
             }
             log.AppendLine($"light bake {scene.name}: {statics} static renderers, {mixed} mixed light(s), " +
                            $"{LightmapSettings.lightmaps.Length} lightmap(s), probes over {bounds.size:F1} m");
+        }
+
+        /// <summary>Keep static surfaces and the probe grid when a coastal preset replaces the old lightmaps.</summary>
+        internal static Bounds PrepareInterior(Scene scene, Transform root, ReceiveGI receive, out int statics)
+        {
+            statics = 0;
+            Bounds bounds = new Bounds(root.position, Vector3.zero);
+            foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                Vector3 off = r.bounds.center - root.position;
+                if (!Bakeable(r) || new Vector2(off.x, off.z).magnitude > InteriorRadius)
+                {
+                    continue;
+                }
+                StaticEditorFlags flags = GameObjectUtility.GetStaticEditorFlags(r.gameObject);
+                GameObjectUtility.SetStaticEditorFlags(r.gameObject, flags | StaticEditorFlags.ContributeGI);
+                r.receiveGI = receive;
+                bounds.Encapsulate(r.bounds);
+                statics++;
+            }
+
+            AddProbes(scene, bounds);
+            return bounds;
         }
 
         /// <summary>Opaque, enabled, a LOD0 (or LOD-less) mesh with lightmap UVs, and not part of anything a game script
@@ -135,14 +152,14 @@ namespace MyVrGame.EditorTools.Builders
             return true;
         }
 
-        private static LightingSettings Settings()
+        internal static LightingSettings Settings(string path = SettingsPath)
         {
-            var s = AssetDatabase.LoadAssetAtPath<LightingSettings>(SettingsPath);
+            var s = AssetDatabase.LoadAssetAtPath<LightingSettings>(path);
             if (s == null)
             {
-                BuilderUtil.EnsureFolder(System.IO.Path.GetDirectoryName(SettingsPath).Replace('\\', '/'));
-                s = new LightingSettings { name = "LS_InteriorBaked" };
-                AssetDatabase.CreateAsset(s, SettingsPath);
+                BuilderUtil.EnsureFolder(System.IO.Path.GetDirectoryName(path).Replace('\\', '/'));
+                s = new LightingSettings { name = System.IO.Path.GetFileNameWithoutExtension(path) };
+                AssetDatabase.CreateAsset(s, path);
             }
             s.bakedGI = true;
             s.realtimeGI = false;

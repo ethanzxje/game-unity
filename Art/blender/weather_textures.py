@@ -13,13 +13,13 @@ import shutil
 import bpy
 import numpy as np
 
-REPO = "/Users/ethan/develop/game-unity"
+REPO = os.path.abspath(os.path.join(os.path.dirname(globals().get("__file__", "Art/blender/weather_textures.py")), "..", ".."))
 PACKS_DIR = REPO + "/Assets/_Game/Art/Models/Quest3"
 OUT_ROOT = REPO + "/Art/textures"
 
 # Material name (after the pack prefix) -> recipe. Anything not listed is left as delivered (glass, lens, grass, rock).
 RECIPES = {
-    "wood": ["Wood", "Deck", "Timber", "Post", "Siding", "Floor", "FloorCracked", "Furniture", "Mahogany", "HullWood",
+    "wood": ["Wood", "TableWood", "Deck", "Timber", "Post", "Siding", "Floor", "FloorCracked", "Furniture", "Mahogany", "HullWood",
              "Spar", "RawWood"],
     "masonry": ["StoneCream", "StoneTrim", "PodiumStone", "BrickRed", "Stone", "Cream"],
     "metal": ["Iron", "RedMetal", "Steel", "IronPaint", "RedPaint", "FloorPlate", "Antifoul"],
@@ -272,6 +272,8 @@ def main():
             if not name.endswith("_Albedo.png"):
                 continue
             stem = name[:-len("_Albedo.png")]
+            if globals().get("ONLY_STEMS") and stem not in ONLY_STEMS:
+                continue
             material = stem.split("_", 1)[1] if "_" in stem else stem
             recipe = recipe_for(material)
             if recipe is None:
@@ -287,6 +289,18 @@ def main():
             if fade is not None:
                 rgb = desaturate(rgb, np.full(rgb.shape[:2], fade[0], dtype=np.float32)) * fade[1]
             rgb, smooth, sx, sy = damage(rgb, smooth, recipe, rng, size)
+            if stem in ("LH_StoneCream", "LH_PodiumStone", "LH_StoneTrim", "LH_BrickRed", "LR_TableWood",
+                        "LR_Wood", "WH_Stone", "WH_Furniture"):
+                import runpy
+                helpers = runpy.run_path(os.path.join(REPO, "Art/blender/weathering.py"))
+                out = albedo.copy()
+                out[..., :3] = rgb
+                out = helpers["coastal_wear"](out, stem, stone=recipe == "masonry", indoors=recipe == "wood")
+                rgb = out[..., :3]
+                if globals().get("ALBEDO_ONLY"):
+                    write(os.path.join(OUT_ROOT, pack, name), out)
+                    done.append(stem)
+                    continue
             normal_name = stem + "_Normal.png"
             if sx is not None and os.path.exists(os.path.join(tex_dir, normal_name)):
                 normal = read(original(pack, normal_name))

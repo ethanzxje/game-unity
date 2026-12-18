@@ -22,6 +22,11 @@ namespace MyVrGame.Puzzle
         [SerializeField] private float flareIntensity = 6f;
         [Tooltip("Beam root on the lens frame: turned on when lit and swept about the vertical.")]
         [SerializeField] private Transform beam;
+        [SerializeField] private Transform sail;
+        [SerializeField] private IntEventChannel chapterStateApplied;
+        private bool ending;
+        private bool memory;
+        private float memoryBlend;
         [Tooltip("Sweep half-angle around the sea direction, degrees.")]
         [SerializeField] private float sweepDegrees = 20f;
         [Tooltip("Sweep period, s (≤ 10 °/s at the centre for 20° / 12 s).")]
@@ -64,14 +69,24 @@ namespace MyVrGame.Puzzle
 
         private void OnEnable()
         {
+            if (chapterStateApplied != null) chapterStateApplied.Raised += OnChapter;
             if (lightIsLit != null)
             {
                 lightIsLit.Raised += OnLit;
             }
         }
 
+        private void OnChapter(int state)
+        {
+            memory = state == (int)Core.Flow.ChapterState.Memory;
+            memoryBlend = 0f;
+            Apply(Warmth);
+            ending = state == (int)Core.Flow.ChapterState.Ending || state == (int)Core.Flow.ChapterState.Title;
+        }
+
         private void OnDisable()
         {
+            if (chapterStateApplied != null) chapterStateApplied.Raised -= OnChapter;
             if (lightIsLit != null)
             {
                 lightIsLit.Raised -= OnLit;
@@ -117,6 +132,11 @@ namespace MyVrGame.Puzzle
                 Apply(w);
                 warm = w >= 1f && t >= 1f;
             }
+            if (memory && memoryBlend < 1f)
+            {
+                memoryBlend = Mathf.Min(1f, memoryBlend + Time.deltaTime / .4f);
+                Apply(Warmth);
+            }
             if (!localFlameOwnsLamp && lamp != null && t <= 1.1f)
             {
                 // Flare in the first second, then settle.
@@ -124,6 +144,14 @@ namespace MyVrGame.Puzzle
             }
             if (beam != null)
             {
+                if (ending && sail != null)
+                {
+                    Vector3 aim = sail.position - beam.position;
+                    beam.rotation = Quaternion.RotateTowards(beam.rotation, Quaternion.LookRotation(aim), 16f * Time.deltaTime);
+                    // Keep the sail halfway along the fade, preserving the authored cone angle.
+                    beam.localScale = Vector3.one * Mathf.Max(1f, aim.magnitude / 20f);
+                    return;
+                }
                 float yaw = sweepDegrees * Mathf.Sin(t * 2f * Mathf.PI / Mathf.Max(1f, sweepPeriod));
                 beam.localRotation = Quaternion.Euler(0f, yaw, 0f);
             }
@@ -133,8 +161,9 @@ namespace MyVrGame.Puzzle
         {
             if (fill != null)
             {
-                fill.color = Color.Lerp(coldFill, warmFill, w);
-                fill.intensity = Mathf.Lerp(coldIntensity, warmIntensity, w);
+                Color baseColor = Color.Lerp(coldFill, warmFill, w);
+                fill.color = Color.Lerp(baseColor, new Color32(255, 151, 60, 255), memoryBlend);
+                fill.intensity = Mathf.Lerp(Mathf.Lerp(coldIntensity, warmIntensity, w), 2.4f, memoryBlend);
             }
             if (seaMaterial != null)
             {

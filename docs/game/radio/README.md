@@ -1,8 +1,9 @@
-# Radio AI: the father's voice (English)
+# Radio AI: the father's voice
 
 The plan comes from the team sheet tab O5 (`team-sheet/03-radio-ai.md`). Hints follow O6
 (`team-sheet/04-puzzle-controls-guide.md`) and scene lines follow O7 (`16-scene-script.md`). The game is in
-**English** (user decision 2026-12-12): the player speaks English and the father answers in English.
+**English** for the player's speech (user decision 2026-12-12). Since 2026-12-17 the father's recorded answers are
+**Vietnamese** (`text_vi`, `05-audio.md` Voice production); the Wit / Claude input stays English (open question).
 
 ## Flow
 

@@ -494,13 +494,6 @@ MonoBehaviour:
   radioStatic: {fileID: 0}
   lines:
   - {fileID: 8300000, guid: c028c0a63469f457194a79e20ef91588, type: 3}
-  lineTexts:
-  - 'You were five, the first night you climbed up to the lamp room with me. I wound
-    the music box for you. You sat by the window and counted all seven lights out
-    at sea, then you asked why I had to go every night. I said: so the people out
-    at sea can find their way home. You fell asleep on my shoulder before the music
-    stopped. ... Since you went away, every time I light the lamp, I think of you.'
-  subtitleRequested: {fileID: 11400000, guid: ad0970a655499494c96cd93d8a39c675, type: 2}
   woodCrack: {fileID: 0}
   jumpThud: {fileID: 0}
   fadeSeconds: 0.5

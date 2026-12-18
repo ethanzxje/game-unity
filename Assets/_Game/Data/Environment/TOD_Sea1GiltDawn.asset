@@ -15,24 +15,25 @@ MonoBehaviour:
   values:
     SunElevation: 12.5
     SunAzimuth: 22.5
-    SunLightColor: {r: 1, g: 0.8862745, b: 0.6, a: 1}
-    SunIntensity: 1.2
-    ShadowStrength: 0.78
-    SkyTop: {r: 0.34117648, g: 0.627451, b: 0.85490197, a: 1}
-    SkyHorizon: {r: 0.827451, g: 0.7921569, b: 0.61960787, a: 1}
+    SunLightColor: {r: 1, g: 0.8235294, b: 0.5529412, a: 1}
+    SunIntensity: 1.52
+    ShadowStrength: 0.9
+    CoastalGrade: 1
+    SkyTop: {r: 0.5019608, g: 0.57254905, b: 0.78431374, a: 1}
+    SkyHorizon: {r: 0.9098039, g: 0.78431374, b: 0.6156863, a: 1}
     SkyBelowHorizon: {r: 0.29803923, g: 0.44313726, b: 0.5647059, a: 1}
     HorizonSharpness: 2.76
-    SunGlowColor: {r: 1, g: 0.85882354, b: 0.40784314, a: 1}
-    SunGlow: 0.56
-    SunGlowSize: 16.8
-    SunHalo: 0.49
-    SunDiskColor: {r: 1, g: 0.94509804, b: 0.67058825, a: 1}
+    SunGlowColor: {r: 1, g: 0.73333335, b: 0.3137255, a: 1}
+    SunGlow: 0.58
+    SunGlowSize: 14.8
+    SunHalo: 0.41
+    SunDiskColor: {r: 1, g: 0.9372549, b: 0.6745098, a: 1}
     SunDisk: 1.02
     SunDiskSize: 1.1
-    AntiSunColor: {r: 0.6, g: 0.6745098, b: 0.7372549, a: 1}
-    AntiSun: 0.12
-    CloudLit: {r: 0.9843137, g: 0.88235295, b: 0.6431373, a: 1}
-    CloudShade: {r: 0.4117647, g: 0.5372549, b: 0.6784314, a: 1}
+    AntiSunColor: {r: 0.7254902, g: 0.6627451, b: 0.827451, a: 1}
+    AntiSun: 0.4
+    CloudLit: {r: 1, g: 0.8392157, b: 0.5921569, a: 1}
+    CloudShade: {r: 0.4862745, g: 0.5176471, b: 0.6666667, a: 1}
     CloudCoverage: 0.38
     CloudOpacity: 0.67
     CloudFade: 0.092
@@ -49,10 +50,10 @@ MonoBehaviour:
     Stars: 0
     StarDome: 0
     MoonDisc: 0
-    FogStart: 65
-    FogEnd: 375
-    AmbientSky: {r: 0.6117647, g: 0.7137255, b: 0.8392157, a: 1}
-    AmbientEquator: {r: 0.5803922, g: 0.6313726, b: 0.7058824, a: 1}
-    AmbientGround: {r: 0.40784314, g: 0.40392157, b: 0.41960785, a: 1}
+    FogStart: 53
+    FogEnd: 311
+    AmbientSky: {r: 0.69411767, g: 0.7764706, b: 0.9137255, a: 1}
+    AmbientEquator: {r: 0.63529414, g: 0.7019608, b: 0.7607843, a: 1}
+    AmbientGround: {r: 0.41568628, g: 0.53333336, b: 0.5372549, a: 1}
   reflection: {fileID: 8900000, guid: 14952e4a984064429816217afa0430f1, type: 3}
   cloudSky: {fileID: 0}

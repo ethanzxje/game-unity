@@ -34,26 +34,13 @@ namespace MyVrGame.EditorTools.Builders
             Texture2D memory = Still("Still_Memory", Placeholder.NightRoom);
 
             BuildScene(ChapterScenes.Memory, Video360Kind.Memory, "memory_360.mp4", rt, sky, new Texture[] { memory },
-                ChapterAssetsBuilder.MemoryFinished, null, "SFX_NightSea", new[] { "VO_Memory_01" }, new[] { "memory.narration" }, false, log);
-        }
-
-        /// <summary>Subtitle text (English, the recorded language) of each line id, from the father's line table.</summary>
-        private static string[] SubtitleTexts(string[] ids)
-        {
-            var table = AssetDatabase.LoadAssetAtPath<MyVrGame.Radio.RadioLineTable>(ChapterAssetsBuilder.LinesAsset);
-            var texts = new string[ids.Length];
-            for (int i = 0; i < ids.Length; i++)
-            {
-                int e = table != null ? table.Find(ids[i]) : -1;
-                texts[i] = e >= 0 ? MyVrGame.Radio.FatherRadio.SubtitleText(table.Entry(e), 0) : "";
-            }
-            return texts;
+                ChapterAssetsBuilder.MemoryFinished, null, "SFX_NightSea", new[] { "VO_Memory_01" }, false, log);
         }
 
         public static string ScenePath(string name) => SceneBuilder.ScenesDir + "/" + name + ".uni" + "ty";
 
         private static void BuildScene(string name, Video360Kind kind, string file, RenderTexture rt, Material sky,
-            Texture[] stills, string finishedChannel, string musicClip, string ambienceClip, string[] lines, string[] lineIds,
+            Texture[] stills, string finishedChannel, string musicClip, string ambienceClip, string[] lines,
             bool ownSeat, StringBuilder log)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -128,16 +115,6 @@ namespace MyVrGame.EditorTools.Builders
                 clips[i] = ChapterAssetsBuilder.CutSceneVoice(lines[i]);
             }
             SetArray(player, "lines", clips);
-            var textSo = new SerializedObject(player);
-            SerializedProperty textsProp = textSo.FindProperty("lineTexts");
-            string[] texts = SubtitleTexts(lineIds);
-            textsProp.arraySize = texts.Length;
-            for (int i = 0; i < texts.Length; i++)
-            {
-                textsProp.GetArrayElementAtIndex(i).stringValue = texts[i];
-            }
-            textSo.ApplyModifiedPropertiesWithoutUndo();
-            BuilderUtil.SetRef(player, "subtitleRequested", MenuBuilder.SubtitleChannel());
             if (kind == Video360Kind.Intro)
             {
                 BuilderUtil.SetRef(player, "radioClick", ChapterAssetsBuilder.Clip("SFX_RadioClick"));

@@ -5,9 +5,8 @@ namespace MyVrGame.Puzzle
 {
     /// <summary>
     /// A decoration the player may pick up and put back (the oil can, the keeper's logbook; 03-content.md §3 "decoration
-    /// only"). It never feeds the lamp puzzle. Left out of reach it returns to its place after the tuning's delay
-    /// (02-gameplay.md §5, <see cref="ReturnToPlace"/>); released near its place it plays a soft clink. 0 allocations
-    /// per frame.
+    /// only"). It never feeds the lamp puzzle. Plays a clink near home. <see cref="Grabbable"/> handles tabletop
+    /// placement and returns. The reach timer only applies to older scenes without a sweep box.
     /// </summary>
     public sealed class DecorProp : MonoBehaviour
     {
@@ -52,7 +51,7 @@ namespace MyVrGame.Puzzle
         private void Update()
         {
             InputGateway gateway = gatewayAnchor != null ? gatewayAnchor.Gateway : null;
-            if (grabbable == null || (gateway == null && seatEye == null) || !grabbable.CanGrab)
+            if (grabbable == null || grabbable.UsesHeldSweep || (gateway == null && seatEye == null) || !grabbable.CanGrab)
             {
                 return;
             }

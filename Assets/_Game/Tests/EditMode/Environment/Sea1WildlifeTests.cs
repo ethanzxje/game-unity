@@ -13,6 +13,49 @@ namespace MyVrGame.Environment.Tests
     public class Sea1WildlifeTests
     {
         [Test]
+        public void Departure_FadesOnlyInTheVisibleExtension()
+        {
+            Assert.AreEqual(0f, WildlifeRhythm.ExitFade(1f));
+            Assert.AreEqual(.5f, WildlifeRhythm.ExitFade(1.19f), .001f);
+            Assert.AreEqual(1f, WildlifeRhythm.ExitFade(1.38f));
+        }
+
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void Takeoff_MovesAwayClimbsBelow25DegreesThenGlidesAndDescends(int side)
+        {
+            Vector3 away = new Vector3(side * 7f, 3f, 23f);
+            Vector3 heading = WildlifeRhythm.ExitHeading(away, Vector3.left * side);
+            Assert.Greater(Vector3.Dot(heading, away), 0f);
+            const float dt = 1f / 72f;
+            var last = Vector3.zero;
+            bool climbed = false, levelled = false, descended = false;
+            float maxClimb = 0f, maxAngle = 0f, minSpeed = float.MaxValue;
+            WildlifeRhythm.Departure(heading, 0f, out _);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            // Includes the extension for birds that remain in view past the longest departure.
+            for (int i = 1; i <= 512; i++)
+            {
+                Vector3 p = WildlifeRhythm.Departure(heading, i * dt, out _);
+                Vector3 velocity = (p - last) / dt;
+                float speed = Vector3.Dot(velocity, heading);
+                minSpeed = Mathf.Min(minSpeed, speed);
+                maxClimb = Mathf.Max(maxClimb, velocity.y);
+                maxAngle = Mathf.Max(maxAngle, Mathf.Atan2(velocity.y, speed) * Mathf.Rad2Deg);
+                if (i == 1) climbed = velocity.y > 0f;
+                if (climbed && Mathf.Abs(velocity.y) < .001f) levelled = true;
+                if (levelled && velocity.y < -.1f) descended = true;
+                last = p;
+            }
+            Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.Greater(minSpeed, 7f);
+            Assert.LessOrEqual(maxClimb, 3.5f);
+            Assert.LessOrEqual(maxAngle, 25f);
+            Assert.IsTrue(descended);
+            Assert.Greater(last.y, 0f);
+        }
+
+        [Test]
         public void ReplayAndProductionSeeds_VaryConstrainingImmediateRepeatsAndHerdSize()
         {
             var a=new WildlifeRhythm(654197);

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace MyVrGame.EditorTools.Builders
 {
-    /// <summary>The Sea1 visible hull uses the first RB2 maps, not the later shared weathering.</summary>
+    /// <summary>Keep the original RB2 layout and masks, with a weathered copy of the two timber albedos.</summary>
     internal static class Sea1OriginalHullBuilder
     {
         public const string MaterialRoot=ReferenceCoastBuilder.MaterialRoot+"/OriginalHull";
@@ -72,7 +72,8 @@ namespace MyVrGame.EditorTools.Builders
         {
             string stockPath=AssetDatabase.GetAssetPath(shared);
             string name=Path.GetFileName(stockPath);
-            string source=Path.GetFullPath(ArchivedMaps+"/"+name);
+            bool timber = name == "RB2_Wood_Albedo.png" || name == "RB2_WoodIn_Albedo.png";
+            string source=Path.GetFullPath((timber ? "Art/textures/Sea1Finish" : ArchivedMaps)+"/"+name);
             // The handle normal was never repainted and has no historic duplicate.
             if(!File.Exists(source) && name=="RB2_Handle_Normal.png")return shared;
             if(!File.Exists(source))throw new InvalidOperationException("Missing first-release boat map "+name);

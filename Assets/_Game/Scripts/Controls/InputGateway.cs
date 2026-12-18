@@ -85,10 +85,13 @@ namespace MyVrGame.Controls
         /// <summary>True while the app has input focus.</summary>
         public bool HasFocus => focus.HasFocus;
 
+        /// <summary>The Intro owns this lock until its scene unloads. Head tracking and focus events stay live.</summary>
+        public bool WatchOnly { get; set; }
+
         /// <summary>Current state of one hand (by value; no allocation).</summary>
         public HandState GetHand(Hand hand)
         {
-            return hands[(int)hand];
+            return WatchOnly ? default : hands[(int)hand];
         }
 
         /// <summary>
@@ -140,7 +143,7 @@ namespace MyVrGame.Controls
         /// <summary>True while <paramref name="hand"/>'s drawn hand is hidden by <see cref="SetVisualHidden"/>.</summary>
         public bool IsVisualHidden(Hand hand)
         {
-            return visualHidden[(int)hand];
+            return WatchOnly || visualHidden[(int)hand];
         }
 
         /// <summary>Current haptic amplitude sent to <paramref name="hand"/> (tests, latency checks).</summary>
@@ -290,7 +293,7 @@ namespace MyVrGame.Controls
             ReadHand(Hand.Left, leftAnchor, OVRInput.Controller.LTouch, xr);
             ReadHand(Hand.Right, rightAnchor, OVRInput.Controller.RTouch, xr);
 
-            if (xr && focus.AcceptsInput && OVRInput.GetDown(OVRInput.Button.Start) && menuPressed != null)
+            if (!WatchOnly && xr && focus.AcceptsInput && OVRInput.GetDown(OVRInput.Button.Start) && menuPressed != null)
             {
                 menuPressed.Raise();
             }

@@ -27,10 +27,10 @@ No pure black or white (04-art-direction). Gold is the "you can use this" colour
 
 | Panel | Opened by | Contents | Input | Placement |
 |---|---|---|---|---|
-| Pause menu (left column) | Menu button (left controller); closes with Menu again, B, or Continue | title "THE SEVEN LIGHTS" / "A Keeper's Story" + gold divider; Continue · New Journey · Controls · Settings · Quit | controller ray + trigger | see Placement |
-| Settings page (right pane, default) | Settings in the left column | Audio: Master, Music, Effects, Voice (sliders, 5 % steps, value in %). Comfort: Rowing Easy / Realistic (segmented), Boat motion None / Subtle (segmented), Walking vignette Off / Low / High (‹ value ›), Height & recenter → **Calibrate** | ray + trigger; slider drag while trigger held | right pane |
+| Pause menu (left column) | Menu button on the left controller. Close with Menu, B or Continue | title "THE SEVEN LIGHTS" / "A Keeper's Story" and gold divider above Continue · Settings · Graphics · Controls · Restart Checkpoint · New Journey · Quit | controller ray + trigger | see Placement |
+| Settings page (right pane, default) | Settings in the left column | Master volume in 5 % steps, Rowing Easy / Realistic, Boat motion None / Subtle, Walking vignette Off / Low / High, Height & recenter → **Calibrate** | ray + trigger, drag with trigger held | right pane |
 | Controls page (right pane) | Controls in the left column | every guide card seen this run, in the order seen: button chip, title, main line; "Nothing learned yet." when empty | read only | right pane |
-| Confirm (over the right pane) | New Journey, Quit | one line + Yes / No; B or No cancels | ray + trigger | right pane |
+| Confirm (over the right pane) | Restart Checkpoint, New Journey, Quit | question above Yes / No. B or No cancels | ray + trigger | right pane |
 | Guide card | game events (tab "guide", G01–G09) | button chip, title, gold rule, main line, sub line; controller drawing on the left when the art exists | none (it is read, not clicked) | see Guide cards |
 
 Replaced from the mock (user 2026-12-12): "LIGHTHOUSE" → the game title; **Map → Controls** (v1 has no map; the
@@ -42,10 +42,11 @@ icon art exists (LiberationSans has no such glyphs).
 
 Behaviour:
 
-- Continue resumes (time scale back, rig recenters behind the fade as on every resume). New Journey asks, then hides
-  the panel and loads the first content scene through `GameFlow` behind its fade; the game stays paused until the new
-  scene is loaded and visible, so the resume recenter never fights the load fade (refused while a scene change runs;
-  demo: no save, `03-content.md`). Quit asks, then quits the app.
+- Continue resumes and recenters behind a fade. Quit asks for confirmation before exiting.
+- Restart Checkpoint reloads the current scene at the home jetty or at the start of the lamp puzzle.
+  Controls retains the cards already seen. New Journey clears the cards and starts at the first desk shot.
+  Both actions confirm first, hide the panel and keep the game paused until `GameFlow` applies the new scene
+  under black. Requests during a load are ignored. The player's settings and any headset pause remain in force.
 - Calibrate raises the recenter; the open panel (and a shown guide card) re-anchors when `RigFollower` reports the
   recenter applied (`RecenterApplied`), also after a system recenter.
 - A line under the settings tells the player when `settings.json` could not be written or was unreadable at start.
@@ -61,8 +62,8 @@ Behaviour:
 | Distance | 1.4 m from the head, yaw from the head, horizon level, placed once when opened | never head-locked |
 | Height | panel centre 8° below eye level | |
 | Size | 1.20 × 0.68 m (46° wide at 1.4 m) | |
-| Text | title 56 mm (2.3°), labels 30 mm (1.2°), values / secondary 24 mm (0.98°), footer 26 mm | body ≥ 1° (skill `vr-ui`); 24 mm is the floor |
-| Targets | navigation rows 72 mm (2.9°), settings controls 46–50 mm (≥ 1.9°), ≥ 4 mm apart; vignette arrows 54 × 50 mm | shaky ray does not hit the neighbour; [Quest] check with a real ray |
+| Text | title 32–34 mm in a 400 mm box, navigation 30 mm, Settings labels 28 mm and values 24–26 mm | check rendered text bounds at runtime, including all nine Controls rows |
+| Targets | navigation rows and Settings controls 62 mm tall (2.5°), 7 mm between navigation rows, vignette arrows 62 × 62 mm | [Quest] check with a real ray |
 | Draw order | UI draws on top of the world (ZTest Always while UI is shown, high sorting order) | never hidden in the boat or a wall |
 
 Ray: from the controller whose trigger was pressed last (the right one at first), gold line to the hit point and a
@@ -86,16 +87,16 @@ than 1 s the card slides back in front at 45 °/s (never follows each head movem
 The controller drawings (column E) are Rose's art; until they are in the project the card shows the button chip
 large on the left.
 
-## Start screen, Graphics page, subtitles (2026-12-14)
+## Start screen and Graphics page (2026-12-17)
 
 - **Start screen** (`StartScreen` scene): the pause menu opens in start mode with Start / Settings / Graphics / Quit
   (no Continue, Back closes nothing); Start is refused while a scene change is running. After the title: credits
   12 s (team page, then the CC BY sound credits page), then a 1 s fade back here.
-- **Graphics page:** Quality Low / Medium / High (`QualityTier`: render scale 0.8 / 1 / 1, LOD bias 0.7 / 1 / 1.5;
-  High only where allowed) and Subtitles On / Off. Saved with the settings.
-- **Subtitles:** the father's lines (radio, intro video, memory), English (the recorded language), one dark panel
-  0.95 × 0.16 m at 1.5 m, 15° below the view, placed when the line starts and held there (world-anchored, not
-  head-locked); shown for the clip length + 0.6 s (at least 1.5 s); off when Settings → Subtitles is off. 0 B per frame.
+- The Graphics page offers Low, Medium and High quality. Eye scales are 0.8, 1 and 1. High is
+  visible only where supported. The game saves the selected tier.
+- The father's Vietnamese lines play as audio in the intro, on the radio and in the lamp-room memory.
+  There is no subtitle panel or caption setting. Older settings files load with their other preferences intact.
+  The two title lines still spell out the full game name. Guide cards and credits keep their own text.
 
 ## Onboarding
 
@@ -110,7 +111,6 @@ completion condition testable by a scenario.
 | Dominant hand | left / right | right |
 | Turning | none in v1 (`07-comfort.md`) | none |
 | Vignette (walking) | off / low / high | low |
-| Subtitles | on/off, size | on |
 | Color-blind support | | |
 
 ## Localization

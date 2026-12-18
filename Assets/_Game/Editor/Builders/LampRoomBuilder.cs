@@ -20,7 +20,7 @@ namespace MyVrGame.EditorTools.Builders
     /// (a greybox support for the mirror; the 3 loose lens panels lie on the model's display table), the music box on the
     /// model's shelf, the radio,
     /// cold → warm lights, the beam, a sea plane below the windows with Ship1 for the ending, and the title card.
-    /// Everything the player sees is under <c>Present</c> (hidden during the memory overlay). Idempotent.
+    /// Everything the player sees is under <c>Present</c>. Idempotent.
     /// </summary>
     public static partial class LampRoomBuilder
     {
@@ -81,7 +81,6 @@ namespace MyVrGame.EditorTools.Builders
 
             // Start point (the BoatSeat registers in the seat anchor; startOnFoot makes the shore controller stand the player
             // here, facing the lens hole). No walking (user 2026-12-12): every puzzle object is within reach of this point.
-            // The seat stays outside Present: the rig keeps following the body while the memory overlay hides the room.
             var seat = new GameObject("Seat");
             seat.transform.SetPositionAndRotation(LampRoomLayout.Stand, Quaternion.Euler(0f, LampRoomLayout.StandYaw, 0f));
             BoatSeat boatSeat = seat.AddComponent<BoatSeat>();
@@ -140,7 +139,7 @@ namespace MyVrGame.EditorTools.Builders
             Material ghostMaterial = Transparent("M_RingGhost", new Color(0.55f, 0.8f, 1f, 0.25f));
             var rings = new Grabbable[3];
             var ghosts = new Object[3];
-            Vector3[] pieceHomes = LampRoomLayout.PieceHomes;
+            Vector3[] pieceHomes = LampRoomLayout.StackHomes(tuning.ringCount);
             for (int i = 0; i < 3; i++)
             {
                 rings[i] = SpareLensPiece(roomT, SpareLensNames[i], ringSlots[i], ghostMaterial, out ghosts[i], log);
@@ -182,6 +181,8 @@ namespace MyVrGame.EditorTools.Builders
             SetGrab(boxGrab, GrabMode.Free, GrabButton.Grip, null);
             DressMatchbox(matchbox, trayGo);
             DressMatch(match, head);
+            FurnitureColliders.HeldBox(boxGrab, new Bounds(Vector3.zero, Vector3.one));
+            FurnitureColliders.HeldBox(matchGrab, new Bounds(Vector3.zero, Vector3.one), matchbox.transform);
             GameObject radio = PlaceRadio(present.transform, tableTop + TableDir(new Vector3(-0.15f, 0f, -0.1f)) + Vector3.up * 0.02f, log);
 
             // Mirror on its swivel stand at the player's front right, in a visible sun shaft from the west windows.
@@ -214,11 +215,12 @@ namespace MyVrGame.EditorTools.Builders
             FurnitureColliders.AddMeshSurface(glass.transform, glass.GetComponent<MeshFilter>().sharedMesh);
             log.AppendLine($"[LampRoom] mirror held by its rim only (radius {rimRadius:F3} m, reach {LampRoomLayout.MirrorRimReach:F2} m), glass is a hand surface");
             Grabbable mirrorGrab = mirror.AddComponent<Grabbable>();
-            SetGrab(mirrorGrab, GrabMode.Swivel, GrabButton.Grip, null); // any part of the mirror (user 2026-12-12: the edge point was missed)
+            SetGrab(mirrorGrab, GrabMode.Swivel, GrabButton.Grip,
+                Handle(mirror.transform, "FrameHandle", mirror.transform.TransformPoint(Vector3.up * rimRadius)));
             // Reach and highlight on the visible stand head (the puzzle mirror's own glass is hidden; user 2026-12-12 "hard to grab").
             Transform headPivot = FindChild(present.transform.Find("MirrorStand_Model"), "Yaw_Pivot");
             var mirrorGrabSo = new SerializedObject(mirrorGrab);
-            Renderer[] headRenderers = headPivot.GetComponentsInChildren<Renderer>(true);
+            Renderer[] headRenderers = frameRenderer != null ? new[] { frameRenderer } : headPivot.GetComponentsInChildren<Renderer>(true);
             SerializedProperty reachProp = mirrorGrabSo.FindProperty("reachRenderers");
             reachProp.arraySize = headRenderers.Length;
             for (int i = 0; i < headRenderers.Length; i++)
@@ -241,6 +243,7 @@ namespace MyVrGame.EditorTools.Builders
             sunPatch.spotAngle = 14f;
             var reflected = new GameObject("ReflectedBeam");
             reflected.transform.SetParent(present.transform, false);
+            reflected.SetActive(false);
             Prim(PrimitiveType.Cylinder, reflected.transform, "Core", new Vector3(0f, 0f, 0.5f), new Vector3(0.03f, 0.5f, 0.03f),
                 Transparent("M_ReflectedBeam", new Color(1f, 0.9f, 0.65f, 0.35f)), false).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
@@ -265,7 +268,7 @@ namespace MyVrGame.EditorTools.Builders
             var beam = new GameObject("Beam");
             beam.transform.SetParent(lensYaw.transform, false);
             beam.transform.position = wickPos;
-            Light beamLight = AddLight(beam.transform, "BeamLight", LightType.Spot, LampYellow, 8f, 80f);
+            Light beamLight = AddLight(beam.transform, "BeamLight", LightType.Spot, LampYellow, 8f, 135f);
             beamLight.spotAngle = 12f;
             var cone = new GameObject("BeamCone");
             cone.transform.SetParent(beam.transform, false);
@@ -278,33 +281,30 @@ namespace MyVrGame.EditorTools.Builders
             coneR.shadowCastingMode = ShadowCastingMode.Off;
 
             // The sea below and the ending's ship on its way to the reef, 150 m out toward the sea window.
-            // World look pass 2026-12-15 (art-reviewer L5: a flat dark plane). NOT the game's water material: Water.shader
-            // puts its vertices at the global _WaterLevel (Sea1's 0 m) and ignores this plane's height, so it cut through
-            // the lamp-room floor and hid the ship. A glossy plane that mirrors the sunset sky; fog does the distance.
+            // The gallery shares the crossing's optical inputs. Its plane must keep the ship's height, independent
+            // of the rowing shader's global wave level at zero.
             GameObject seaPlane = Prim(PrimitiveType.Plane, present.transform, "Sea", new Vector3(0f, SeaY, -150f),
                 new Vector3(60f, 1f, 60f), Lit("M_SeaPlaceholder", LampRoomSea, 0.12f), false);
             GameObject ship = PlaceShip(present.transform, log);
+            Transform sail = Handle(ship.transform, "SailTarget", ship.transform.position + Vector3.up * 7f);
 
             // The reef the ship is heading for (16-scene-script.md scene 9): visible rocks 150 m out on the ship's course.
             PlaceReef(present.transform, log);
 
             // Title card with the game's name as text, then the credits pages under it (EndingCardsBuilder).
-            // On the far side of the lens, about 35° right of the first view and 0.25 m in front of the glass (wall 2.16 m), so the
-            // player standing at the start sees it past the lens column.
+            // Keep the title at the same window as the approaching ship.
             Vector3 standEye = LampRoomLayout.Stand + Vector3.up * LampRoomLayout.EyeHeight;
-            GameObject title = EndingCardsBuilder.Title(present.transform, new Vector3(-1.5f, 1.75f, -1.17f), standEye);
-            GameObject creditsTeam = EndingCardsBuilder.CreditsPage(present.transform, "CreditsTeam", new Vector3(-1.5f, 1.22f, -1.17f), standEye,
+            GameObject title = EndingCardsBuilder.Title(present.transform, new Vector3(-1.83f, 1.75f, .22f), standEye);
+            GameObject creditsTeam = EndingCardsBuilder.CreditsPage(present.transform, "CreditsTeam", new Vector3(-1.83f, 1.22f, .22f), standEye,
                 EndingCardsBuilder.TeamHeading, EndingCardsBuilder.TeamBody);
-            GameObject creditsSound = EndingCardsBuilder.CreditsPage(present.transform, "CreditsSound", new Vector3(-1.5f, 1.22f, -1.17f), standEye,
+            GameObject creditsSound = EndingCardsBuilder.CreditsPage(present.transform, "CreditsSound", new Vector3(-1.83f, 1.22f, .22f), standEye,
                 EndingCardsBuilder.SoundHeading, EndingCardsBuilder.SoundBody);
 
-            // Logic (outside Present so the tune and directors keep running during the memory overlay).
             AudioSource sfx = ChapterAssetsBuilder.Source(logic.transform, "PuzzleSfx", null, true, minDistance: 1f, maxDistance: 8f, volume: 0.7f);
             sfx.transform.position = new Vector3(0f, 1f, 0.75f);
             AudioSource music = ChapterAssetsBuilder.Source(logic.transform, "LightMusic", ChapterAssetsBuilder.Clip("Music_LightOn"), false);
             AudioSource burst = ChapterAssetsBuilder.Source(logic.transform, "FlameBurst", ChapterAssetsBuilder.Clip("SFX_FlameBurst"), true);
             burst.transform.position = wickPos;
-            AudioSource tune = ChapterAssetsBuilder.Source(logic.transform, "MusicBoxTune", ChapterAssetsBuilder.Clip("Music_MusicBox"), false);
             AudioSource horn = ChapterAssetsBuilder.Source(ship.transform, "Horn", ChapterAssetsBuilder.Clip("SFX_Horn"), true, minDistance: 40f, maxDistance: 400f, volume: 0.5f);
             AudioSource endMusic = ChapterAssetsBuilder.Source(logic.transform, "EndingMusic", ChapterAssetsBuilder.Clip("Music_Ending"), false);
             // The draught through the door gaps (scenes 4–8, sheet O8 wind row) with the sea far below.
@@ -365,6 +365,8 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(lighting, "fill", fill);
             BuilderUtil.SetRef(lighting, "lamp", lamp);
             BuilderUtil.SetRef(lighting, "beam", beam.transform);
+            BuilderUtil.SetRef(lighting, "sail", sail);
+            BuilderUtil.SetRef(lighting, "chapterStateApplied", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateApplied));
             BuilderUtil.SetRef(lighting, "sea", seaPlane.GetComponent<Renderer>());
             BuilderUtil.SetRef(lighting, "music", music);
             BuilderUtil.SetRef(lighting, "flameBurst", burst);
@@ -393,12 +395,20 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(keepsake, "sfx", sfx);
             BuilderUtil.SetRef(keepsake, "notchClick", ChapterAssetsBuilder.Clip("SFX_KeyClick"));
             SetArray(keepsake, "moreNotchClicks", new Object[] { ChapterAssetsBuilder.Clip("SFX_KeyClick_02"), ChapterAssetsBuilder.Clip("SFX_KeyClick_03") });
-            BuilderUtil.SetRef(keepsake, "tune", tune);
+            InstallMemory(logic.transform, musicBox.transform);
 
             var endingGo = new GameObject("Ending");
             endingGo.transform.SetParent(logic.transform, false);
             EndingDirector ending = endingGo.AddComponent<EndingDirector>();
-            BuilderUtil.SetRef(ending, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
+            BuilderUtil.SetRef(ending, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateApplied));
+            BuilderUtil.SetRef(ending, "gatewayAnchor", gatewayAnchor);
+            BuilderUtil.SetRef(ending, "sail", sail);
+            BuilderUtil.SetRef(ending, "beam", beam.transform);
+            BuilderUtil.SetRef(ending, "distantHorn", ChapterAssetsBuilder.Source(ship.transform, "DistantHorn", horn.clip,
+                true, minDistance: 40f, maxDistance: 400f, volume: .22f));
+            var endingSo = new SerializedObject(ending);
+            endingSo.FindProperty("shipSpeed").floatValue = .85f;
+            endingSo.ApplyModifiedPropertiesWithoutUndo();
             BuilderUtil.SetRef(ending, "endingFinished", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.EndingFinished));
             BuilderUtil.SetRef(ending, "radioFadeRequested", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.RadioFadeRequested));
             BuilderUtil.SetRef(ending, "radioLineRequested", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.RadioLineRequested));
@@ -436,18 +446,8 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(credits, "teamPage", creditsTeam);
             BuilderUtil.SetRef(credits, "soundPage", creditsSound);
 
-            var visGo = new GameObject("PresentVisibility");
-            visGo.transform.SetParent(logic.transform, false);
-            ChapterStateVisibility vis = visGo.AddComponent<ChapterStateVisibility>();
-            BuilderUtil.SetRef(vis, "chapterStateApplied", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateApplied));
-            BuilderUtil.SetRef(vis, "target", present);
-            var visSo = new SerializedObject(vis);
-            SerializedProperty hidden = visSo.FindProperty("hiddenIn");
-            hidden.arraySize = 1;
-            hidden.GetArrayElementAtIndex(0).enumValueIndex = (int)ChapterState.Memory;
-            visSo.ApplyModifiedPropertiesWithoutUndo();
-
             LampRoomFinishBuilder.Install(scene,present.transform,log);
+            LightBakeBuilder.PrepareInterior(scene, present.transform, ReceiveGI.LightProbes, out _);
             FurnitureColliders.LampRoom(present.transform, log); // what the drawn hands stop at (02-gameplay.md controls)
             BuildViews();
             BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
@@ -615,16 +615,20 @@ namespace MyVrGame.EditorTools.Builders
             var radio = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             radio.transform.SetParent(parent, false);
             radio.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, TableYaw + 160f, 0f));
-            AddSpeaker(radio.transform);
+            // The wider cabinet sits behind the open logbook. Keep the original contact volume at the front.
+            Transform cabinet = radio.transform.Find("PortableRadio");
+            cabinet.SetPositionAndRotation(position + TableDir(Vector3.back * .047f), Quaternion.Euler(0f, TableYaw - 6f, 0f));
+            PrefabUtility.RecordPrefabInstancePropertyModifications(cabinet);
+            AddSpeaker(cabinet);
             return radio;
         }
 
-        /// <summary>The father's voice comes out of this radio (3D) with its small light (shared with the boat radio).</summary>
-        public static RadioSpeaker AddSpeaker(Transform radio,bool showLed=true)
+        /// <summary>Only the physical set on the table has a pilot light.</summary>
+        public static RadioSpeaker AddSpeaker(Transform radio, Transform head = null)
         {
             var go = new GameObject("RadioSpeaker");
             go.transform.SetParent(radio, false);
-            go.transform.localPosition = new Vector3(0f, 0.06f, 0f);
+            go.transform.localPosition = head == null ? new Vector3(.031f, .06f, .033f) : Vector3.zero;
             RadioSpeaker speaker = go.AddComponent<RadioSpeaker>();
             AudioSource source = go.AddComponent<AudioSource>();
             source.playOnAwake = false;
@@ -633,12 +637,34 @@ namespace MyVrGame.EditorTools.Builders
             source.minDistance = 0.6f;
             source.maxDistance = 10f;
             source.dopplerLevel = 0f;
-            GameObject led = showLed ? Prim(PrimitiveType.Sphere, go.transform, "Led",
-                new Vector3(0f,.02f,0f),Vector3.one*.008f,Unlit("M_RadioLed",new Color(1f,.55f,.2f)),false) : null;
+            source.outputAudioMixerGroup = AudioMixBuilder.Group(AudioMixBuilder.Voice);
+            if (head != null)
+                BuilderUtil.SetRef(speaker, "head", head);
+            else
+            {
+                var led = Prim(PrimitiveType.Sphere, go.transform, "Led",
+                    new Vector3(-.062f,.002f,0f), Vector3.one*.005f, Unlit("M_RadioLed",new Color(1f,.55f,.2f)),false);
+                BuilderUtil.SetRef(speaker, "led", led);
+            }
             BuilderUtil.SetRef(speaker, "anchor", ChapterAssetsBuilder.Load<RadioSpeakerAnchor>(ChapterAssetsBuilder.SpeakerAnchorPath));
             BuilderUtil.SetRef(speaker, "source", source);
-            if(led!=null)BuilderUtil.SetRef(speaker, "led", led);
             return speaker;
+        }
+
+        internal static void InstallMemory(Transform logic, Transform box)
+        {
+            var tune = ChapterAssetsBuilder.Source(box, "MusicBoxTune", ChapterAssetsBuilder.Clip("Music_MusicBox"),
+                true, minDistance: 1.5f, volume: .25f);
+            var voice = ChapterAssetsBuilder.Source(box, "MemoryNarration", ChapterAssetsBuilder.CutSceneVoice("VO_Memory_01"),
+                true, minDistance: 1.5f);
+            tune.outputAudioMixerGroup = AudioMixBuilder.Group(AudioMixBuilder.Sfx);
+            voice.outputAudioMixerGroup = AudioMixBuilder.Group(AudioMixBuilder.Voice);
+            var director = logic.gameObject.AddComponent<MemoryDirector>();
+            BuilderUtil.SetRef(director, "chapterStateChanged", ChapterAssetsBuilder.Int(ChapterAssetsBuilder.ChapterStateChanged));
+            BuilderUtil.SetRef(director, "cutFadeRequested", IntroBuilder.CutFadeChannel());
+            BuilderUtil.SetRef(director, "memoryFinished", ChapterAssetsBuilder.Void(ChapterAssetsBuilder.MemoryFinished));
+            BuilderUtil.SetRef(director, "tune", tune);
+            BuilderUtil.SetRef(director, "narration", voice);
         }
 
         private static GameObject PlaceMusicBox(Transform parent, Vector3 position, out Grabbable box, out Grabbable key, out Transform lid)
@@ -673,13 +699,14 @@ namespace MyVrGame.EditorTools.Builders
             var prefab = ChapterAssetsBuilder.Load<GameObject>(Quest3ArtBuilder.ShipPrefab);
             var ship = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             ship.transform.SetParent(parent, false);
-            // Heading +X across the sea window toward the reef at (0, SeaY, −150); it turns away (+70°) in the ending.
-            ship.transform.SetPositionAndRotation(new Vector3(-45f, SeaY, -150f), Quaternion.Euler(0f, 90f, 0f));
+            // Seen through the clear pane to the right of the lens column from the fixed standing point.
+            var start = new Vector3(-90f, SeaY, -54f);
+            ship.transform.SetPositionAndRotation(start, Quaternion.LookRotation(ReefCentre - start));
             return ship;
         }
 
         /// <summary>Reef centre: 150 m out toward the sea window, on the ship's course (scene 9).</summary>
-        public static readonly Vector3 ReefCentre = new Vector3(0f, SeaY, -150f);
+        public static readonly Vector3 ReefCentre = new Vector3(-148.5f, SeaY, -21f);
 
         /// <summary>Visible reef: the largest sea-rock outcrop (8 rocks), scaled up so it reads at 150 m (≈ 14 m across).</summary>
         private static GameObject PlaceReef(Transform parent, StringBuilder log)
@@ -765,8 +792,8 @@ namespace MyVrGame.EditorTools.Builders
 
         /// <summary>
         /// One loose lens piece = the model's <c>Prop_SpareLens_*</c> node itself (pivot = the hole centre, so seating = taking
-        /// the slot's pose): Grabbable, Free mode, Grip; its box collider is dropped (the grab reach comes from its renderer
-        /// bounds). Returns the ghost too: a copy of its mesh in <paramref name="ghostMaterial"/> at the slot, inactive until
+        /// the slot's pose): Grabbable, Free mode, Grip; replace the body collider with a sweep-only box.
+        /// Returns the ghost too: a copy of its mesh in <paramref name="ghostMaterial"/> at the slot, inactive until
         /// a held piece nears it. A missing piece or slot gives a warning and a null Grabbable.
         /// </summary>
         private static Grabbable SpareLensPiece(Transform roomT, string pieceName, Transform slot, Material ghostMaterial,
@@ -787,6 +814,10 @@ namespace MyVrGame.EditorTools.Builders
             Grabbable g = piece.gameObject.AddComponent<Grabbable>();
             SetGrab(g, GrabMode.Free, GrabButton.Grip, null);
             MeshFilter source = piece.GetComponent<MeshFilter>();
+            if (source != null)
+            {
+                FurnitureColliders.HeldBox(g, source.sharedMesh.bounds);
+            }
             if (slot == null || source == null)
             {
                 if (source == null)
@@ -795,6 +826,7 @@ namespace MyVrGame.EditorTools.Builders
                 }
                 return g;
             }
+            BuilderUtil.SetRef(g, "lensSlot", slot);
             var ghostGo = new GameObject("Ghost_" + pieceName);
             ghostGo.transform.SetParent(slot, false);
             ghostGo.transform.localPosition = Vector3.zero;
@@ -1077,7 +1109,7 @@ namespace MyVrGame.EditorTools.Builders
             Material incoming = MaterialAsset("M_SunShaft", shader);
             Material reflected = MaterialAsset("M_ReflectedBeam", shader);
             incoming.SetColor("_BaseColor", new Color(1f, 0.88f, 0.60f, 0.23f));
-            reflected.SetColor("_BaseColor", new Color(1f, 0.90f, 0.65f, 0.39f));
+            reflected.SetColor("_BaseColor", new Color(1f, 0.90f, 0.65f, 0.23f));
             shaft.GetComponent<MeshFilter>().sharedMesh = mesh;
             shaft.GetComponent<MeshRenderer>().sharedMaterial = incoming;
             reflection.GetComponent<MeshFilter>().sharedMesh = mesh;

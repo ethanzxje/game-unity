@@ -54,9 +54,12 @@ namespace MyVrGame.Story.Tests
             // The pose enters through the same gateway as a controller; the production grabber must acquire the rim.
             Quaternion startRotation = mirror.transform.rotation;
             Vector3 rim = mirror.transform.TransformPoint(mirror.RimContactLocal(mirror.transform.position + Vector3.up));
-            Vector3 hand = rim - tuning.palmOffset;
+            Vector3 hand = rim + face.forward * 0.095f - tuning.palmOffset;
             input.SimulateHand(Hand.Right, hand, Quaternion.identity, 0f);
             yield return null;
+            Assert.IsTrue(mirror.Highlighted);
+            Assert.IsTrue(input.TryGetVisualAttach(Hand.Right, out Vector3 attach));
+            Assert.Less(Vector3.Distance(rim, attach), .001f);
             input.SimulateHand(Hand.Right, hand, Quaternion.identity, 1f);
             yield return null;
             yield return null;
@@ -94,6 +97,86 @@ namespace MyVrGame.Story.Tests
             yield return null;
             yield return null;
             Assert.IsNull(grabber.Held(Hand.Right));
+        }
+
+        [UnityTest]
+        public IEnumerator Slot_WrongPieceHasNoGhost_PullingOutDoesNotRecapture()
+        {
+            yield return SceneManager.LoadSceneAsync("LampRoom", LoadSceneMode.Additive);
+            scene = SceneManager.GetSceneByName("LampRoom");
+            var controller = Object.FindFirstObjectByType<LampPuzzleController>();
+            controller.SimulateLookAtTable();
+            var io = new SerializedObject(controller);
+            T At<T>(string name, int i) where T : Object =>
+                (T)io.FindProperty(name).GetArrayElementAtIndex(i).objectReferenceValue;
+            var middle = At<Grabbable>("rings", 1);
+            var slot = At<Transform>("ringSlots", 1);
+            var outward = Vector3.ProjectOnPlane(slot.position, Vector3.up).normalized;
+            middle.transform.position = slot.position + outward * .2f;
+            middle.BeginGrab(Hand.Right, new Pose(middle.transform.position, Quaternion.identity));
+            yield return null;
+            Assert.IsFalse(At<GameObject>("ringGhosts", 1).activeSelf);
+            middle.EndGrab();
+            controller.SimulatePlaceRing(0);
+            yield return new WaitForSeconds(.5f);
+            controller.SimulatePlaceRing(1);
+            yield return new WaitForSeconds(.4f);
+            Assert.AreEqual(2, controller.Puzzle.RingsLocked);
+            Assert.IsFalse(At<Grabbable>("rings", 0).CanGrab);
+            Assert.IsTrue(middle.CanGrab);
+            middle.BeginGrab(Hand.Right, new Pose(slot.position, Quaternion.identity));
+            middle.Follow(new Pose(slot.position + outward * .065f, Quaternion.identity));
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, controller.Puzzle.RingsLocked);
+            Assert.IsTrue(middle.IsHeld);
+            middle.EndGrab();
+            Assert.IsTrue(middle.Returning);
+            Assert.IsTrue(At<Grabbable>("rings", 0).CanGrab);
+        }
+
+        [UnityTest]
+        public IEnumerator Ending_DistantHornWaitsForGaze_TurnAndHornBeginAtBeamContact()
+        {
+            yield return SceneManager.LoadSceneAsync("LampRoom", LoadSceneMode.Additive);
+            scene = SceneManager.GetSceneByName("LampRoom");
+            var ending = Object.FindFirstObjectByType<EndingDirector>();
+            var so = new SerializedObject(ending);
+            T Get<T>(string name) where T : Object => (T)so.FindProperty(name).objectReferenceValue;
+            anchor = Get<InputGatewayAnchor>("gatewayAnchor");
+            prior = anchor.Gateway;
+            gatewayGo = new GameObject("Window test input");
+            var input = gatewayGo.AddComponent<InputGateway>();
+            anchor.Set(input);
+            Vector3 eye = LampRoomLayout.Stand + Vector3.up * LampRoomLayout.EyeHeight;
+            var sail = Get<Transform>("sail");
+            Vector3 start = sail.position;
+            input.SimulateHead(eye, Quaternion.LookRotation(eye - start));
+            var light = Object.FindFirstObjectByType<LampRoomLighting>();
+            var lit = (Core.Events.VoidEventChannel)new SerializedObject(light).FindProperty("lightIsLit").objectReferenceValue;
+            lit.Raise();
+            Get<Core.Events.IntEventChannel>("chapterStateChanged").Raise((int)Core.Flow.ChapterState.Ending);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(ending.Turning);
+            Assert.AreEqual(start, sail.position);
+            Assert.IsTrue(Get<AudioSource>("distantHorn").isPlaying);
+            input.SimulateHead(eye, Quaternion.LookRotation(start - eye));
+            float until = Time.time + 7.2f;
+            while (!ending.Turning && Time.time < until) yield return null;
+            Assert.IsTrue(ending.Turning);
+            var beam = Get<Transform>("beam");
+            Assert.IsTrue(ShipTurn.Hit(beam.forward, sail.position - beam.position));
+            Assert.IsTrue(Get<AudioSource>("horn").isPlaying);
+            var title = Get<GameObject>("title");
+            Assert.IsFalse(title.activeSelf);
+            title.SetActive(true);
+            foreach (var label in title.GetComponentsInChildren<TMPro.TextMeshPro>())
+            {
+                label.ForceMeshUpdate();
+                Assert.LessOrEqual(label.textBounds.size.x, label.rectTransform.rect.width + .01f);
+                Assert.LessOrEqual(label.textBounds.size.y, label.rectTransform.rect.height + .01f);
+            }
         }
 
         [UnityTearDown]

@@ -5,7 +5,7 @@ namespace MyVrGame.Puzzle.Tests
 {
     /// <summary>
     /// The three nested lens pieces L, M, S on their own slots (02-gameplay.md §5 parameter table, lamp room v4; user
-    /// 2026-12-12: any order, any facing, 15 cm, preview 30 cm, slide 0.3 s). The three slots share the hole centre, so a
+    /// outside in, any facing, 15 cm, preview 30 cm, slide 0.3 s). The three slots share the hole centre, so a
     /// piece is only ever compared with the slot of its own index.
     /// </summary>
     public sealed class RingStackTests
@@ -82,7 +82,7 @@ namespace MyVrGame.Puzzle.Tests
         public void Proximity_ThreePiecesAtTheHoleCentre_EachOnlyAgainstItsOwnSlot()
         {
             // Every slot is at the same hole centre, so which piece is "near" depends only on the index it is tested
-            // with: piece i is compared with slot i alone (no nearest-free-slot swap), in any order.
+            // with: piece i is compared with slot i alone (no nearest-free-slot swap), in stack order.
             var slotCentres = new[] { Hole, Hole, Hole };
             var pieceCentres = new[] { Hole + Vector3.up * 0.4f, Hole + Vector3.up * 0.05f, Hole + Vector3.down * 0.4f };
             var states = new RingProximity[3];

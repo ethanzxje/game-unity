@@ -130,7 +130,8 @@ namespace MyVrGame.EditorTools.Builders
             InstallLocalSky(scene,moon,gallery?GalleryPreset:SeaPreset,Materials,Values(gallery),log);
         }
 
-        internal static void InstallLocalSky(Scene scene,Light light,string name,string materials,in EnvironmentState state,StringBuilder log)
+        internal static void InstallLocalSky(Scene scene,Light light,string name,string materials,in EnvironmentState state,StringBuilder log,
+            bool refreshReflection=false)
         {
             var p=BuilderUtil.LoadOrCreate<TimeOfDayPreset>(TimeOfDayBuilder.PresetPath(name));
             p.SetValues(state);
@@ -145,6 +146,8 @@ namespace MyVrGame.EditorTools.Builders
                 sky=new Material(template){name="M_"+name+"Sky"};
                 AssetDatabase.CreateAsset(sky,skyPath);
             }
+            if (name==ReferenceCoastBuilder.SeaPreset || name==ReferenceCoastBuilder.GalleryPreset)
+                sky.SetTexture("_CloudMask",ChapterAssetsBuilder.Load<Cubemap>(Sea1SkyBuilder.MaskPath));
             var applier=light.GetComponent<EnvironmentApplier>();
             if(applier==null)applier=light.gameObject.AddComponent<EnvironmentApplier>();
             applier.SetNightSky(null);
@@ -155,7 +158,7 @@ namespace MyVrGame.EditorTools.Builders
             string reflection=SkyBuilder.ReflectionPath(name);
             var cube=AssetDatabase.LoadAssetAtPath<Cubemap>(reflection);
             EnvironmentWriter.WriteRenderSettings(state,sky,light,cube);
-            if(cube==null)cube=SkyBuilder.BakeSkyReflection(scene,reflection);
+            if(cube==null || refreshReflection)cube=SkyBuilder.BakeSkyReflection(scene,reflection);
             p.SetReflection(cube);
             applier.ApplyNow();
             EditorUtility.SetDirty(p);

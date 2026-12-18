@@ -1,10 +1,34 @@
 # Art direction (art bible)
 
-Status: Foundation → world look pass (2026-12-15, user: "make the world look alive"). The world is the **open sea with
-seven lighthouses** of `01-concept.md` (decision log 2026-12-15: this doc follows the lighthouse concept; the karst
-valley of the first draft is dropped). Water rules below stay as built.
+## Sea1 Showcase · 2026-12-16
 
-## Style
+**Approved direction** · Stylized, painterly shapes with physically grounded light, baked bounce, clear water and
+directional reflections. Sea1 is the only playable exterior. This section governs the build wherever the older
+studies below differ. [Original studies A and B, fixed cameras and review evidence](../captures/sea1-showcase/README.md).
+A defines the brushwork. Material response should still make sense as the player leans over the gunwale.
+
+At the seat, keep a lane of light between the fishing hamlet and the striped tower. The nearest timber, ropes
+and wet rock should feel touchable. Read the landing against dark pilings from the water and find the return
+route from the island. The sky can be luminous without washing out the tower or implying a lit beacon.
+Use large quiet colour masses first, broken edges next, and fine grain only within reach. Reserve warm high
+chroma for the keeper's red roof, the tower and small cadmium-yellow flower heads. Use cool mineral shadows,
+foam the colour of warm paper, pale jade over the shelf and a deeper slate blue offshore.
+
+| Pass | Art and implementation criteria |
+|---|---|
+| Light | One matching low sun and sky. Warm key, soft sky fill, baked indirect on both islands, house, tower and piers. Probe the seating and approach heights, bake reflections, keep fixed exposure and a soft highlight shoulder. Preserve contact shadow without blackening the boat interior. Fade distant contrast into the actual sky colour. |
+| Sea | Keep the CPU waves, vertex displacement, oar intersections and timing. Separate broad reflected shore shapes from small sun glints. Vary foam with distance to the edge and wave height. Let the bed show through with faint focused light only in the shallows. Quiet the far detail before it can shimmer. |
+| Stone | One family of split, stratified blocks, strong ledges, occluded joints in vertex colour, world-scale triplanar detail normals. Dark wet stone under a narrow irregular band of wrack or barnacles. LOD0–2 and far silhouettes. |
+| Planting | Wind turns grasses away from exposed edges. Low woody clumps, moss and small drifts of flowers frame the path and leave foot space clear. Instance the blade fans before camera culling. Thin whole tufts with distance and omit grass beyond 25 m. Keep moss, low shrubs and flowers in 8 m cells with independent LOD culling. Depth-writing MSAA coverage, vertex wind, crossed cards at distance. |
+| Craft | Break highlight edges on cottage, sheds, tower, piers, boat, oars and small props. Weather follows the grain. Give end grain, fasteners and fittings a consistent scale at 1 m. Share atlases and LOD groups. Preserve the seats, hand positions, route, colliders and interactive states. |
+| Sky | Paint cloud layers at different scales. Maintain the same sun vector in sky, light and reflection. Blend into the horizontal band without a geometric edge or a second sun. |
+
+Use original work or logged CC0 sources. The **2048 px maximum** supersedes the historic 4K rock exception.
+Use mipmapped ASTC 6×6 for the environment and 4×4 within reach. Review each fixed left/right pair for
+palette, readability, lighting and scale (each ≥8/10). Check motion, horizon stability and comfort on Quest.
+See [09](09-performance.md) for the measurement gates. Unmeasured passes remain **PENDING [Quest]**.
+
+## Original style notes
 
 Slightly stylized, painterly, readable: simplified shapes with soft gradients, not photoreal. An open, calm sea at
 sunset: weathered stone lighthouses on small rocky islets, wooden jetties on piles, low rock outcrops and reefs breaking
@@ -39,7 +63,7 @@ Everything is built to its real size, never scaled to "read better"; readability
 | Palette | water shallow `#71BCAC`, water deep `#266B6D` (one step lighter at the same hue and saturation, user request 2026-12-12; was `#5FB3A1` / `#1F5C5E`), cold sea shadow `#032141` and mist violet `#807CA8` (`03-content.md` §2, before a light is lit), sea stone `#8C8780` (wet base `#4E4B4A`, barnacle line `#B8B2A6`), lichen / moss `#6F8F4F`, weathered wood `#7A5A3C`, lighthouse lamp amber `#F2A541` / lamp yellow `#F4C66B` (accent = interactive light / goal), sky peach `#F6C9A8`, sky lavender `#B9A9D3`. Amber is reserved for lamps and things the player can use. No pure black or white. |
 | Shapes | big readable silhouettes; rocks in layered, fractured blocks (one shared rock language for islet, outcrops and reef — never smooth blobs, never single faceted lumps); props chunky with bevels ≥ 1 cm (no raw boxes or primitives in view); detail at 1 m (boat, oars, puzzle props), simplified at 5 m, silhouette only at 20 m+ |
 | Materials | URP Lit (Simple Lit where enough) and our shaders; roughness 0.5–0.9 for stone and wood, water the only glossy surface outdoors; glass and brass only in the lamp room; no visible texture repeat within 2 m (vary UV offset per board / rock) |
-| Lighting | baked indirect + one realtime sun; light probes for boat, paddle, floating props; **one bake per chapter scene** in that chapter's time-of-day preset — the day advances only at the chapter change behind the 0.5 s fade, so one lightmap set is loaded at a time. Built (2026-12-15, `LightBakeBuilder`, last step of BuildAll): Intro (house shell) and LampRoom (room shell) — Baked Indirect, non-directional, 10 texels/m, ≤ 1024 maps (Intro 2, LampRoom 1), sun (+ lamp-room fill) Mixed, every story-switched light realtime, props and hands on a 1 m probe grid; Sea1 stays realtime sun + sky (open sea, nothing to bounce off). Quest pipeline asset on the Medium tier: MSAA 2x, shadows 25 m × 1 cascade (`RenderQualityBuilder`) |
+| Lighting | Sea1 uses mixed sunlight, baked GI, light probes and baked reflections. Intro retains its Baked Indirect shell. LampRoom uses Sea1's sun, shadows through the openings, a baked gallery reflection and the dynamic story lights. |
 | VFX | soft, small, no full-screen flashes (comfort); water splashes as small particles and ripple decals |
 | UI art | see `06-ui-ux.md` |
 
@@ -52,8 +76,7 @@ with blade motion, and the wet blade sheds a few brief drops after exit. The ori
 
 The chapter's believable wear comes from joined structure: dock braces that meet the piles, restrained tidal rock ledges,
 and table stretchers that actually reach their legs. Chapter 1 gains an offshore masonry terrace without adding a
-playable route. The player's first-person sleeves only draw with tracked, visible hands; the boat's seated body is visual
-and hides when the player steps ashore. The memory's 360° still is an authored night view of the lamp room and the family.
+playable route. The archived panorama shows the family at night. The live memory uses amber light in the same room.
 
 After direct visual review, the Sea1 reflection was revised: one broad sky sample above the horizon transition,
 nonparallel resolved optics anchored to the same water geometry, and narrow patches of wash at the rock contact.
@@ -68,25 +91,27 @@ bedding and cracks, tight photographic grain with geometric relief, and a local 
 yellow lichen dots. Other scenes keep their original prefab finishes.
 
 **LampRoom gallery:** steel and patinated brass no longer mirror the entire room as chrome; a low-resolution static
-room cubemap restores the window/fixture context to the mirror. Thin, view-dependent glass reveals the lamp and
-puts the strongest reflections on the prism edges without an opaque-camera copy. Existing v4 optical, collision
+room cubemap restores the window/fixture context to the mirror. Denser blue-green glass keeps the wick visible
+and limits highlights on overlapping prisms without an opaque-camera copy. The three spare rings share
+that glass, with a blue-green edge and fine surface wear anchored to the object as it turns. Existing v4 optical, collision
 and puzzle poses stay in place. The wall shelf has visible forged supports and the furniture has local foot contacts.
 The flame begins at the wick in the real ignition step; a warm point and prism response are kept local under the
 cool-blue ambient in the room. The final beam still sweeps and the sea underneath the window keeps a separate shaped
 blue body and golden-dawn reflections. The crossing and gallery now share one low, warm yellow sun (12.5° above
-the water, azimuth 22.5° on the reference crossing and 270° in the tower frame). The Intro remains untouched. The incoming shaft
+the water, azimuth 22.5° on the reference crossing and 270° in the tower frame). The Intro desk keeps its own lighting. The incoming shaft
 shares the same sun vector as the real mirror: turn the stand by its rim, land the spot on the wick and keep it there
 for 2 s. Recaptured from the real pose and tested through controller grip; no gameplay rules changed. The existing voice
 recordings were not edited, so one existing hint still says evening. See [golden dawn captures](../captures/sea1-golden-dawn/README.md).
 
-## Chapter 1 — reference fishing coast (current)
+## Chapter 1 — reference fishing coast (earlier layout study)
 
 From the original seated starting bearing, a working pile hamlet with two moored skiffs and an open,
 wind-bent conifer arch frame the left side. A red-cap ivory tower, tiered limestone, keeper's cottage
-and stepped landing frame the right. A red bell-shaped navigation buoy and a distant sail are scenic,
+and stepped landing frame the right. The bell buoy has a broad red iron drum with at least 15 cm
+visible above the local waterline. The buoy and distant sail are scenic,
 not usable items, audible guides, or obstructions. The playable route, dock and controls are unchanged.
 Sea1 uses the original wooden boat and materials, without the prototype painted bow trim or rope.
-Only the foredeck radio is hidden; the existing A-button hints and spatial narration still work.
+The player carries the radio away from the desk. The foredeck stays clear.
 
 The gold-lit clouds and cool shadows show the new morning palette. The sea uses the original golden-dawn
 water optics and unchanged waves and wet blade, with only local shoreline maps and reflections rebaked
@@ -95,16 +120,32 @@ and completing the lens enables the beacon. Ordinary windows and dock markers us
 The tower room looks out on the same silhouette families in its local coordinates; the usual Intro is
 unchanged. See [implementation and validation](../captures/sea1-reference-coast/README.md).
 
-## Current finish: golden light and marine materials
+## Golden light and marine materials study
 
-The reference bay layout stays, but its surface treatment now distinguishes split rock faces,
-wet tidal toes and individually branched conifers. The boat's geometry and plain gunwales are unchanged;
-shore timbers and the boat's original hull have localized matte wood finishes with physically directed
-grain. The visible radio is still absent on the boat and the A-button voice path still works.
+The reference bay keeps its original silhouettes. The keeper's cottage has weathered limewash,
+horizontal siding, a boarded door and staggered red shingles. Grain follows the cut timbers.
+The portable set has a flat brown bakelite top, flax grille, two knobs and an amber tuning scale.
+It faces the player on the Intro desk and the LampRoom repair table. On the
+crossing the source travels on the rig, 28 cm below the eye and 14 cm to the right. A-button
+hints keep the press and release clicks, brief static and spatial voice.
+The lantern hangs clear of the deck from a short post on the starboard rail. Its warm flipbook emits no realtime light.
+Show the hands alone, with matte skin and a rounded, opaque 29 mm cuff at each wrist.
+The right hand arrives first. Fingers close behind the cabinet before the lift. Both hands settle with
+the weight of the set as the left thumb operates the side key. Keep the camera still throughout.
+Keep the lamp prisms translucent even when several edges overlap. The pale blue-green rim
+should stay visible against timber without turning into a white ring against the sky.
 
-The lower dawn is yellow against a pale blue zenith. Reflected sky and direct glint are treated
-separately: broad reflections receive a sunless filtered probe while the real sun still drives
-broken gold glints. Underwater visibility and the geometric waves, shoreline contact and oar behavior
+On the rocks, break blue-grey slate into paler worn edges and iron-stained seams, following the
+[National Park Service slate guide](https://www.nps.gov/orgs/1739/upload/preservation-brief-29-slate-roofs.pdf#page=7).
+Keep the wet foot dark and concentrate lichen in broken patches above it, as in the
+[JNCC spray-zone survey](https://mhc.jncc.gov.uk/biotopes/jnccmncr00000351).
+Use muted ochre on sunlit ledges and grey in shade, following the
+[British Lichen Society's seashore notes](https://britishlichensociety.org.uk/conservation/seashore-habitats).
+Both scenes use the same stone coordinates so the tide line and bedding stay in place.
+
+The sea and gallery share the same golden sun, lavender fill, peach horizon and 53–311 m fog.
+Broad reflections sample a sunless filtered probe. The grazing reflection is capped at 42 %.
+Direct sun still gives a broken trail of gold. Underwater visibility, waves, shoreline contact and oar behavior
 are kept. Only the actual mirror alignment can ignite the wick. See the
 [material studies and comparison notes](../captures/sea1-golden-materials/README.md).
 
@@ -117,10 +158,17 @@ whitewater tied to an advancing/retreating waterline. The flat lagoon geometry, 
 shore and previous Sea1 sky palette are not requirements here. See [optics research](../agent/sea1-pelagic-research.md)
 and [swell and shore research](../agent/sea1-swell-shore-research.md). Existing rowing and headset comfort are requirements.
 
+For the 17 December playtest the surface settles at the rock line. The survey separates solid stone
+from the sand pocket. Both the combined wave sampler and the rendered surface ramp from still water
+at 45 cm to full amplitude at 1.95 m. A broken foam edge stays on the wet stone as a trough passes.
+Keep the moving swash on sand and the original motion around the jetty and buoy.
+
 **Coastal wildlife:** Sea1 shows gulls, agile fork-tailed terns, dark low-flying cormorants and one dolphin
 at a time. Sightings are varied by a visit seed, with some at the start and others only as the boat advances. New
 encounters must begin ahead of the bow and inside the tracked head's useful view, outside the interaction area. Birds
-enter without scaling in midair, and some gulls flare, land on actual two-LOD rock tops, pause, then depart. A dolphin
+enter without scaling in midair. Some gulls flare, land on actual two-LOD rock tops, pause and turn
+away from the boat. They launch at 8 m/s horizontally with an initial 3.4 m/s climb (23°), level
+out by 1.6 s and ease into a shallow descent after 3 s. A dolphin
 can surface far to either side, at most once per eligible part of the route; its two wet contacts use the actual animated
 waterline. The bell and beacon remain clear. No fish schools, collisions, new wildlife sound or forced camera moves.
 Base silhouettes follow the [tern](https://www.allaboutbirds.org/guide/Common_Tern/id) and
@@ -152,10 +200,11 @@ Base silhouettes follow the [tern](https://www.allaboutbirds.org/guide/Common_Te
 | SunsetCool (historical Sea1 look, 2026-12-15) | the Sunset sun (14°, west) a touch paler, shadow side cool | the Sunset sky and HDRI clouds kept; clouds slightly cooler, horizon unchanged | deeper and cooler (`#032141` toward the shadow side), glint path stays warm under the sun | fog 50–300 m in a violet-tinted horizon (`#807CA8` mixed in), so far rocks and lighthouses sit in mist |
 | CoastalDay (archived alternate Sea1 look) | 48° maritime light | blue sky with same-look static reflection | sunny cove with pale sand and jade shallows | fog 47–280 m |
 | Golden dawn (archived simpler-layout coast and LampRoom) | 12.5° warm-yellow sun; warm lit edges and blue ambient shade | pale blue overhead, cream and yellow near the sun; no stars | visible jade shelves and moving swash, aligned gold glint, separately baked harbour and room reflections | Sea1 60–355 m; gallery 76–415 m |
-| Reference golden dawn (current Sea1 and LampRoom) | shared 12.5° warm yellow; pale gold on masonry, blue shadows | dense clouds with golden shoulders and blue-violet breaks | original golden-dawn optics; rebaked shore contacts, genuine swash and one sky lobe | Sea1 70–420 m; gallery 72–438 m |
+| Reference golden dawn (earlier coast study) | shared 12.5° warm yellow; pale gold on masonry, blue shadows | dense clouds with golden shoulders and blue-violet breaks | original golden-dawn optics; rebaked shore contacts, genuine swash and one sky lobe | Sea1 70–420 m; gallery 72–438 m |
 | Coastal sunset / gallery (archived variant) | shared low sun 12.5°; warm direct light, cool shadows | copper glow at the disk, dusty peach near horizon and slate blue above; no stars/moon disk | original waves, visible shallow depth and wash retained; matching offline sky/harbour/window reflections | Sea1 58–330 m; gallery 75–390 m |
 | Moonlit coast / gallery (archived variant) | 20° cool moon: coast azimuth 135°, west gallery window 270° in tower coordinates | slate/violet over water; subtle stars, one moon disk and cooler matching offline reflections | water keeps shore gradient, bed, foam and wave displacement; small amber dock lamps, main beacon off until the puzzle | Sea1 57–290 m, gallery 75–390 m |
-| Warm after lighting (lamp room once lit, and the ending seen through its sea window) | same sun | sky unchanged | `LampRoomLighting` shifts the room fill and the sea from cold to amber (`#F4C66B`, `#B87936`) during the "light comes on" beat | the puzzle lighting beat still only changes the lamp room, not Sea1 |
+| Sea1 and LampRoom (current) | 12.5° golden sun, `#FFD28D` at 1.52 | lavender skylight, peach horizon | matching wide ripples and glint, 42% reflection cap | 53–311 m |
+| Light comes on and ending | same sun | same sky | `LampRoomLighting` warms the interior fill. The sea stays blue, moving halfway from `#1D3C4B` toward `#22404F`. | same fog |
 
 ## Asset specs (Quest 3 — numbers from `09-performance.md`)
 
@@ -166,12 +215,12 @@ Base silhouettes follow the [tern](https://www.allaboutbirds.org/guide/Common_Te
 | Interactive props (gate, wheel, lantern, crate) | 1–3 k | 2 | 512² | ~256 px/m | ASTC |
 | Karst tower / cliff | 2–8 k | 3 + impostor beyond 200 m | 1024² tiling + trim | tiling | ASTC |
 | Lighthouse (beacon, user model `LightHouse_Quest3`) | LOD0 ≤ 35 k (delivered ~33 k), LOD1 ≤ 16 k (~15 k), LOD2 ≤ 8 k (~7.5 k) (+ impostor beyond 200 m, later) | 3 | tiling 1024, rock 2048, 13 materials, PBR URP Lit; one transparent `LH_Glass` (24 tris) | tiling | ASTC; island ~31 × 20 m, ~20.4 m total; GPU ms unmeasured ([Quest] pass) |
-| Lamp Room (own scene `LampRoom`, incl. Fresnel lens) | ≤ 48 k (delivered v3 ~47 k), only the interior on screen | 1 (no LODs) | 12 materials, tiling PBR URP Lit; `LR_Glass` + `LR_LensGlass` (starts opaque, high smoothness) | tiling | ASTC; v3 Ø 4.4 m, lens 2.0 m tall Ø 1.5 m (our `PuzzleLens` replaces it); GPU ms unmeasured ([Quest] pass) |
-| Radio (on the boat) | ~1.2 k (body LOD 860 / 430 / 214) | 3 | `RD_Atlas` 1024 + `RD_Screen` + `RD_LED` | atlas | ASTC; placed unscaled at `Radio_Socket` |
+| Lamp Room (own scene `LampRoom`, incl. Fresnel lens) | ≤ 48 k (delivered v3 ~47 k), only the interior on screen | 1 (no LODs) | 12 materials, tiling PBR URP Lit; `LR_Glass` + `LR_LensGlass` (polished transparent prisms, shared 256² wear mask) | tiling | ASTC; v3 Ø 4.4 m, lens 2.0 m tall Ø 1.5 m (our `PuzzleLens` replaces it); GPU ms unmeasured ([Quest] pass) |
+| Portable radio | 2,216 triangles across cabinet, tuning scale and moving key | 1 | 2 URP Lit materials sharing 512² albedo, normal and metallic/smoothness maps | atlas | ASTC 4×4, trilinear 4× anisotropic, desk and repair table |
 | MusicBox (LampRoom prop) | LOD0 ≤ 10 k, LOD1 ≤ 5 k, LOD2 ≤ 2 k | 3 | `MB_Atlas` 2048 | atlas | ASTC; ~22 cm, `LidOpen` clip |
 | Lighthouse islet base + shore rocks (own, `IslandBase` + `IslandRim`) | LOD0 ≤ 24 k, LOD1 ≤ 8 k | 2 | the lighthouse pack's tiling `LH_Rock` (2048) + one lichen/wet tint by vertex colour | tiling | ASTC |
 | Jetty / home jetty (own) | ≤ 3 k / ≤ 2 k | 2 | `LH_Wood` tiling; the lighthouse jetty's bell is a second mesh in `LH_Iron` (one more draw call, the bell the player steers by) | tiling | ASTC |
-| Sea rock outcrop (own, ×3) + reef + islet rim | outcrop ≤ 12 k, reef ≤ 6 k, rim ≤ 16 k (LOD1 40 %) | 2 | ONE shared 4K atlas `SR_Rock`: sculpted HIGH baked to LOW, photo rock `rock_face_03` + `mossy_rock` (Poly Haven, CC0) box-projected in the bake, pulled to sea-stone grey, wet base / barnacle band by height | baked atlas | ASTC (4K only for this set) |
+| Sea rock outcrop (own, ×3) + reef + islet rim | outcrop ≤ 12 k, reef ≤ 6 k, rim ≤ 16 k (LOD1 40 %) | 2 | one shared ≤2048 atlas `SR_Rock`: sculpted HIGH baked to LOW, photo rock `rock_face_03` + `mossy_rock` (Poly Haven, CC0) box-projected in the bake, pulled to sea-stone grey, wet base / barnacle band by height | baked atlas | mipmapped ASTC 6×6 |
 | Lamp-room furniture (own: stands, lens table) | ≤ 1.5 k each | 1 | `LR_TableWood` / the room's materials | tiling | ASTC |
 | Plants / clutter | ≤ 500 | 1–2 | atlas 1024² | — | ASTC, alpha-tested sparingly |
 
@@ -181,7 +230,7 @@ Decision log 2026-12-11 and 2026-12-12 (`README.md`): the user's models are now 
 
 | Model | Role | Rules |
 |---|---|---|
-| Rowboat | the player's boat, unscaled 3.3 × 1.4 m (decision log 2026-12-12); its two oars `Oar_L`/`Oar_R` are the player's oars, visible and driven by the oar physics, pinned at their oarlocks; the Radio sits at `Radio_Socket`, unscaled | hull physics proxy stays separate from the visual mesh; weathered wood `#7A5A3C` |
+| Rowboat | the player's boat, unscaled 3.3 × 1.4 m (decision log 2026-12-12); its two oars `Oar_L`/`Oar_R` are the player's oars, visible and driven by the oar physics, pinned at their oarlocks; the lamp is the only foredeck prop | hull physics proxy stays separate from the visual mesh; weathered wood `#7A5A3C` |
 | Lighthouse (far) + LampRoom scene (interior, Fresnel lens, MusicBox) | the end-of-chapter beacon, relit at the chapter end; one Lighthouse model reused in every chapter (starting point; a variant per chapter only if the art pass wants it) | tower body limestone-neutral; the lamp glass (amber `#F2A541`) is the **warmest, most saturated point of the view** |
 
 Beacon visibility (acceptance, view V6): the beacon glow uses the fog factor `min(fog, 0.2)` (at most 20 % fog, fixed in

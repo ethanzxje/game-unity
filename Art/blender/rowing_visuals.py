@@ -42,8 +42,7 @@ COLLAR = (
 )
 
 
-def stock_mesh(name, rows, wrap):
-    sides = 32
+def stock_mesh(name, rows, wrap, sides=32):
     vertices, faces = [], []
     for s, wr, th, depth_bias in rows:
         for j in range(sides):
@@ -99,10 +98,8 @@ def hand(side):
     bpy.ops.import_scene.fbx(filepath=str(HANDS / f"Hand_{side}.fbx"),use_image_search=False)
     obj=next(x for x in bpy.data.objects if x.type=="MESH")
     assert obj.matrix_world.translation.length < .0001
-    # Source forearm extends to +Y. Short rounded end at the anatomical wrist.
-    # Do not interpolate the original sleeve atlas across that end: use a separate
-    # matte skin material while retaining the hand skin, bones and poses.
-    cut=-.006
+    # A turned knit cuff closes the hand inside the original 29 mm wrist envelope.
+    cut=-.019
     bm=bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),dist=.000003,
@@ -110,19 +107,30 @@ def hand(side):
     rim=[e for e in bm.edges if e.is_boundary and all(abs(v.co.y-cut)<.00002 for v in e.verts)]
     assert rim, "expected the wrist cut loop"
     vertices={v for edge in rim for v in edge.verts}
-    center=sum((v.co for v in vertices),Vector())/len(vertices)
+    center=Vector((min(v.co[i] for v in vertices)+max(v.co[i] for v in vertices))*.5 for i in range(3))
     deform=bm.verts.layers.deform.active
     assert deform is not None
-    obj.data.materials.append(bpy.data.materials.new("WristEndSkin"))
+    # The source thumb influences the base of the palm. Blend into the hand bone at the rim
+    # so a press cannot pull the rounded wrist end into two lobes.
+    palm=obj.vertex_groups[f"Hand.{side}"].index
+    for v in bm.verts:
+        blend=min(1,max(0,(v.co.y-cut+.025)/.025))
+        if blend==0:
+            continue
+        weights=v[deform]
+        for g,w in list(weights.items()):
+            weights[g]=w*(1-blend)
+        weights[palm]=weights.get(palm,0)+blend
+    assert all(v[deform][palm]>.999 for v in vertices)
+    obj.data.materials.append(bpy.data.materials.new("WristCuff"))
     previous={v:v for v in vertices}
-    for y,ratio in ((cut+.003,.99),(cut+.007,.88),(cut+.010,.60)):
+    for depth,ratio in ((.002,1.10),(.007,1.12),(.012,1.07),(.021,1.05),(.027,.80)):
         ring={}
         for v in vertices:
             point=center+(v.co-center)*ratio
-            point.y=y
+            point.y=cut+depth
             w=bm.verts.new(point)
-            for group,weight in v[deform].items():
-                w[deform][group]=weight
+            w[deform][palm]=1
             ring[v]=w
         for edge in rim:
             v,w=edge.verts
@@ -130,13 +138,8 @@ def hand(side):
             face.material_index=1
             face.smooth=True
         previous=ring
-    tip=bm.verts.new((center.x,cut+.010,center.z))
-    groups={}
-    for v in vertices:
-        for group,weight in v[deform].items():
-            groups[group]=groups.get(group,0)+weight/len(vertices)
-    for group,weight in groups.items():
-        tip[deform][group]=weight
+    tip=bm.verts.new((center.x,cut+.029,center.z))
+    tip[deform][palm]=1
     for edge in rim:
         v,w=edge.verts
         face=bm.faces.new((previous[v],previous[w],tip))
@@ -144,7 +147,13 @@ def hand(side):
         face.smooth=True
     bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
     assert all(not e.is_boundary for e in tip.link_edges)
-    assert max(v.co.y for v in bm.verts)<.00402
+    assert max(v.co.y for v in bm.verts)<.01002
+    # The cuff seam follows the palm bone on both hands.
+    uv=bm.loops.layers.uv.active
+    for face in bm.faces:
+        if face.material_index==1:
+            for loop in face.loops:
+                loop[uv].uv=(0, min(1,max(0,(loop.vert.co.y-cut)/.029)))
     bm.to_mesh(obj.data)
     bm.free()
     poses=[a.name for a in bpy.data.actions]

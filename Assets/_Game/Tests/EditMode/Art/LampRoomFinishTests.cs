@@ -1,6 +1,8 @@
+using System.Linq;
 using NUnit.Framework;
 using MyVrGame.EditorTools.Builders;
 using MyVrGame.Puzzle;
+using MyVrGame.Water;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -19,6 +21,23 @@ namespace MyVrGame.Tests.Art
             try
             {
                 var puzzle=Sea1Builder.InScene<LampPuzzleController>(sc);
+                var cabinet = Sea1Builder.InScene<MyVrGame.Radio.RadioSpeaker>(sc).transform.parent;
+                Assert.AreEqual("PortableRadio", cabinet.name);
+                Vector3 towardStand = Vector3.ProjectOnPlane(LampRoomLayout.Stand - cabinet.position, Vector3.up);
+                Assert.Less(Vector3.Angle(cabinet.forward, towardStand), 30f);
+                var book = Sea1Builder.InScene<LogbookController>(sc).transform;
+                var page = book.GetComponentInChildren<BoxCollider>();
+                var body = cabinet.Find("Cabinet").GetComponent<Renderer>();
+                var bounds = body.localBounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = body.transform.TransformPoint(
+                        (i & 1) == 0 ? bounds.min.x : bounds.max.x, (i & 2) == 0 ? bounds.min.y : bounds.max.y,
+                        (i & 4) == 0 ? bounds.min.z : bounds.max.z);
+                    Assert.Less(book.InverseTransformPoint(corner).z, -.5f * page.size.z, "Cabinet clear of the logbook");
+                }
+                var contact = cabinet.parent.Find("Radio_Body_LOD0");
+                Assert.IsTrue(contact.Find(FurnitureColliders.ChildName).GetComponent<BoxCollider>().isTrigger);
                 Assert.IsNotNull(puzzle);
                 var so=new SerializedObject(puzzle);
                 var flame=so.FindProperty("flame").objectReferenceValue as GameObject;
@@ -30,11 +49,20 @@ namespace MyVrGame.Tests.Art
                 var lens=(Component)so.FindProperty("lensFrame").objectReferenceValue;
                 var glass=LampRoomBuilder.FindDeep(lens.transform,"Lens_Glass").GetComponent<Renderer>();
                 Assert.AreEqual("MyVrGame/LampRoomPrism",glass.sharedMaterial.shader.name);
+                Assert.AreSame(AssetDatabase.LoadAssetAtPath<Material>(Quest3ArtBuilder.LensGlassMaterial), glass.sharedMaterial);
                 Assert.That(glass.sharedMaterial.GetFloat("_CoastalMoon"),Is.EqualTo(0f));
                 Assert.IsNull(Lightmapping.GetLightingDataAssetForScene(sc),"no archived lighting bake must leak into the dawn gallery");
                 var probe=Sea1Builder.InScene<ReflectionProbe>(sc);
                 Assert.IsNotNull(probe);
                 StringAssert.Contains("T_GalleryWorkshopGiltDawn",AssetDatabase.GetAssetPath(probe.customBakedTexture));
+                var strip = new Texture2D(2, 2);
+                try
+                {
+                    string path = AssetDatabase.GetAssetPath(probe.customBakedTexture);
+                    Assert.IsTrue(strip.LoadImage(System.IO.File.ReadAllBytes(path)));
+                    Assert.IsNull(BuilderUtil.CubeFault(strip));
+                }
+                finally { Object.DestroyImmediate(strip); }
 
                 var rings=so.FindProperty("rings");
                 var slots=so.FindProperty("ringSlots");
@@ -43,15 +71,35 @@ namespace MyVrGame.Tests.Art
                 for(int i=0;i<3;i++)
                 {
                     var piece=(Component)rings.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Assert.AreSame(glass.sharedMaterial,piece.GetComponent<Renderer>().sharedMaterial);
                     Assert.That(Vector3.Distance(piece.transform.position,LampRoomLayout.PieceHomes[i]),Is.LessThan(.001f));
                     Assert.IsNotNull(slots.GetArrayElementAtIndex(i).objectReferenceValue);
                 }
                 Transform room=glass.transform;
                 for(;room!=null && room.name!="Present";room=room.parent){}
                 Assert.IsNotNull(room);
-                Assert.IsNotNull(room.Find("Reference coastline through glass/Far arch"));
-                Assert.IsNotNull(room.Find("Reference coastline through glass/Far village"));
+                int swept = 0;
+                foreach (Grabbable prop in room.GetComponentsInChildren<Grabbable>(true))
+                {
+                    var shape = new SerializedObject(prop).FindProperty("sweepBox").objectReferenceValue as BoxCollider;
+                    if (shape == null) continue;
+                    Assert.AreEqual(GrabMode.Free, prop.Mode);
+                    Assert.AreEqual(LayerMask.NameToLayer(FurnitureColliders.HandSurfaceLayer), shape.gameObject.layer);
+                    Assert.IsTrue(shape.isTrigger, "prop boxes must not interfere with hands");
+                    swept++;
+                }
+                Assert.AreEqual(7, swept, "match, matchbox, logbook, oil can and all three pieces");
                 var sun=room.Find("Sun");
+                Assert.AreEqual(LightShadows.Hard,sun.GetComponent<Light>().shadows);
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.On,
+                    LampRoomBuilder.FindDeep(room,"Room_Static").GetComponent<Renderer>().shadowCastingMode);
+                foreach(string pane in new[]{"Window_Glass","Door_Glass"})
+                {
+                    var panel=LampRoomBuilder.FindDeep(room,pane).GetComponent<Renderer>();
+                    Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off,
+                        panel.shadowCastingMode);
+                    Assert.Less(panel.sharedMaterial.GetFloat("_Smoothness"), .8f, "no sharp reflections of the interior fill");
+                }
                 var mirror=room.Find("Mirror");
                 var shaft=room.Find("SunShaft");
                 var patch=room.Find("SunPatchLight");
@@ -62,12 +110,90 @@ namespace MyVrGame.Tests.Art
                 Assert.AreEqual(LampRoomLayout.WallRadius,new Vector2(window.x,window.z).magnitude,.001f);
                 Assert.That(window.y,Is.InRange(1.4f,1.8f),"the real dawn ray crosses at the height of the room glazing");
                 Assert.AreSame(sun,so.FindProperty("sun").objectReferenceValue);
+                Assert.IsFalse(room.Find("ReflectedBeam").gameObject.activeSelf);
+                Assert.AreEqual(.23f, room.Find("ReflectedBeam/Core").GetComponent<Renderer>().sharedMaterial.GetColor("_BaseColor").a, .001f);
                 Assert.That(room.Find("ReflectedBeam/Core").GetComponent<Renderer>().sharedMaterial.name,Is.EqualTo("M_GalleryDawnBounce"));
                 Assert.AreEqual("MyVrGame/GallerySea",room.Find("Sea").GetComponent<Renderer>().sharedMaterial.shader.name);
                 Assert.IsEmpty(room.Find("GalleryFinish").GetComponentsInChildren<Collider>());
                 Assert.AreEqual(10,room.Find("GalleryFinish/Forged shelf brackets").childCount);
             }
             finally {if(!wasLoaded)EditorSceneManager.CloseScene(sc,true);}
+        }
+
+        [Test]
+        public void Gallery_SharesSea1GeometryAndMaterialsInTowerCoordinates()
+        {
+            var sea = SceneManager.GetSceneByPath(Sea1Builder.ScenePath);
+            var room = SceneManager.GetSceneByPath(LampRoomBuilder.ScenePath);
+            bool openSea = !sea.isLoaded, openRoom = !room.isLoaded;
+            try
+            {
+                if (openSea) sea = EditorSceneManager.OpenScene(Sea1Builder.ScenePath, OpenSceneMode.Additive);
+                if (openRoom) room = EditorSceneManager.OpenScene(LampRoomBuilder.ScenePath, OpenSceneMode.Additive);
+                var source = sea.GetRootGameObjects().Single(g => g.name == "World").transform;
+                var present = room.GetRootGameObjects().Single(g => g.name == "Present").transform;
+                var frame = present.Find("Reference coastline through glass");
+                var coast = frame.Find("World");
+                var sky = present.Find("Sun").GetComponent<MyVrGame.Environment.EnvironmentApplier>();
+                Assert.AreSame(frame, new SerializedObject(sky).FindProperty("coastFrame").objectReferenceValue);
+                var tower = source.Find("ReferenceCoast/Ivory lighthouse and keeper cottage");
+                var axis = tower.TransformPoint(new Vector3(.8f,0,1.8f));
+                Assert.That(Vector3.Distance(frame.TransformPoint(axis),Vector3.up*LampRoomBuilder.SeaY), Is.LessThan(.001f));
+                Assert.Less(Quaternion.Angle(Quaternion.Euler(0,-ReferenceCoastBuilder.TowerWorldYaw,0),frame.rotation),.05f);
+                Assert.IsNull(coast.Find("ReferenceCoast/Ivory lighthouse and keeper cottage"));
+                Assert.IsEmpty(coast.GetComponentsInChildren<Collider>(true));
+                var waterClock = frame.GetComponentInChildren<WaterSurfaceApplier>();
+                Assert.IsNotNull(waterClock);
+                var sourceWater = waterClock.GetComponent<WaterSource>();
+                Assert.AreEqual(LampRoomBuilder.SeaY,sourceWater.LevelY,.001f);
+                Assert.IsNull(new SerializedObject(sourceWater).FindProperty("anchor").objectReferenceValue);
+                Assert.IsNull(new SerializedObject(waterClock).FindProperty("surface").objectReferenceValue);
+                var floats = coast.GetComponentsInChildren<MonoBehaviour>(true);
+                CollectionAssert.AreEquivalent(new[]{"ReferenceBuoy","ReferenceSail"},floats.Select(b=>b.name));
+                foreach(var visual in floats)
+                {
+                    Assert.IsInstanceOf<ReferenceCoastFloat>(visual);
+                    var copy = new SerializedObject(visual);
+                    Assert.AreSame(sourceWater,copy.FindProperty("source").objectReferenceValue);
+                    var original = new SerializedObject(source.Find("ReferenceCoast/"+visual.name).GetComponent<ReferenceCoastFloat>());
+                    Assert.Less(Vector3.Distance(frame.TransformDirection(original.FindProperty("drift").vector3Value),
+                        copy.FindProperty("drift").vector3Value),.001f);
+                }
+                Assert.IsEmpty(coast.GetComponentsInChildren<LODGroup>(true));
+
+                foreach (string part in new[]{"Jetty","HomeJetty","HomeHouse","HomeAccess","Reef","SeaRocks_A",
+                    "SeaRocks_B","SeaRocks_C","Fractured shelves","Sea1SandPocket","Wind-pruned pines",
+                    "ReferenceCoast/Conifer headland and open arch","ReferenceCoast/Working fishing hamlet",
+                    "ReferenceCoast/Three coastal horizon layers","ReferenceCoast/ReferenceSail",
+                    "ReferenceCoast/ReferenceBuoy","ReferenceCoast/Keeper headland","ReferenceCoast/Keeper coastal meadow"})
+                    Assert.IsNotNull(coast.Find(part)?.GetComponentInChildren<MeshRenderer>(),part);
+                foreach (var r in coast.GetComponentsInChildren<MeshRenderer>())
+                {
+                    string path = r.name;
+                    for (var p=r.transform.parent; p!=coast; p=p.parent) path=p.name+"/"+path;
+                    var original = source.Find(path).GetComponent<MeshRenderer>();
+                    Assert.AreSame(original.GetComponent<MeshFilter>().sharedMesh,r.GetComponent<MeshFilter>().sharedMesh,path);
+                    CollectionAssert.AreEqual(original.sharedMaterials,r.sharedMaterials,path);
+                    Assert.That(Vector3.Distance(frame.InverseTransformPoint(r.bounds.center),original.bounds.center),
+                        Is.LessThan(.01f),path);
+                    Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off,r.shadowCastingMode,path);
+                    Assert.IsFalse(r.name.EndsWith("_LOD0"),path);
+                }
+                var water = present.Find("Sea").GetComponent<MeshRenderer>().sharedMaterial;
+                var crossing = AssetDatabase.LoadAssetAtPath<Material>(Sea1ShelvesBuilder.ReferenceMaterialPath);
+                foreach (string texture in new[]{"_Bathymetry","_ShowcaseSky","_RippleA"})
+                {
+                    Assert.IsNotNull(water.GetTexture(texture));
+                    Assert.AreSame(crossing.GetTexture(texture),water.GetTexture(texture));
+                }
+                Assert.AreEqual(crossing.GetVector("_BathymetryRect"),water.GetVector("_BathymetryRect"));
+                Assert.AreEqual(crossing.GetVector("_RippleAParams"),water.GetVector("_RippleAParams"));
+            }
+            finally
+            {
+                if(openRoom && room.isLoaded)EditorSceneManager.CloseScene(room,true);
+                if(openSea && sea.isLoaded)EditorSceneManager.CloseScene(sea,true);
+            }
         }
     }
 }

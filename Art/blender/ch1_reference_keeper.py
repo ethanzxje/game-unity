@@ -399,7 +399,7 @@ def tower(s,metal,glass,lod):
     # band edge in both LODs. The custom shaft profile and silhouette stay put.
     historic_cuts=(2.50,5.60,8.00,10.10,12.25,14.50)
     course_counts=(9,7,6,6,6) if not lod else (4,4,3,3,3)
-    old_brick=(.279,.128,.093)
+    old_brick=(.361,.073,.049)
     levels=[]
     for k,nc in enumerate(course_counts):
         lo,hi=(.70+(17.12-.70)*(historic_cuts[i]-2.50)/12.0 for i in (k,k+1))
@@ -417,35 +417,103 @@ def tower(s,metal,glass,lod):
                [(rad-.055,h),(rad,h+gap),(rt,h2-gap),(rt-.055,h2)] for t in (aa,bb)]
             s.add(p,[(0,1,3,2),(2,3,5,4),(4,5,7,6),(6,7,1,0),(0,2,4,6),(1,7,5,3)],tone(plaster,l),.055)
     s.rings((x,y,z),[(2.20,.72),(1.524,17.13)],n,MORTAR)
-    for r,hh,ht in [(2.08,4.03,.14),(1.88,9.34,.13),(1.72,14.10,.12),
+    # Rounded drip courses, broad enough to separate the entrance and gallery from the shaft.
+    porcelain=(.72,.67,.56)
+    verde=(.046,.113,.104)
+    brass=(.46,.243,.074)
+    paint=(.335,.063,.034)
+    for r,hh,ht in [(2.47,.69,.16),(2.26,3.90,.14),(1.79,16.62,.16),
                      (2.18,17.06,.23),(2.71,17.63,.28),(2.77,17.86,.10)]:
-        s.rings((x,y+hh,z),[(r*.92,0),(r,ht*.25),(r,ht),(r*.95,ht+.05)],n,tone(LIMESTONE,.96))
-    # Window shadow boxes and battered bronze casings face toward seat; no physical cutout needed at play distance.
-    for h in (3.22,7.11,11.50,15.31):
+        s.rings((x,y+hh,z),[(r*.92,0),(r,ht*.25),(r,ht),(r*.95,ht+.05)],n,porcelain)
+    # Stone hoods keep the glass in blue-green shade. Group all the inset frames with the existing iron.
+    for h in (3.24,6.93,11.50,15.31):
         r=2.28-h/17.12*.71
-        s.box((x+.16,y+h,z-r-.032),(.68,1.08,.16),tone(LIMESTONE,1.13))
-        metal.box((x+.16,y+h,z-r-.125),(.48,.82,.035),IRON)
-        glass.box((x+.16,y+h+.025,z-r-.147),(.35,.60,.018),GLASS)
-    r=2.31
-    metal.box((x,y+1.27,z-r),(.84,1.89,.13),tone(WOOD,.80))
-    posts=32 if not lod else 18
+        px=x+.10
+        s.box((px,y+h,z-r-.018),(.74,1.18,.22),tone(porcelain,.87))
+        metal.box((px,y+h,z-r-.143),(.53,.94,.058),IRON)
+        glass.box((px,y+h+.02,z-r-.176),(.42,.81,.021),(.066,.14,.162))
+        s.box((px,y+h-.58,z-r-.094),(.91,.131,.397),tone(porcelain,.9))
+        s.box((px,y+h+.56,z-r-.08),(.89,.13,.32),porcelain)
+        if not lod:
+            for dh in (-.185,.135):
+                metal.box((px,y+h+dh,z-r-.20),(.47,.028,.041),verde)
+            metal.box((px,y+h,z-r-.206),(.028,.86,.038),verde)
+            s.box((px,y+h+.62,z-r-.248),(.22,.2,.126),tone(porcelain,1.08))
+    # Glazed entrance over an old green plank door, with a fanlight framed by wedge stones.
+    face=z-2.28
+    for side in (-1,1):
+        s.box((x+side*.59,y+1.335,face),(.224,1.71,.48),tone(LIMESTONE,.78))
+        s.box((x+side*.59,y+2.11,face-.045),(.316,.14,.51),porcelain)
+    metal.box((x,y+1.44,face-.119),(.99,1.78,.116),tone(verde,.56))
+    glass.box((x,y+2.22,face-.192),(.89,.28,.035),(.081,.161,.159))
+    pieces=11 if not lod else 7
+    for i in range(pieces):
+        a=i*pi/pieces
+        b=(i+1)*pi/pieces
+        reach=.74 if i==pieces//2 else .69
+        pts=[(x+r*cos(t),y+2.13+r*.61*sin(t),face+d)
+             for d in (-.271,.22) for t,r in ((a,.476),(a,reach),(b,reach),(b,.476))]
+        s.add(pts,[(0,3,2,1),(4,5,6,7),(0,4,7,3),(1,2,6,5),(0,1,5,4),(3,7,6,2)],porcelain)
+    for j in range(3):
+        h=.24+j*.155
+        s.box((x,y+h*.5,face-.70+.236*j),(1.54-j*.08,h,.395),tone(STONE,1.07))
+        s.box((x,y+h+.04,face-.73+.236*j),(1.59-j*.08,.088,.425),tone(STONE,1.46))
+    if not lod:
+        for i in range(6):
+            metal.box((x+(i-2.5)*.144,y+1.38,face-.188),(.135,1.35,.042),tone(verde,.81+i*.075))
+        for h in (.84,1.79):
+            metal.box((x-.21,y+h,face-.218),(.412,.047,.034),IRON)
+        metal.box((x+.3,y+1.36,face-.24),(.115,.176,.06),brass)
+        for a in (-.84,0,.84):
+            metal.beam((x,y+2.1,face-.225),(x+.455*sin(a),y+2.13+.30*cos(a),face-.225),.041,.035,verde)
+    # The gallery needs brackets. Its dark soffit reads from the crossing as one shadow line.
+    metal.rings((x,y,z),[(2.43,17.54),(2.71,17.62),(2.72,17.7)],n,verde)
+    for j in range(12):
+        a=j*tau/12
+        def point(r,h):
+            return (x+r*cos(a),y+h,z+r*sin(a))
+        s.beam(point(1.58,16.52),point(2.47,17.61),.205,.228,tone(LIMESTONE,.86))
+        if not lod:
+            metal.beam(point(1.94,17.27),point(2.06,17.58),.116,.093,IRON)
+    posts=24 if not lod else 18
     for i in range(posts):
         t=tau*i/posts;nt=tau*(i+1)/posts
-        a=(x+2.57*cos(t),y+18.9,z+2.57*sin(t));b=(x+2.57*cos(nt),y+18.9,z+2.57*sin(nt))
-        metal.beam(a,b,.055,.065,IRON)
-        metal.beam((a[0],y+18.0,a[2]),a,.064,.065,IRON)
-        if not lod:metal.beam((a[0],y+18.41,a[2]),(b[0],y+18.41,b[2]),.034,.038,IRON)
+        a=(x+2.57*cos(t),y+18.96,z+2.57*sin(t));b=(x+2.57*cos(nt),y+18.96,z+2.57*sin(nt))
+        metal.beam(a,b,.078,.085,verde)
+        metal.beam((a[0],y+18.,a[2]),a,.072,.072,IRON)
+        metal.beam((a[0],y+18.43,a[2]),(b[0],y+18.43,b[2]),.044,.05,IRON)
+        if not lod and i%3==0:
+            metal.rings(a,[(.064,-.04),(.081,.023),(.032,.103)],6,brass)
     s.rings((x,y,z),[(1.96,17.95),(1.96,18.08),(1.64,18.38)],n,tone(LIMESTONE,.81))
-    glass.rings((x,y,z),[(1.61,18.26),(1.61,20.01)],12 if not lod else 8,GLASS)
-    p=12 if not lod else 8
+    metal.rings((x,y,z),[(1.73,18.19),(1.76,18.39),(1.70,18.45)],n,verde)
+    # Cool glazing catches the sky. No lamp light or active lens before the signal is earned.
+    p=12
+    glass.rings((x,y,z),[(1.635,18.34),(1.635,19.55),(1.635,20.01)],p,GLASS,
+                layer_colors=[(.065,.128,.151),(.18,.278,.293)])
     for i in range(p):
         t=tau*i/p
-        a=(x+1.67*cos(t),y+18.22,z+1.67*sin(t))
-        metal.beam(a,(a[0],y+20.14,a[2]),.092,.092,IRON)
-    metal.rings((x,y,z),[(1.85,19.98),(1.92,20.09),(1.87,20.22),(1.46,20.76),
-                         (1.04,21.17),(.58,21.44),(.18,21.68),(.06,21.81)],n,ROOF,1,.023,
-                [tone(ROOF,1.13),ROOF,tone(ROOF,.94),tone(ROOF,1.08),ROOF,tone(ROOF,.89),IRON])
-    metal.rings((x,y,z),[(.09,21.70),(.09,22.08),(.048,22.18),(.003,22.26)],10,IRON)
+        a=(x+1.655*cos(t),y+18.22,z+1.655*sin(t))
+        metal.beam(a,(a[0],y+20.14,a[2]),.109,.10,IRON)
+        if not lod:
+            metal.beam((a[0],y+19.56,a[2]),(x+1.656*cos(t+tau/p),y+19.56,z+1.656*sin(t+tau/p)),.055,.05,verde)
+    metal.rings((x,y,z),[(1.84,19.94),(2.02,20.00),(2.04,20.14),(1.85,20.17)],n,verde,
+                layer_colors=[IRON,verde,brass])
+    profile=[(1.96,20.13),(1.92,20.28),(1.72,20.44),(1.51,20.75),(1.08,21.17),(.58,21.44),(.18,21.60)]
+    metal.rings((x,y,z),profile,n,paint,layer_colors=[tone(paint,.72),tone(paint,1.19),paint,tone(paint,1.1),paint,tone(paint,.93)])
+    if not lod:
+        for i in range(12):
+            t=tau*i/12
+            for (r,a),(rr,b) in zip(profile,profile[1:]):
+                metal.beam((x+r*cos(t),y+a+.012,z+r*sin(t)),(x+rr*cos(t),y+b+.012,z+rr*sin(t)),.046,.047,tone(paint,1.35))
+    metal.rings((x,y,z),[(.34,21.52),(.34,21.66),(.19,21.7),(.19,21.89),(.37,21.94),(.13,22.1)],12,verde)
+    metal.rings((x,y,z),[(.07,22.04),(.035,23.05),(.026,23.22)],8,IRON)
+    metal.rings((x,y+22.18,z),[(.075,0),(.161,.083),(.155,.187),(.061,.272)],10,brass)
+    # A small copper weather vane. Thick forged shapes keep the silhouette stable in stereo.
+    metal.beam((x-.92,y+22.76,z),(x+.92,y+22.76,z),.062,.071,verde)
+    for side in (-1,1):
+        metal.beam((x+.95,y+22.76,z),(x+.56,y+22.76+side*.136,z),.071,.069,verde)
+        metal.beam((x-.52,y+22.76,z),(x-.94,y+22.76+side*.126,z),.097,.082,verde)
+    metal.box((x-.79,y+22.76,z),(.194,.212,.071),verde)
 
 def export(group, objects):
     for ob in bpy.context.view_layer.objects: ob.select_set(False)

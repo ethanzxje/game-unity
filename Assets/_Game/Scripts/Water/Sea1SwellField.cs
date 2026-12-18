@@ -75,15 +75,23 @@ namespace MyVrGame.Water
     {
         private readonly IWaveField shortWaves;
         private readonly Sea1SwellField swells;
+        private readonly System.Func<float, float, float> amplitudeAt;
 
-        public Sea1CombinedWaves(IWaveField shortWaves, Sea1SwellField swells)
+        public Sea1CombinedWaves(IWaveField shortWaves, Sea1SwellField swells, System.Func<float, float, float> amplitudeAt)
         {
             this.shortWaves = shortWaves;
             this.swells = swells;
+            this.amplitudeAt = amplitudeAt;
         }
 
         public void Sample(float x, float z, float t, out WaveSample sample)
         {
+            float amplitude = amplitudeAt(x, z);
+            if (amplitude <= 0f)
+            {
+                sample = WaveSample.Calm;
+                return;
+            }
             if (shortWaves != null) shortWaves.Sample(x, z, t, out sample);
             else sample = WaveSample.Calm;
             swells.Sample(new Vector2(x, z), t, out float y, out Vector2 gradient, out float speed);
@@ -94,6 +102,12 @@ namespace MyVrGame.Water
                 sample.Normal = new Vector3(sample.Normal.x * invY - gradient.x, 1f,
                     sample.Normal.z * invY - gradient.y).normalized;
                 sample.OrbitalVelocity.y += speed;
+            }
+            if (amplitude < 1f)
+            {
+                sample.Height *= amplitude;
+                sample.OrbitalVelocity *= amplitude;
+                sample.Normal = new Vector3(sample.Normal.x * amplitude, sample.Normal.y, sample.Normal.z * amplitude).normalized;
             }
         }
     }

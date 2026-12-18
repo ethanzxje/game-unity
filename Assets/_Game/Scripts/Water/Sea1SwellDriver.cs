@@ -12,9 +12,13 @@ namespace MyVrGame.Water
         private static readonly int Boat = Shader.PropertyToID("_Sea1SwellBoat");
         private static readonly int View = Shader.PropertyToID("_Sea1SwellView");
         private static readonly int BoatVelocity = Shader.PropertyToID("_Sea1SwellBoatVelocity");
+        private static readonly int RockAmplitude = Shader.PropertyToID("_Sea1RockAmplitude");
+        private static readonly int ShoreRect = Shader.PropertyToID("_Sea1ShoreRect");
 
         [SerializeField] private Sea1SwellProfile profile;
         [SerializeField] private Transform centre;
+        [SerializeField] private Texture2D rockAmplitude;
+        [SerializeField] private Vector4 shoreRect;
         private Sea1SwellField field;
         private Vector2 lastBoat;
         private bool hasBoat;
@@ -36,6 +40,20 @@ namespace MyVrGame.Water
             profile = value;
             centre = boat;
             field = null;
+        }
+
+        public void SetShore(Texture2D amplitude, float origin, float inverseSize)
+        {
+            rockAmplitude = amplitude;
+            shoreRect = new Vector4(origin, origin, inverseSize, .5f / amplitude.width);
+        }
+
+        public float AmplitudeAt(float x, float z)
+        {
+            if (rockAmplitude == null) return 1f;
+            // GetPixelBilinear centres texel zero at UV 0, the GPU at half a texel.
+            return rockAmplitude.GetPixelBilinear((x - shoreRect.x) * shoreRect.z - shoreRect.w,
+                (z - shoreRect.y) * shoreRect.z - shoreRect.w).r;
         }
 
         public void SetView(Vector3 p)
@@ -61,6 +79,8 @@ namespace MyVrGame.Water
             }
             Shader.SetGlobalVectorArray(TermsA,a);
             Shader.SetGlobalVectorArray(TermsB,b);
+            Shader.SetGlobalTexture(RockAmplitude, rockAmplitude != null ? rockAmplitude : Texture2D.whiteTexture);
+            Shader.SetGlobalVector(ShoreRect, shoreRect);
             Shader.SetGlobalFloat(Active,1f);
             hasBoat = false;
             PushBoat();
@@ -88,6 +108,7 @@ namespace MyVrGame.Water
         private void OnDisable()
         {
             Shader.SetGlobalFloat(Active,0f);
+            Shader.SetGlobalTexture(RockAmplitude, Texture2D.whiteTexture);
             Shader.SetGlobalVector(BoatVelocity,Vector4.zero);
         }
     }

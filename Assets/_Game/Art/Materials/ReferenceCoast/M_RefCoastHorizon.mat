@@ -37,6 +37,9 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Coverage: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
     - _Lamp: 0
     - _Surface: 2
     - _Weather: 0.02

@@ -14,6 +14,7 @@ Material:
   m_ValidKeywords:
   - _COAST_GOLD_OPTICS
   - _COAST_TRANSMISSION
+  - _SEA1_SHOWCASE
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -42,11 +43,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _HomeEnv:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 8900000, guid: a2f554a9733724f19ad7046e154e9b76, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _KeeperEnv:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 8900000, guid: b2befec0e48444507b5529236f598afa, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _RippleA:
@@ -59,6 +60,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _SandFilm:
         m_Texture: {fileID: 2800000, guid: 36aa262d94b2745f8a114515dfc7f3e9, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShowcaseSky:
+        m_Texture: {fileID: 8900000, guid: 3fd8a59240f294de4b2a3a5c8bc4d6df, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -76,5 +81,6 @@ Material:
     - _RippleBParams: {r: 0.729927, g: 0.17435595, b: 48, a: 32}
     - _SandFilmRect: {r: -54.5625, g: -47.4375, b: 0.041666668, a: 3.2}
     - _SandPocket: {r: -42.52882, g: -35.387043, b: 0.70710677, a: 0.70710677}
+    - _ShowcaseReflect: {r: 1, g: 0.55, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

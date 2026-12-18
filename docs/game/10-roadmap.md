@@ -33,6 +33,8 @@ gameplay come later. Skill `game-concept`.
 
 ## Phase 1 — Foundation (world and core feel)
 
+- [ ] [Sea1 Showcase](../captures/sea1-showcase/README.md) · light, water, rocks, planting, models and sky. PENDING [Quest] until every fixed view and rapid head turns pass on the unplugged headset.
+
 Goal: the whole base of the game — the player stands or sits in the real world of the game, it looks like the art
 direction, the core action feels right, and it holds the frame rate. No story or goals yet. Skills `project-setup`,
 `game-design-docs`, `vr-environment`, `level-design`, `vr-locomotion`, `vr-hands`, `audio`, `performance`.

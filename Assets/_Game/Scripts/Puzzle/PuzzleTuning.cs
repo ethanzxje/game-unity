@@ -17,7 +17,7 @@ namespace MyVrGame.Puzzle
         /// 4 = 2026-12-12: the player stands and walks in the widened lamp room: reach is measured from the head, 1.2 m.
         /// 5 = 2026-12-12: 15 cm capture, any facing, 30 cm preview.
         /// 6 = 2026-12-12: the modeler's lamp room v4: three nested lens pieces L/M/S, each fits only its own slot at the
-        /// hole centre (any order); the hole starts at a random yaw (<see cref="lensHoleRandom"/>).
+        /// hole centre (outside in); the hole starts at a random yaw (<see cref="lensHoleRandom"/>).
         /// </summary>
         public const int CurrentVersion = 6;
 

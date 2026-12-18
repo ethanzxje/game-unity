@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using MyVrGame.Environment;
 using MyVrGame.Puzzle;
@@ -19,19 +20,23 @@ namespace MyVrGame.EditorTools.Builders
         public static string Refresh(bool rebakeRoom=false)
         {
             BuilderUtil.RefuseDirtyScenes();
-            Scene scene=SceneManager.GetSceneByPath(LampRoomBuilder.ScenePath);
-            if(!scene.IsValid() || !scene.isLoaded)
-                scene=EditorSceneManager.OpenScene(LampRoomBuilder.ScenePath,OpenSceneMode.Single);
-            foreach(GameObject root in scene.GetRootGameObjects())
+            bool allowAsync = ShaderUtil.allowAsyncCompilation;
+            try
             {
-                if(root.name!="Present") continue;
-                var log=new StringBuilder();
-                Install(scene,root.transform,log,rebakeRoom);
-                if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("LampRoom finish could not save.");
+                if (rebakeRoom) ShaderUtil.allowAsyncCompilation = false;
+                Scene scene = SceneManager.GetSceneByPath(LampRoomBuilder.ScenePath);
+                // The Persistent rig's fader can cover the downward face during an additive bake.
+                if (!scene.isLoaded || (rebakeRoom && SceneManager.sceneCount > 1))
+                    scene = EditorSceneManager.OpenScene(LampRoomBuilder.ScenePath, OpenSceneMode.Single);
+                var present = Array.Find(scene.GetRootGameObjects(), root => root.name == "Present");
+                if (present == null) throw new InvalidOperationException("LampRoom Present root not found.");
+                var log = new StringBuilder();
+                Install(scene, present.transform, log, rebakeRoom);
+                if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("LampRoom finish could not save.");
                 AssetDatabase.SaveAssets();
                 return log.ToString();
             }
-            throw new InvalidOperationException("LampRoom Present root not found.");
+            finally { ShaderUtil.allowAsyncCompilation = allowAsync; }
         }
 
         public static void Install(Scene scene,Transform present,StringBuilder log,bool rebakeRoom=false)
@@ -42,10 +47,8 @@ namespace MyVrGame.EditorTools.Builders
             var additions=new GameObject("GalleryFinish").transform;
             additions.SetParent(present,false);
 
-            ReferenceCoastBuilder.ApplyGallery(scene,present,log);
-            Material glass=Mat("M_GalleryDawnPrisms","MyVrGame/LampRoomPrism");
-            glass.SetFloat("_CoastalMoon",0f);
-            glass.SetColor("_BaseColor",new Color(.64f,.77f,.73f,1f));
+            ReferenceCoastBuilder.ApplyGallery(scene,present,log,rebakeRoom);
+            Material glass=Quest3ArtBuilder.LensGlass();
             Material iron=Mat("M_GalleryForgedIron","Universal Render Pipeline/Lit");
             iron.SetColor("_BaseColor",new Color(.205f,.207f,.183f));
             iron.SetFloat("_Smoothness",.31f);
@@ -54,6 +57,13 @@ namespace MyVrGame.EditorTools.Builders
             int optics=0, finishCount=0;
             foreach(Renderer r in present.GetComponentsInChildren<Renderer>(true))
             {
+                // A 1024 px cascade across the 25 m view cannot resolve the small tabletop hardware reliably.
+                if (r is MeshRenderer && r.shadowCastingMode!=ShadowCastingMode.Off &&
+                    (r.name=="Door_Glass" || r.name=="Window_Glass" || r.bounds.size.sqrMagnitude<.24f*.24f))
+                {
+                    r.shadowCastingMode=ShadowCastingMode.Off;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(r);
+                }
                 var mats=r.sharedMaterials;
                 bool changed=false;
                 for(int i=0;i<mats.Length;i++)
@@ -233,15 +243,22 @@ namespace MyVrGame.EditorTools.Builders
             var plane=present.Find("Sea");
             plane.localScale=new Vector3(128f,1f,128f);
             Material water=Mat("M_GalleryDawnSea","MyVrGame/GallerySea");
-            water.SetColor("_BaseColor",new Color(.072f,.177f,.229f,1f));
+            var crossing=ChapterAssetsBuilder.Load<Material>(Sea1ShelvesBuilder.ReferenceMaterialPath);
+            water.SetTexture("_Bathymetry",crossing.GetTexture("_Bathymetry"));
+            water.SetVector("_BathymetryRect",crossing.GetVector("_BathymetryRect"));
+            water.SetTexture("_RippleA",crossing.GetTexture("_RippleA"));
+            water.SetVector("_RippleAParams",crossing.GetVector("_RippleAParams"));
+            water.SetTexture("_ShowcaseSky",crossing.GetTexture("_ShowcaseSky"));
+            Color offshore=new Color32(29,60,75,255);
+            water.SetColor("_BaseColor",offshore);
             EditorUtility.SetDirty(water);
             plane.GetComponent<MeshRenderer>().sharedMaterial=water;
             var lighting=Sea1Builder.InScene<LampRoomLighting>(present.gameObject.scene);
             var serialized=new SerializedObject(lighting);
             // LampRoomLighting writes this material at runtime. Keep the distant water a body of blue;
             // the new wick adds warmth locally instead of recolouring the whole sea like an orange flat card.
-            serialized.FindProperty("coldSea").colorValue=new Color32(28,62,87,255);
-            serialized.FindProperty("warmSea").colorValue=new Color32(36,69,91,255);
+            serialized.FindProperty("coldSea").colorValue=offshore;
+            serialized.FindProperty("warmSea").colorValue=new Color32(34,64,79,255);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             if(LampRoomBuilder.FindDeep(present,"BeamCone")?.GetComponent<Renderer>() is Renderer outer)
             {
@@ -259,7 +276,11 @@ namespace MyVrGame.EditorTools.Builders
             // Use the same incident ray as the puzzle and the sun disk. Only scene-side light dressing:
             // the mirror, latch radius, dwell and slots are still owned by LampPuzzleController.
             Vector3 mirror = present.Find("Mirror").position;
-            Vector3 toSun = -present.Find("Sun").forward;
+            var sun = present.Find("Sun").GetComponent<Light>();
+            sun.shadows = LightShadows.Hard;
+            sun.shadowBias = .035f;
+            sun.shadowNormalBias = .22f;
+            Vector3 toSun = -sun.transform.forward;
             var shaft = present.Find("SunShaft");
             var horizontal = new Vector2(toSun.x,toSun.z);
             var offset = mirror - present.position;
@@ -270,15 +291,16 @@ namespace MyVrGame.EditorTools.Builders
             float end = (-b + Mathf.Sqrt(b*b + a*(wall*wall-r.sqrMagnitude)))/a;
             const float near = .055f;
             shaft.SetPositionAndRotation(mirror + toSun*((end+near)*.5f),Quaternion.FromToRotation(Vector3.up,toSun));
-            shaft.localScale = new Vector3(.24f,(end-near)*.5f,.24f);
+            shaft.localScale = new Vector3(.31f,(end-near)*.5f,.31f);
             if(present.Find("SunPatchLight")?.GetComponent<Light>() is Light spot)
             {
                 spot.transform.SetPositionAndRotation(mirror + toSun*(end-.045f),Quaternion.LookRotation(-toSun));
-                spot.color=new Color32(255,229,173,255);
-                spot.intensity=1.42f;
+                spot.color=sun.color;
+                spot.spotAngle=21f;
+                spot.intensity=1.12f;
             }
-            TintRay(shaft,"M_GalleryDawnShaft",new Color(1f,.79f,.48f,.18f));
-            TintRay(present.Find("ReflectedBeam/Core"),"M_GalleryDawnBounce",new Color(1f,.83f,.54f,.42f));
+            TintRay(shaft,"M_GalleryDawnShaft",new Color(1f,.81f,.54f,.13f));
+            TintRay(present.Find("ReflectedBeam/Core"),"M_GalleryDawnBounce",new Color(1f,.83f,.54f,.23f));
             TintRay(present.Find("LightSpot"),"M_GalleryDawnSpot",new Color(1f,.88f,.65f,1f));
         }
 
@@ -310,7 +332,7 @@ namespace MyVrGame.EditorTools.Builders
             probe.clearFlags=ReflectionProbeClearFlags.Skybox;
             probe.cullingMask=~0;
             probe.nearClipPlane=.09f;
-            probe.farClipPlane=85f;
+            probe.farClipPlane=ReferenceCoastBuilder.Values(true).FogEnd;
             probe.resolution=128;
             probe.hdr=false;
             probe.boxProjection=true;
@@ -339,8 +361,27 @@ namespace MyVrGame.EditorTools.Builders
                            InEndCard(r.transform,present))
                         {keep.Add(r);r.enabled=false;}
                     }
-                    if (!Lightmapping.BakeReflectionProbe(probe,path))
-                        throw new InvalidOperationException("Unable to bake the static gallery reflection.");
+                    // Unity bakes directly to an importable asset. Keep the previous strip if a cold bake fails.
+                    var previousStrip = File.Exists(path) ? File.ReadAllBytes(path) : null;
+                    var strip = new Texture2D(2, 2);
+                    try
+                    {
+                        if (!Lightmapping.BakeReflectionProbe(probe, path) || !strip.LoadImage(File.ReadAllBytes(path)))
+                            throw new InvalidOperationException("Unable to bake the static gallery reflection.");
+                        string fault = BuilderUtil.CubeFault(strip);
+                        if (fault != null) throw new InvalidOperationException(fault + " Retry with LampRoom already open.");
+                    }
+                    catch
+                    {
+                        if (previousStrip != null)
+                        {
+                            File.WriteAllBytes(path, previousStrip);
+                            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                        }
+                        else AssetDatabase.DeleteAsset(path);
+                        throw;
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(strip); }
                     cube=AssetDatabase.LoadAssetAtPath<Cubemap>(path);
                 }
                 finally

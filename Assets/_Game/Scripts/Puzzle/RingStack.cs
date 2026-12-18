@@ -4,7 +4,7 @@ namespace MyVrGame.Puzzle
 {
     /// <summary>
     /// Capture of the three nested lens pieces L, M and S by their own slots (02-gameplay.md §5, lamp room v4, user
-    /// 2026-12-12: any order, any facing, 15 cm). The three slots share the hole centre, so a piece is only ever tested
+    /// outside in, any facing, 15 cm). The three slots share the hole centre, so a piece is only ever tested
     /// against the slot of its own index: a held piece within the capture radius of its slot leaves the hand, slides in and
     /// locks. A piece's pose and its slot's pose are the same frame (the piece's pivot is the hole centre), so seating
     /// means matching the two poses.

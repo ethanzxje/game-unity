@@ -4,9 +4,7 @@ using UnityEngine;
 namespace MyVrGame.Core.Flow
 {
     /// <summary>
-    /// Shows or hides <c>target</c> by chapter state (e.g. the present lamp room is hidden while the 360° memory overlay
-    /// plays, 15-video-360.md "Present-day geometry around the player is hidden while the video plays"). Listens to
-    /// GameFlow's <c>chapterStateApplied</c>, raised while the screen is black, so the change is never seen (comfort).
+    /// Toggles a visual when GameFlow applies a state, e.g. tracked hands during the desk intro.
     /// </summary>
     public sealed class ChapterStateVisibility : MonoBehaviour
     {

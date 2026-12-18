@@ -90,6 +90,12 @@ namespace MyVrGame.Puzzle
                     Unpin(i);
                     return;
                 }
+                // Both hands can move between physics ticks. A match must see the box at its latest pose.
+                Grabbable other = held[1 - i];
+                if (current.UsesHeldSweep && other != null && other.UsesHeldSweep)
+                {
+                    Physics.SyncTransforms();
+                }
                 current.Follow(pose);
                 if (pinned[i])
                 {
@@ -99,7 +105,17 @@ namespace MyVrGame.Puzzle
                 SetHover(i, null);
                 return;
             }
-            SetHover(i, state.Tracked ? Nearest(palm, null) : null);
+            Grabbable candidate = state.Tracked ? Nearest(palm, null) : null;
+            SetHover(i, candidate);
+            if (candidate != null && candidate.HeldAtRim)
+            {
+                pinned[i] = true;
+                lastGateway.SetVisualAttach(hand, candidate.transform.TransformPoint(candidate.RimContactLocal(palm)));
+            }
+            else
+            {
+                Unpin(i);
+            }
             if (gripDown[i] && !gripWas)
             {
                 TryGrab(hand, GrabButton.Grip, pose, palm);
@@ -181,6 +197,7 @@ namespace MyVrGame.Puzzle
             }
             held[(int)hand] = pick;
             pick.BeginGrab(hand, pose);
+            Unpin((int)hand);
             if (pick.HeldAtRim && lastGateway != null)
             {
                 rimContact[(int)hand] = pick.RimContactLocal(palm);

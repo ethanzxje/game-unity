@@ -28,7 +28,7 @@ namespace MyVrGame.Shore
         [SerializeField] private BoolEventChannel onFootChanged;
         [Tooltip("Raised when a step becomes possible (true) or stops being possible (false): the radio leaves A to the step.")]
         [SerializeField] private BoolEventChannel stepOffered;
-        [Tooltip("GameFlow's chapter state, raised while the screen is black: walking is frozen where the room is hidden (memory overlay).")]
+        [Tooltip("GameFlow freezes walking during the desk intro and music box memory.")]
         [SerializeField] private IntEventChannel chapterStateApplied;
         [Tooltip("Eye height above the feet on foot (m, 07-comfort.md).")]
         [SerializeField] private float standingEyeHeight = 1.6f;

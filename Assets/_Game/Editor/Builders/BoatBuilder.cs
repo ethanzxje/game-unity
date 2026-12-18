@@ -538,8 +538,8 @@ namespace MyVrGame.EditorTools.Builders
             bumperSo.FindProperty("obstacles").intValue = (1 << 0) | (1 << LayerMask.NameToLayer(PropsLayer));
             bumperSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // The user's boat model (Rowboat_Visual: RowBoatEdit1 unscaled, keel DesignDraft under the origin, radio
-            // on the foredeck), nested so a rebuilt art prefab updates the boat. Visual only: the hull proxy above
+            // The user's boat model (Rowboat_Visual: RowBoatEdit1 unscaled, keel DesignDraft under the origin),
+            // nested so a rebuilt art prefab updates the boat. Visual only: the hull proxy above
             // stays the collider and the buoyancy shape.
             var visualGo = (GameObject)PrefabUtility.InstantiatePrefab(boatArt);
             visualGo.name = "Visual";
@@ -609,6 +609,7 @@ namespace MyVrGame.EditorTools.Builders
             }
 
             PlayerRowingVisualBuilder.InstallOars(root.transform,left,right,log);
+            BowLanternBuilder.Install(boatGo.transform);
 
             BuilderUtil.EnsureFolder(SceneBuilder.CodeRoot + "/Prefabs");
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, PrefabPath, InteractionMode.AutomatedAction);

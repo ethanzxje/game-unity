@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using MyVrGame.EditorTools.Builders;
 using NUnit.Framework;
 using UnityEditor;
@@ -9,7 +10,7 @@ namespace MyVrGame.Art.Tests
     /// <summary>
     /// The art prefabs built from the modeler's Quest 3 packages (Quest3ArtBuilder): paths other code depends on, the
     /// boat visual (RowBoatEdit1 unscaled, its two oars in the oar frame), an unscaled radio, the lamp room anchors and
-    /// the import settings that matter on Quest (opaque lens glass, ASTC on Android).
+    /// the import settings that matter on Quest (polished prisms, ASTC on Android).
     /// </summary>
     public sealed class Quest3ArtPrefabTests
     {
@@ -194,25 +195,13 @@ namespace MyVrGame.Art.Tests
         }
 
         [Test]
-        public void RowboatVisual_RadioIsUnscaledAndBoatHasNoColliders()
+        public void RowboatVisual_HasNoMountedRadioOrEnabledColliders()
         {
             GameObject root = Open(RowboatVisual);
-            Transform radio = Find(root, "Radio");
-            Assert.IsNotNull(radio, "Radio.prefab instance missing");
-            Vector3 s = radio.lossyScale;
-            Assert.AreEqual(1f, s.x, 1e-4f);
-            Assert.AreEqual(1f, s.y, 1e-4f);
-            Assert.AreEqual(1f, s.z, 1e-4f);
+            Assert.IsNull(Find(root, "Radio_Mount"));
+            Assert.IsNull(Find(root, "Radio"));
             foreach (Collider c in root.GetComponentsInChildren<Collider>(true))
-            {
-                Assert.IsFalse(c.enabled, $"{c.name}: an enabled collider would join the boat's physics body");
-            }
-            // RowBoatEdit1 has no radio socket: the radio stands on the foredeck, inside the gunwales, above the water.
-            Transform mount = Find(root, "Radio_Mount");
-            Assert.IsNotNull(mount, "Radio_Mount missing");
-            Assert.Less(Mathf.Abs(mount.position.x), 0.45f, "radio inside the gunwales");
-            Assert.Greater(mount.position.y, 0.3f, "radio on the foredeck, not on the floor boards");
-            Assert.Greater(mount.position.z, 0.8f, "radio ahead of the rower");
+                Assert.IsFalse(c.enabled, $"{c.name} would join the boat's physics body");
         }
 
         [Test]
@@ -405,21 +394,28 @@ namespace MyVrGame.Art.Tests
         // World look pass 2026-12-15, plan B2 "signs of life" (Art/blender/jetty_dressing.py): crates, a lobster pot, a
         // rope coil and a float on each jetty, about 2 m or more from the tip where the boat docks, within 1 k triangles a
         // mesh, on the existing pack materials (no new texture).
-        // World look pass 2026-12-15, C (art review S1: the radio did not read from the bow): its LCD glows amber and its
-        // LED lights, so it reads at ~1.5 m from the seat.
         [Test]
-        public void Radio_ScreenGlowsAmber_LedLit()
+        public void Radio_PortableSetHasIlluminatedDialMovingKeyAndOriginalContactVolume()
         {
-            var screen = AssetDatabase.LoadAssetAtPath<Material>(Quest3ArtBuilder.MaterialsRoot + "/Radio/RD_Screen.mat");
-            var led = AssetDatabase.LoadAssetAtPath<Material>(Quest3ArtBuilder.MaterialsRoot + "/Radio/RD_LED.mat");
-            Assert.IsNotNull(screen);
-            Assert.IsNotNull(led);
-            Assert.IsTrue(screen.IsKeywordEnabled("_EMISSION"), "screen emission");
-            Color e = screen.GetColor("_EmissionColor");
-            Assert.Greater(e.r, e.b * 2f, "amber, not white or blue");
-            Assert.Greater(e.maxColorComponent, 0.5f);
-            Assert.IsTrue(led.IsKeywordEnabled("_EMISSION"), "LED emission");
-            Assert.Greater(led.GetColor("_EmissionColor").maxColorComponent, 1f);
+            GameObject root = Open(Radio);
+            var body = Find(root, "Cabinet").GetComponent<MeshRenderer>();
+            var dial = Find(root, "TuningScale").GetComponent<MeshRenderer>();
+            var button = Find(root, "PTT");
+            var parts = root.GetComponentsInChildren<MeshFilter>(true);
+            Assert.AreEqual(3, parts.Length, "detail shares the existing cabinet, dial and key");
+            Assert.LessOrEqual(parts.Sum(p => (int)p.sharedMesh.GetIndexCount(0) / 3), 3000);
+            Assert.AreEqual("PortableRadio.fbx", System.IO.Path.GetFileName(
+                AssetDatabase.GetAssetPath(body.GetComponent<MeshFilter>().sharedMesh)));
+            Assert.That(body.bounds.size.x, Is.InRange(.18f, .20f));
+            Assert.That(body.bounds.size.y, Is.InRange(.115f, .118f), "flat cabinet top with no handle or brackets");
+            Assert.AreEqual(0f, body.bounds.min.y, .001f);
+            Assert.Greater(dial.bounds.center.z, .026f, "dial faces the player");
+            Assert.IsTrue(dial.sharedMaterial.IsKeywordEnabled("_EMISSION"));
+            Assert.AreEqual(.094f, button.position.x, .001f, "left thumb reaches the raised button");
+            Assert.AreEqual(.080f, button.position.y, .001f);
+            var box = root.GetComponentsInChildren<BoxCollider>(true).Single();
+            Assert.AreEqual(new Vector3(.064f, .0306f, .177f), box.size);
+            Assert.Less(Vector3.Distance(new Vector3(0, .0885f, .0008f), box.transform.TransformPoint(box.center)), .00001f);
         }
 
         // World look pass 2026-12-15 (art review Intro_Crack: stiff folded curtain): the house uses a copy of its mesh in
@@ -580,7 +576,7 @@ namespace MyVrGame.Art.Tests
                     {
                         continue;
                     }
-                    CollectionAssert.AreEqual(System.IO.File.ReadAllBytes(file), System.IO.File.ReadAllBytes(inAssets),
+                    Assert.IsTrue(System.IO.File.ReadAllBytes(file).SequenceEqual(System.IO.File.ReadAllBytes(inAssets)),
                         $"{pack}/{System.IO.Path.GetFileName(file)}: run the scene builder (Quest3ArtBuilder.ImportOwnArt)");
                     checkedFiles++;
                 }
@@ -713,19 +709,29 @@ namespace MyVrGame.Art.Tests
         }
 
         [Test]
-        public void LensGlassMaterial_IsOpaque()
+        public void LensGlassMaterial_HasFilteredWearAndPolishedPrisms()
         {
             var mat = AssetDatabase.LoadAssetAtPath<Material>(LensGlass);
             Assert.IsNotNull(mat);
-            Assert.AreEqual(0f, mat.GetFloat("_Surface"));
-            Assert.IsFalse(mat.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT"));
-            Assert.Less(mat.renderQueue, (int)UnityEngine.Rendering.RenderQueue.AlphaTest);
-            Assert.GreaterOrEqual(mat.GetFloat("_Smoothness"), 0.9f);
+            Assert.AreEqual("MyVrGame/LampRoomPrism", mat.shader.name);
+            Assert.GreaterOrEqual(mat.renderQueue, (int)UnityEngine.Rendering.RenderQueue.AlphaTest);
+            Assert.GreaterOrEqual(mat.GetFloat("_Smoothness"), .98f);
+            Assert.That(mat.GetColor("_BaseColor").a, Is.InRange(.80f, .88f));
+            Assert.Less(mat.GetColor("_BaseColor").grayscale, .6f);
+            var tint = mat.GetColor("_BaseColor");
+            Assert.Greater(tint.g, tint.r);
+            Assert.Greater(tint.b, tint.r);
+            var mask = (Texture2D)mat.GetTexture("_Wear");
+            Assert.IsNotNull(mask);
+            Assert.AreEqual(TextureFormat.R8, mask.format);
+            Assert.Greater(mask.mipmapCount, 1);
+            var pixels = mask.GetPixels32();
+            int marks = System.Array.FindAll(pixels, p => p.r > 40).Length;
+            Assert.That(marks, Is.InRange(pixels.Length / 250, pixels.Length / 8));
         }
 
         // World look pass 2026-12-15 (04-art-direction.md palette; art-reviewer L1: the lens read as mint plastic): the
         // opaque lens glass is a dark, grey-green base with a strong metallic reflection, never a pale saturated mint.
-        [TestCase("Assets/_Game/Art/Materials/Quest3/LampRoom/LR_LensGlass.mat")]
         [TestCase("Assets/_Game/Art/Materials/Quest3/FresnelLens/FL_Glass.mat")]
         public void LensGlass_IsDarkGreyGreen_Reflective(string path)
         {
@@ -751,10 +757,11 @@ namespace MyVrGame.Art.Tests
                 TextureImporterPlatformSettings a = ti.GetPlatformTextureSettings("Android");
                 bool normal = path.EndsWith("_Normal.png");
                 Assert.IsTrue(a.overridden, path);
-                Assert.AreEqual(normal ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6, a.format, path);
+                bool closeUp = path.Contains("/RowBoatEdit1/") || path.Contains("/Hands/") || path.Contains("/PortableRadio/");
+                Assert.IsTrue(ti.mipmapEnabled, path);
+                Assert.AreEqual(normal || closeUp ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6, a.format, path);
                 Assert.AreEqual(normal ? TextureImporterType.NormalMap : TextureImporterType.Default, ti.textureType, path);
-                // SR_Rock: the level's one shared sea-stone atlas may be 4K (user 2026-12-15, 750 k tris level budget).
-                Assert.LessOrEqual(a.maxTextureSize, path.Contains("/SR_Rock_") ? 4096 : 2048, path);
+                Assert.LessOrEqual(a.maxTextureSize, 2048, path);
                 count++;
             }
             // 66 (RowBoat, Radio, LightHouse, LampRoom, MusicBox; lamp room v3: LR_Cloth out, LR_TableWood in, still 9 sets) + WoodHouse 42 + Ship1 30 + FloorCrack 3 (FC_RawWood;
@@ -762,7 +769,8 @@ namespace MyVrGame.Art.Tests
             // Matchstick 6, Matchbox 3, Mirror 12, Rock1 3, RowBoatEdit1 12) + own RepairTable 3 (RT_Wood, baked by
             // Art/blender/repair_table.py, 2026-12-12) + own SeaRocks 3 (SR_Rock, baked by Art/blender/sea_rocks.py v2,
             // world look pass 2026-12-15).
-            Assert.AreEqual(192, count, "Albedo + Normal + MetallicSmoothness per material set");
+            // Plus three original maps for the portable radio.
+            Assert.AreEqual(195, count, "Albedo + Normal + MetallicSmoothness per material set");
         }
 
         [Test]
@@ -849,10 +857,11 @@ namespace MyVrGame.Art.Tests
         }
 
         [Test]
-        public void PlayerPov_HasExactlyTwoWristOnlyHandVisualsAndNoBody()
+        public void PlayerPov_TwoArticulatedHandsWithOpaqueCuffsAndNoArms()
         {
             GameObject rig = Open("Assets/_Game/Prefabs/XRRig.prefab");
-            Assert.IsNull(rig.GetComponent<MyVrGame.Controls.FirstPersonSleeves>());
+            Assert.IsNull(rig.transform.Find("Forearm_L"));
+            Assert.IsNull(rig.transform.Find("Forearm_R"));
             Assert.IsNotNull(rig.GetComponent<MyVrGame.Controls.PlayerWristHands>());
             int replacements = 0;
             foreach (Transform node in rig.GetComponentsInChildren<Transform>(true))
@@ -862,10 +871,26 @@ namespace MyVrGame.Art.Tests
                 var skin = node.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 Assert.IsNotNull(skin);
                 Assert.That(skin.bones.Length,Is.GreaterThanOrEqualTo(17),"complete articulated fingers");
+                Assert.AreEqual("MyVrGame/WristFade", skin.sharedMaterials[1].shader.name);
+                var cuff = skin.sharedMaterials[1];
+                Assert.AreEqual("Opaque", cuff.GetTag("RenderType", false));
+                Assert.Less(cuff.renderQueue, 2440, "draw before the boat's depth mask");
+                string shader = System.IO.File.ReadAllText(AssetDatabase.GetAssetPath(cuff.shader));
+                StringAssert.DoesNotContain("AlphaToMask", shader);
+                StringAssert.DoesNotContain("clip(", shader);
                 var baked = new Mesh();
                 try
                 {
                     skin.BakeMesh(baked);
+                    var uv = baked.uv;
+                    float min = 1f, max = 0f;
+                    foreach (int i in baked.GetIndices(1))
+                    {
+                        min = Mathf.Min(min, uv[i].y);
+                        max = Mathf.Max(max, uv[i].y);
+                    }
+                    Assert.Less(min, .01f);
+                    Assert.Greater(max, .99f);
                     float behindWrist = 1f;
                     foreach (Vector3 vertex in baked.vertices)
                     {
@@ -882,6 +907,44 @@ namespace MyVrGame.Art.Tests
             Assert.AreEqual(2,replacements);
             GameObject boat = Open(BoatBuilder.PrefabPath);
             Assert.IsNull(boat.GetComponentInChildren<MyVrGame.Boat.BoatSeat>().transform.Find("BoatPovLegs"));
+        }
+
+        [Test]
+        public void BowLantern_ClearsSightLineAndBothOarsAtFullStroke()
+        {
+            GameObject rig = Open(BoatBuilder.PrefabPath);
+            var post = rig.transform.Find("Boat/LanternPost");
+            Assert.IsNotNull(post);
+            Assert.IsEmpty(post.GetComponentsInChildren<Light>(true));
+            Assert.IsEmpty(post.GetComponentsInChildren<Collider>(true));
+            Assert.IsEmpty(post.GetComponentsInChildren<Rigidbody>(true));
+            var flame = post.GetComponentsInChildren<Renderer>().Single(r => r.name == "LN_Flame_Mesh");
+            Assert.AreEqual("MyVrGame/LanternFlame", flame.sharedMaterial.shader.name);
+            Assert.AreEqual(.03f, flame.GetComponent<MeshFilter>().sharedMesh.bounds.size.z, .001f);
+            Assert.AreEqual(60f, post.Find("Bail/OilLantern").localEulerAngles.y, .01f);
+            Assert.AreEqual(128, flame.sharedMaterial.GetTexture("_BaseMap").width);
+            var bounds = new Bounds(post.position, Vector3.zero);
+            foreach (Renderer r in post.GetComponentsInChildren<Renderer>(true)) bounds.Encapsulate(r.bounds);
+            Assert.Greater(bounds.min.y, .56f, "clear the .54 m bow deck even during sway");
+            bounds.Expand(.04f); // 20 mm swing of the 217 mm lamp at 5 degrees.
+            Assert.Less(bounds.max.y, rig.GetComponentInChildren<MyVrGame.Boat.BoatSeat>().EyeHeightAboveWater);
+            var tuning = AssetDatabase.LoadAssetAtPath<MyVrGame.Rowing.OarTuning>(BoatBuilder.OarTuningPath);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var oar = tuning.Geometry(side);
+                float closest = float.MaxValue;
+                for (int i = 0; i <= 60; ++i)
+                for (int j = 0; j <= 24; ++j)
+                {
+                    Vector3 shaft = MyVrGame.Rowing.OarMath.Rotation(side,
+                        Mathf.Lerp(oar.SweepMin, oar.SweepMax, i / 60f),
+                        Mathf.Lerp(oar.LiftMin, oar.LiftMax, j / 24f)) * Vector3.up;
+                    for (float t = -oar.Outboard; t <= oar.Inboard + .08f; t += .02f)
+                        closest = Mathf.Min(closest, bounds.SqrDistance(oar.Pin + shaft * t));
+                }
+                // Include the full blade half-width and the spatial gap between samples.
+                Assert.Greater(Mathf.Sqrt(closest), .5f * oar.BladeWidth + .08f);
+            }
         }
 
         [Test]

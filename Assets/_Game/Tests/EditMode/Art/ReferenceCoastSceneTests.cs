@@ -16,7 +16,94 @@ namespace MyVrGame.Tests.Art
     public sealed class ReferenceCoastSceneTests
     {
         [Test]
-        public void TheScenicCoastKeepsTheOriginalBoatAndPlayableLane_AndHintsHaveNoVisibleRadio()
+        public void RadioSpeaker_IsOnTheRigAndFallsBackAfterLeavingTheRoom()
+        {
+            string path = SceneBuilder.ScenesDir + "/" + SceneBuilder.PersistentScene + ".unity";
+            Scene scene = SceneManager.GetSceneByPath(path);
+            bool loaded = scene.isLoaded;
+            if (!loaded) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            var anchor = ScriptableObject.CreateInstance<RadioSpeakerAnchor>();
+            var table = new GameObject("Desk speaker");
+            try
+            {
+                var carried = Sea1Builder.InScene<RadioSpeaker>(scene);
+                var rig = Sea1Builder.InScene<RigFollower>(scene);
+                Assert.AreSame(rig.transform, carried.transform.parent);
+                var wiring = new SerializedObject(carried);
+                var head = (Transform)wiring.FindProperty("head").objectReferenceValue;
+                Assert.AreEqual("CenterEyeAnchor", head.name);
+                Assert.IsTrue(head.IsChildOf(rig.transform));
+                Assert.AreSame(new SerializedObject(Sea1Builder.InScene<FatherRadio>(scene))
+                    .FindProperty("speakerAnchor").objectReferenceValue, wiring.FindProperty("anchor").objectReferenceValue);
+                Assert.IsEmpty(carried.GetComponentsInChildren<Renderer>(true));
+                Assert.AreEqual(1f, carried.Source.spatialBlend);
+                Assert.AreEqual(AudioMixBuilder.Voice, carried.Source.outputAudioMixerGroup.name);
+                var desk = table.AddComponent<RadioSpeaker>();
+                anchor.Set(desk);
+                anchor.Set(carried);
+                Assert.AreSame(desk, anchor.Speaker);
+                anchor.Clear(desk);
+                Assert.AreSame(carried, anchor.Speaker);
+                anchor.Clear(carried);
+                Assert.IsNull(anchor.Speaker);
+            }
+            finally
+            {
+                Object.DestroyImmediate(table);
+                Object.DestroyImmediate(anchor);
+                if (!loaded) EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void BellBuoy_EachVisibleTierHasAnOutwardFacingDrumAboveWater()
+        {
+            var scene = SceneManager.GetSceneByPath(Sea1Builder.ScenePath);
+            bool loaded = scene.isLoaded;
+            if (!loaded) scene = EditorSceneManager.OpenScene(Sea1Builder.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                var buoy = scene.GetRootGameObjects().Single(g => g.name == "World")
+                    .transform.Find("ReferenceCoast/ReferenceBuoy");
+                var height = new SerializedObject(buoy.GetComponent<ReferenceCoastFloat>()).FindProperty("height").floatValue;
+                var group = buoy.GetComponent<LODGroup>();
+                if (group != null) Assert.Greater(group.lodCount, 0);
+                if (group == null) Check(buoy.GetComponentsInChildren<Renderer>(true));
+                else foreach (var tier in group.GetLODs()) Check(tier.renderers);
+
+                void Check(Renderer[] tier)
+                {
+                    int sides = 0;
+                    foreach (var r in tier)
+                    {
+                        if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                        Assert.AreEqual("M_RefCoastMarineIron", r.sharedMaterial.name, "floating buoy uses iron");
+                        var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+                        var vertices = mesh.vertices;
+                        var indices = mesh.triangles;
+                        var toBuoy = buoy.worldToLocalMatrix * r.localToWorldMatrix;
+                        for (int i = 0; i < indices.Length; i += 3)
+                        {
+                            var a = toBuoy.MultiplyPoint3x4(vertices[indices[i]]);
+                            var b = toBuoy.MultiplyPoint3x4(vertices[indices[i + 1]]);
+                            var c = toBuoy.MultiplyPoint3x4(vertices[indices[i + 2]]);
+                            var centre = (a + b + c) / 3f;
+                            var radial = new Vector3(centre.x, 0f, centre.z);
+                            if (radial.magnitude < .55f || centre.y > .34f || centre.y + height < .15f) continue;
+                            var normal = Vector3.Cross(b - a, c - a).normalized;
+                            if (Mathf.Abs(normal.y) > .5f) continue;
+                            Assert.Greater(Vector3.Dot(normal, radial), 0f, "outside of the drum was backface culled");
+                            sides++;
+                        }
+                    }
+                    Assert.GreaterOrEqual(sides, 12, "need an enabled base with at least 15 cm of freeboard");
+                }
+            }
+            finally { if (!loaded) EditorSceneManager.CloseScene(scene, true); }
+        }
+
+        [Test]
+        public void TheScenicCoastKeepsTheOriginalBoatAndPlayableLane_NoRadioOnDeck()
         {
             Scene sc=SceneManager.GetSceneByPath(Sea1Builder.ScenePath);
             bool already=sc.isLoaded;
@@ -37,7 +124,8 @@ namespace MyVrGame.Tests.Art
                     {
                         if(m==null)continue;
                         Assert.IsFalse(m.name.StartsWith("M_GiltWood_Dock_"),"no additional grain projection on the playable dock");
-                        if(!m.name.StartsWith("M_GiltMatteDock_"))continue;
+                        // Sea1ModelFinishBuilder swaps in a calmer-grain copy of the same plank atlas (same UVs, matte).
+                        if(!m.name.StartsWith("M_GiltMatteDock_") && !m.name.StartsWith(Sea1ModelFinishBuilder.Prefix+"M_GiltMatteDock_"))continue;
                         Assert.IsNotNull(m.GetTexture("_BaseMap"),"retain authored plank atlas");
                         Assert.LessOrEqual(m.GetFloat("_Smoothness"),.60f);
                         dockWood++;
@@ -50,19 +138,10 @@ namespace MyVrGame.Tests.Art
                 Assert.That(Vector3.Distance(seat.SeatLocalOffset,new Vector3(0f,.331f,-.316f)),Is.LessThan(.0001f));
                 var vis=boat.transform.Find("Visual");
                 Assert.IsNull(vis.Find("Reference bow trim"),"old boat must have no painted rail, rope or iron trim addition");
-                var mountedRadio=vis.Find("Radio_Mount");
-                Assert.IsNotNull(mountedRadio,"do not remove the legacy radio from the shared model");
-                Assert.IsFalse(mountedRadio.gameObject.activeInHierarchy);
-                foreach(var part in mountedRadio.GetComponentsInChildren<Renderer>(true))
-                    Assert.IsFalse(part.enabled||part.gameObject.activeInHierarchy,"no visible radio, screen or outline");
-                foreach(var part in mountedRadio.GetComponentsInChildren<Collider>(true))
-                    Assert.IsFalse(part.enabled||part.gameObject.activeInHierarchy,"no invisible radio blocker");
-                var hint=boat.transform.Find("Sea1 Hint Audio").GetComponent<RadioSpeaker>();
-                Assert.IsTrue(hint.isActiveAndEnabled);
-                Assert.IsNotNull(hint.Source);
-                Assert.That(hint.Source.spatialBlend,Is.EqualTo(1f));
-                Assert.IsEmpty(hint.GetComponentsInChildren<Renderer>(true));
-                Assert.IsEmpty(hint.GetComponentsInChildren<Collider>(true));
+                Assert.IsNull(vis.Find("Radio_Mount"));
+                Assert.IsEmpty(boat.GetComponentsInChildren<RadioSpeaker>(true));
+                Assert.IsFalse(boat.GetComponentsInChildren<Renderer>(true).Any(r =>
+                    r.name.Contains("Radio") || r.name == "Cabinet" || r.name == "TuningScale"));
 
                 var hull=LampRoomBuilder.FindDeep(vis,"RB2_Boat");
                 var stockPrefab=AssetDatabase.LoadAssetAtPath<GameObject>(ArtImportBuilder.RowboatVisualPrefab);
@@ -89,7 +168,15 @@ namespace MyVrGame.Tests.Art
                             var map=m.GetTexture(property);
                             Assert.IsNotNull(map);
                             string path=AssetDatabase.GetAssetPath(map);
-                            string historic="Art/textures/RowBoatEdit1/original/"+Path.GetFileName(path);
+                            string name = Path.GetFileName(path);
+                            bool timber = name == "RB2_Wood_Albedo.png" || name == "RB2_WoodIn_Albedo.png";
+                            string historic = (timber ? "Art/textures/Sea1Finish/" : "Art/textures/RowBoatEdit1/original/") + name;
+                            if (timber)
+                            {
+                                Assert.IsTrue(File.Exists(historic));
+                                Assert.AreEqual(before.GetTexture(property).width, map.width);
+                                Assert.AreEqual(before.GetTexture(property).height, map.height);
+                            }
                             if(compared.Add(path) && File.Exists(historic))
                                 Assert.IsTrue(File.ReadAllBytes(historic).SequenceEqual(File.ReadAllBytes(path)),historic);
                         }
@@ -141,7 +228,8 @@ namespace MyVrGame.Tests.Art
                     Assert.That(canopy[0].screenRelativeTransitionHeight,Is.GreaterThan(lods[0].screenRelativeTransitionHeight));
                 }
                 var water=Sea1Builder.InScene<WaterSurfaceApplier>(sc).GetComponentInChildren<MeshRenderer>();
-                Assert.IsTrue(water.sharedMaterial.IsKeywordEnabled("_COAST_TRANSMISSION"),"no image reflections in the Sea1 production water");
+                Assert.IsTrue(water.sharedMaterial.IsKeywordEnabled("_COAST_TRANSMISSION"),"transmitted water column stays the base");
+                Assert.IsTrue(water.sharedMaterial.IsKeywordEnabled(Sea1ShelvesBuilder.ShowcaseKeyword),"baked showcase reflections over it");
                 var link=coast.Find("Keeper catwalk joining the existing jetty");
                 Assert.IsNotNull(link);
                 Assert.IsEmpty(link.GetComponentsInChildren<Collider>(true));

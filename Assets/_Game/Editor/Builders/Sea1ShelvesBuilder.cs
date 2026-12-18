@@ -14,6 +14,7 @@ namespace MyVrGame.EditorTools.Builders
     public static class Sea1ShelvesBuilder
     {
         public const string AtlasPath = WaterSurfaceBuilder.TexturesDir + "/T_Sea1Bathymetry.asset";
+        public const string RockAmplitudePath = WaterSurfaceBuilder.TexturesDir + "/T_Sea1RockAmplitude.asset";
         public const string SandFilmPath = WaterSurfaceBuilder.TexturesDir + "/T_Sea1SandFilm.asset";
         private const int FilmTexels = 128;
         public const float FilmDepthOffset = .8f;
@@ -26,6 +27,11 @@ namespace MyVrGame.EditorTools.Builders
         internal const string PreviousReferenceMaterialPath=ReferenceCoastBuilder.MaterialRoot+"/M_Sea1MatteShore.mat";
         public const string ReferenceMaterialPath=ReferenceCoastBuilder.MaterialRoot+"/M_Sea1TransmittedWater.mat";
         public const string GiltAmbientPreset="Sea1GiltWaterIndirect";
+        public const string ShowcaseKeyword="_SEA1_SHOWCASE";
+        public const string ShowcaseSkyPath=WaterSurfaceBuilder.TexturesDir+"/T_Sea1ShowcaseSky.png";
+        public const string ShowcaseHomePath=WaterSurfaceBuilder.TexturesDir+"/T_Sea1ShowcaseHome.png";
+        public const string ShowcaseKeeperPath=WaterSurfaceBuilder.TexturesDir+"/T_Sea1ShowcaseKeeper.png";
+        public const int ShowcaseHarbourSize=128;
         public const string WaterShader = "MyVrGame/Sea1Pelagic";
         public const string MaterialPath = WaterSurfaceBuilder.MaterialsDir + "/M_Sea1Pelagic.mat";
         public const float Extent = 192f;
@@ -34,7 +40,8 @@ namespace MyVrGame.EditorTools.Builders
         public const float MaxDepth = 26f;
         public const float MaxShoreDistance = 30f;
         private const float Cell = Extent / Texels;
-        private const float SeedBand = Cell * 2f;
+        // Evaluate true segment distance across the entire foam reach before the coarse propagation.
+        private const float SeedBand = Sea1ShowcaseWater.FoamMaxReach + Cell;
 
         public static Vector3 HomeProbe => Sea1Builder.HomeJettyRoot + Sea1Builder.RouteDir * 4.3f + Sea1Builder.RouteLeft * 3.7f + Vector3.up * 0.49f;
         public static Vector3 KeeperProbe => Sea1Builder.JettyTip - Sea1Builder.RouteDir * 2.7f + Vector3.up * 0.42f;
@@ -51,11 +58,131 @@ namespace MyVrGame.EditorTools.Builders
                 matte=new Material(before){name="M_Sea1TransmittedWater"};
                 AssetDatabase.CreateAsset(matte,ReferenceMaterialPath);
             }
-            Transmitted(matte);
+            Showcase(matte,scene,rebake:false,log:null);
             EditorUtility.SetDirty(matte);
             AssetDatabase.SaveAssetIfDirty(matte);
             surface.sharedMaterial=matte;
             PrefabUtility.RecordPrefabInstancePropertyModifications(surface);
+        }
+
+        /// <summary>
+        /// Sea1 Showcase water: rebakes the sunless sky and the two 128 px harbour cubes from the current sky and
+        /// geometry, then turns on the showcase optics in the production water. Run after any sky or coast change,
+        /// as its own Editor command after Sea1LightingBuilder.Bake(): new lightmaps apply on the next Editor tick and
+        /// lightmapped stone renders as error colour until then (the cube check then refuses the bake).
+        /// </summary>
+        public static string RefreshShowcaseWater()
+        {
+            BuilderUtil.RefuseDirtyScenes();
+            Scene sea=SceneManager.GetSceneByPath(Sea1Builder.ScenePath);
+            if(!sea.isLoaded)sea=UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Sea1Builder.ScenePath,
+                UnityEditor.SceneManagement.OpenSceneMode.Single);
+            var log=new StringBuilder();
+            var world=Array.Find(sea.GetRootGameObjects(),g=>g.name=="World");
+            if(world==null)throw new InvalidOperationException("Cannot survey the waterline without the coast.");
+            var applier=Sea1Builder.InScene<WaterSurfaceApplier>(sea);
+            var atlas=BakeBathymetry(world.transform,applier.GetComponent<WaterSource>().LevelY,log,
+                out var film,out var rect,ReferenceAtlasPath);
+            var matte=AssetDatabase.LoadAssetAtPath<Material>(ReferenceMaterialPath);
+            if(matte==null)throw new InvalidOperationException("Build the Sea1 water surface before its reflections.");
+            matte.SetTexture("_Bathymetry",atlas);
+            matte.SetTexture("_SandFilm",film);
+            matte.SetVector("_SandFilmRect",rect);
+            Showcase(matte,sea,rebake:true,log:log);
+            var surface=applier.GetComponentInChildren<MeshRenderer>();
+            surface.sharedMaterial=matte;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(surface);
+            EditorUtility.SetDirty(matte);
+            AssetDatabase.SaveAssetIfDirty(matte);
+            if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(sea))
+                throw new InvalidOperationException("Could not save Sea1 after the showcase water bake.");
+            AssetDatabase.SaveAssets();
+            return log.ToString();
+        }
+
+        private static void Showcase(Material material,Scene scene,bool rebake,StringBuilder log)
+        {
+            if(rebake || AssetDatabase.LoadAssetAtPath<Cubemap>(ShowcaseSkyPath)==null
+               || AssetDatabase.LoadAssetAtPath<Cubemap>(ShowcaseHomePath)==null
+               || AssetDatabase.LoadAssetAtPath<Cubemap>(ShowcaseKeeperPath)==null)
+            {
+                Transform world=null;
+                foreach(GameObject root in scene.GetRootGameObjects())
+                    if(root.name=="World")world=root.transform;
+                if(world==null)throw new InvalidOperationException("Sea1 has no World root for the harbour bake.");
+                var bakeLog=log??new StringBuilder();
+                Scene previous = SceneManager.GetActiveScene();
+                try
+                {
+                    if (previous != scene && !SceneManager.SetActiveScene(scene))
+                        throw new InvalidOperationException("Could not activate the Sea1 sky for its reflection bake.");
+                    WithMobileQuality(() => WithSunlessSky(() => BakeReflections(scene, world, bakeLog,
+                        ShowcaseHomePath, ShowcaseKeeperPath, HomeProbe, ReferenceCoastBuilder.KeeperProbe,
+                        ShowcaseHarbourSize, ShowcaseSkyPath)));
+                }
+                finally
+                {
+                    if (previous != scene && previous.isLoaded) SceneManager.SetActiveScene(previous);
+                }
+                bakeLog.AppendLine("Sea1 Showcase water: sunless sky + 2 harbour cubes ("+ShowcaseHarbourSize+" px).");
+            }
+            Transmitted(material);
+            material.EnableKeyword(ShowcaseKeyword);
+            material.SetTexture("_ShowcaseSky",AssetDatabase.LoadAssetAtPath<Cubemap>(ShowcaseSkyPath));
+            material.SetTexture("_HomeEnv",AssetDatabase.LoadAssetAtPath<Cubemap>(ShowcaseHomePath));
+            material.SetTexture("_KeeperEnv",AssetDatabase.LoadAssetAtPath<Cubemap>(ShowcaseKeeperPath));
+            material.SetVector("_HomeEnvPosition",HomeProbe);
+            material.SetVector("_KeeperEnvPosition",ReferenceCoastBuilder.KeeperProbe);
+            material.SetVector("_ShowcaseReflect",new Vector4(1f,.55f,1f,1f));
+        }
+
+        /// <summary>
+        /// Runs <paramref name="bake"/> on the Mobile quality level, so reflections are rendered by the Forward
+        /// pipeline and materials the Quest uses. Restores the previous level and the Mobile level's MSAA, which URP
+        /// writes back on activation.
+        /// </summary>
+        private static void WithMobileQuality(Action bake)
+        {
+            int mobile=Array.IndexOf(QualitySettings.names,"Mobile");
+            if(mobile<0)throw new InvalidOperationException("No Mobile quality level for the probe bake.");
+            int previous=QualitySettings.GetQualityLevel();
+            var so=new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
+            int mobileAa=so.FindProperty("m_QualitySettings").GetArrayElementAtIndex(mobile)
+                .FindPropertyRelative("antiAliasing").intValue;
+            try
+            {
+                QualitySettings.SetQualityLevel(mobile,true);
+                bake();
+            }
+            finally
+            {
+                QualitySettings.SetQualityLevel(previous,true);
+                so.Update();
+                var aa=so.FindProperty("m_QualitySettings").GetArrayElementAtIndex(mobile).FindPropertyRelative("antiAliasing");
+                if(aa.intValue!=mobileAa){aa.intValue=mobileAa;so.ApplyModifiedPropertiesWithoutUndo();}
+            }
+        }
+
+        /// <summary>Runs <paramref name="bake"/> with the sun disk and halo removed from the skybox, so water
+        /// reflections never hold a second sun next to the analytic glint.</summary>
+        private static void WithSunlessSky(Action bake)
+        {
+            var sky=RenderSettings.skybox;
+            if(sky==null)throw new InvalidOperationException("Cannot bake water reflections without the sky.");
+            var reduced=new Material(sky);
+            try
+            {
+                Color disk=reduced.GetColor("_SunDiskColor");disk.a=0f;reduced.SetColor("_SunDiskColor",disk);
+                Color sun=reduced.GetColor("_SunColor");sun.a*=.24f;reduced.SetColor("_SunColor",sun);
+                reduced.SetFloat("_SunHalo",0f);
+                RenderSettings.skybox=reduced;
+                bake();
+            }
+            finally
+            {
+                RenderSettings.skybox=sky;
+                UnityEngine.Object.DestroyImmediate(reduced);
+            }
         }
 
         private static void Transmitted(Material material)
@@ -119,7 +246,10 @@ namespace MyVrGame.EditorTools.Builders
             appearance.SetVector("_BathymetryRect", new Vector4(Min, Min, 1f / Extent, MaxDepth));
             Vector3 sand = Sea1ShorelineBuilder.SandCentre;
             appearance.SetVector("_SandPocket", new Vector4(sand.x,sand.z,Sea1Builder.RouteDir.x,Sea1Builder.RouteDir.z));
-            if(reference)Transmitted(appearance);
+            if(reference)
+            {
+                Showcase(appearance,scene,rebake:false,log:log);
+            }
             Material saved = AssetDatabase.LoadAssetAtPath<Material>(surfacePath);
             if (saved == null)
             {
@@ -169,6 +299,8 @@ namespace MyVrGame.EditorTools.Builders
         {
             var seed = new byte[Texels * Texels];
             Array.Fill(seed, (byte)255);
+            // Keep the sand swash. Only solid shoreline attenuates the swell and short waves.
+            var rock = (byte[])seed.Clone();
             var exposedBed = new float[seed.Length];
             Array.Fill(exposedBed, MaxDepth);
             var sandBed = new float[seed.Length];
@@ -179,16 +311,15 @@ namespace MyVrGame.EditorTools.Builders
                 Mesh mesh = mf.sharedMesh;
                 Renderer r = mf.GetComponent<Renderer>();
                 if (mesh == null || r == null || !r.enabled || r.bounds.min.y > level || r.bounds.max.y <= level
-                    || mf.name.EndsWith("_LOD1", StringComparison.OrdinalIgnoreCase)
-                    || mf.name.EndsWith("_LOD2", StringComparison.OrdinalIgnoreCase)
-                    || mf.name.EndsWith("_LOD3", StringComparison.OrdinalIgnoreCase))
+                    || BuilderUtil.IsLodCopy(mf.name))
                 {
                     continue;
                 }
 
                 bool sand = r.sharedMaterial != null && r.sharedMaterial.shader.name == Sea1ShorelineBuilder.SandShader;
                 bool bedRock = sand || (r.sharedMaterial != null && (r.sharedMaterial.shader.name == "MyVrGame/Sea1Slate"
-                    || r.sharedMaterial.name == "M_RefCoastBedRock" || r.sharedMaterial.name == "LH_Rock" || r.sharedMaterial.name == "SR_Rock"));
+                    || Sea1RockBuilder.IsBedRock(r) || r.sharedMaterial.name == "LH_Rock" || r.sharedMaterial.name == "SR_Rock"));
+                if (!bedRock) continue;
                 Vector3[] v = mesh.vertices;
                 Matrix4x4 toWorld = mf.transform.localToWorldMatrix;
                 for (int i = 0; i < v.Length; i++)
@@ -200,12 +331,12 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     Vector3 a = v[tris[j]], b = v[tris[j + 1]], c = v[tris[j + 2]];
                     bool touchesWater = WaterSurfaceBuilder.TryWaterline(a, b, c, level, out Vector2 x, out Vector2 y);
-                    if (bedRock && touchesWater)
+                    if (touchesWater)
                     {
-                        WaterSurfaceBuilder.PaintWaterline(seed, Texels, Min, Extent, SeedBand, x, y);
+                        WaterSurfaceBuilder.PaintWaterline(sand ? seed : rock, Texels, Min, Extent, SeedBand, x, y);
                         waterlineCount++;
                     }
-                    if (bedRock && (sand || Mathf.Min(a.y, Mathf.Min(b.y, c.y)) <= level))
+                    if (sand || Mathf.Min(a.y, Mathf.Min(b.y, c.y)) <= level)
                     {
                         RasterBed(sand ? sandBed : exposedBed, a, b, c, level, sand);
                         rockFaces++;
@@ -220,9 +351,17 @@ namespace MyVrGame.EditorTools.Builders
             var dist = new float[seed.Length];
             for (int i = 0; i < dist.Length; i++)
             {
-                dist[i] = seed[i] == 255 ? MaxShoreDistance : SeedBand * seed[i] / 255f;
+                int nearest = Mathf.Min(seed[i], rock[i]);
+                dist[i] = nearest == 255 ? MaxShoreDistance : SeedBand * nearest / 255f;
+                // One uncompressed byte per cell. Both samplers bilerp this exact envelope at displaced world XZ.
+                float amplitude = Smooth(.45f, 1.95f, SeedBand * rock[i] / 255f);
+                rock[i] = (byte)Mathf.RoundToInt(255f * amplitude);
             }
+            var driver = Sea1Builder.InScene<Sea1SwellDriver>(world.gameObject.scene);
+            driver.SetShore(WaterSurfaceBuilder.SaveWaterline(RockAmplitudePath, rock, Texels, false), Min, 1f / Extent);
+            EditorUtility.SetDirty(driver);
             PropagateShore(dist, Texels, Cell);
+            bool showcase = atlasPath == ReferenceAtlasPath;
             var packed = new Color32[dist.Length];
             Vector3 sandCentre = Sea1ShorelineBuilder.SandCentre;
             int filmX = Mathf.Clamp(Mathf.FloorToInt((sandCentre.x - Min) / Cell) - FilmTexels / 2, 0, Texels - FilmTexels);
@@ -261,18 +400,19 @@ namespace MyVrGame.EditorTools.Builders
                     {
                         stone = Mathf.Max(stone, 0.82f);
                     }
-                    packed[i] = new Color32(EncodeDepth(depth), EncodeDistance(dist[i]),
+                    packed[i] = new Color32(EncodeDepth(depth), showcase ? EncodeShore(dist[i]) : EncodeDistance(dist[i]),
                         (byte)Mathf.RoundToInt(255f * stone), (byte)Mathf.RoundToInt(255f * bedding));
                 }
             }
-            var tex = new Texture2D(Texels, Texels, TextureFormat.RGBA32, false, true)
+            var tex = new Texture2D(Texels, Texels, TextureFormat.RGBA32, true, true)
             {
                 name = System.IO.Path.GetFileNameWithoutExtension(atlasPath),
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
             };
             tex.SetPixels32(packed);
-            tex.Apply(false, false);
+            tex.Apply(true, false);
+            EditorUtility.CompressTexture(tex, TextureFormat.ASTC_4x4, TextureCompressionQuality.Best);
             Texture2D saved = AssetDatabase.LoadAssetAtPath<Texture2D>(atlasPath);
             if (saved == null)
             {
@@ -285,14 +425,15 @@ namespace MyVrGame.EditorTools.Builders
                 UnityEngine.Object.DestroyImmediate(tex);
                 EditorUtility.SetDirty(saved);
             }
-            var signedFilm = new Texture2D(FilmTexels, FilmTexels, TextureFormat.RGBA32, false, true)
+            var signedFilm = new Texture2D(FilmTexels, FilmTexels, TextureFormat.RGBA32, true, true)
             {
                 name = "T_Sea1SandFilm",
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
             };
             signedFilm.SetPixels32(filmPixels);
-            signedFilm.Apply(false,false);
+            signedFilm.Apply(true, false);
+            EditorUtility.CompressTexture(signedFilm, TextureFormat.ASTC_4x4, TextureCompressionQuality.Best);
             film = AssetDatabase.LoadAssetAtPath<Texture2D>(SandFilmPath);
             if (film == null)
             {
@@ -311,6 +452,7 @@ namespace MyVrGame.EditorTools.Builders
 
         public static byte EncodeDepth(float m) => (byte)Mathf.RoundToInt(Mathf.Sqrt(Mathf.Clamp01(m / MaxDepth)) * 255f);
         public static float DecodeDepth(byte r) => r * r * (MaxDepth / (255f * 255f));
+        public static byte EncodeShore(float m) => (byte)Mathf.RoundToInt(Mathf.Sqrt(Mathf.Clamp01(m / MaxShoreDistance)) * 255f);
         private static byte EncodeDistance(float m) => (byte)Mathf.RoundToInt(Mathf.Clamp01(m / MaxShoreDistance) * 255f);
 
         /// <summary>Calibrated coastal profiles: a shelving bay at the home, moderately steep lighthouse, steep stacks.</summary>
@@ -398,13 +540,20 @@ namespace MyVrGame.EditorTools.Builders
             => BakeReflections(scene,land,log,home,keeper);
 
         private static void BakeReflections(Scene scene, Transform land, StringBuilder log,
-            string home=HomeReflectionPath,string keeper=KeeperReflectionPath,Vector3? homePosition=null,Vector3? keeperPosition=null)
+            string home=HomeReflectionPath,string keeper=KeeperReflectionPath,Vector3? homePosition=null,Vector3? keeperPosition=null,
+            int resolution=64,string skyPath=null)
         {
             var suppressed = new List<Renderer>();
-            foreach (GameObject root in scene.GetRootGameObjects())
+            var retired = new List<GameObject>();
+            // Every loaded scene, not only Sea1: the Persistent rig's eye-locked ScreenFader once filled a whole
+            // face of each harbour cube with black.
+            for (int s = 0; s < SceneManager.sceneCount; s++)
             {
-                if (root != land.gameObject)
+                Scene loaded = SceneManager.GetSceneAt(s);
+                if (!loaded.isLoaded) continue;
+                foreach (GameObject root in loaded.GetRootGameObjects())
                 {
+                    if (root == land.gameObject) continue;
                     foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
                     {
                         SuppressInProbe(r, suppressed);
@@ -435,11 +584,21 @@ namespace MyVrGame.EditorTools.Builders
                         if(go==null)continue;
                         foreach(Renderer r in go.GetComponentsInChildren<Renderer>())SuppressInProbe(r,suppressed);
                     }
-                BakeHarbourProbe(scene, homePosition??HomeProbe, home);
-                BakeHarbourProbe(scene, keeperPosition??KeeperProbe, keeper);
+                // All three strips have to validate before replacing any previously good reflection.
+                var skyPng = skyPath == null ? null : RenderHarbourStrip(scene, Vector3.up * 2f,
+                    skyPath, resolution, retired, 0, 1000f);
+                var homePng = RenderHarbourStrip(scene, homePosition ?? HomeProbe, home, resolution, retired);
+                var keeperPng = RenderHarbourStrip(scene, keeperPosition ?? KeeperProbe, keeper, resolution, retired);
+                if (skyPng != null) ImportReflection(skyPath, skyPng);
+                ImportReflection(home, homePng);
+                ImportReflection(keeper, keeperPng);
             }
             finally
             {
+                foreach (GameObject go in retired)
+                {
+                    UnityEngine.Object.DestroyImmediate(go);
+                }
                 foreach (Renderer r in suppressed)
                 {
                     r.enabled = true;
@@ -449,7 +608,7 @@ namespace MyVrGame.EditorTools.Builders
                     sky.SetFloat("_CloudSpeed", oldSpeed);
                 }
             }
-            log.AppendLine("Sea1 reflection: 2 baked 64px harbour probes, no realtime probe/SSR.");
+            log.AppendLine($"Sea1 reflection: 2 baked {resolution}px harbour probes, no realtime probe/SSR.");
         }
 
         private static void SuppressInProbe(Renderer r, List<Renderer> suppressed)
@@ -462,59 +621,102 @@ namespace MyVrGame.EditorTools.Builders
             suppressed.Add(r);
         }
 
-        private static void BakeHarbourProbe(Scene scene, Vector3 position, string path)
+        private static byte[] RenderHarbourStrip(Scene scene, Vector3 position, string path, int resolution,
+            List<GameObject> retired, int cullingMask = ~0, float far = 105f)
         {
-            var temp = new GameObject("Sea1ReflectionBake", typeof(ReflectionProbe));
-            SceneManager.MoveGameObjectToScene(temp, scene);
-            temp.transform.position = position;
-            ReflectionProbe probe = temp.GetComponent<ReflectionProbe>();
-            probe.mode = ReflectionProbeMode.Custom;
-            probe.renderDynamicObjects = true;
-            probe.resolution = 64;
-            probe.hdr = false;
-            probe.nearClipPlane = 0.10f;
-            probe.farClipPlane = 105f;
-            probe.shadowDistance = 20f;
-            probe.clearFlags = ReflectionProbeClearFlags.Skybox;
-            probe.cullingMask = ~0;
-            bool success;
+            var go = new GameObject("Sea1ReflectionCamera", typeof(Camera));
+            retired.Add(go);
+            SceneManager.MoveGameObjectToScene(go, scene);
+            go.transform.position = position;
+            var cam = go.GetComponent<Camera>();
+            cam.enabled = false;
+            cam.fieldOfView = 90f;
+            cam.aspect = 1f;
+            cam.nearClipPlane = 0.10f;
+            cam.farClipPlane = far;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.cullingMask = cullingMask;
+            cam.allowHDR = false;
+            cam.allowMSAA = false;
+            cam.stereoTargetEye = StereoTargetEyeMask.None;
+            var rt = new RenderTexture(resolution, resolution, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var face = new Texture2D(resolution, resolution, TextureFormat.RGB24, false);
+            var strip = new Texture2D(resolution * 6, resolution, TextureFormat.RGB24, false);
+            // Cube face order and orientation of Unity's horizontal strip: +X, -X, +Y, -Y, +Z, -Z.
+            var views = new[]
+            {
+                (Vector3.right, Vector3.up), (Vector3.left, Vector3.up), (Vector3.up, Vector3.back),
+                (Vector3.down, Vector3.forward), (Vector3.forward, Vector3.up), (Vector3.back, Vector3.up)
+            };
+            var previous = RenderTexture.active;
+            // A variant not yet compiled renders as a placeholder; compile synchronously for these captures.
+            bool async = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
             try
             {
-                success = Lightmapping.BakeReflectionProbe(probe, path);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(temp);
-            }
-            if (!success || AssetDatabase.LoadAssetAtPath<Cubemap>(path) == null)
-            {
-                throw new InvalidOperationException("Sea1 probe bake failed: " + path);
-            }
-            EnsureNoErrorColour(path);
-        }
-
-        private static void EnsureNoErrorColour(string path)
-        {
-            var pixels = new Texture2D(2, 2, TextureFormat.RGB24, false);
-            try
-            {
-                if (!pixels.LoadImage(System.IO.File.ReadAllBytes(path)))
+                var request = new RenderPipeline.StandardRequest { destination = rt };
+                if (!RenderPipeline.SupportsRenderRequest(cam, request))
+                    throw new InvalidOperationException("URP refuses a single-camera request for the harbour cube.");
+                for (int attempt = 1; ; attempt++)
                 {
-                    throw new InvalidOperationException("Sea1 reflection image cannot be read: " + path);
-                }
-                int magenta = 0;
-                foreach (Color32 c in pixels.GetPixels32())
-                {
-                    if (c.r > 244 && c.g < 27 && c.b > 235 && ++magenta > 12)
+                    for (int i = 0; i < 6; i++)
                     {
-                        throw new InvalidOperationException("Sea1 reflection contains Unity shader-error pixels: " + path);
+                        go.transform.rotation = Quaternion.LookRotation(views[i].Item1, views[i].Item2);
+                        RenderPipeline.SubmitRenderRequest(cam, request);
+                        RenderTexture.active = rt;
+                        face.ReadPixels(new Rect(0, 0, resolution, resolution), 0, 0, false);
+                        face.Apply(false);
+                        strip.SetPixels32(i * resolution, 0, resolution, resolution, face.GetPixels32());
+                    }
+                    strip.Apply(false);
+                    string fault = BuilderUtil.CubeFault(strip);
+                    if (fault == null) return strip.EncodeToPNG();
+                    if (attempt == 3)
+                    {
+                        // Keep the rejected pixels outside Assets for diagnosis. Never import a broken cube.
+                        string rejected = System.IO.Path.Combine("Temp", System.IO.Path.GetFileName(path));
+                        System.IO.File.WriteAllBytes(rejected, strip.EncodeToPNG());
+                        throw new InvalidOperationException(fault + " Rejected " + path + ", inspect " + rejected);
                     }
                 }
             }
             finally
             {
-                UnityEngine.Object.DestroyImmediate(pixels);
+                ShaderUtil.allowAsyncCompilation = async;
+                RenderTexture.active = previous;
+                rt.Release();
+                UnityEngine.Object.DestroyImmediate(rt);
+                UnityEngine.Object.DestroyImmediate(face);
+                UnityEngine.Object.DestroyImmediate(strip);
             }
         }
+
+        private static void ImportReflection(string path, byte[] png)
+        {
+            System.IO.File.WriteAllBytes(path, png);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer)
+            {
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                bool changed = settings.textureShape != TextureImporterShape.TextureCube
+                    || settings.cubemapConvolution != TextureImporterCubemapConvolution.Specular || !settings.mipmapEnabled
+                    || settings.generateCubemap != TextureImporterGenerateCubemap.AutoCubemap || !settings.seamlessCubemap;
+                if (changed)
+                {
+                    settings.textureShape = TextureImporterShape.TextureCube;
+                    settings.generateCubemap = TextureImporterGenerateCubemap.AutoCubemap;
+                    settings.cubemapConvolution = TextureImporterCubemapConvolution.Specular;
+                    settings.seamlessCubemap = true;
+                    settings.mipmapEnabled = true;
+                    settings.sRGBTexture = true;
+                    importer.SetTextureSettings(settings);
+                    importer.SaveAndReimport();
+                }
+            }
+            if (AssetDatabase.LoadAssetAtPath<Cubemap>(path) == null)
+                throw new InvalidOperationException("Sea1 harbour cube did not import as a cubemap: " + path);
+        }
+
     }
 }

@@ -8,14 +8,71 @@ row in "Measurements" replaces it.
 
 | Target | Reference hardware | Min hardware | Refresh rate | Frame budget |
 |---|---|---|---|---|
-| quest | Quest 3 (the user's headset, on USB to the Mac) | Quest 3S | 72 Hz (90 Hz only if measured headroom ≥ 20 %, definition in Quality tiers) | 13.9 ms |
+| quest | Quest 3 (the user's headset, wireless ADB, unplugged) | Quest 3S | 72 Hz (90 Hz only if measured headroom ≥ 20 %, definition in Quality tiers) | 13.9 ms |
 
 Quest 3 per-eye resolution 2064×2208, Quest 3S 1832×1920 (Meta "unity-perf", via kit notes — see references).
-Rendering: URP, single-pass instanced / multiview, Forward, MSAA 2x, Opaque and Depth Texture off, HDR off, no SSAO,
+Rendering uses URP Forward, single-pass instanced / multiview, MSAA 4x, Opaque and Depth Texture off, HDR off, no SSAO,
 no full-screen post (Unity untethered-XR list, via kit notes). Fixed foveated rendering level set after measuring.
 CPU/GPU levels locked while profiling so runs compare.
 
-## GPU budget per element (Quest 3, 72 Hz)
+## Sea1 Showcase · Quest 3 at 72 Hz
+
+This is the rendering target for the entire playable exterior. It supersedes the old environmental percentage,
+future chapter reserves and shipping estimates below for Sea1. Keep the existing settings menu and saves.
+A frame lasts 13.8889 ms. **12.50 ms maximum app GPU** leaves 1.3889 ms (10%) outside the allocation.
+The first 11.20 ms is planned work. Keep 1.30 ms inside the cap for overlap, head turns and variability.
+
+| Work in both eyes | Target GPU ms | Includes |
+|---|---:|---|
+| Lighting | 1.60 | Shadow pass, indirect, probes, fog and fixed grade |
+| Water | 2.60 | Displacement, shoaling, foam, bed, caustics, reflections and glint |
+| Rock and island | 1.65 | Terrain, cliffs, shore, detail materials and distant silhouettes |
+| Vegetation | 1.40 | 724 grass instances, 25 m cutoff, batches of 128. Shrub and flower cells, pine LODs, alpha-to-coverage and vertex wind included |
+| Models | 2.15 | House, tower, harbours, boat, oars and props |
+| Sky | 0.65 | Background, sun and cloud layers |
+| Other moving draws | 0.75 | Wildlife, hands and existing VFX |
+| UI and comfort | 0.40 | Existing overlays and comfort cues |
+| In-budget contingency | 1.30 | Keep unused at steady state |
+| **Total** | **12.50** | No reserve for future chapters |
+
+Measure the total first. Compare one change at a time at fixed levels and pose with matched warm runs. Use GPU
+pass counters or controlled pass toggles for attribution. Do not sum overlapping estimates as measurements.
+An overrun blocks promotion. Optimise the offending pass and recheck every view. Protect light, then water,
+stone, planting and finally model detail. Remove expendable model trim first if a cross-pass cut is needed.
+Simulator work may be staged offline. Each unmeasured milestone remains **PENDING [Quest]**.
+
+Sea1 rock contact uses one 1024² R8 map (1 MiB on GPU and a readable copy for CPU queries).
+The new bilinear read is in the vertex shaders. At 17,929 surface vertices, 903 on sand and 64
+ripple quads the stereo estimate is 38,176 reads before cache reuse or vertex reprocessing.
+At an assumed 500 million filtered reads/s this is about 0.076 ms for sampling. The foam edge
+reuses the existing shore distance. Check the complete change against **+0.10 ms** with a matched
+Quest GPU capture, including arithmetic, memory traffic and any vertex reprocessing. **PENDING [Quest]**.
+
+Use the Mobile Forward path, Vulkan multiview, no extra opaque/depth copy or full-frame grade. The 17 December
+playtest build uses pipeline scale 1.0 and 4× MSAA. The earlier `fix0` capture used 0.8 and 2×.
+The shared Mobile asset supplies MSAA. The player sets eye scale to 1.0 by default or 0.8 on manual Low.
+GPU cost is **PENDING [Quest]**. Measure 2× and 4× at the same eye scale and fixed FFR, then compare scales
+at the same MSAA level to isolate each cost. Check actual XR allocation, sample count, backend and
+fixed FFR on the device. No eye tracking. Keep 0 B/frame managed allocations, the 8 ms main-thread target and
+the comfort rules. Treat draw, geometry, texture and APK figures below as diagnostic guides for this level.
+Record packed texture payload, resident texture memory and final APK bytes separately.
+
+**Device protocol** · Connect wireless ADB, verify the serial and unplug power before profiling. Verify an
+unplugged battery state. Record OS, build, refresh rate, thermal state, CPU/GPU levels and frequencies.
+Warm the player, run each [fixed view](../captures/sea1-showcase/README.md) for 60 s with live water,
+then a rapid head-turn sweep, a 60 s rowing route and a 15 min soak. Never animate the player rig for a test.
+Keep captures and readbacks outside timing windows. Export OVR Metrics device CSV, align a Perfetto or
+Unity Profiler trace for CPU timings and frame spikes. Convert microseconds to ms. Report p95 and maximum,
+check every frame for misses or hitches and keep the raw traces. Require 72 Hz, zero misses and ≤12.5 ms
+app GPU in **every** view including warm repeats. See [measurement sources](12-references.md).
+
+**Upgrade gate** · After all six passes, require at least 20% measured headroom at the worst view (GPU
+≤11.11 ms at 72 Hz), stable CPU and zero misses. Validate the new baseline first. Then try 1.1, 1.2 and 1.3 render scale
+in separate builds, then ease fixed FFR one level at a time if active. Recheck the full route and headroom
+after each change. Require ≥20% again before taking the next step and ≥10% to keep a step. Revert any failing step. Evaluate 90 Hz separately only with evidence for its 11.11 ms
+frame, including margin. SpaceWarp requires measured evidence and the user's approval.
+
+## Earlier GPU budget per element (Quest 3, 72 Hz)
 
 Target app GPU time ≤ 12.5 ms (≈ 10 % headroom under 13.9 ms). Environment (sky + clouds + water + fog + shadows)
 ≤ 35 % of the frame (kit starting point) → ≤ 4.9 ms.
@@ -37,6 +94,9 @@ Target app GPU time ≤ 12.5 ms (≈ 10 % headroom under 13.9 ms). Environment (
 
 ## Quality tiers
 
+These historical Low, Medium and High recipes apply outside Sea1 Showcase. The opaque water fallback and
+grouped upgrades below do not apply to Sea1. Preserve transmitted shallows and use the single-step gate above.
+
 Three tiers, chosen per machine (graphics options are per device, not per player profile); the tier is stored in the
 settings file (`08-architecture.md`, Save data). The setting is **Auto / Low / Medium / High**; the default is **Auto**
 (not chosen), resolved once at first load by the pure function `QualityTierDefaults.ForDevice(headsetModel)`:
@@ -53,7 +113,7 @@ per tier replaces them. The tier changes only the rows below; design, physics an
 |---|---|---|---|
 | Render scale | 0.8 | 1.0 | 1.0 (1.2 only with headroom ≥ 20 %) |
 | Fixed foveated rendering | High | Medium | Low |
-| MSAA | 2x | 2x | 4x |
+| MSAA | 4x | 4x | 4x |
 | Shadow distance · cascades | 15 m · 1 | 25 m · 1 | 40 m · 2 |
 | Water ripples · reflection taps | 2 spectrum cascades · 1 tap (`_WATER_REFL_STRETCH` off) | 2 cascades · 3 taps | 2 cascades · 3 taps |
 | Water surface | opaque fallback (painted bed in shallows) | alpha-blended with baked depth tint if the spike keeps water ≤ 2.0 ms, else the opaque fallback (below) | alpha-blended, depth tint + sparkle |
@@ -128,9 +188,34 @@ Rules:
   feedback budget. [Quest] check on the first RowingPool run: 60 s of hard paddling with no crackle or dropouts; if
   it crackles, 512 (10.7 ms) and re-measure the entry latency.
 
+## Local resource accounting
+
+At the lighting checkpoint Unity on Android imported 129 main texture assets under the combined Sea1 and
+Persistent dependency paths. Their estimated footprint was 139,894,624 bytes (133.4 MiB) including complete
+mip chains where present, compressed block rounding, array layers and cube faces. This counts referenced
+assets including dormant dependencies and excludes embedded font atlases, runtime targets, platform overhead
+and transient allocations. The Editor process reported 253,273,385 bytes of current texture memory. The two
+4096 px stone maps are scheduled for reduction. Actual Quest residency and APK acceptance are pending.
+
 ## Measurements
 
-Every row records the CPU/GPU level, the foveation level and the render scale (start 1.0, fallback 0.8).
+PENDING [Quest]. Only add rows here with actual device evidence, using the fields below.
 
-| Date | Build | Target | Scene / view | CPU/GPU level · FFR · render scale | GPU ms | CPU ms | Missed frames | Evidence |
-|---|---|---|---|---|---|---|---|---|
+## Sea1 measurement plan
+
+**Sea1 Showcase · PENDING [Quest]**. A dash means no sample. No Quest 3 was connected for baseline capture.
+Preserve a new table per measured build with links to the CSV and trace. CPU and GPU entries are p95 / max.
+FFR is the observed fixed level. Scale includes the pipeline and XR multipliers and the eye size.
+
+| Scene / view | Build / run | GPU ms | CPU ms | Missed frames | CPU / GPU level | FFR | Render scale | MSAA | Charging cable | Evidence |
+|---|---|---:|---:|---:|---|---|---|---|---|---|
+| Sea1 / S1_Start | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S2_Jetty | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S3_Midway | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S4_Rocks | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S6_Back | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S7_PovDown | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S12_DockShelfDown | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S13_HorizonLow | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S32_Seated | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |
+| Sea1 / S33_Island | baseline | — | — | — | — | — | — | — | — | PENDING [Quest] |

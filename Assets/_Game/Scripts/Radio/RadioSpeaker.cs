@@ -3,16 +3,18 @@ using UnityEngine;
 namespace MyVrGame.Radio
 {
     /// <summary>
-    /// The radio's speaker in a content scene (on the boat, on the lamp-room table): a 3D AudioSource and the small
-    /// light that is on while listening and while the father speaks (02-gameplay.md §9 feedback).
+    /// A spatial speaker on the player's chest or in the lamp-room radio.
     /// </summary>
+    [DefaultExecutionOrder(110)] // after RigFollower
     public sealed class RadioSpeaker : MonoBehaviour
     {
         [SerializeField] private RadioSpeakerAnchor anchor;
         [SerializeField] private AudioSource source;
         [SerializeField] private GameObject led;
+        [SerializeField] private Transform head;
 
         public AudioSource Source => source;
+        internal bool Carried => head != null;
 
         private void Awake()
         {
@@ -21,10 +23,20 @@ namespace MyVrGame.Radio
 
         private void OnEnable()
         {
+            PlaceOnChest();
             if (anchor != null)
             {
                 anchor.Set(this);
             }
+        }
+
+        private void LateUpdate() => PlaceOnChest();
+
+        private void PlaceOnChest()
+        {
+            // Head pitch and roll must not lift the radio to the player's ear.
+            if (head != null)
+                transform.position = head.position - .28f * Vector3.up + .14f * transform.parent.right;
         }
 
         private void OnDisable()

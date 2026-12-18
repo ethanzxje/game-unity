@@ -56,16 +56,39 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
-        public void NewJourney_FromMemory_LoadsStartScreenThroughTheChapter()
+        public void NewJourney_FromMemory_ReplaysTheFirstIntro()
         {
             // Review 2026-12-14: New Journey in the pause menu went around ChapterFlow (state stuck at Memory).
             DriveToMemory();
             ChapterTransition t = flow.Handle(ChapterSignal.NewJourney);
             Assert.IsTrue(t.Changed);
-            Assert.AreEqual(ChapterState.StartScreen, flow.State);
-            Assert.AreEqual(SceneAction.Load, t.Action, "a load also unloads the memory overlay");
-            Assert.AreEqual(ChapterScenes.Start, t.Scene);
+            Assert.AreEqual(ChapterState.Intro, flow.State);
+            Assert.AreEqual(SceneAction.Load, t.Action);
+            Assert.AreEqual(ChapterScenes.Intro, t.Scene);
             Assert.Greater(t.FadeSeconds, 0f);
+        }
+
+        [TestCase(ChapterState.Intro, ChapterScenes.Intro)]
+        [TestCase(ChapterState.IntoBoat, ChapterScenes.Sea)]
+        [TestCase(ChapterState.RowToLighthouse, ChapterScenes.Sea)]
+        [TestCase(ChapterState.Docking, ChapterScenes.LampRoom)]
+        [TestCase(ChapterState.Puzzle, ChapterScenes.LampRoom)]
+        [TestCase(ChapterState.LightOn, ChapterScenes.LampRoom)]
+        [TestCase(ChapterState.FindKeepsake, ChapterScenes.LampRoom)]
+        [TestCase(ChapterState.Keepsake, ChapterScenes.LampRoom)]
+        [TestCase(ChapterState.Memory, ChapterScenes.LampRoom)]
+        [TestCase(ChapterState.Ending, ChapterScenes.LampRoom)]
+        [TestCase(ChapterState.Title, ChapterScenes.LampRoom)]
+        public void RestartCheckpoint_ReloadsTheCurrentSceneThroughItsEntry(ChapterState state, string scene)
+        {
+            flow.JumpTo(state);
+            var change = flow.Handle(ChapterSignal.RestartCheckpoint);
+            Assert.AreEqual(SceneAction.Load, change.Action);
+            Assert.AreEqual(scene, change.Scene);
+            Assert.Greater(change.FadeSeconds, 0f);
+            if (scene == ChapterScenes.LampRoom) Assert.AreEqual(ChapterState.Docking, flow.State);
+            flow.Handle(ChapterSignal.SceneReady);
+            Assert.AreEqual(ChapterFlow.EntryStateFor(scene), flow.State);
         }
 
         [Test]
@@ -187,25 +210,25 @@ namespace MyVrGame.Core.Tests
         }
 
         [Test]
-        public void KeepsakeOpened_FromKeepsake_PushesMemoryOverlayAfterFiveSeconds()
+        public void KeepsakeOpened_FromKeepsake_StartsMemoryInLampRoom()
         {
             DriveToPuzzle();
             ChapterTransition t = Drive(ChapterSignal.LightIsLit, ChapterSignal.LightSequenceFinished,
                 ChapterSignal.KeepsakeSeen, ChapterSignal.KeepsakeOpened);
             Assert.AreEqual(ChapterState.Memory, flow.State);
-            Assert.AreEqual(SceneAction.PushOverlay, t.Action);
-            Assert.AreEqual(ChapterScenes.Memory, t.Scene);
-            // 02-gameplay.md §6: one full turn starts the tune, about 5 s later it fades into the memory.
-            Assert.AreEqual(5f, t.DelaySeconds, 1e-6f);
+            Assert.AreEqual(SceneAction.None, t.Action);
+            Assert.IsNull(t.Scene);
+            Assert.AreEqual(0f, t.FadeSeconds);
         }
 
         [Test]
-        public void MemoryFinished_FromMemory_PopsOverlayIntoEnding()
+        public void MemoryFinished_FromMemory_ContinuesInLampRoom()
         {
             DriveToMemory();
             ChapterTransition t = flow.Handle(ChapterSignal.MemoryFinished);
             Assert.AreEqual(ChapterState.Ending, flow.State);
-            Assert.AreEqual(SceneAction.PopOverlay, t.Action);
+            Assert.AreEqual(SceneAction.None, t.Action);
+            Assert.IsNull(t.Scene);
         }
 
         [Test]
@@ -237,9 +260,9 @@ namespace MyVrGame.Core.Tests
                 int moves = 0;
                 foreach (ChapterSignal s in all)
                 {
-                    if (s == ChapterSignal.NewJourney)
+                    if (s == ChapterSignal.NewJourney || s == ChapterSignal.RestartCheckpoint)
                     {
-                        continue; // checked below: every in-chapter state takes it back to the start screen
+                        continue; // Player-requested loads are checked below.
                     }
                     var f = new ChapterFlow();
                     f.JumpTo(state);
@@ -254,6 +277,9 @@ namespace MyVrGame.Core.Tests
                 nj.JumpTo(state);
                 bool inChapter = state != ChapterState.None && state != ChapterState.StartScreen;
                 Assert.AreEqual(inChapter, nj.Handle(ChapterSignal.NewJourney).Changed, $"New Journey from {state}");
+                if (inChapter) Assert.AreEqual(ChapterState.Intro, nj.State);
+                nj.JumpTo(state);
+                Assert.AreEqual(inChapter, nj.Handle(ChapterSignal.RestartCheckpoint).Changed, $"Restart from {state}");
             }
         }
 

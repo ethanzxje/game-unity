@@ -24,6 +24,8 @@ Shader "MyVrGame/Sea1Pelagic"
         _HomeEnvPosition ("Home reflection center (world)", Vector) = (0,0,0,0)
         _KeeperEnvPosition ("Lighthouse reflection center (world)", Vector) = (0,0,0,0)
         _SandPocket ("Pale shore pocket XZ and onshore direction", Vector) = (0,0,0,0)
+        [NoScaleOffset] _ShowcaseSky ("Showcase sunless sky reflection", Cube) = "" {}
+        _ShowcaseReflect ("Showcase reflection, glint, foam, caustic gain", Vector) = (1,.55,1,1)
     }
 
     SubShader
@@ -46,6 +48,16 @@ Shader "MyVrGame/Sea1Pelagic"
             #pragma shader_feature_local_fragment _ _COAST_CLASSIC_AMBIENT _COAST_GOLD_OPTICS
             #pragma shader_feature_local_fragment _COAST_OPTICS_QA
             #pragma shader_feature_local_fragment _COAST_TRANSMISSION
+            // Sea1 Showcase (04-art-direction.md "Sea"): rough Fresnel reflection of a baked sunless sky and the two
+            // harbour cubes over the transmitted column, a GGX sun path, rock-edge foam and shallow caustics.
+            // Requires _COAST_TRANSMISSION. Sea1ShowcaseWater.cs mirrors the constants below.
+            #pragma shader_feature_local_fragment _SEA1_SHOWCASE
+            #define SHOWCASE_FOAM_CALM .55
+            #define SHOWCASE_FOAM_SURGE 1.6
+            #define SHOWCASE_CAUSTIC_FREQ 9.0
+            // Mirrors of Sea1ShowcaseWater.cs (CausticMean, CausticContrast).
+            #define SHOWCASE_CAUSTIC_MEAN .1830
+            #define SHOWCASE_CAUSTIC_CONTRAST .7
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -57,12 +69,14 @@ Shader "MyVrGame/Sea1Pelagic"
             TEXTURE2D(_Bathymetry);
             TEXTURE2D(_SandFilm);
             TEXTURE2D(_BedGrain);
-            TEXTURE2D_ARRAY(_RippleA);
             TEXTURE2D_ARRAY(_RippleB);
             #if defined(_COAST_GOLD_OPTICS) && !defined(_COAST_TRANSMISSION)
                 TEXTURECUBE(_GiltSeaAmbient); SAMPLER(sampler_GiltSeaAmbient);
             #elif defined(_COAST_CLASSIC_AMBIENT)
                 TEXTURECUBE(_ClassicDawnEnv); SAMPLER(sampler_ClassicDawnEnv);
+            #endif
+            #if defined(_SEA1_SHOWCASE)
+                TEXTURECUBE(_ShowcaseSky); SAMPLER(sampler_ShowcaseSky);
             #endif
             TEXTURECUBE(_HomeEnv);
             TEXTURECUBE(_KeeperEnv);
@@ -84,7 +98,9 @@ Shader "MyVrGame/Sea1Pelagic"
                 float4 _HomeEnvPosition;
                 float4 _KeeperEnvPosition;
                 float4 _SandPocket;
+                float4 _ShowcaseReflect;
             CBUFFER_END
+            #include "Sea1Surface.hlsl"
 
             struct Attributes
             {
@@ -114,39 +130,74 @@ Shader "MyVrGame/Sea1Pelagic"
                 float2 longSlope;
                 float rising;
                 Sea1Swell(rest+disp,_WaterTime,surge,longSlope,rising);
-                o.positionWS = float3(rest.x + disp.x, _WaterLevel + height + surge, rest.y + disp.y);
-                o.swell = half4(longSlope,surge,rising);
+                float amplitude = Sea1RockAmplitude(rest+disp);
+                n.xz *= amplitude;
+                o.positionWS = float3(rest.x + disp.x, _WaterLevel + (height + surge)*amplitude, rest.y + disp.y);
+                o.swell = half4(longSlope,surge,rising)*amplitude;
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = half3(n);
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
 
-            float2 Rotate(float2 p, float2 cs)
-            {
-                return float2(cs.x*p.x-cs.y*p.y, cs.y*p.x+cs.x*p.y);
-            }
             float Depth(float e) { return e * e * _BathymetryRect.w; }
-            half4 Bathy(float2 p)
+            half4 Bathy(float2 p, float2 dx, float2 dy)
             {
-                return SAMPLE_TEXTURE2D(_Bathymetry, sampler_LinearClamp, (p - _BathymetryRect.xy) * _BathymetryRect.z);
+                return SAMPLE_TEXTURE2D_GRAD(_Bathymetry, sampler_LinearClamp, (p - _BathymetryRect.xy) * _BathymetryRect.z,
+                    dx * _BathymetryRect.z, dy * _BathymetryRect.z);
             }
-            float2 SandFilm(float2 p)
+            float2 SandFilm(float2 p, float2 dx, float2 dy)
             {
                 float2 uv=(p-_SandFilmRect.xy)*_SandFilmRect.z;
-                float2 grade=SAMPLE_TEXTURE2D_LOD(_SandFilm,sampler_LinearClamp,uv,0).rg;
+                float2 grade=SAMPLE_TEXTURE2D_GRAD(_SandFilm,sampler_LinearClamp,uv,
+                    dx*_SandFilmRect.z,dy*_SandFilmRect.z).rg;
                 // Undo premultiplication after filtering, so missing cells don't invent an above-water ridge.
                 return float2(grade.r*_SandFilmRect.w/max(.012,grade.g)-.8,
                     smoothstep(.05,.84,grade.g));
             }
-            float Dielectric(float cosA, float eta)
+
+            #if defined(_SEA1_SHOWCASE)
+            float ShowcaseFoamCoverage(float shore, float surge)
             {
-                cosA = saturate(cosA);
-                float cosB = sqrt(max(1e-5, 1.0 - (1.0 - cosA*cosA) / (eta*eta)));
-                float rs = (cosA - eta*cosB) / max(1e-5, cosA + eta*cosB);
-                float rp = (eta*cosA - cosB) / max(1e-5, eta*cosA + cosB);
-                return 0.5 * (rs*rs + rp*rp);
+                float reach = SHOWCASE_FOAM_CALM + SHOWCASE_FOAM_SURGE*saturate(surge*3.0+.4);
+                return 1.0 - smoothstep(reach*.35, reach, max(0.0,shore));
             }
+            float ShowcaseCausticEnvelope(float d)
+            {
+                d = max(0.0,d);
+                return smoothstep(.08,.4,d)*exp(-d*.55)*(1.0-smoothstep(3.2,4.3,d));
+            }
+            // Two domain-warped sine sheets give the bright, connected focal web of a refracting wave field.
+            // A second, rotated and finer web breaks the regularity. Cells are ~0.7 m and ~0.43 m; each web fades
+            // to its mean once a pixel covers a large part of one cell.
+            float ShowcaseWeb(float2 q, float4 phase)
+            {
+                q += float2(sin(q.y*.61 + phase.x), sin(q.x*.57 - phase.y))*.85;
+                float sheetA = abs(sin(q.x + sin(q.y*.83 + phase.z)));
+                float sheetB = abs(sin(q.y + sin(q.x*.91 - phase.w)));
+                float w = saturate(1.0 - sheetA*sheetB*1.35);
+                w *= w;
+                return w*w*w;
+            }
+            float ShowcaseCaustic(float2 bed, float t, float footprint)
+            {
+                // Both webs resolve to their mean beyond this footprint: skip the 12 sines there.
+                float light = SHOWCASE_CAUSTIC_MEAN;
+                float span = footprint*SHOWCASE_CAUSTIC_FREQ;
+                [branch] if (span <= .22)
+                {
+                    float2 q = bed*SHOWCASE_CAUSTIC_FREQ;
+                    // Whole cycles over the same 600 seconds as the boat sampler.
+                    float loop = WATER_TWO_PI * (t / 600.0);
+                    float coarse = lerp(ShowcaseWeb(q,loop*float4(108,93,68,60)),.16,smoothstep(.05,.22,span));
+                    float2 r = float2(q.x*.80-q.y*.60, q.x*.60+q.y*.80)*1.63 + 7.3;
+                    float fine = lerp(ShowcaseWeb(r,loop*float4(137,118,86,76)),.16,smoothstep(.05,.22,span*1.63));
+                    float raw = coarse*.62 + fine*.38 + coarse*fine*.9;
+                    light = max(0.0, SHOWCASE_CAUSTIC_MEAN + (raw-SHOWCASE_CAUSTIC_MEAN)*SHOWCASE_CAUSTIC_CONTRAST);
+                }
+                return light;
+            }
+            #endif
 
             #if defined(_COAST_TRANSMISSION)
             float WaterCell(float2 i)
@@ -164,8 +215,6 @@ Shader "MyVrGame/Sea1Pelagic"
             }
             #endif
 
-            #define PELAGIC_SLOPE(tex,uv,gx,gy,i0,i1,t) lerp(SAMPLE_TEXTURE2D_ARRAY_GRAD(tex,sampler_TrilinearRepeat,uv,i0,gx,gy).rg,SAMPLE_TEXTURE2D_ARRAY_GRAD(tex,sampler_TrilinearRepeat,uv,i1,gx,gy).rg,t)
-
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -176,23 +225,14 @@ Shader "MyVrGame/Sea1Pelagic"
                 float2 dx = ddx(p), dy = ddy(p);
                 float foot = max(length(dx), length(dy));
                 float t = _WaterTime;
-                // An even number of cycles is required because the crossing group uses phase0 / 2.
-                float phase0 = dot(p,float2(0.83,0.44)) + WATER_TWO_PI * (54.0*t - 12.0)/600.0;
-                float phase1 = dot(p,float2(-0.24,1.04)) - WATER_TWO_PI * (89.0/600.0) * t;
-                float group = sin(phase0 * .50 + sin(phase1));
-                float crossGroup = cos(phase1 + sin(phase0)*.71);
                 // Two measured slope bands at distinct orientations and cycle periods, with crossing wind groups.
                 // Chunking decorrelates reflected horizon facets; it never changes physical water height.
-                const float2 aDir = float2(.9040,.4275);
+                float group,crossGroup,phase1;
+                half2 a=WideRipples(p,t,group,crossGroup,phase1);
                 const float2 bDir = float2(.6020,-.7985);
-                float2 ua = Rotate(p, aDir) * _RippleAParams.x + float2(.051*group, .029*crossGroup);
                 float2 ub = Rotate(p, bDir) * (_RippleBParams.x * 1.11) + float2(.087*crossGroup, .066*group);
-                float fa = t * _RippleAParams.w;
                 float fb = t * _RippleBParams.w + 17.0;
-                float ia = fmod(floor(fa), _RippleAParams.z);
                 float ib = fmod(floor(fb), _RippleBParams.z);
-                half2 a = (PELAGIC_SLOPE(_RippleA, ua, ddx(ua), ddy(ua), ia,
-                    fmod(ia+1.0,_RippleAParams.z), frac(fa)) * 2.0h - 1.0h) * half(_RippleAParams.y);
                 half2 b = (PELAGIC_SLOPE(_RippleB, ub, ddx(ub), ddy(ub), ib,
                     fmod(ib+1.0,_RippleBParams.z), frac(fb)) * 2.0h - 1.0h) * half(_RippleBParams.y);
                 float keepA = 1.0 - smoothstep(.12, .76, foot);
@@ -202,15 +242,18 @@ Shader "MyVrGame/Sea1Pelagic"
                 // pixel footprint, rather than repeatedly snapping the phase or stalling between array slices.
                 keepA *= 1.0-smoothstep(.28,1.06,foot);
                 keepB *= 1.0-smoothstep(.049,.19,foot);
-                float2 slope = (Rotate(a,float2(aDir.x,-aDir.y)) * keepA * .94
+                float2 slope = (Rotate(a,float2(WideDirection.x,-WideDirection.y)) * keepA * .94
                     + Rotate(b,float2(bDir.x,-bDir.y)) * keepB * .65) * gust;
                 float geo = (1.0 - smoothstep(2.5,10.0,distanceM)) * .94;
                 float3 n = normalize(float3(input.normalWS.x * geo - slope.x - input.swell.x, 1.0,
                     input.normalWS.z * geo - slope.y - input.swell.y));
                 float3 bodyN = normalize(float3(n.x * .46, 1, n.z * .46));
 
-                half4 atlas = Bathy(p);
+                half4 atlas = Bathy(p,dx,dy);
                 float shore = float(atlas.g) * 30.0;
+                #if defined(_SEA1_SHOWCASE)
+                    shore *= float(atlas.g); // squared signal keeps precision near rock edges
+                #endif
                 float depth = Depth(atlas.r);
                 float2 beachDelta = p - _SandPocket.xy;
                 float along = dot(beachDelta,float2(-_SandPocket.w,_SandPocket.z));
@@ -219,7 +262,7 @@ Shader "MyVrGame/Sea1Pelagic"
                 // The signed film is independent of the geological atlas. Its filtered coverage fades between the
                 // sand surface and metric offshore depth without mixed texture meanings or colour thresholds.
                 float2 grade = float2(depth,0);
-                [branch] if (dot(beachDelta,beachDelta) < 144.0) grade = SandFilm(p);
+                [branch] if (dot(beachDelta,beachDelta) < 144.0) grade = SandFilm(p,dx,dy);
                 float localSand = grade.y;
                 float gradeFilm = ws.y - _WaterLevel + grade.x;
                 float closeShelf = (1.0 - smoothstep(5.0,15.0,distanceM)) * (1.0 - smoothstep(1.8,4.2,depth));
@@ -285,14 +328,14 @@ Shader "MyVrGame/Sea1Pelagic"
                     float3 ray = refract(-v, bodyN, 1.0/1.333);
                     float cosUp = max(.49,-ray.y);
                     float2 rayStep = ray.xz / cosUp;
-                    float nextDepth = Depth(Bathy(p + rayStep * min(depthBelow,4.0)).r);
+                    float nextDepth = Depth(Bathy(p + rayStep * min(depthBelow,4.0),dx,dy).r);
                     float2 bedPos = p + rayStep * min(lerp(depthBelow,nextDepth,.66),4.5);
-                    half4 bed = Bathy(bedPos);
+                    half4 bed = Bathy(bedPos,dx,dy);
                     float bedDepth = lerp(depthBelow, Depth(bed.r), .57);
                     float pathMetres = bedDepth * (rcp(cosSunWater) + rcp(cosUp));
                     float localTurbidity = 1.0 + (.13 + .24*sediments) * smoothstep(.36,2.8,bedDepth);
                     half3 usable = half3(exp(-pathMetres * float3(.67,.193,.126) * localTurbidity));
-                    half3 raw = SAMPLE_TEXTURE2D(_BedGrain,sampler_BedGrain,bedPos * .83).rgb;
+                    half3 raw = SAMPLE_TEXTURE2D_GRAD(_BedGrain,sampler_BedGrain,bedPos * .83,dx * .83,dy * .83).rgb;
                     half grain = saturate((dot(raw,half3(.2126h,.7152h,.0722h))-.043h)*4.6h);
                     half3 albedo = lerp(half3(.63h,.545h,.390h),half3(.154h,.192h,.152h),bed.b);
                     albedo *= (.75h + grain*.43h)*(.76h + .32h*bed.a);
@@ -300,6 +343,13 @@ Shader "MyVrGame/Sea1Pelagic"
                     focus *= exp(-bedDepth*.98)*(.48+.52*keepA);
                     // The same depth and seabed survive at night, without midday sand or caustic energy.
                     albedo=lerp(albedo,albedo*half3(.54h,.75h,.91h),_CoastalMoon);
+                    #if defined(_SEA1_SHOWCASE)
+                        // Light focused by the same moving surface, displaced along the refracted sun.
+                        // The surface point that focuses onto this bed texel lies up-sun along the refracted ray.
+                        float2 sunShift = sunDir.xz/max(.25,cosSunWater)*bedDepth*.75;
+                        focus = ShowcaseCaustic(bedPos + sunShift, t, foot)*ShowcaseCausticEnvelope(bedDepth)
+                            *1.2*_ShowcaseReflect.w*(1.0-_CoastalMoon);
+                    #endif
                     half3 floorRadiance = albedo * (bodyLight + sun.color*half(.36*focus)*sun.shadowAttenuation*
                         lerp(1.0h,.34h,_CoastalMoon));
                     half edge = half(1.0 - smoothstep(4.3,7.7,bedDepth));
@@ -329,8 +379,82 @@ Shader "MyVrGame/Sea1Pelagic"
                     float rim=crestGroup*smoothstep(.025,.14,length(input.swell.xy))*textureWeight;
                     color+=half(rim*(1.0-.45*transmissionLift))*half3(.011h,.030h,.031h);
                     // Aerial depth into the hazy shoreline, not an upside-down horizon image.
+                    #if defined(_SEA1_SHOWCASE)
+                        // Slope variance grows with distance as the resolved bands hand over to roughness, so the
+                        // far sea becomes a soft reflection of the horizon sky instead of shimmering facets.
+                        float variance=.0018+(1.0-keepA*keepA)*.0024+(1.0-keepB*keepB)*.0020
+                            +.0035*smoothstep(25.0,140.0,distanceM);
+                        float3 facetN=normalize(lerp(bodyN,n,.45));
+                        float fresnel=ShowcaseFresnel(dot(v,facetN),variance)*_ShowcaseReflect.x;
+                        float horizonSmooth=smoothstep(.035,.25,foot);
+                        float3 refl=reflect(-v,normalize(lerp(bodyN,n,.62)));
+                        float3 meanRay=normalize(float3(-v.x,max(.02,v.y),-v.z));
+                        float3 centralRay=normalize(lerp(refl,meanRay,
+                            saturate((1.0-smoothstep(.016,.25,v.y))*.44+horizonSmooth*.30)));
+                        // Facets tilted away from the eye see the next trough, not a strip of sky below the horizon.
+                        float skyVisibility=smoothstep(-.21,.075,centralRay.y);
+                        float3 lookup=normalize(float3(centralRay.x,max(centralRay.y,.015),centralRay.z));
+                        half roughness=half(.25+sqrt(variance)*1.8+horizonSmooth*.12);
+                        half mip=half(PerceptualRoughnessToMipmapLevel(roughness));
+                        // The 128 px harbour cubes hold hard silhouettes; read them a little blurrier than the sky.
+                        half harbourMip=mip+2.0h;
+                        half3 sky=SAMPLE_TEXTURECUBE_LOD(_ShowcaseSky,sampler_ShowcaseSky,lookup,mip).rgb;
+                        // Static harbour cubes carry the island, pilings and tower near the landings only.
+                        float shoreProbe=1.0-smoothstep(.24,3.65,shore);
+                        float homeDist=length(p-_HomeEnvPosition.xz);
+                        float keeperDist=length(p-_KeeperEnvPosition.xz);
+                        [branch] if(homeDist<23.0)
+                        {
+                            float3 localRay=normalize(lookup*20.0+(ws-_HomeEnvPosition.xyz)*.62);
+                            half3 harbour=SAMPLE_TEXTURECUBE_LOD(_HomeEnv,sampler_HomeEnv,localRay,harbourMip).rgb;
+                            sky=lerp(sky,harbour,half((.10+.62*shoreProbe)*(1.0-smoothstep(4.5,20.0,homeDist))));
+                        }
+                        else if(keeperDist<24.0)
+                        {
+                            float3 localRay=normalize(lookup*23.0+(ws-_KeeperEnvPosition.xyz)*.66);
+                            half3 harbour=SAMPLE_TEXTURECUBE_LOD(_KeeperEnv,sampler_KeeperEnv,localRay,harbourMip).rgb;
+                            sky=lerp(sky,harbour,half((.10+.66*shoreProbe)*(1.0-smoothstep(5.0,21.0,keeperDist))));
+                        }
+                        sky=lerp(color*.9h,sky,half(lerp(.46,1.0,skyVisibility)));
+                        // Cap the grazing sheet so mid-distance teal keeps its body colour instead of turning grey.
+                        color=lerp(color,sky,half(min(fresnel,SHOWCASE_FRESNEL_CAP)));
+
+                        // Sun path: a GGX lobe over the same resolved and unresolved slopes as the reflection.
+                        float3 H=SafeNormalize(v+sunDir);
+                        float nh=saturate(dot(n,H));
+                        float nv=max(.04,saturate(dot(n,v)));
+                        float nl=saturate(dot(n,sunDir));
+                        float alpha=max(.03,1.78*sqrt(variance));
+                        float a2=alpha*alpha;
+                        float dd=nh*nh*(a2-1.0)+1.00001;
+                        float lobe=(a2/(dd*dd))*Dielectric(saturate(dot(sunDir,H)),1.333)*nl;
+                        lobe/=max(.17,1.45*nv*nl+alpha);
+                        float breakup=lerp(.45,1.0,smoothstep(.36,.80,.54+.20*group+.13*crossGroup+a.x*1.8+b.y*1.1));
+                        float spark=.42*(1.0-exp2(-1.09*lobe))*breakup;
+                        // Grazing clamp: toward a low sun the lobe spans the whole sea strip; keep a path, not a sheet.
+                        spark*=lerp(.55,1.0,smoothstep(.03,.18,v.y));
+                        // Capillary sparkle only while the small band is resolved; it filters out before it can alias.
+                        float3 fineN=normalize(float3(n.x-b.x*keepB*1.6,1.0,n.z-b.y*keepB*1.6));
+                        // Own footprint fade (band B is ~0.13 m: undersampled from ~0.05 m footprints) and a grazing
+                        // fade, so the narrow lobe never becomes single-pixel flicker in the headset.
+                        float sparkleKeep=(1.0-smoothstep(.012,.05,foot))*smoothstep(.06,.25,v.y)
+                            *(1.0-smoothstep(12.0,40.0,distanceM));
+                        spark+=pow(saturate(dot(fineN,H)),900.0)*sparkleKeep*.6;
+                        spark=min(spark,.55);
+                        color+=sun.color*half(spark*_ShowcaseReflect.y*(1.0-.7*_CoastalMoon))*sun.shadowAttenuation;
+
+                        // Aerial depth toward the actual sky just above the horizon in this view direction.
+                        float haze=smoothstep(60.0,320.0,distanceM)*.8;
+                        [branch] if(haze>0.0)
+                        {
+                            half3 horizonSky=SAMPLE_TEXTURECUBE_LOD(_ShowcaseSky,sampler_ShowcaseSky,
+                                normalize(float3(-v.x,.025,-v.z)),3).rgb;
+                            color=lerp(color,horizonSky,half(haze));
+                        }
+                    #else
                     float aerial=smoothstep(32.0,167.0,distanceM)*.72;
                     color=lerp(color,half3(.095h,.144h,.174h)*(.83h+ambient*.27h),half(aerial));
+                    #endif
                 #else
                 // Resolved slope hands progressively to roughness at a grazing pixel footprint (two bands, no FFT).
                 float variance = .0018+(1.0-keepA*keepA)*.0024+(1.0-keepB*keepB)*.0020;
@@ -447,6 +571,10 @@ Shader "MyVrGame/Sea1Pelagic"
 
                 // Short wave-caught wash: near real coast only, not an opaque contour line.
                 float foamGrit = .53 + a.y*3.5 - b.x*2.8 + .10*group + .07*crossGroup;
+                #if defined(_SEA1_SHOWCASE) && defined(_COAST_TRANSMISSION)
+                foamGrit = .53 + (.10*group + .07*crossGroup) + a.y*1.4*keepA;
+                half wash = 0.0h; // hull wake only, the shoreline is integrated once below
+                #else
                 float thinContact = (1.0-smoothstep(.08,.61,shore + .08*crossGroup)) * (1.0-smoothstep(.74,1.37,depth));
                 float caught = smoothstep(.59,.86,foamGrit + .16*group);
                 half wash = half(thinContact*caught*.34);
@@ -458,7 +586,27 @@ Shader "MyVrGame/Sea1Pelagic"
                 #else
                     color=lerp(color,sky,half(closeShelf*brokenCrest*.073));
                 #endif
+                #endif
                 color *= half(1.0 - .13*(1.0-smoothstep(.09,.44,shore)));
+                #if defined(_SEA1_SHOWCASE) && defined(_COAST_TRANSMISSION)
+                    // Wash around every rock edge: reach pulses with the local swell, lines drift away from the
+                    // rock, and the lace resolves to its mean coverage once a pixel spans several strands.
+                    float rockFoam=ShowcaseFoamCoverage(shore,input.swell.z)*(1.0-onBeach);
+                    [branch] if(rockFoam>0.0)
+                    {
+                        float2 driftUV = float2(group, crossGroup) * .29;
+                        float laceField = WaterField(p*1.9+driftUV)*.64 + WaterField(p*3.8-driftUV.yx)*.36;
+                        float drifting=.5+.5*sin(shore*6.4 - WATER_TWO_PI*(181.0/600.0)*t + laceField*3.0);
+                        float strands=smoothstep(.39,.91,laceField*.70+drifting*.40-shore*.19);
+                        float farFoam=smoothstep(.045,.24,foot);
+                        strands=lerp(strands,.26,farFoam);
+                        float swellLift=.62+.38*smoothstep(-.05,.12,input.swell.w);
+                        float contact=.58*(1.0-smoothstep(.05,.35,shore));
+                        half3 paperFoam=half3(.87h,.77h,.62h)*(ambient+sun.color*half(.48*sun.shadowAttenuation));
+                        color=lerp(color,paperFoam,half(saturate(rockFoam*max(contact,strands*swellLift)*_ShowcaseReflect.z)
+                            *.61*lerp(1.0,.65,farFoam)));
+                    }
+                #endif
 
                 if (_Sea1HullPose.w > .5)
                 {
@@ -485,7 +633,9 @@ Shader "MyVrGame/Sea1Pelagic"
                     (1.0-smoothstep(.12,.37,gradeFilm));
                 float net = sin(along*9.47+crossShore*8.1+sin(along*3.9)+WATER_TWO_PI*(113.0/600.0)*t);
                 float crossNet = sin(along*3.18-crossShore*14.2+sin(crossShore*7.1+along*2.4)+WATER_TWO_PI*(127.0/600.0)*t);
-                float lace = smoothstep(.30,.82,.41+group*.14+crossGroup*.15+net*.22+crossNet*.13+b.x*2.1);
+                float resolve = 1.0-smoothstep(.036,.145,foot);
+                float lace = smoothstep(.30,.82,.41+group*.14+crossGroup*.15+
+                    (net*.22+crossNet*.13+b.x*1.1*keepB)*resolve);
                 // A narrow broken leading lip broadens into residual lacy wash towards the exposed grade.
                 // Both envelopes ride that *same* geometric wave; neither is glued to the rest waterline.
                 float tilt = length(float2(input.swell.xy));
@@ -497,8 +647,15 @@ Shader "MyVrGame/Sea1Pelagic"
                 float whitewater = sheet * (lace*.57 + edgeFilm*smoothstep(.19,.78,lace+foamGrit*.25)*.42);
                 float runoff = whitewater * lerp(.38,1.0,incoming);
                 half pocketFoam = half(saturate(onBeach*((.50+.73*localSand)*lip+runoff)));
+                #if defined(_SEA1_SHOWCASE)
+                    // Break the swash into lace: no solid bank of white across the sand pocket.
+                    pocketFoam = min(pocketFoam*half(lerp(.33,.86,crestGrain)), .50h);
+                #endif
                 half3 aquaFoam = half3(.81h,.87h,.84h) * (ambient + sun.color * .47h);
                 half3 breakingFoam = half3(.90h,.94h,.91h) * (ambient + sun.color * .65h);
+                #if defined(_SEA1_SHOWCASE)
+                    breakingFoam = half3(.87h,.77h,.62h) * (ambient + sun.color * .48h * sun.shadowAttenuation);
+                #endif
                 color = lerp(color,breakingFoam,pocketFoam);
                 color = lerp(color,aquaFoam,saturate(wash));
                 return half4(MixFog(color,input.fog),1);

@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
-    /// The modeler's Quest 3 packages (Radio, RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1,
+    /// The modeler's Quest 3 packages (RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1,
     /// FresnelLens; second delivery: OilLantern, Matchbox, Matchstick, Mirror, Rock1, Hands, RowBoatEdit1) under
     /// <see cref="ModelsRoot"/>/&lt;Name&gt;/{Models,Textures}: texture and model import settings, URP Lit materials
     /// remapped onto the FBX, LODGroups from the _LOD0/_LOD1/_LOD2 names, colliders as the vendor READMEs describe and
@@ -52,7 +52,7 @@ namespace MyVrGame.EditorTools.Builders
             "KeeperIslandApron.fbx", "HomeTidalShelf.fbx", "KeeperSplitStack.fbx",
             "HomeWavecutHeadland.fbx", "KeeperSeawardShelf.fbx",
             "JettySolidTimber.fbx", "HomeJettySolidTimber.fbx", "KeeperHomeIsland.fbx", "KeeperQuaySteps.fbx", "KeeperQuayRails.fbx",
-            "JettyStructural.fbx", "HomeJettyStructural.fbx", "KeeperTerrace.fbx" };
+            "JettyStructural.fbx", "HomeJettyStructural.fbx", "KeeperTerrace.fbx", "PortableRadio.fbx" };
         /// <summary>Sea rock outcrops (Art/blender/sea_rocks.py, user request 2026-12-12): 3, 5 and 8 rocks.</summary>
         public static readonly string[] SeaRocks = { "SeaRocks_A", "SeaRocks_B", "SeaRocks_C" };
         private static readonly float[] SeaRocksLods = { 0.12f, 0.005f };
@@ -99,9 +99,6 @@ namespace MyVrGame.EditorTools.Builders
         public const string LensGlassMaterial = MaterialsRoot + "/LampRoom/LR_LensGlass.mat";
 
         private const int MaxTextureSize = 2048;
-        /// <summary>The one sea-stone atlas shared by every rock of the level (photo detail baked from Poly Haven CC0
-        /// rock_face_03; user 2026-12-15: one level only, push realism) is the only 4K set: albedo + normal at 4K, smoothness at 2K (~33 MB ASTC with mips; check in the Quest memory pass).</summary>
-        private const int SeaRockTextureSize = 4096;
 
         /// <summary>Local rotation of a Y-up prefab under a Z-up (Blender-frame) vendor socket.</summary>
         public static readonly Quaternion SocketToUnity = Quaternion.Euler(90f, 0f, 0f);
@@ -119,7 +116,6 @@ namespace MyVrGame.EditorTools.Builders
             public bool Lightmapped;      // static interior baked by LightBakeBuilder: Unity generates lightmap UVs (uv2)
         }
 
-        private static readonly Package Radio = new Package { Name = "Radio", Fbx = "Radio_Quest3.fbx", DefaultSmoothness = 0.75f };
         private static readonly Package RowBoat = new Package { Name = "RowBoat", Fbx = "RowBoat_Quest3.fbx", Clip = "Row", ClipLoop = true, DefaultSmoothness = 0.5f };
         private static readonly Package LightHouse = new Package { Name = "LightHouse", Fbx = "LightHouse_Quest3.fbx", Readable = true, DefaultSmoothness = 0.9f };
         /// <summary>
@@ -151,7 +147,7 @@ namespace MyVrGame.EditorTools.Builders
         // WoodHouse before FloorCrack: FloorCrack reuses WoodHouse's WH_Floor material (SharedMaterials).
         private static readonly Package[] Packages =
         {
-            Radio, RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1, FresnelLens,
+            RowBoat, LightHouse, LampRoom, MusicBox, WoodHouse, FloorCrack, Ship1, FresnelLens,
             OilLantern, Matchbox, Matchstick, Mirror, Rock1, HandL, HandR, RowBoatEdit1,
         };
 
@@ -182,20 +178,10 @@ namespace MyVrGame.EditorTools.Builders
             public Color Emission; // black = none
         }
 
-        // Materials without an albedo texture (vendor values). Window glass may blend (tiny tri count); the LampRoom
-        // lens glass starts OPAQUE (13.9k tris of overdraw otherwise).
+        // Materials without an albedo texture. LampRoom prisms have their own shader and mask.
         private static readonly Dictionary<string, Untextured> UntexturedDefs = new Dictionary<string, Untextured>
         {
-            // World look pass 2026-12-15, C (art review S1: the radio did not read from the bow): an amber backlit LCD and a
-            // lit green power LED, the warm accent of the boat (04-art-direction.md: warm accents only on lamps and lights).
-            { "RD_Screen", new Untextured { Color = new Color(0.40f, 0.33f, 0.18f), Smoothness = 0.75f, Emission = new Color(1f, 0.62f, 0.22f) * 0.9f } },
-            { "RD_LED", new Untextured { Color = new Color(0.2f, 0.4f, 0.15f), Smoothness = 0.75f, Emission = new Color(0.35f, 1f, 0.3f) * 2.5f } },
-            { "LR_Glass", new Untextured { Color = new Color(0.85f, 0.92f, 0.95f, 0.12f), Smoothness = 0.95f, Transparent = true } },
-            // User 2026-12-12 (the lamp looked like plastic): a near-white opaque base at smoothness 0.98 reads as white plastic. A darker
-            // green-blue base with more metallic lets the sky reflection carry the glassy look (still opaque: no overdraw).
-            // World look pass 2026-12-15 (art-reviewer: still "mint plastic"): thick glass shows the dark room through it and
-            // mirrors the bright sky, so a darker, greyer base with more metallic lets the reflection do the work.
-            { "LR_LensGlass", new Untextured { Color = new Color(0.27f, 0.35f, 0.34f, 1f), Smoothness = 0.97f, Metallic = 0.72f } },
+            { "LR_Glass", new Untextured { Color = new Color(0.85f, 0.92f, 0.95f, 0.12f), Smoothness = 0.72f, Transparent = true } },
             { "LR_Wick", new Untextured { Color = new Color(0.55f, 0.5f, 0.42f), Smoothness = 0.05f } },
             { "LH_Glass", new Untextured { Color = new Color(0.85f, 0.92f, 0.92f, 0.18f), Smoothness = 0.95f, Transparent = true } },
             { "LH_Lens", new Untextured { Color = new Color(0.88f, 0.9f, 0.9f), Smoothness = 0.92f, Metallic = 0.6f } },
@@ -203,7 +189,7 @@ namespace MyVrGame.EditorTools.Builders
             { "WH_LampGlow", new Untextured { Color = new Color(1f, 0.75f, 0.42f), Smoothness = 0.4f, Emission = new Color(1f, 0.62f, 0.25f) * 3f } },
             { "FC_CrackDark", new Untextured { Color = new Color(0.02f, 0.012f, 0.008f), Smoothness = 0.05f } },
             { "SH_GlassDark", new Untextured { Color = new Color(0.03f, 0.04f, 0.045f), Smoothness = 0.93f } },
-            // Fresnel lens props start OPAQUE like LR_LensGlass (vendor's transparent option = heavy overdraw on Quest).
+            // The standalone Fresnel props remain opaque to limit overdraw.
             { "FL_Glass", new Untextured { Color = new Color(0.30f, 0.38f, 0.37f), Smoothness = 0.97f, Metallic = 0.65f } },
             // Puzzle lens brass (Art/blender/puzzle_lens.py): LR_Brass without its texture (the lens has no UVs); the mean
             // of the room brass albedo made warmer; metallic 0.95, smoothness 0.5 (0.8 / 0.6 with a pale colour looked like yellow plastic, user 2026-12-12).
@@ -253,7 +239,7 @@ namespace MyVrGame.EditorTools.Builders
             AssetDatabase.SaveAssets();
             log.AppendLine($"[Quest3Art] textures configured ({texturesChanged} reimported)");
 
-            BuildRadio(log);
+            BuildRadio(lit, log);
             BuildMusicBox(log);
             BuildLampRoom(log);
             BuildRowboatVisual(log);
@@ -288,13 +274,13 @@ namespace MyVrGame.EditorTools.Builders
 
         // ---------------------------------------------------------------- import settings
 
-        private static int ConfigureTextures()
+        internal static int ConfigureTextures(string root = ModelsRoot)
         {
             var changed = new List<TextureImporter>();
-            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ModelsRoot }))
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { root }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (!path.Contains("/Textures/"))
+                if (root == ModelsRoot && !path.Contains("/Textures/"))
                 {
                     continue;
                 }
@@ -312,10 +298,7 @@ namespace MyVrGame.EditorTools.Builders
                     throw new InvalidOperationException($"Unexpected texture {path} (only Albedo/Normal/MetallicSmoothness belong here).");
                 }
                 ti.GetSourceTextureWidthAndHeight(out int w, out int h);
-                bool seaRock = file.StartsWith(SeaRockMaterial + "_", StringComparison.Ordinal);
-                // Its smoothness map is nearly flat for stone: 2K is enough (saves ~8 MB).
-                seaRock &= !file.Contains("MetallicSmoothness");
-                int max = Mathf.Min(seaRock ? SeaRockTextureSize : MaxTextureSize, Mathf.NextPowerOfTwo(Mathf.Max(w, h)));
+                int max = Mathf.Min(MaxTextureSize, Mathf.NextPowerOfTwo(Mathf.Max(w, h)));
                 string before = TextureSignature(ti);
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 ti.sRGBTexture = albedo;
@@ -324,11 +307,17 @@ namespace MyVrGame.EditorTools.Builders
                 ti.maxTextureSize = max;
                 string suffix = normal ? "_Normal" : albedo ? "_Albedo" : "_MetallicSmoothness";
                 string material = file.Substring(0, file.Length - suffix.Length);
+                if (material == "WH_Rope" || material == "WH_RoofTile" || material == "PortableRadio")
+                {
+                    ti.filterMode = FilterMode.Trilinear;
+                    ti.anisoLevel = 4;
+                }
                 ti.wrapMode = ClampTextures.Contains(material) ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 TextureImporterPlatformSettings android = ti.GetPlatformTextureSettings("Android");
                 android.overridden = true;
                 android.maxTextureSize = max;
-                android.format = normal ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
+                bool closeUp = material == "PortableRadio" || file.StartsWith("RB2_", StringComparison.Ordinal) || file.StartsWith("HD_Hands_", StringComparison.Ordinal);
+                android.format = normal || closeUp ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
                 ti.SetPlatformTextureSettings(android);
                 if (TextureSignature(ti) != before)
                 {
@@ -356,7 +345,7 @@ namespace MyVrGame.EditorTools.Builders
         private static string TextureSignature(TextureImporter ti)
         {
             TextureImporterPlatformSettings a = ti.GetPlatformTextureSettings("Android");
-            return $"{ti.textureType}|{ti.sRGBTexture}|{ti.alphaSource}|{ti.mipmapEnabled}|{ti.maxTextureSize}|{ti.wrapMode}|{a.overridden}|{a.maxTextureSize}|{a.format}";
+            return $"{ti.textureType}|{ti.sRGBTexture}|{ti.alphaSource}|{ti.mipmapEnabled}|{ti.maxTextureSize}|{ti.wrapMode}|{ti.filterMode}|{ti.anisoLevel}|{a.overridden}|{a.maxTextureSize}|{a.format}";
         }
 
         private static void ConfigureModel(Package p, Shader lit, StringBuilder log)
@@ -503,6 +492,7 @@ namespace MyVrGame.EditorTools.Builders
 
         private static Material SetupMaterial(Package p, string matDir, string name, Shader lit)
         {
+            if (name == "LR_LensGlass") return LensGlass();
             string path = $"{matDir}/{name}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
@@ -631,7 +621,7 @@ namespace MyVrGame.EditorTools.Builders
         /// *_LOD&lt;i&gt; below <paramref name="owner"/> go to level i; other renderers below it (screen, LED, lantern
         /// glass) are in every level.
         /// </summary>
-        private static void AddLods(GameObject host, Transform owner, float[] heights)
+        internal static void AddLods(GameObject host, Transform owner, float[] heights)
         {
             var levels = new List<Renderer>[heights.Length];
             for (int i = 0; i < levels.Length; i++)
@@ -689,14 +679,42 @@ namespace MyVrGame.EditorTools.Builders
             return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 
-        private static void BuildRadio(StringBuilder log)
+        private static void BuildRadio(Shader lit, StringBuilder log) => SaveOrDiscard(new GameObject("Radio"), RadioPrefab, log, root =>
         {
-            var root = new GameObject("Radio");
-            GameObject inst = Place(Model(Radio), root.transform, "Radio_Quest3");
-            AddBox(Find(inst, "Radio_Body_LOD0")); // grab volume incl. antenna (README)
-            AddLods(inst, Find(inst, "Radio_Body"), PropLods);
-            Save(root, RadioPrefab, log);
-        }
+            const string dir = MaterialsRoot + "/PortableRadio";
+            BuilderUtil.EnsureFolder(dir);
+            var paint = SetupMaterial(new Package { Name = "PortableRadio" }, dir, "PortableRadio", lit);
+            Texture atlas = paint.GetTexture("_BaseMap");
+            if (atlas == null) throw new InvalidOperationException("Missing radio atlas.");
+            const string dialPath = dir + "/TuningScale.mat";
+            var dial = AssetDatabase.LoadAssetAtPath<Material>(dialPath);
+            if (dial == null)
+            {
+                dial = new Material(lit);
+                AssetDatabase.CreateAsset(dial, dialPath);
+            }
+            dial.CopyPropertiesFromMaterial(paint);
+            dial.SetTexture("_EmissionMap", atlas);
+            dial.SetColor("_EmissionColor", new Color(.56f, .39f, .18f));
+            dial.EnableKeyword("_EMISSION");
+            dial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(dial);
+
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(PropsModelsDir + "/PortableRadio.fbx");
+            if (model == null) throw new InvalidOperationException("Missing portable radio export.");
+            GameObject inst = Place(model, root.transform, "PortableRadio");
+            foreach (Renderer r in inst.GetComponentsInChildren<Renderer>(true))
+                r.sharedMaterial = r.name == "TuningScale" ? dial : paint;
+            Find(inst, "PTT");
+
+            // Retain the exact desk and repair-table collision volume in its original Z-up frame.
+            var contact = new GameObject("Radio_Body_LOD0");
+            contact.transform.SetParent(root.transform, false);
+            contact.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            var box = contact.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, -.0008000005f, .0885f);
+            box.size = new Vector3(.064f, .0306f, .177f);
+        });
 
         private static void BuildMusicBox(StringBuilder log)
         {
@@ -738,12 +756,10 @@ namespace MyVrGame.EditorTools.Builders
         /// Its oar nodes RB2_Oar_L / RB2_Oar_R are put in the oar frame of <see cref="MyVrGame.Rowing.OarMath"/>
         /// (origin at the oarlock pin, +Y along the shaft to the handle, +Z the blade normal) at the rest pose, the
         /// meshes slid along the shaft so the handle ends where <see cref="MyVrGame.Rowing.OarTuning"/> has it; at
-        /// runtime <c>OarVisual</c> moves the nodes with the physics oars. The radio stands under Radio_Mount on the
-        /// foredeck (the model has no socket), its collider off so the boat's compound collider is unchanged.
+        /// runtime <c>OarVisual</c> moves the nodes with the physics oars.
         /// </summary>
         private static void BuildRowboatVisual(StringBuilder log) => SaveOrDiscard(new GameObject("Rowboat_Visual"), ArtImportBuilder.RowboatVisualPrefab, log, root =>
         {
-            var radio = AssetDatabase.LoadAssetAtPath<GameObject>(RadioPrefab);
             GameObject model = Model(RowBoatEdit1);
             float lift = BoatBuilder.ModelLift(model);
             GameObject inst = Place(model, root.transform, "RowBoatEdit1_Quest3");
@@ -785,27 +801,8 @@ namespace MyVrGame.EditorTools.Builders
                 UnityEngine.Object.DestroyImmediate(oarTuning);
             }
 
-            // RowBoatEdit1 has no Radio_Socket: the radio stands on the first plank of the foredeck, to starboard,
-            // its face toward the rower (the yaw the old socket had).
-            BoatBuilder.VisualHull(model, BoatBuilder.HullNode, out Vector3[] hullVertices, out int[] hullTriangles);
-            if (!HullSections.Highest(hullVertices, hullTriangles, RadioOnDeck.x, RadioOnDeck.y, out float deck) || deck < 0.3f || deck > 0.55f)
-            {
-                throw new InvalidOperationException($"RowBoatEdit1: no foredeck under the radio spot ({RadioOnDeck.x:F2}, {RadioOnDeck.y:F2}) (top surface {deck:F3} m).");
-            }
-            var mount = new GameObject("Radio_Mount");
-            mount.transform.SetParent(root.transform, false);
-            mount.transform.localPosition = new Vector3(RadioOnDeck.x, deck + lift, RadioOnDeck.y);
-            mount.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            GameObject radioInst = Place(radio, mount.transform, "Radio");
-            foreach (Collider c in radioInst.GetComponentsInChildren<Collider>(true))
-            {
-                c.enabled = false;
-            }
-            log.AppendLine($"[Quest3Art] Rowboat_Visual: model lifted {lift:F3} m (keel {BoatBuilder.DesignDraft:F3} m under the origin); radio mount at {mount.transform.localPosition.ToString("F3")} yaw {mount.transform.localEulerAngles.y:F0}, lossyScale {radioInst.transform.lossyScale.ToString("F3")}");
+            log.AppendLine($"[Quest3Art] Rowboat_Visual: model lifted {lift:F3} m (keel {BoatBuilder.DesignDraft:F3} m under the origin).");
         });
-
-        /// <summary>Where the radio stands in the boat (x to starboard, z toward the bow, m): first foredeck plank.</summary>
-        private static readonly Vector2 RadioOnDeck = new Vector2(0.25f, 0.92f);
 
         /// <summary>
         /// Reads an oar mesh (points in world space): how far it reaches along <paramref name="shaft"/> from
@@ -1069,11 +1066,7 @@ namespace MyVrGame.EditorTools.Builders
             string matDir = MaterialsRoot + "/PuzzleLens";
             BuilderUtil.EnsureFolder(matDir);
             Material brass = SetupMaterial(new Package { Name = "PuzzleLens", DefaultSmoothness = 0.6f }, matDir, "PL_Brass", lit);
-            var glass = AssetDatabase.LoadAssetAtPath<Material>(LensGlassMaterial);
-            if (glass == null)
-            {
-                throw new InvalidOperationException($"Material {LensGlassMaterial} missing (LampRoom pack not configured).");
-            }
+            var glass = LensGlass();
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PuzzleLensModelPath);
             if (asset == null)
             {
@@ -1095,6 +1088,56 @@ namespace MyVrGame.EditorTools.Builders
                 throw;
             }
             Save(root, PuzzleLensPrefab, log);
+        }
+
+        internal static Material LensGlass()
+        {
+            var glass = AssetDatabase.LoadAssetAtPath<Material>(LensGlassMaterial);
+            var shader = Shader.Find("MyVrGame/LampRoomPrism");
+            if (shader == null) throw new InvalidOperationException("Missing lamp prism shader");
+            if (glass == null)
+            {
+                glass = new Material(shader);
+                AssetDatabase.CreateAsset(glass, LensGlassMaterial);
+            }
+            glass.shader = shader;
+            glass.renderQueue = -1;
+            glass.SetColor("_BaseColor", new Color(.34f, .60f, .62f, .84f));
+            glass.SetFloat("_CoastalMoon", 0f);
+            glass.SetFloat("_Smoothness", .98f);
+            glass.SetTexture("_Wear", GlassWear());
+            EditorUtility.SetDirty(glass);
+            return glass;
+        }
+
+        private static Texture2D GlassWear()
+        {
+            const string path = MaterialsRoot + "/LampRoom/T_PrismWear.asset";
+            var mask = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (mask != null) return mask;
+            const int size = 256;
+            var pixels = new byte[size * size];
+            var rng = new System.Random(717);
+            // Short hairlines and dust flecks in a repeating 20 cm patch.
+            for (int line = 0; line < 130; line++)
+            {
+                float x = rng.Next(size), y = rng.Next(size);
+                float angle = (float)rng.NextDouble() * Mathf.PI;
+                int length = rng.Next(5, 34);
+                for (int i = 0; i < length; i++)
+                {
+                    int px = (Mathf.RoundToInt(x + Mathf.Cos(angle) * i) + size) % size;
+                    int py = (Mathf.RoundToInt(y + Mathf.Sin(angle) * i) + size) % size;
+                    pixels[py * size + px] = (byte)(172 * Mathf.Sin(Mathf.PI * i / length));
+                }
+            }
+            for (int i = 0; i < 1050; i++) pixels[rng.Next(pixels.Length)] = (byte)rng.Next(50, 230);
+            mask = new Texture2D(size, size, TextureFormat.R8, true, true)
+                { name = "T_PrismWear", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Repeat };
+            mask.SetPixelData(pixels, 0);
+            mask.Apply();
+            AssetDatabase.CreateAsset(mask, path);
+            return mask;
         }
 
         /// <summary>Instance of an own prop model with one material of the lighthouse pack on every renderer and its LODs.</summary>
@@ -1393,6 +1436,7 @@ namespace MyVrGame.EditorTools.Builders
                 copied += CopyIfChanged(projectRoot, PropsExportDir + "/" + export, target) ? 1 : 0;
             }
             int textures = 0;
+            BuilderUtil.EnsureFolder(ModelsRoot + "/PortableRadio/Textures");
             string[] packDirs = Directory.GetDirectories(Path.Combine(projectRoot, OwnTexturesDir));
             Array.Sort(packDirs, StringComparer.Ordinal);
             foreach (string packDir in packDirs)
@@ -1404,9 +1448,9 @@ namespace MyVrGame.EditorTools.Builders
                 foreach (string file in files)
                 {
                     string name = Path.GetFileName(file);
-                    if (!File.Exists(Path.Combine(projectRoot, target, name)))
+                    if (pack != "PortableRadio" && !File.Exists(Path.Combine(projectRoot, target, name)))
                     {
-                        continue; // only replaces a delivered texture, never adds one
+                        continue; // Other packs repaint only the delivered textures.
                     }
                     textures++;
                     copied += CopyIfChanged(projectRoot, OwnTexturesDir + "/" + pack + "/" + name, target + "/" + name) ? 1 : 0;
@@ -1455,7 +1499,7 @@ namespace MyVrGame.EditorTools.Builders
             yield return ("PuzzleLens.fbx", PuzzleLensModelPath);
         }
 
-        private static bool CopyIfChanged(string projectRoot, string sourceRel, string targetRel)
+        internal static bool CopyIfChanged(string projectRoot, string sourceRel, string targetRel)
         {
             string src = Path.Combine(projectRoot, sourceRel);
             if (!File.Exists(src))

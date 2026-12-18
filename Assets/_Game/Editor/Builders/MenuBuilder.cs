@@ -18,7 +18,7 @@ namespace MyVrGame.EditorTools.Builders
     /// <summary>
     /// Builds the pause menu and the guide cards (06-ui-ux.md "Visual language", "Screens and panels", "Guide cards";
     /// references Menu1.png and the sheet's "Talk to father" card): generated UI sprites, the two UI materials
-    /// (MyVrGame/UIPanel, MyVrGame/UIText on the LiberationSans SDF atlas), the guide card data G01–G09 (texts from
+    /// (MyVrGame/UIPanel, MyVrGame/UIText on the static LiberationSans_VI SDF atlas), the guide card data G01–G09 (texts from
     /// docs/game/team-sheet/04-puzzle-controls-guide.md), the channels, and the prefabs PauseMenu / GuideCard.
     /// <see cref="AddToPersistent"/> places and wires them in the persistent scene. Idempotent.
     /// Canvas units are millimetres (canvas scale 0.001).
@@ -32,7 +32,18 @@ namespace MyVrGame.EditorTools.Builders
         public const string CardPrefabPath = PrefabDir + "/GuideCard.prefab";
         public const string PanelMaterialPath = SceneBuilder.CodeRoot + "/Art/Materials/M_UI_Panel.mat";
         public const string TextMaterialPath = SceneBuilder.CodeRoot + "/Art/Materials/M_UI_Text.mat";
-        public const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+        /// <summary>Static ASCII and Vietnamese SDF atlas. Glyphs are ready before play begins.</summary>
+        public const string FontPath = UiArtDir + "/Fonts/LiberationSans_VI SDF.asset";
+        public const string FontSourcePath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
+        /// <summary>Unicode ranges that hold every Vietnamese letter in both cases (Latin-1 accented vowels, a/A breve, d/D stroke, i/u tilde, o/u horn,
+        /// and the Latin Extended Additional block U+1EA0–U+1EF9).</summary>
+        private static readonly int[] VietnameseRanges =
+        {
+            0x00C0, 0x00FF, 0x0102, 0x0103, 0x0110, 0x0111, 0x0128, 0x0129, 0x0168, 0x0169, 0x01A0, 0x01A1, 0x01AF, 0x01B0,
+            0x1EA0, 0x1EF9,
+        };
+        /// <summary>Every character the UI font holds: printable ASCII, the Vietnamese ranges, a few typographic marks.</summary>
+        public static readonly string FontCharacters = BuildFontCharacters();
         public const string CardSetPath = UiDataDir + "/GuideCards.asset";
         public const string UiTextPath = UiDataDir + "/UiText.asset";
 
@@ -111,54 +122,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(view, "inputAnchor", inputAnchor);
             BuilderUtil.SetRef(view, "head", eye.transform);
             BuilderUtil.SetString(view, "firstScene", firstScene);
-            BuildSubtitles(scene, eye, rigRoot, settingsAnchor);
-            log.AppendLine("persistent: SettingsService, GuideCardDirector + GuideCard, PauseMenu, FatherSubtitles");
-        }
-
-        /// <summary>Subtitle channel asset (the father's lines: radio, intro video, memory).</summary>
-        public static SubtitleEventChannel SubtitleChannel() => Channel<SubtitleEventChannel>("SubtitleRequested");
-
-        /// <summary>
-        /// World-anchored subtitles (03-content.md, 15-video-360.md: 1.5 m, 15° below the horizon): a dark panel with
-        /// one TextMeshPro line block, 0.9 m wide, text 26 mm (≈ 1° at 1.5 m), under the rig root.
-        /// </summary>
-        private static void BuildSubtitles(Scene scene, Camera eye, Transform rigRoot, GameSettingsAnchor settingsAnchor)
-        {
-            var go = new GameObject("FatherSubtitles");
-            SceneManager.MoveGameObjectToScene(go, scene);
-            FatherSubtitles subs = go.AddComponent<FatherSubtitles>();
-            var panelGo = new GameObject("SubtitlePanel");
-            SceneManager.MoveGameObjectToScene(panelGo, scene);
-            GameObject bg = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            bg.name = "Background";
-            Object.DestroyImmediate(bg.GetComponent<Collider>());
-            bg.transform.SetParent(panelGo.transform, false);
-            bg.transform.localScale = new Vector3(0.95f, 0.16f, 1f);
-            var bgR = bg.GetComponent<MeshRenderer>();
-            bgR.sharedMaterial = EndingCardsBuilder.UiMaterial("M_SubtitleBg_UI", new Color(0.055f, 0.165f, 0.188f, 0.9f));
-            bgR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var textGo = new GameObject("Text", typeof(RectTransform));
-            textGo.transform.SetParent(panelGo.transform, false);
-            var rt = (RectTransform)textGo.transform;
-            rt.localPosition = new Vector3(0f, 0f, -0.003f);
-            rt.sizeDelta = new Vector2(0.9f, 0.14f);
-            TextMeshPro t = textGo.AddComponent<TextMeshPro>();
-            t.font = font != null ? font : AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-            t.text = "";
-            t.color = Cream;
-            t.alignment = TextAlignmentOptions.Center;
-            t.textWrappingMode = TextWrappingModes.Normal;
-            t.enableAutoSizing = true;
-            t.fontSizeMin = 0.12f;
-            t.fontSizeMax = 0.26f;
-            t.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            EndingCardsBuilder.UseUiTextMaterial(t);
-            BuilderUtil.SetRef(subs, "subtitleRequested", SubtitleChannel());
-            BuilderUtil.SetRef(subs, "settings", settingsAnchor);
-            BuilderUtil.SetRef(subs, "head", eye.transform);
-            BuilderUtil.SetRef(subs, "rigRoot", rigRoot);
-            BuilderUtil.SetRef(subs, "panel", panelGo);
-            BuilderUtil.SetRef(subs, "text", t);
+            log.AppendLine("persistent: SettingsService, GuideCardDirector + GuideCard, PauseMenu");
         }
 
         // ------------------------------------------------------------------ assets
@@ -172,13 +136,119 @@ namespace MyVrGame.EditorTools.Builders
             circleSprite = SpriteAsset("UI_Circle", 64, 32f, 0f, 0, false);
             glowSprite = SpriteAsset("UI_Glow", 128, 36f, 0f, 60, true);
 
-            font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-            if (font == null)
-            {
-                throw new System.InvalidOperationException($"{FontPath} missing: import TMP Essential Resources (06-ui-ux.md).");
-            }
+            font = UiFont();
             panelMaterial = MaterialAsset(PanelMaterialPath, "MyVrGame/UIPanel", null);
             textMaterial = MaterialAsset(TextMaterialPath, "MyVrGame/UIText", font.material);
+        }
+
+        private static string BuildFontCharacters()
+        {
+            var sb = new StringBuilder();
+            for (char c = ' '; c <= '~'; c++)
+            {
+                sb.Append(c);
+            }
+            for (int r = 0; r < VietnameseRanges.Length; r += 2)
+            {
+                for (int c = VietnameseRanges[r]; c <= VietnameseRanges[r + 1]; c++)
+                {
+                    sb.Append((char)c);
+                }
+            }
+            sb.Append("\u2026\u2013\u2014\u2018\u2019\u201C\u201D\u00B7");
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// The UI font asset (<see cref="FontPath"/>), made from <see cref="FontSourcePath"/> when it is missing or lacks
+        /// one of <see cref="FontCharacters"/>: SDFAA, 56 pt, padding 6, one 2048 x 1024 Alpha8 atlas (2 MB), static.
+        /// </summary>
+        public static TMP_FontAsset UiFont()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            if (existing != null && existing.atlasPopulationMode == AtlasPopulationMode.Static
+                && MissingCharacters(existing).Length == 0)
+            {
+                return existing;
+            }
+            var source = AssetDatabase.LoadAssetAtPath<Font>(FontSourcePath);
+            if (source == null)
+            {
+                throw new System.InvalidOperationException($"{FontSourcePath} missing: import TMP Essential Resources (06-ui-ux.md).");
+            }
+            // A rebuild goes to a temporary path first and is then copied over the old file, which keeps its .meta and
+            // so its GUID: scenes and prefabs not rebuilt in the same run keep their reference.
+            string buildPath = existing != null ? UiArtDir + "/Fonts/_rebuild_UiFont.asset" : FontPath;
+            BuilderUtil.EnsureFolder(UiArtDir + "/Fonts");
+            TMP_FontAsset fa = TMP_FontAsset.CreateFontAsset(source, 56, 6, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
+                2048, 1024, AtlasPopulationMode.Dynamic, false);
+            if (fa == null)
+            {
+                throw new System.InvalidOperationException($"Could not load the font face of {FontSourcePath}.");
+            }
+            fa.name = Path.GetFileNameWithoutExtension(FontPath);
+            // Same order as TMP's own "Create Font Asset" menu: the asset first, then its atlas and material inside it.
+            AssetDatabase.CreateAsset(fa, buildPath);
+            fa.atlasTexture.name = fa.name + " Atlas";
+            AssetDatabase.AddObjectToAsset(fa.atlasTexture, fa);
+            fa.material.name = fa.name + " Material";
+            AssetDatabase.AddObjectToAsset(fa.material, fa);
+            if (!fa.TryAddCharacters(FontCharacters, out string missing))
+            {
+                throw new System.InvalidOperationException($"{FontPath}: characters not added (atlas full or not in the font): '{missing}'.");
+            }
+            fa.atlasPopulationMode = AtlasPopulationMode.Static;
+            EditorUtility.SetDirty(fa.atlasTexture);
+            EditorUtility.SetDirty(fa.material);
+            EditorUtility.SetDirty(fa);
+            AssetDatabase.SaveAssets();
+            if (buildPath != FontPath)
+            {
+                string root = Path.GetDirectoryName(Application.dataPath);
+                File.Copy(Path.Combine(root, buildPath), Path.Combine(root, FontPath), true);
+                AssetDatabase.DeleteAsset(buildPath);
+                AssetDatabase.ImportAsset(FontPath, ImportAssetOptions.ForceUpdate);
+                fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            }
+            string left = MissingCharacters(fa);
+            if (left.Length > 0)
+            {
+                throw new System.InvalidOperationException($"{FontPath}: missing after the build: '{left}'.");
+            }
+            return fa;
+        }
+
+        /// <summary>
+        /// What is wrong with the saved UI font asset, empty when it is fine: missing, not static, or missing characters
+        /// (for tests; does not build anything).
+        /// </summary>
+        public static string UiFontProblems()
+        {
+            var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            if (fa == null)
+            {
+                return FontPath + " missing (run MenuBuilder / BuildAll)";
+            }
+            if (fa.atlasPopulationMode != AtlasPopulationMode.Static)
+            {
+                return FontPath + " is " + fa.atlasPopulationMode + ", not Static";
+            }
+            string missing = MissingCharacters(fa);
+            return missing.Length > 0 ? FontPath + " lacks '" + missing + "'" : "";
+        }
+
+        /// <summary>Characters of <see cref="FontCharacters"/> the font asset does not hold.</summary>
+        public static string MissingCharacters(TMP_FontAsset fa)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in FontCharacters)
+            {
+                if (fa.characterLookupTable == null || !fa.characterLookupTable.ContainsKey(c))
+                {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
         }
 
         private static Material MaterialAsset(string path, string shaderName, Material copyFrom)
@@ -274,7 +344,6 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.LoadOrCreate<BoolEventChannel>(RigBuilder.Channel("MenuOpenChanged"));
             BuilderUtil.LoadOrCreate<StringEventChannel>(RigBuilder.Channel("GuideRequested"));
             BuilderUtil.LoadOrCreate<StringEventChannel>(RigBuilder.Channel("GuideDone"));
-            BuilderUtil.LoadOrCreate<SubtitleEventChannel>(RigBuilder.Channel("SubtitleRequested"));
         }
 
         private static T Channel<T>(string name) where T : ScriptableObject
@@ -423,13 +492,13 @@ namespace MyVrGame.EditorTools.Builders
                 gameTitle.textWrappingMode = TextWrappingModes.NoWrap;
                 gameTitle.enableAutoSizing = true;
                 gameTitle.fontSizeMin = 32f;
-                gameTitle.fontSizeMax = 44f;
-                Txt(p, "Subtitle", new Vector2(-385f, 214f), new Vector2(420f, 34f), "A KEEPER'S STORY", 22f, Gold, TextAlignmentOptions.Center, 12f, FontStyles.Normal);
+                gameTitle.fontSizeMax = 34f;
+                Txt(p, "TitleLine2", new Vector2(-385f, 214f), new Vector2(420f, 34f), EndingCardsBuilder.TitleLine2, 22f, Gold, TextAlignmentOptions.Center, 12f, FontStyles.Normal);
                 Divider(p, new Vector2(-385f, 182f), 340f, 0.8f);
-                // Six rows (Graphics added 2026-12-14); the start screen shows Start in the Continue slot and hides
-                // New Journey and Controls (MenuModel.IsVisible). Rows 62 mm high, 72 mm apart (≥ 2.5°).
-                string[] nav = { "Continue", "New Journey", "Controls", "Settings", "Graphics", "Quit" };
-                MenuControlId[] navIds = { MenuControlId.Continue, MenuControlId.NewJourney, MenuControlId.Controls, MenuControlId.Settings, MenuControlId.Graphics, MenuControlId.Quit };
+                // Start shares Continue's slot. Keep each target at least 62 mm tall at 1.4 m.
+                string[] nav = { "Continue", "Settings", "Graphics", "Controls", "Restart Checkpoint", "New Journey", "Quit" };
+                MenuControlId[] navIds = { MenuControlId.Continue, MenuControlId.Settings, MenuControlId.Graphics, MenuControlId.Controls,
+                    MenuControlId.RestartCheckpoint, MenuControlId.NewJourney, MenuControlId.Quit };
                 for (int i = 0; i < nav.Length; i++)
                 {
                     controls.Add(Button(p, navIds[i], new Vector2(-385f, NavTop - NavStep * i), new Vector2(360f, 62f), nav[i], 30f, 1f));
@@ -450,21 +519,21 @@ namespace MyVrGame.EditorTools.Builders
                 MenuControlId[] sliderIds = { MenuControlId.MasterVolume, MenuControlId.MusicVolume, MenuControlId.EffectsVolume, MenuControlId.VoiceVolume };
                 for (int i = 0; i < sliderNames.Length; i++)
                 {
-                    controls.Add(Slider(s, sliderIds[i], 196f - 54f * i, sliderNames[i]));
+                    controls.Add(Slider(s, sliderIds[i], 176f - 54f * i, sliderNames[i]));
                 }
-                Img(s, "AudioRule", new Vector2(215f, 2f), new Vector2(680f, 2f), null, Faint, 1f);
-                RowLabel(s, "Rowing", -44f);
-                controls.Add(Button(s, MenuControlId.RowingEasy, new Vector2(282f, -44f), new Vector2(186f, 50f), "Easy", 26f, 1.5f));
-                controls.Add(Button(s, MenuControlId.RowingRealistic, new Vector2(472f, -44f), new Vector2(186f, 50f), "Realistic", 26f, 1.5f));
-                RowLabel(s, "Boat motion", -104f);
-                controls.Add(Button(s, MenuControlId.BoatMotionNone, new Vector2(282f, -104f), new Vector2(186f, 50f), "None", 26f, 1.5f));
-                controls.Add(Button(s, MenuControlId.BoatMotionSubtle, new Vector2(472f, -104f), new Vector2(186f, 50f), "Subtle", 26f, 1.5f));
-                RowLabel(s, "Walking vignette", -164f);
-                controls.Add(Button(s, MenuControlId.VignettePrevious, new Vector2(212f, -164f), new Vector2(54f, 50f), "<", 28f, 1.5f));
-                TextMeshProUGUI vignetteValue = Txt(s, "VignetteValue", new Vector2(377f, -164f), new Vector2(220f, 44f), "Low", 26f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
-                controls.Add(Button(s, MenuControlId.VignetteNext, new Vector2(542f, -164f), new Vector2(54f, 50f), ">", 28f, 1.5f));
-                RowLabel(s, "Height & recenter", -224f);
-                controls.Add(Button(s, MenuControlId.Calibrate, new Vector2(377f, -224f), new Vector2(384f, 50f), "Calibrate", 26f, 1.5f));
+                Img(s, "AudioRule", new Vector2(215f, 120f), new Vector2(680f, 2f), null, Faint, 1f);
+                RowLabel(s, "Rowing", 60f);
+                controls.Add(Button(s, MenuControlId.RowingEasy, new Vector2(280f, 60f), new Vector2(184f, 62f), "Easy", 26f, 1.5f));
+                controls.Add(Button(s, MenuControlId.RowingRealistic, new Vector2(473f, 60f), new Vector2(184f, 62f), "Realistic", 26f, 1.5f));
+                RowLabel(s, "Boat motion", -26f);
+                controls.Add(Button(s, MenuControlId.BoatMotionNone, new Vector2(280f, -26f), new Vector2(184f, 62f), "None", 26f, 1.5f));
+                controls.Add(Button(s, MenuControlId.BoatMotionSubtle, new Vector2(473f, -26f), new Vector2(184f, 62f), "Subtle", 26f, 1.5f));
+                RowLabel(s, "Walking vignette", -112f);
+                controls.Add(Button(s, MenuControlId.VignettePrevious, new Vector2(219f, -112f), new Vector2(62f, 62f), "<", 28f, 1.5f));
+                TextMeshProUGUI vignetteValue = Txt(s, "VignetteValue", new Vector2(377f, -112f), new Vector2(220f, 44f), "Low", 26f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+                controls.Add(Button(s, MenuControlId.VignetteNext, new Vector2(534f, -112f), new Vector2(62f, 62f), ">", 28f, 1.5f));
+                RowLabel(s, "Height & recenter", -198f);
+                controls.Add(Button(s, MenuControlId.Calibrate, new Vector2(377f, -198f), new Vector2(376f, 62f), "Calibrate", 26f, 1.5f));
 
                 // Controls page: the guide cards seen this run.
                 GameObject controlsPage = Group(p, "ControlsPage");
@@ -477,8 +546,8 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     RectTransform row = Rect(controlsPage.transform, "Row" + (i + 1), new Vector2(215f, 205f - 54f * i), new Vector2(700f, 50f));
                     rows[i] = row.gameObject;
-                    rowLabels[i] = Txt(row, "ButtonLabel", new Vector2(-220f, 11f), new Vector2(250f, 24f), "", 16f, Gold, TextAlignmentOptions.Left, 6f, FontStyles.Bold);
-                    rowTitles[i] = Txt(row, "Title", new Vector2(130f, 11f), new Vector2(440f, 28f), "", 24f, Cream, TextAlignmentOptions.Left, 1f, FontStyles.Bold);
+                    rowLabels[i] = Txt(row, "ButtonLabel", new Vector2(-160f, 12f), new Vector2(370f, 24f), "", 16f, Gold, TextAlignmentOptions.Left, 1f, FontStyles.Bold);
+                    rowTitles[i] = Txt(row, "Title", new Vector2(192f, 12f), new Vector2(306f, 26f), "", 22f, Cream, TextAlignmentOptions.Left, 1f, FontStyles.Bold);
                     rowLines[i] = Txt(row, "MainLine", new Vector2(0f, -13f), new Vector2(700f, 24f), "", 19f, Grey, TextAlignmentOptions.Left, 0f, FontStyles.Normal);
                 }
                 TextMeshProUGUI empty = Txt(controlsPage.transform, "Empty", new Vector2(215f, 120f), new Vector2(640f, 80f), "", 24f, Grey, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
@@ -487,15 +556,12 @@ namespace MyVrGame.EditorTools.Builders
                 GameObject graphicsPage = Group(p, "GraphicsPage");
                 Transform g = graphicsPage.transform;
                 RowLabel(g, "Quality", 196f);
-                controls.Add(Button(g, MenuControlId.QualityLow, new Vector2(232f, 196f), new Vector2(150f, 50f), "Low", 26f, 1.5f));
-                controls.Add(Button(g, MenuControlId.QualityMedium, new Vector2(392f, 196f), new Vector2(150f, 50f), "Medium", 26f, 1.5f));
-                controls.Add(Button(g, MenuControlId.QualityHigh, new Vector2(552f, 196f), new Vector2(150f, 50f), "High", 26f, 1.5f));
-                RowLabel(g, "Subtitles", 40f);
-                controls.Add(Button(g, MenuControlId.SubtitlesOn, new Vector2(282f, 40f), new Vector2(186f, 50f), "On", 26f, 1.5f));
-                controls.Add(Button(g, MenuControlId.SubtitlesOff, new Vector2(472f, 40f), new Vector2(186f, 50f), "Off", 26f, 1.5f));
+                controls.Add(Button(g, MenuControlId.QualityLow, new Vector2(174f, 196f), new Vector2(150f, 50f), "Low", 26f, 1.5f));
+                controls.Add(Button(g, MenuControlId.QualityMedium, new Vector2(334f, 196f), new Vector2(150f, 50f), "Medium", 26f, 1.5f));
+                controls.Add(Button(g, MenuControlId.QualityHigh, new Vector2(494f, 196f), new Vector2(150f, 50f), "High", 26f, 1.5f));
                 Txt(g, "QualityNote", new Vector2(215f, 120f), new Vector2(680f, 70f), "Low draws fewer pixels for a steadier frame rate. Medium is the default.", 22f, Grey, TextAlignmentOptions.TopLeft, 0f, FontStyles.Normal);
 
-                // Confirm question (New Journey, Quit).
+                // Confirm before losing progress.
                 GameObject confirmPage = Group(p, "ConfirmPage");
                 TextMeshProUGUI confirm = Txt(confirmPage.transform, "Question", new Vector2(215f, 70f), new Vector2(640f, 120f), "", 30f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
                 controls.Add(Button(confirmPage.transform, MenuControlId.ConfirmYes, new Vector2(110f, -40f), new Vector2(200f, 70f), "Yes", 30f, 1f));
@@ -536,6 +602,7 @@ namespace MyVrGame.EditorTools.Builders
                 so.FindProperty("chapterStateChanged").objectReferenceValue = BuilderUtil.LoadOrCreate<IntEventChannel>(ChapterAssetsBuilder.Channel(ChapterAssetsBuilder.ChapterStateApplied));
                 so.FindProperty("startRequested").objectReferenceValue = BuilderUtil.LoadOrCreate<VoidEventChannel>(ChapterAssetsBuilder.Channel(ChapterAssetsBuilder.StartRequested));
                 so.FindProperty("newJourneyRequested").objectReferenceValue = BuilderUtil.LoadOrCreate<VoidEventChannel>(ChapterAssetsBuilder.Channel(ChapterAssetsBuilder.NewJourneyRequested));
+                so.FindProperty("restartCheckpointRequested").objectReferenceValue = BuilderUtil.LoadOrCreate<VoidEventChannel>(ChapterAssetsBuilder.Channel(ChapterAssetsBuilder.RestartCheckpointRequested));
                 so.FindProperty("pageHeader").objectReferenceValue = header;
                 so.FindProperty("confirmText").objectReferenceValue = confirm;
                 so.FindProperty("vignetteValue").objectReferenceValue = vignetteValue;
@@ -567,8 +634,8 @@ namespace MyVrGame.EditorTools.Builders
             }
         }
 
-        private const float NavTop = 120f;
-        private const float NavStep = 72f;
+        private const float NavTop = 126f;
+        private const float NavStep = 69f;
 
         private static MenuControl Button(Transform parent, MenuControlId id, Vector2 pos, Vector2 size, string label, float fontSize, float ppuMultiplier)
         {
@@ -576,6 +643,7 @@ namespace MyVrGame.EditorTools.Builders
             Image fill = Img(rt, "Fill", Vector2.zero, size, roundSprite, RowFill, ppuMultiplier);
             Image outline = Img(rt, "Outline", Vector2.zero, size, outlineSprite, RowBorder, ppuMultiplier);
             TextMeshProUGUI text = Txt(rt, "Label", Vector2.zero, size - new Vector2(16f, 8f), label, fontSize, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+            text.textWrappingMode = TextWrappingModes.NoWrap;
             MenuControl c = rt.gameObject.AddComponent<MenuControl>();
             var so = new SerializedObject(c);
             so.FindProperty("id").enumValueIndex = (int)id;
@@ -586,12 +654,12 @@ namespace MyVrGame.EditorTools.Builders
             return c;
         }
 
-        /// <summary>Label on the left, track 155–445 mm, value on the right; the hit area covers the track only.</summary>
+        /// <summary>The track and its knob have a separate hit area between the label and the percentage.</summary>
         private static MenuControl Slider(Transform parent, MenuControlId id, float y, string name)
         {
             TextMeshProUGUI label = RowLabel(parent, name, y);
-            RectTransform rt = Rect(parent, id.ToString(), new Vector2(300f, y), new Vector2(310f, 46f));
-            RectTransform track = Img(rt, "Track", Vector2.zero, new Vector2(290f, 10f), roundSprite, TrackBg, 4f).rectTransform;
+            RectTransform rt = Rect(parent, id.ToString(), new Vector2(327f, y), new Vector2(278f, 62f));
+            RectTransform track = Img(rt, "Track", Vector2.zero, new Vector2(250f, 10f), roundSprite, TrackBg, 4f).rectTransform;
             Image fill = Img(track, "Fill", Vector2.zero, Vector2.zero, roundSprite, Gold, 4f);
             RectTransform fillRt = fill.rectTransform;
             fillRt.anchorMin = Vector2.zero;
@@ -602,7 +670,7 @@ namespace MyVrGame.EditorTools.Builders
             knob.anchorMin = new Vector2(0.8f, 0.5f);
             knob.anchorMax = new Vector2(0.8f, 0.5f);
             knob.anchoredPosition = Vector2.zero;
-            TextMeshProUGUI value = Txt(rt, "Value", new Vector2(220f, 0f), new Vector2(90f, 40f), "80%", 24f, Grey, TextAlignmentOptions.Right, 0f, FontStyles.Normal);
+            TextMeshProUGUI value = Txt(rt, "Value", new Vector2(193f, 0f), new Vector2(90f, 40f), "80%", 24f, Grey, TextAlignmentOptions.Right, 0f, FontStyles.Normal);
             MenuControl c = rt.gameObject.AddComponent<MenuControl>();
             var so = new SerializedObject(c);
             so.FindProperty("id").enumValueIndex = (int)id;
@@ -617,7 +685,9 @@ namespace MyVrGame.EditorTools.Builders
 
         private static TextMeshProUGUI RowLabel(Transform parent, string text, float y)
         {
-            return Txt(parent, "Label_" + text.Replace(' ', '_'), new Vector2(20f, y), new Vector2(280f, 44f), text, 28f, Cream, TextAlignmentOptions.Left, 0f, FontStyles.Normal);
+            var label = Txt(parent, "Label_" + text.Replace(' ', '_'), new Vector2(20f, y), new Vector2(280f, 44f), text, 28f, Cream, TextAlignmentOptions.Left, 0f, FontStyles.Normal);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            return label;
         }
 
         private static void Divider(Transform parent, Vector2 pos, float width, float alpha)

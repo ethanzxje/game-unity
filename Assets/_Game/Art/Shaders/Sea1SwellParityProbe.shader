@@ -32,7 +32,7 @@ Shader "Hidden/MyVrGame/Sea1SwellParityProbe"
                 float3 p=LOAD_TEXTURE2D(_Inputs,int2(input.positionCS.x,0)).xyz;
                 float y, vertical; float2 slope;
                 Sea1Swell(p.xy,p.z,y,slope,vertical);
-                return float4(y,slope,vertical);
+                return float4(y,slope,vertical)*Sea1RockAmplitude(p.xy);
             }
             ENDHLSL
         }

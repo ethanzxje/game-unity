@@ -32,7 +32,6 @@ namespace MyVrGame.UI
         QualityLow,
         QualityMedium,
         QualityHigh,
-        SubtitlesOn,
-        SubtitlesOff,
+        RestartCheckpoint,
     }
 }

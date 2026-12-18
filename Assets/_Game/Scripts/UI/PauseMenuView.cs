@@ -36,8 +36,8 @@ namespace MyVrGame.UI
         [SerializeField] private BoolEventChannel menuOpenChanged;
         [SerializeField] private VoidEventChannel recenterRequested;
         [SerializeField] private StringEventChannel loadSceneRequested;
-        [Tooltip("Chapter runs (a chapter state was broadcast): New Journey goes back to the start screen through the chapter.")]
         [SerializeField] private VoidEventChannel newJourneyRequested;
+        [SerializeField] private VoidEventChannel restartCheckpointRequested;
         private bool chapterSeen;
         [Tooltip("New Journey keeps the game paused until the new scene is loaded and the view is clear.")]
         [SerializeField] private StringEventChannel sceneLoaded;
@@ -249,6 +249,12 @@ namespace MyVrGame.UI
             {
                 return;
             }
+            // A last Menu press during the loading fade cannot be dismissed once the intro locks input.
+            if (((ChapterState)state == ChapterState.Intro || resumeOnSceneLoaded) && pause != null)
+            {
+                resumeOnSceneLoaded = false;
+                pause.SetReason(PauseReason.Menu, false);
+            }
             chapterSeen = state != (int)ChapterState.None;
             bool start = (ChapterState)state == ChapterState.StartScreen;
             if (start && !model.IsStartScreen)
@@ -451,30 +457,32 @@ namespace MyVrGame.UI
                         pause.SetReason(PauseReason.Menu, false);
                     }
                     return;
+                case MenuAction.RestartCheckpoint:
                 case MenuAction.NewJourney:
-                    bool viaChapter = chapterSeen && newJourneyRequested != null;
-                    if ((flow != null && flow.IsBusy) || (!viaChapter && (loadSceneRequested == null || firstScene.Length == 0)))
+                    bool checkpoint = action == MenuAction.RestartCheckpoint;
+                    VoidEventChannel request = checkpoint ? restartCheckpointRequested : newJourneyRequested;
+                    string sandbox = checkpoint && flow != null ? flow.CurrentScene : firstScene;
+                    if ((flow != null && flow.IsBusy) || (chapterSeen ? request == null :
+                        loadSceneRequested == null || string.IsNullOrEmpty(sandbox)))
                     {
                         break; // a scene change is running: stay in the menu
                     }
                     if (guides != null)
                     {
-                        guides.ResetRun();
+                        guides.ResetRun(keepHistory: checkpoint);
                     }
-                    // The game stays paused behind GameFlow's fade; it resumes once the new scene is loaded and
-                    // visible, so the resume recenter fade never fights the load fade.
-                    // Sandbox path only: in the chapter the start screen clears the Menu pause once it is loaded.
-                    resumeOnSceneLoaded = !viaChapter;
+                    // Resume under black on ChapterStateApplied, or on SceneLoaded outside the chapter.
+                    resumeOnSceneLoaded = true;
                     EndDrag();
                     model.Close();
                     ShowPanel(false);
-                    if (viaChapter)
+                    if (chapterSeen)
                     {
-                        newJourneyRequested.Raise(); // ChapterFlow → start screen (review 2026-12-14)
+                        request.Raise();
                     }
                     else
                     {
-                        loadSceneRequested.Raise(firstScene); // sandbox scenes (no chapter)
+                        loadSceneRequested.Raise(sandbox);
                     }
                     return;
                 case MenuAction.StartGame:
@@ -630,7 +638,12 @@ namespace MyVrGame.UI
                 }
                 if (confirmText != null && asking)
                 {
-                    confirmText.text = model.Confirm == MenuConfirm.Quit ? text.ConfirmQuit : text.ConfirmNewJourney;
+                    confirmText.text = model.Confirm switch
+                    {
+                        MenuConfirm.RestartCheckpoint => text.ConfirmRestartCheckpoint,
+                        MenuConfirm.NewJourney => text.ConfirmNewJourney,
+                        _ => text.ConfirmQuit,
+                    };
                 }
                 if (vignetteValue != null)
                 {

@@ -91,7 +91,7 @@ namespace MyVrGame.Puzzle
         public const float MirrorReachLimit = 0.52f;
 
         /// <summary>How near the palm must be to the mirror's rim circle to take it, m (was 6 cm).</summary>
-        public const float MirrorRimReach = 0.08f;
+        public const float MirrorRimReach = 0.10f;
 
         /// <summary>
         /// The keepsake music box (after the light): on its own small stand at the player's front left, mirroring the
@@ -145,34 +145,36 @@ namespace MyVrGame.Puzzle
         public static readonly float[] SpareLensDiameters = { 0.45f, 0.31f, 0.18f };
 
         /// <summary>Pivot height of each piece above the surface it lies on (the domes), m, measured on the model's homes.</summary>
-        public static readonly float[] SpareLensPivotAboveSurface = { 0.046f, 0.028f, 0.017f };
+        public static readonly float[] SpareLensPivotAboveSurface = { 0.0464f, 0.028f, 0.017f };
 
         /// <summary>Thickness of each piece (L, M, S), m (mesh bounds).</summary>
         public static readonly float[] SpareLensThickness = { 0.07f, 0.05f, 0.05f };
 
         /// <summary>Offsets of the pieces along the lens table's length (+ = toward the player), m: fanned like coins, each on the one below.</summary>
-        public static readonly float[] PieceOffsets = { -0.08f, 0.01f, 0.09f };
+        public static readonly float[] PieceOffsets = { -0.075f, 0.075f, 0f };
 
         /// <summary>
-        /// Where the pieces L, M, S lie in the scene: fanned on the lens table, L on the top, M on L, S on M, so each has a
-        /// different centre (the grab picks the nearest centre) and an exposed edge.
+        /// Stack bottom-up S, M, L so each next piece can be lifted without pushing through another.
         /// </summary>
-        public static Vector3[] PieceHomes
+        public static Vector3[] PieceHomes => StackHomes(3);
+
+        /// <summary>Excluded pieces in the short puzzle cannot support the active ones.</summary>
+        public static Vector3[] StackHomes(int ringCount)
         {
-            get
+            Vector3 top = LensTable;
+            Vector3 along = TowardStandAlong(LensTablePolar);
+            var homes = new Vector3[3];
+            float surface = top.y + 0.02f; // the top surface is 2 cm above the layout point (the top's centre)
+            for (int i = homes.Length - 1; i >= 0; i--)
             {
-                Vector3 top = LensTable;
-                Vector3 along = TowardStandAlong(LensTablePolar);
-                var homes = new Vector3[3];
-                float surface = top.y + 0.02f; // the top surface is 2 cm above the layout point (the top's centre)
-                for (int i = 0; i < 3; i++)
+                homes[i] = top + along * PieceOffsets[i];
+                homes[i].y = surface + SpareLensPivotAboveSurface[i];
+                if (i < ringCount)
                 {
-                    homes[i] = top + along * PieceOffsets[i];
-                    homes[i].y = surface + SpareLensPivotAboveSurface[i];
                     surface += SpareLensThickness[i];
                 }
-                return homes;
             }
+            return homes;
         }
 
         /// <summary>World position of a polar point (angle degrees from +X toward +Z, radius m, height m).</summary>

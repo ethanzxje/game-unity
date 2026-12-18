@@ -21,6 +21,7 @@ namespace MyVrGame.Environment
         public Color SunLightColor;
         public float SunIntensity;
         [Range(0f, 1f)] public float ShadowStrength;
+        [Range(0f, 1f)] public float CoastalGrade;
 
         [Header("Sky gradient")]
         public Color SkyTop;
@@ -127,6 +128,7 @@ namespace MyVrGame.Environment
             s.SunLightColor = LerpColor(a.SunLightColor, b.SunLightColor, t);
             s.SunIntensity = Mathf.Lerp(a.SunIntensity, b.SunIntensity, t);
             s.ShadowStrength = Mathf.Lerp(a.ShadowStrength, b.ShadowStrength, t);
+            s.CoastalGrade = Mathf.Lerp(a.CoastalGrade, b.CoastalGrade, t);
             s.SkyTop = LerpColor(a.SkyTop, b.SkyTop, t);
             s.SkyHorizon = LerpColor(a.SkyHorizon, b.SkyHorizon, t);
             s.SkyBelowHorizon = LerpColor(a.SkyBelowHorizon, b.SkyBelowHorizon, t);

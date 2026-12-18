@@ -123,3 +123,53 @@ def lerp(a, b, t):
 def hex_rgb(h):
     h = h.lstrip("#")
     return np.array([int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)], dtype=np.float32)
+
+
+def coastal_wear(albedo, name, *, stone=False, indoors=False, grain=0):
+    """Tiled runoff, efflorescence and fractures baked into the existing albedo. Preserve atlas alpha."""
+    h, w = albedo.shape[:2]
+    rng = np.random.default_rng(sum((i + 1) * ord(c) for i, c in enumerate(name)))
+    rgb = albedo[..., :3]
+    grey = rgb @ np.array([.213, .715, .072], dtype=np.float32)
+    damp = periodic_noise(h, w, rng, 2.6, hi=23)
+    grain_noise = periodic_noise(h, w, rng, 1.7, lo=9, hi=170)
+    rivulets = periodic_noise(h, w, rng, 1.6, stretch=(12, 1), lo=9, hi=150)
+    runoff = smoothstep(.49, .76, rivulets) * smoothstep(.26, .68, damp)
+    # Moisture concentrates in the existing recessed joints. Salt crystals fringe the evaporation line.
+    recess = blur_periodic(grey, w / 115) - grey
+    joint = smoothstep(.016, .095, recess)
+    tide = damp + .14 * (grain_noise - .5) + .09 * runoff
+    salt = smoothstep(.12, .015, np.abs(tide - .63)) * smoothstep(.4, .68, grain_noise)
+    moss = smoothstep(.53, .79, tide + .14 * joint + .15 * (grain_noise - .5))
+    if indoors:
+        moss *= .055
+        runoff *= .42
+        salt *= .48
+    out = rgb * (1 - .22 * runoff[..., None])
+    out = lerp(out, np.array([.27,.322,.184], np.float32), moss * (.65 if stone else .43))
+    out = lerp(out, np.array([.855,.838,.734], np.float32), salt * .22)
+
+    # Branch cracks from the mortar. Splits in timber instead follow the measured board axis.
+    if stone:
+        flakes = smoothstep(.53, .71, grain_noise)
+        edge = smoothstep(.009, .068, -recess) * flakes
+        out = lerp(out, np.array([.56,.486,.394], np.float32), edge * .68)
+        out += (.09 * np.roll(edge, 2, axis=0))[..., None]
+        fault = periodic_noise(h, w, rng, 3.3, hi=43)
+        cracks = smoothstep(.018, .003, abs(fault - .5)) * smoothstep(.45,.68,tide + joint * .24)
+        cracks = np.maximum(cracks, joint * smoothstep(.53, .78, grain_noise))
+    else:
+        angle = np.pi / 2 if grain == 1 else 0
+        cracks = scratches(h,w,rng,67,w * .14,(angle - .055, angle + .055),max(1,w / 540))
+        cracks *= smoothstep(.26,.60,grain_noise + .19 * joint)
+        out += (.084 * np.roll(cracks, 2, axis=grain))[..., None]
+    out *= 1 - (.51 * cracks)[..., None]
+    if indoors:
+        # Keep bright flecks on the wiped furniture below the local contrast of bare outdoor timber.
+        excess = out @ np.array([.213, .715, .072], np.float32) - blur_periodic(grey, w / 55)
+        out -= .7 * np.maximum(excess - .085, 0)[..., None]
+    result = albedo.copy()
+    result[..., :3] = np.clip(out, 0, 1)
+    assert result.shape == albedo.shape and np.array_equal(result[..., 3], albedo[..., 3])
+    assert np.isfinite(result).all() and .0004 < np.abs(result - albedo).mean() < .075, name
+    return result

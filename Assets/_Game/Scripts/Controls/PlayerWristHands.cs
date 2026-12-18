@@ -3,7 +3,7 @@ using UnityEngine;
 namespace MyVrGame.Controls
 {
     /// <summary>
-    /// One player hand per side, with no forearm. The live Meta hands draw while free; our wrist-only,
+    /// One player hand per side. The live Meta hands draw while free; our wrist-only,
     /// articulated authored grip substitutes exactly once on each owned oar. In a controller runtime
     /// that has a tracked pose but no native hand mesh, the same asset shows the open hand on that pose.
     /// </summary>
@@ -24,6 +24,13 @@ namespace MyVrGame.Controls
         [SerializeField] private AnimationClip rightOpen;
         [SerializeField] private AnimationClip leftGrip;
         [SerializeField] private AnimationClip rightGrip;
+
+        private HandVisualClamp clamp;
+
+        private void Awake()
+        {
+            clamp = GetComponent<HandVisualClamp>();
+        }
 
         private readonly bool[] posingGrip = new bool[2];
         private readonly bool[] visible = new bool[2];
@@ -65,6 +72,7 @@ namespace MyVrGame.Controls
                 }
                 var rotation = attached ? socket.rotation : tracked.Rotation;
                 var position = attached ? socket.position - rotation*GripCentre : tracked.Position;
+                if (!attached && clamp != null) position += clamp.Offset(hand);
                 wrist.SetPositionAndRotation(position,rotation);
             }
             visible[i] = show;

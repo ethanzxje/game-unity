@@ -99,6 +99,8 @@ namespace MyVrGame.Water
             shaderParams.PushTime(WaterNow);
             shaderParams.PushLevel(source.LevelY);
             shaderParams.PushCurrent(source.HasCurrent);
+            // The distant gallery has a fixed plane. Only the level and clock apply there.
+            if (surface == null && sea1Swell == null && source.Waves == null) return;
 
             Vector3 c = Vector3.zero;
             if (hasCenter)

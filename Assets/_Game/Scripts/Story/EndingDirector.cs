@@ -1,15 +1,11 @@
+using MyVrGame.Controls;
 using MyVrGame.Core.Events;
 using MyVrGame.Core.Flow;
 using UnityEngine;
 
 namespace MyVrGame.Story
 {
-    /// <summary>
-    /// Scene 9 (03-content.md §5): when the chapter reaches Ending, a ship heading for the reef turns away, sounds its
-    /// horn twice, the father says why the light matters and his last line, the radio fades and the title appears
-    /// (<see cref="ChapterTimelines.Ending"/>, 30 s); then <c>endingFinished</c>. The ship moves on rails (no physics);
-    /// the player's view is never moved. 0 allocations per frame.
-    /// </summary>
+    /// <summary>Wait for the player to see the ship and for the beam to cross the sail before starting scene 9.</summary>
     public sealed class EndingDirector : MonoBehaviour
     {
         public const string ShipLine = "ending.ship";
@@ -20,6 +16,10 @@ namespace MyVrGame.Story
         [SerializeField] private VoidEventChannel radioFadeRequested;
         [SerializeField] private StringEventChannel radioLineRequested;
         [SerializeField] private Transform ship;
+        [SerializeField] private Transform sail;
+        [SerializeField] private Transform beam;
+        [SerializeField] private InputGatewayAnchor gatewayAnchor;
+        [SerializeField] private AudioSource distantHorn;
         [SerializeField] private float shipSpeed = 3f;
         [SerializeField] private float turnDegrees = 70f;
         [SerializeField] private float turnSeconds = 8f;
@@ -32,6 +32,11 @@ namespace MyVrGame.Story
         private bool done;
         private float startYaw;
         private float turnStart = -1f;
+        private bool called;
+        private float approach;
+        private float musicVolume;
+
+        public bool Turning => turnStart >= 0f;
 
         public bool IsRunning => running;
         public bool IsFinished => done;
@@ -72,10 +77,7 @@ namespace MyVrGame.Story
             if ((ChapterState)state == ChapterState.Ending && !running && !done)
             {
                 running = true;
-                if (music != null)
-                {
-                    music.Play();
-                }
+                if (music != null) musicVolume = music.volume;
             }
         }
 
@@ -86,7 +88,35 @@ namespace MyVrGame.Story
                 return;
             }
             float dt = Time.deltaTime;
-            timeline.Advance(dt);
+            if (!Turning)
+            {
+                var gateway = gatewayAnchor != null ? gatewayAnchor.Gateway : null;
+                bool looking = gateway == null || sail == null || ShipTurn.InView(gateway.HeadPose, sail.position);
+                if (!looking && !called && distantHorn != null)
+                {
+                    distantHorn.Play();
+                    called = true;
+                }
+                if (looking) approach += dt;
+                bool hit = beam != null && beam.gameObject.activeInHierarchy && sail != null &&
+                    ShipTurn.Hit(beam.forward, sail.position - beam.position);
+                if (!ShipTurn.Ready(looking, hit, approach))
+                {
+                    if (looking && ship != null) ship.position += ship.forward * (shipSpeed * dt);
+                    return;
+                }
+                if (distantHorn != null) distantHorn.Stop();
+                if (music != null)
+                {
+                    music.volume = musicVolume * ShipTurn.MusicLevel(0f);
+                    music.Play();
+                }
+                timeline.Advance(0f);
+            }
+            // Follow the clip clock through frame hitches. A missing or muted source cannot stall the credits.
+            if (music != null && music.isPlaying) timeline.SeekTo(music.time);
+            else timeline.Advance(dt);
+            if (music != null) music.volume = musicVolume * ShipTurn.MusicLevel(timeline.Time);
             if (ship != null)
             {
                 if (turnStart >= 0f)
@@ -98,6 +128,7 @@ namespace MyVrGame.Story
             }
             if (timeline.Finished)
             {
+                if (music != null) music.Stop();
                 running = false;
                 done = true;
                 if (endingFinished != null)

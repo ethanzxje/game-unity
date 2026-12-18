@@ -39,39 +39,20 @@ namespace MyVrGame.Story.Tests
         }
 
         [Test]
-        public void IntroCues_MatchTheShotTable()
+        public void IntroCues_ThreePressesThenThreeLines_NoCuts()
         {
-            CueTimeline tl = ChapterTimelines.Intro();
-            Assert.AreEqual(35f, tl.Length, 1e-4f);
-            Assert.That(tl.Length, Is.InRange(33f, 37f), "16-scene-script scene 1: 33–37 s (shortened 2026-12-12)");
-            Assert.AreEqual(6f, tl.TimeOf(ChapterTimelines.RadioClick), 1e-4f);
-            Assert.AreEqual(7.5f, tl.TimeOf(ChapterTimelines.IntroLine1), 1e-4f);
-            Assert.AreEqual(12f, tl.TimeOf(ChapterTimelines.IntroLine2), 1e-4f);
-            Assert.AreEqual(22.5f, tl.TimeOf(ChapterTimelines.IntroLine3), 1e-4f);
-            Assert.AreEqual(33.5f, tl.TimeOf(ChapterTimelines.JumpPulse), 1e-4f);
-        }
-
-        [Test]
-        public void IntroCues_RadioSpeaksInTheRoomShot_LinesDoNotOverlap()
-        {
-            CueTimeline tl = ChapterTimelines.Intro();
-            float room = tl.TimeOf(ChapterTimelines.ShotRoom);
-            Assert.Less(room + 1f, tl.TimeOf(ChapterTimelines.RadioClick), "the room is on screen before the click");
-            // Placeholder line lengths 4 / 10 / 6 s (05-audio.md): each line ends before the next cue that uses the radio.
-            Assert.LessOrEqual(tl.TimeOf(ChapterTimelines.IntroLine1) + 4f, tl.TimeOf(ChapterTimelines.IntroLine2));
-            Assert.LessOrEqual(tl.TimeOf(ChapterTimelines.IntroLine2) + 10f, tl.TimeOf(ChapterTimelines.IntroLine3));
-            Assert.LessOrEqual(tl.TimeOf(ChapterTimelines.IntroLine3) + 6f, tl.TimeOf(ChapterTimelines.ShotCrack) - 0.65f,
-                "all 3 lines end before the fade to the crack shot");
-            Assert.Less(tl.TimeOf(ChapterTimelines.ShotCrack), tl.TimeOf(ChapterTimelines.WoodCrack));
-            // 4 crack stages, 0.6 s apart from the crack cue: the last one shows before the jump fade.
-            Assert.Less(tl.TimeOf(ChapterTimelines.WoodCrack) + 3 * 0.6f, ChapterTimelines.IntroJumpFadeAt);
-        }
-
-        [Test]
-        public void IntroCues_EveryViewpointCutHappensWhileBlack()
-        {
-            Assert.IsTrue(CutSceneMath.CutsHappenInBlack(ChapterTimelines.Intro(),
-                ChapterTimelines.CutFadeSeconds + ChapterTimelines.CutMarginSeconds));
+            var tl = ChapterTimelines.Intro();
+            int[] expected = { ChapterTimelines.RadioClick, ChapterTimelines.RadioStatic,
+                ChapterTimelines.IntroLine1, ChapterTimelines.IntroLine2, ChapterTimelines.IntroLine3 };
+            Assert.AreEqual(expected.Length, tl.Count);
+            for (int i = 0; i < tl.Count; i++)
+            {
+                Assert.AreEqual(expected[i], tl.CueAt(i).Id);
+                if (i > 0) Assert.Greater(tl.CueAt(i).Time, tl.CueAt(i - 1).Time);
+                Assert.AreEqual(i < 3 ? 1f : 0f, IntroHandsDirector.Press(tl.CueAt(i).Time), .0001f);
+            }
+            Assert.AreEqual(0f, IntroHandsDirector.Press(0f), .0001f);
+            Assert.GreaterOrEqual(tl.Length - tl.TimeOf(ChapterTimelines.IntroLine3), 3.5f);
         }
 
         [Test]
@@ -145,6 +126,23 @@ namespace MyVrGame.Story.Tests
         }
 
         [Test]
+        public void Memory_PauseDoesNotReplayTheTuneOrAdvanceNarration()
+        {
+            var timeline = ChapterTimelines.Memory(21.7f);
+            var cues = new List<int>();
+            timeline.Fired += cue => cues.Add(cue.Id);
+            timeline.Advance(0f);
+            timeline.Advance(0f);
+            CollectionAssert.AreEqual(new[] { ChapterTimelines.FadeIn }, cues);
+            timeline.Advance(.5f);
+            timeline.Advance(0f);
+            timeline.Advance(timeline.Length);
+            CollectionAssert.AreEqual(new[] { ChapterTimelines.FadeIn, ChapterTimelines.MemoryNarration,
+                ChapterTimelines.FadeOut }, cues);
+            Assert.IsTrue(timeline.Finished);
+        }
+
+        [Test]
         public void Memory_LongNarrationClip_TimelineCoversClipAndFade()
         {
             // 16-scene-script.md scene 8: the narration is never cut off (VO_Memory_01 is 26.5 s, decision log 2026-12-14).
@@ -177,16 +175,31 @@ namespace MyVrGame.Story.Tests
         public void EndingCues_TwoHornsBeforeLastLine_TitleWithinThirtySeconds()
         {
             CueTimeline tl = ChapterTimelines.Ending();
-            Assert.AreEqual(30f, tl.Length, 1e-4f);
+            Assert.AreEqual(26f, tl.Length, 1e-4f);
             float horn1 = tl.TimeOf(ChapterTimelines.Horn1);
             float horn2 = tl.TimeOf(ChapterTimelines.Horn2);
-            Assert.Less(tl.TimeOf(ChapterTimelines.ShipTurns), horn1);
+            Assert.AreEqual(tl.TimeOf(ChapterTimelines.ShipTurns), horn1, .0001f);
+            Assert.GreaterOrEqual(tl.Length - tl.TimeOf(ChapterTimelines.Title), 6f);
+            Assert.Greater(ShipTurn.MusicLevel(ChapterTimelines.TitleAt), ShipTurn.MusicLevel(4.4f));
             Assert.Less(horn1, horn2);
             Assert.Less(horn2, tl.TimeOf(ChapterTimelines.EndingLine));
             Assert.Less(tl.TimeOf(ChapterTimelines.EndingLine), tl.TimeOf(ChapterTimelines.LastLine));
             Assert.Less(tl.TimeOf(ChapterTimelines.LastLine), tl.TimeOf(ChapterTimelines.RadioFade));
             Assert.Less(tl.TimeOf(ChapterTimelines.RadioFade), tl.TimeOf(ChapterTimelines.Title));
             Assert.LessOrEqual(tl.TimeOf(ChapterTimelines.Title), 30f);
+        }
+
+        [Test]
+        public void Turn_WaitsForViewThenBeam_OrBeamTimeout()
+        {
+            var target = UnityEngine.Vector3.forward * 100f;
+            Assert.IsTrue(ShipTurn.Hit(UnityEngine.Vector3.forward, target));
+            Assert.IsFalse(ShipTurn.Hit(UnityEngine.Vector3.back, target));
+            Assert.IsFalse(ShipTurn.Hit(UnityEngine.Vector3.forward, target + UnityEngine.Vector3.right * 15f));
+            Assert.IsFalse(ShipTurn.Ready(false, true, 10f));
+            Assert.IsFalse(ShipTurn.Ready(true, false, 3f));
+            Assert.IsTrue(ShipTurn.Ready(true, true, 3f));
+            Assert.IsTrue(ShipTurn.Ready(true, false, 7f));
         }
 
         [Test]
@@ -197,7 +210,6 @@ namespace MyVrGame.Story.Tests
             Assert.AreEqual(60f, ShipTurn.Yaw(0f, 60f, 9f, 8f), 1e-4f);
         }
 
-        // Intro: the radio click and the static start at the same time — same-time cues fire in listed order.
         [Test]
         public void Advance_TwoCuesSameTime_FireInListedOrder()
         {

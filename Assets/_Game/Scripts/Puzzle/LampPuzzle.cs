@@ -22,7 +22,8 @@ namespace MyVrGame.Puzzle
         public const int LitStep = 8;
 
         private readonly PuzzleRules rules;
-        private readonly bool[] rings = new bool[3];
+        private bool orderHintSaid;
+        private bool removedOuter;
         private bool entered;
         private bool arrived;
         private bool trayOpen;
@@ -167,15 +168,41 @@ namespace MyVrGame.Puzzle
             }
         }
 
+        public bool CanSeat(int index) => !lit && !RingsDone && index == ringsLocked;
+
+        public void CheckOrder(int index)
+        {
+            if (!orderHintSaid && index > ringsLocked && index < RingCount)
+            {
+                orderHintSaid = true;
+                Say(PuzzleLine.RingOrder);
+            }
+        }
+
+        public bool CanRemove(int index) => !lit && index >= 0 && index == ringsLocked - 1;
+
+        public bool TryRemove(int index, float outwardMetres)
+        {
+            if (!CanRemove(index) || outwardMetres < 0.06f)
+            {
+                return false;
+            }
+            ringsLocked--;
+            removedOuter = ringsLocked == 0;
+            Refresh();
+            return true;
+        }
+
         /// <summary>Ring <paramref name="index"/> (0–2) locked in its groove.</summary>
         public void RingLocked(int index)
         {
-            if (index < 0 || index >= rules.RingCount || rings[index])
+            if (!CanSeat(index))
             {
+                CheckOrder(index);
                 return;
             }
             entered = true;
-            rings[index] = true;
+            removedOuter = false;
             ringsLocked++;
             if (!RingsDone)
             {
@@ -249,7 +276,7 @@ namespace MyVrGame.Puzzle
             {
                 return 0;
             }
-            bool fireFirst = !wickLit && (ringsLocked == 0 || RingsDone);
+            bool fireFirst = !wickLit && ((ringsLocked == 0 && !removedOuter) || RingsDone);
             if (fireFirst)
             {
                 if (!hasMatch)

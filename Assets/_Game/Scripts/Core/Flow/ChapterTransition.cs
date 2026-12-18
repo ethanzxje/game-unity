@@ -10,11 +10,8 @@ namespace MyVrGame.Core.Flow
         public readonly string Scene;
         /// <summary>Fade out (and in) duration for the scene action, s.</summary>
         public readonly float FadeSeconds;
-        /// <summary>Wait before the scene action starts, s (e.g. the tune plays ~5 s before the memory).</summary>
-        public readonly float DelaySeconds;
 
-        public ChapterTransition(ChapterState from, ChapterState to, SceneAction action, string scene, float fadeSeconds,
-            float delaySeconds)
+        public ChapterTransition(ChapterState from, ChapterState to, SceneAction action, string scene, float fadeSeconds)
         {
             Changed = true;
             From = from;
@@ -22,7 +19,6 @@ namespace MyVrGame.Core.Flow
             Action = action;
             Scene = scene;
             FadeSeconds = fadeSeconds;
-            DelaySeconds = delaySeconds;
         }
     }
 }

@@ -8,7 +8,7 @@ namespace MyVrGame.Core.Flow
 {
     /// <summary>
     /// The only owner of scene changes (lint CS011). Lives in the persistent scene; loads one content scene at a time
-    /// additively (plus at most one overlay on top of it, the 360° memory), always behind the <see cref="ScreenFader"/>.
+    /// additively, always behind the <see cref="ScreenFader"/>.
     /// With <c>runChapter</c> on it hosts the Chapter 1 state machine (<see cref="ChapterFlow"/>): the game's event
     /// channels (intro finished, boat docked, light is lit, keepsake opened, memory finished …) become
     /// <see cref="ChapterSignal"/>s, and the transition's scene action is executed here. The current state is
@@ -29,7 +29,7 @@ namespace MyVrGame.Core.Flow
         [Tooltip("Development builds and the Editor only: start the chapter here instead of the intro (Puzzle = straight into the lamp room through the docking transition). Keep None; set only for a test build and reset afterwards.")]
         [SerializeField] private ChapterState devStartAt = ChapterState.None;
         [SerializeField] private IntEventChannel chapterStateChanged;
-        [Tooltip("Raised when a state's scene change has been applied (while the screen is black), or at once when there is none: world changes that must not be seen (hiding the room for the memory) listen here.")]
+        [Tooltip("Raised when a state's scene change has been applied (while the screen is black), or at once when there is none.")]
         [SerializeField] private IntEventChannel chapterStateApplied;
         [SerializeField] private VoidEventChannel introFinished;
         [SerializeField] private VoidEventChannel tutorialFinished;
@@ -42,31 +42,29 @@ namespace MyVrGame.Core.Flow
         [SerializeField] private VoidEventChannel endingFinished;
         [Tooltip("The credits after the title are over: fade back to the start screen.")]
         [SerializeField] private VoidEventChannel creditsFinished;
-        [Tooltip("Pause menu → New Journey while the chapter runs: back to the start screen through ChapterFlow.")]
+        [Tooltip("Replay the opening desk sequence.")]
         [SerializeField] private VoidEventChannel newJourneyRequested;
+        [SerializeField] private VoidEventChannel restartCheckpointRequested;
         [Tooltip("Start pressed on the start screen.")]
         [SerializeField] private VoidEventChannel startRequested;
-        [Tooltip("Cut fades inside a scene (the intro's viewpoint cuts): 1 = to black, 0 = back to clear. Ignored while a scene change runs.")]
+        [Tooltip("Cut fades inside a scene (the music box memory): 1 = to black, 0 = back to clear. Ignored while a scene change runs.")]
         [SerializeField] private FloatEventChannel cutFadeRequested;
         [Tooltip("Cut fade duration, s (ChapterTimelines.CutFadeSeconds).")]
         [SerializeField] private float cutFadeSeconds = 0.4f;
 
         private readonly ChapterFlow chapter = new ChapterFlow();
         private Action onIntro, onTutorial, onDocked, onLit, onLightDone, onSeen, onOpened, onMemory, onEnding, onCredits, onStartPressed, onNewJourney;
+        private Action onRestartCheckpoint;
         private string currentScene = "";
-        private string overlayScene = "";
         private bool busy;
         private Action<float> onCutFade;
         private Coroutine cutFade;
 
-        /// <summary>True while a scene change (delay, fade, unload, load) is running.</summary>
+        /// <summary>True while a scene change (fade, unload, load) is running.</summary>
         public bool IsBusy => busy;
 
         /// <summary>Name of the active content scene, empty when none.</summary>
         public string CurrentScene => currentScene;
-
-        /// <summary>Name of the overlay scene on top of the content scene, empty when none.</summary>
-        public string OverlayScene => overlayScene;
 
         /// <summary>Current Chapter 1 state (None when the chapter does not run).</summary>
         public ChapterState ChapterState => chapter.State;
@@ -84,6 +82,7 @@ namespace MyVrGame.Core.Flow
             onEnding = () => Signal(ChapterSignal.EndingFinished);
             onCredits = () => Signal(ChapterSignal.CreditsFinished);
             onNewJourney = () => Signal(ChapterSignal.NewJourney);
+            onRestartCheckpoint = () => Signal(ChapterSignal.RestartCheckpoint);
             onStartPressed = () => Signal(ChapterSignal.StartPressed);
             onCutFade = OnCutFade;
         }
@@ -105,6 +104,7 @@ namespace MyVrGame.Core.Flow
             Subscribe(endingFinished, onEnding, true);
             Subscribe(creditsFinished, onCredits, true);
             Subscribe(newJourneyRequested, onNewJourney, true);
+            Subscribe(restartCheckpointRequested, onRestartCheckpoint, true);
             Subscribe(startRequested, onStartPressed, true);
             if (cutFadeRequested != null)
             {
@@ -129,6 +129,7 @@ namespace MyVrGame.Core.Flow
             Subscribe(endingFinished, onEnding, false);
             Subscribe(creditsFinished, onCredits, false);
             Subscribe(newJourneyRequested, onNewJourney, false);
+            Subscribe(restartCheckpointRequested, onRestartCheckpoint, false);
             Subscribe(startRequested, onStartPressed, false);
             if (cutFadeRequested != null)
             {
@@ -150,7 +151,7 @@ namespace MyVrGame.Core.Flow
             {
                 StopCoroutine(cutFade);
             }
-            cutFade = StartCoroutine(fader.FadeTo(Mathf.Clamp01(alpha), cutFadeSeconds));
+            cutFade = StartCoroutine(fader.FadeTo(alpha, cutFadeSeconds, cut: true));
         }
 
         private static void Subscribe(VoidEventChannel channel, Action handler, bool add)
@@ -224,6 +225,8 @@ namespace MyVrGame.Core.Flow
         /// </summary>
         public void Signal(ChapterSignal signal)
         {
+            if (busy && (signal == ChapterSignal.RestartCheckpoint || signal == ChapterSignal.NewJourney))
+                return;
             if (!runChapter && signal != ChapterSignal.Start)
             {
                 return;
@@ -238,17 +241,13 @@ namespace MyVrGame.Core.Flow
             {
                 RaiseApplied(t.To);
             }
-            switch (t.Action)
+            else
             {
-                case SceneAction.Load:
-                case SceneAction.PushOverlay:
-                case SceneAction.PopOverlay:
-                    if (busy)
-                    {
-                        Debug.LogWarning($"GameFlow: chapter {t.From} -> {t.To} while a scene change runs; queued after it.");
-                    }
-                    StartCoroutine(ChapterRoutine(t));
-                    break;
+                if (busy)
+                {
+                    Debug.LogWarning($"GameFlow: chapter {t.From} -> {t.To} while a scene change runs; queued after it.");
+                }
+                StartCoroutine(ChapterRoutine(t));
             }
         }
 
@@ -284,42 +283,13 @@ namespace MyVrGame.Core.Flow
                 yield return null;
             }
             busy = true;
-            if (cutFade != null)
-            {
-                // The scene change takes the fader over from a running cut fade.
-                StopCoroutine(cutFade);
-                cutFade = null;
-            }
-            if (t.DelaySeconds > 0f)
-            {
-                yield return new WaitForSeconds(t.DelaySeconds);
-            }
-            yield return fader.FadeTo(1f, t.FadeSeconds);
-            if (t.Action == SceneAction.Load)
-            {
-                yield return UnloadOverlay();
-                yield return SwapContent(t.Scene);
-            }
-            else if (t.Action == SceneAction.PushOverlay)
-            {
-                yield return LoadAdditive(t.Scene);
-                if (SceneManager.GetSceneByName(t.Scene).isLoaded)
-                {
-                    overlayScene = t.Scene;
-                }
-            }
-            else
-            {
-                yield return UnloadOverlay();
-            }
+            yield return FadeForLoad(t.FadeSeconds);
+            yield return SwapContent(t.Scene);
             RaiseApplied(t.To);
             yield return fader.FadeTo(0f, t.FadeSeconds);
             busy = false;
-            if (t.Action == SceneAction.Load)
-            {
-                RaiseLoaded(currentScene);
-                Signal(ChapterSignal.SceneReady);
-            }
+            RaiseLoaded(currentScene);
+            Signal(ChapterSignal.SceneReady);
         }
 
         /// <summary>Change to <paramref name="sceneName"/> behind a fade. Ignored (with a warning) while busy.</summary>
@@ -333,11 +303,21 @@ namespace MyVrGame.Core.Flow
             StartCoroutine(LoadRoutine(sceneName));
         }
 
+        private IEnumerator FadeForLoad(float seconds)
+        {
+            if (cutFade != null)
+            {
+                StopCoroutine(cutFade);
+                cutFade = null;
+            }
+            yield return fader.FadeTo(1f, seconds);
+            fader.SetAlpha(0f, cut: true);
+        }
+
         private IEnumerator LoadRoutine(string sceneName)
         {
             busy = true;
-            yield return fader.FadeTo(1f);
-            yield return UnloadOverlay();
+            yield return FadeForLoad(0f);
             yield return SwapContent(sceneName);
             yield return fader.FadeTo(0f);
             busy = false;
@@ -369,44 +349,17 @@ namespace MyVrGame.Core.Flow
                 }
                 currentScene = "";
             }
-            yield return LoadAdditive(sceneName);
-            if (SceneManager.GetSceneByName(sceneName).isLoaded)
-            {
-                currentScene = sceneName;
-            }
-        }
-
-        private IEnumerator LoadAdditive(string sceneName)
-        {
-            if (Application.CanStreamedLevelBeLoaded(sceneName) == false)
-            {
-                Debug.LogError($"GameFlow: scene '{sceneName}' is not in the build list (run the scene builder).");
-                yield break;
-            }
             AsyncOperation load = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
             while (load != null && !load.isDone)
             {
                 yield return null;
             }
             // RenderSettings (sky, fog, ambient) belong to the active scene: the newest scene is shown.
-            SceneManager.SetActiveScene(SceneManager.GetSceneByName(sceneName));
-        }
-
-        private IEnumerator UnloadOverlay()
-        {
-            if (overlayScene.Length == 0)
+            Scene scene = SceneManager.GetSceneByName(sceneName);
+            if (scene.isLoaded)
             {
-                yield break;
-            }
-            AsyncOperation unload = SceneManager.UnloadSceneAsync(overlayScene);
-            while (unload != null && !unload.isDone)
-            {
-                yield return null;
-            }
-            overlayScene = "";
-            if (currentScene.Length > 0)
-            {
-                SceneManager.SetActiveScene(SceneManager.GetSceneByName(currentScene));
+                SceneManager.SetActiveScene(scene);
+                currentScene = sceneName;
             }
         }
     }

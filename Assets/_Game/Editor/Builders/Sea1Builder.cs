@@ -17,7 +17,7 @@ namespace MyVrGame.EditorTools.Builders
     /// Builds <c>Sea1</c> (scenes 2–3, 03-content.md §2): the lagoon water and the boat of the rowing pool, the route on the
     /// lagoon diagonal (decision 2026-12-12: start (−32, −32) facing lighthouse 1, 116 m away (110 m until the island moved 6 m back for the jetty); current lane off; the far
     /// lighthouses 2–7 are past the fog and left out), lighthouse 1 with its jetty and bell (the only guide, no
-    /// marker), a reef beside the route, the father's radio speaker on the boat and the
+    /// marker), a reef beside the route, and the
     /// <see cref="SeaJourneyDirector"/>. Idempotent.
     /// </summary>
     public static class Sea1Builder
@@ -159,6 +159,7 @@ namespace MyVrGame.EditorTools.Builders
             InstallHarbourViews(views);
             InstallPelagicViews(views);
             InstallSwellViews(views);
+            InstallShowcaseViews(views);
 
             BuilderUtil.EnsureFolder(SceneBuilder.ScenesDir);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -222,6 +223,15 @@ namespace MyVrGame.EditorTools.Builders
             BoxCollider landing = access.AddComponent<BoxCollider>();
             landing.center = new Vector3(0f, 1.76f, 2.49f);
             landing.size = new Vector3(1.75f, 0.16f, 0.26f);
+        }
+
+        public static void InstallShowcaseViews(GameObject views)
+        {
+            // The S5 westward pose predates the dawn preset. Keep its old bearing for historical comparisons.
+            SetPovView(views, "S32_Seated", Start - RouteDir * .316f + Vector3.up * RowingPoolLayout.EyeHeight,
+                Quaternion.Euler(8f, 22.5f, 0f));
+            SetPovView(views, "S33_Island", HomeJettyRoot - RouteDir * 2.49f + Vector3.up * (1.84f + 1.6f),
+                Quaternion.Euler(22f, StartYaw + 14f, 0f));
         }
 
         public static void InstallSwellViews(GameObject views)

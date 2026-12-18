@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -8,6 +9,55 @@ namespace MyVrGame.EditorTools.Builders
     /// <summary>Helpers every builder uses: folders, load-or-create assets, checked SerializedObject wiring.</summary>
     public static class BuilderUtil
     {
+        /// <summary>Null when the baked six-face strip is usable; otherwise why it is not (error colour, black face).
+        /// The black-face limit assumes a day sky: night presets need a relative threshold.</summary>
+        public static string CubeFault(Texture2D pixels)
+        {
+            int face = pixels.height;
+            if (pixels.width != face * 6) return "Reflection is not a six-face strip.";
+            Color32[] all = pixels.GetPixels32();
+            int errors = 0;
+            var sum = new double[6];
+            for (int i = 0; i < all.Length; i++)
+            {
+                Color32 c = all[i];
+                if (c.b > 235 && ((c.r > 244 && c.g < 27) || (c.g > 244 && c.r < 27)) && ++errors > 12)
+                {
+                    return "Reflection contains Unity shader-error pixels.";
+                }
+                sum[(i % pixels.width) / face] += (c.r * .2126 + c.g * .7152 + c.b * .0722) / 255.0;
+            }
+            for (int f = 0; f < 6; f++)
+            {
+                if (sum[f] / (face * face) < .04) return "Reflection face " + f + " rendered black.";
+            }
+            return null;
+        }
+
+        /// <summary>Only prune a builder's dedicated mesh folder after saving. Dependencies include inactive renderers.</summary>
+        internal static int SaveAndPruneMeshes(Scene scene, string folder, string suffix)
+        {
+            AssetDatabase.SaveAssets();
+            if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))
+                throw new InvalidOperationException("Could not save " + scene.path);
+            var keep = new HashSet<string>(AssetDatabase.GetDependencies(scene.path));
+            int removed = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Mesh", new[] { folder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (keep.Contains(path) || !path.EndsWith(suffix + ".asset", StringComparison.Ordinal)) continue;
+                if (!AssetDatabase.DeleteAsset(path)) throw new InvalidOperationException("Could not remove " + path);
+                removed++;
+            }
+            return removed;
+        }
+
+        /// <summary>Use only the full geometry for contact, planting, wind roots and shoreline maps.</summary>
+        public static bool IsLodCopy(string name) =>
+            name.EndsWith("_LOD1", StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith("_LOD2", StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith("_LOD3", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>Create <paramref name="folder"/> (and parents) through the AssetDatabase so it gets a .meta.</summary>
         public static void EnsureFolder(string folder)
         {

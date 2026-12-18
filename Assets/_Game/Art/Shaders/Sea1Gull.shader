@@ -2,7 +2,7 @@ Shader "MyVrGame/Sea1Gull"
 {
     Properties
     {
-        [PerRendererData] _GullWing ("Wing fold, elbow, phase", Vector) = (0,0,0,0)
+        [PerRendererData] _GullWing ("Wing lift, elbow, fade, fold", Vector) = (0,0,0,0)
         _CoastalMoon ("Moonlit plumage", Range(0,1))=0
     }
     SubShader
@@ -38,6 +38,7 @@ Shader "MyVrGame/Sea1Gull"
                 half3 normalWS : TEXCOORD0;
                 half3 pigment : TEXCOORD1;
                 half fog : TEXCOORD2;
+                float4 fade : TEXCOORD3;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
             float2 Fold(float2 v, float a)
@@ -71,12 +72,16 @@ Shader "MyVrGame/Sea1Gull"
                 o.positionCS=TransformObjectToHClip(p);
                 o.normalWS=half3(TransformObjectToWorldNormal(n));
                 o.pigment=i.color.rgb;
+                o.fade=float4(i.positionOS*90.0,wing.z);
                 o.fog=ComputeFogFactor(o.positionCS.z);
                 return o;
             }
             half4 Frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                // Grain stays on the wings in both eyes as a distant bird leaves the pool.
+                if(i.fade.w>0.0)
+                    clip(frac(dot(floor(i.fade.xyz),float3(.754878,.569840,.381966)))-i.fade.w);
                 Light sun=GetMainLight();
                 half light=saturate(dot(normalize(i.normalWS),sun.direction));
                 half3 day=half3(.40h,.44h,.49h)+sun.color*(.64h*light);

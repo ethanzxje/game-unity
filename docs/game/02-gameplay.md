@@ -12,27 +12,31 @@ writes down the reason.
 | Scale | Loop | Demo instance |
 |---|---|---|
 | 30 seconds | row, listen for the bell, correct course; or grab an object, try it, watch the light respond; ask the father when stuck | scenes 2, 3 and 5 |
-| 5 minutes | reach a lighthouse → dock → solve its lighting puzzle → the beam sweeps the sea → find the keepsake → 360° memory | scenes 3 → 8 |
+| 5 minutes | reach a lighthouse → dock → solve its lighting puzzle → the beam sweeps the sea → find the keepsake → music box memory | scenes 3 → 8 |
 | Full game (vision, not in the demo) | 7 lighthouses, alternating short tasks on rocks at sea and island landings with a puzzle and a memory; changing weather (rain, storm, fog); hints thin out with each light; the last light is lit with the radio silent; the 7 beams are converged with mirrors | slides and docs only |
 
 ### Demo flow (GameFlow states)
 
-`Intro → Jump into boat → Rowing tutorial (Grip oars → Go straight → Turn → Praise → Turn around) → Row to lighthouse 1
-→ Dock (automatic, jump onto jetty) → Lighting puzzle → Light is lit → Find keepsake → Keepsake → 360° memory → Ending`
+`Intro → Fade to boat → Rowing tutorial (Grip oars → Go straight → Turn → Praise → Turn around) → Row to lighthouse 1
+→ Dock (automatic, jump onto jetty) → Lighting puzzle → Light is lit → Find keepsake → Keepsake → music box memory → Ending`
+
+The demo uses scene entry as the checkpoint for the current session. From Pause, **Restart Checkpoint**
+puts the player back in the boat at the home jetty or at the start of the lamp puzzle, keeping learned controls.
+**New Journey** replays the first desk shot and clears the learned controls. Both keep the player's settings.
 
 | # | Scene | Starts when | Ends when | Duration | Player input |
 |---|---|---|---|---|---|
-| 1 | Intro | game starts | the player is seated in the boat after the jump effect | 33–37 s (timeline 35 s) | none (cut scene built in Unity, fixed viewpoints, no figure: the porch, then the desk with the radio seen from the side 1.7 m away; head tracked, hands hidden) |
-| 2 | Into the boat | jump effect finished | boat has moved ~10 m | 30–45 s | grip oars, row; A to talk |
+| 1 | Intro | Start | fade to the boat with the radio at the player's chest | ~20 s | Watch from the desk. Head tracking stays active while scripted hands operate the radio. |
+| 2 | Into the boat | fade finished | boat has moved ~10 m | 30–45 s | grip oars, row; A to talk |
 | 3 | Row to lighthouse 1 | after scene 2 | boat docked | 60–90 s | row; A to talk |
 | 4 | Dock, enter lamp room | boat close and slow enough | fade finished | 10 s | none |
 | 5 | Lighting puzzle | in the lamp room | wick lit + 3 rings locked + lens facing the sea | 2–3 min | grab, pull, strike, tilt, seat, turn; A |
 | 6 | Light comes on | puzzle solved | light music ends | 15–20 s | none |
 | 6→7 | Transition | music ends | music box has been in view for ~1 s | 0–40 s | look down under the window |
 | 7 | Keepsake | player looks at the music box | key wound one full turn | 30 s | grab box, turn key |
-| 8 | 360° memory | keepsake opened | fade back to lamp room | 15 s | none |
+| 8 | music box memory | keepsake opened | normal lighting returns | ~23.7 s | none |
 | 9 | Short ending | after the memory | title shown | 30 s | none |
-| | **Total** | | | **~5.75–8.5 min** (total length target, user 2026-12-12, intro cut to 35 s; the submission text says 5–7 min; slow players overrun in scenes 3 and 5) | |
+| | **Total** | | | **~5.75–8.5 min** (total length target, user 2026-12-12, the submission text says 5–7 min; slow players overrun in scenes 3 and 5) | |
 
 ## Mechanics
 
@@ -236,8 +240,7 @@ father never checks in while the player is rowing.
 - No input. The boat docks by itself when the bow is close enough to the jetty and the boat is slow enough. Then the
   jump effect plays: a fade to black, a light vibration on contact and one pulse on the jump, then the player is in the
   lamp room.
-- The same jump effect is used in both places: at the end of the intro (jumping into the boat) and when docking
-  (jumping onto the jetty).
+- The jump and vibration are specific to docking. The intro ends with a single fade to the boat.
 
 | Parameter | Value | Unit |
 |---|---|---|
@@ -298,10 +301,10 @@ First built at the WoodHouse dock in `RowingPool`; the lighthouse docks use the 
 **Layout (user 2026-12-12, no walking):** the player stands still at `LampRoomLayout.Stand` (0, 0, 1.2), facing the
 lens; the hole starts facing them (`lensHoleRandom` off), 0.48 m ahead. Everything is within 0.72 m: repair table
 (matchbox, radio, logbook, oil can) at the right, a second table at the left with the pieces L/M/S fanned on it
-(L → M → S, each on the one below, distinct centres), the mirror stand front right (sun side), the music box on its own
+(L on top, then M, then S, with distinct centres), the mirror stand front right (sun side), the music box on its own
 stand front left. The sunlight is made visible: a soft shaft from the west windows onto the mirror, a narrow spot light
 on it, and the reflected ray drawn from the mirror to its spot (10 cm); the mirror starts lit, its spot on the wall
-ahead; hit radius on the wick 7 cm (was 3), dwell 2 s; the mirror stands 0.49 m from the player (114°, r 1.02 m; was 0.66 m, out of a bent arm's reach: user 2026-12-12 "cannot take the mirror") and is taken by its rim only (palm within 8 cm of the frame's circle, was 6; the face and centre do not take it), it highlights as the hand comes near the rim, the drawn hand stays on the rim point while it holds it (ghost hand past 30 mm), and the glass is a hand surface (the drawn hand does not pass through it). Earlier layout (walking): the player stands and walks. The lamp room is the modeler's v4 (`LampRoom_Quest3.fbx`;
+ahead. The spot must stay within 7 cm of the wick for 2 s. The palm snaps to the frame within 10 cm, the rim brightens and the controller ticks. While held, the sun streak and stronger pulses guide the player toward the wick. Earlier layout (walking) used the modeler’s v4 (`LampRoom_Quest3.fbx`;
 v3 on 2026-12-12 "use LampRoom_Quest3_v3 and redo everything to fit it", v4 the same day "use v4"; replaces our own Ø 6 m
 widening): a glazed lantern room of interior Ø 4.4 m (a 16-sided wall, corners at r 2.2 m, flat sides 2.16 m), a walkable
 ring 1.3 m wide between the lens column (r 0.85 m) and the wall. The player starts at the model's `Spawn_Point`, 1.55 m from
@@ -318,18 +321,17 @@ turned to a random yaw so the hole faces a random direction around the room (use
 position; parameter table), and the player walks round to find it. The hole is above the eye line (1.86 m against 1.6 m): the
 player reaches up to it from the ring (the column keeps the body centre at least 1.1 m from the axis, so the hole is at
 least 0.38 m from it horizontally, within an arm's reach). Reach and return-to-place are measured from the player's head (1.2 m), not from a seat: the loose pieces lie 1.1 m
-below the eye line, so the player steps up to the table. While the memory overlay hides the room the body is frozen where it
-stands (no floor to walk on), and the view stays where the player is.
+below the eye line, so the player steps up to the table. Walking pauses during the memory. The room, box and hands remain visible and head tracking stays live.
 
 **Steps:** steps 1–3 (fire) and 4–6 (lens pieces) can be done in either order. Step 7 needs both.
 
 | Step | Player does | Correct when | Feedback when correct | When not yet correct |
 |---|---|---|---|---|
-| 0. Enter | sees the dead wick, empty frame, matchbox and notebook on the table, the mirror, the three lens pieces on the display table, and the big lens with a round hole in it | looks at the table | father: the wick is out and the frame is empty | — |
+| 0. Enter | sees the dead wick, empty frame, matchbox and notebook on the table, the mirror, the three lens pieces on the lens table, and the big lens with a round hole in it | looks at the table | father: the wick is out and the frame is empty | — |
 | 1. Open the box, get a match | Grip holds the box; the other hand pulls the tray out with Trigger, then picks a match with Trigger or Grip (user 2026-12-12) | holding a match | tray slides out, light vibration, wood slide sound | no match can be taken until the tray is fully open |
 | 2. Strike the match *(red herring)* | drag the match head along the striker | never: the matches are damp | scrape, small sparks that die, vibration in the striking hand | no flame however many strikes; after **2 strikes** the father says the matches are damp but the afternoon sun is still there |
-| 3. Mirror onto the wick | Grip the mirror (any part of it), rotate and tilt so the reflected sunlight rests on the wick; release to keep the angle | light spot on the wick for **~2 s** | wick catches fire with crackling, light falls on the floor, light vibration when the spot touches the wick; father gives a short praise | the spot moves with the mirror so the player can aim it; nothing happens off target |
-| 4–6. Set the three lens pieces L, M, S into the hole of the big lens | Grip a piece from the display table and bring it to the hole (the brass seat ring shows where it rests); each piece fits only its own slot, `LensSlot_L/M/S`, which share the hole centre | the held piece's pivot (the hole centre of that piece) comes within the capture distance of its own slot (table below), whatever its facing; L, M and S may go in in any order (user 2026-12-12; the vendor README's L → M → S order and facing rule are not used) | within the preview distance a faint ghost of that piece (its own mesh) shows at its slot and a light vibration says "it will fit"; within the capture distance the piece leaves the hand by itself and slides into the slot (0.3 s, turning to the slot's pose) and locks, turning with the lens; "clack" and a clear vibration on lock; father praises pieces 1 and 2; after piece 3 he reminds that the lamp must face the sea | released outside the zone the piece stays where it was let go (a piece dropped out of reach returns to the table) |
+| 3. Mirror onto the wick | Grip the mirror frame, rotate and tilt so the reflected sunlight rests on the wick; release to keep the angle | light spot on the wick for **~2 s** | wick catches fire with crackling, light falls on the floor, light vibration when the spot touches the wick; father gives a short praise | the spot moves with the mirror so the player can aim it; nothing happens off target |
+| 4–6. Fit the lens | Bring L, then M, then S to the brass seat from the lens table. Grip the innermost fitted piece and pull it 6 cm outward to undo a step before lighting. | Only the next piece fits, in any orientation. | Preview its ghost within 30 cm, vibrate, then draw it in over 0.3 s within 15 cm. Clack and vibrate on seating. The father praises the first two and cues the remaining task after S. | No ghost for a later piece. The father explains the order when it approaches. Pull a removed piece clear before trying again. |
 | 7. Turn the lens to the sea | Grip the lens frame, turn it until the beam points at the sea; release to keep it | wick burning + 3 pieces locked + correct direction | flame flares, light music, the beam sweeps the sea, the sea and light shift from cold to warm, long soft vibration; the father stays silent. Event **Light is lit** | the beam hits the wall, not the sea |
 
 **Order mix-ups:** with all 3 pieces in but no flame, the father says the lens is ready but the lamp has no fire, then
@@ -343,9 +345,9 @@ have been dropped.
 | Parameter | Value | Unit |
 |---|---|---|
 | Mirror spot dwell on the wick | 2 | s |
-| Mirror spot hit radius on the wick | 3 | cm |
+| Mirror spot hit radius on the wick | 7 | cm |
 | Piece preview: distance of a held piece's pivot from its own slot's centre that shows the ghost + light vibration | ≤ 30 | cm |
-| Piece capture: distance at which a held piece leaves the hand and goes into its own slot (any order, any facing; user 2026-12-12 on the headset: "when it is close, let it go in"; v4 the same day: any order and any facing override the vendor README's L → M → S and facing rule; vendor `snapDistance` was 15 cm too) | ≤ 15 | cm |
+| Capture radius for the next piece, outside in (L → M → S), any facing | ≤ 15 | cm |
 | Piece slide into its slot after capture | 0.3 | s |
 | Lens direction threshold (beam vs. sea direction) | 10 | ° |
 | Lens hole yaw at load (`lensHoleRandom`, default on; seed `panelSeed`, 0 = new each load) | random 0 – 360° around the room (plain C#, `LensHoleYaw`); off = the hole faces the door (the vendor README) | ° |
@@ -355,7 +357,7 @@ have been dropped.
 | ~~Missing panels (random 3 of 60), their height and spread; `PuzzleLens` (own beehive lens, 12 bands × 12 panels); loose panel~~ | superseded 2026-12-12 by lamp room v4 (user: "use v4"): the vendor lens with its hole is back and `PuzzleLens` is no longer placed; the `PuzzleLens` prefab build, `LensPanelPicker` and their tests stay, unused | — |
 | Match spark duration before it dies | 1 | s |
 | Strikes before the father mentions the sun | 2 | strikes |
-| Object out of reach returns to its place after | 3 | s |
+| Free props sweep against surfaces and one another. A valid tabletop release stays put. An unsupported or invalid release glides home. | 0.4 | s |
 | Logbook: shortest time between two page turns | 0.3 | s |
 
 **Cut plan:** if the puzzle is not done by 09:00, cut to 1 lens piece (the outer rim L; `ringCount` 1). If it is still not done, drop step 7
@@ -372,18 +374,14 @@ have been dropped.
   window, there is a small wooden box").
 - **Scene 7:** the father recognises it ("Do you remember this music box?"), then **3 s** later says "wind it up".
   Grip holds the box, Trigger grips the key on its side (one rotation axis). Each notch clicks and vibrates. **One full
-  turn** starts the tune. About **5 s** later it fades into the memory.
+  turn** starts the tune and the memory together.
 
-### 7. 360° memory (scene 8)
+### 7. Music box memory (scene 8)
 
-- **The scene:** the lamp room when the child was five, with all 7 lights burning out at sea (in the present all are
-  dark). Sounds of the present fade out, the music box tune plays underneath, and the father's voice comes in 3D from
-  a point in the scene, clear and warm with no radio static.
-- **Story beat 1/7:** the child's first night in the lamp room and why the father went out every night ("so people at
-  sea know the way home"). It ends with: since you left, every night I light the lamp I think of you.
-- **Format:** an image or video on the skybox, ≤ 4K (H.265 for video). Fade in and out. The camera is never moved.
-  How it is made: Rose, with Ethan advising.
-- **Cut plan:** a still image if the memory is not done by 14:00.
+A short fade softens the change to amber in the same lamp room. The father tells the story
+of the child's first night at the light. His voice comes from the box, clear of radio static.
+The player can still look around and hold the box. After the narration the tune fades and
+normal lighting returns. The scene lasts max(15 s, narration + 2 s).
 
 ### 8. Short ending (scene 9)
 
@@ -421,7 +419,7 @@ out and the title appears. The stormy night is not mentioned.
 | English single words understood | 12 | words |
 
 - **Feedback:** click when the radio turns on, light vibration at the start and end of recording, static while waiting,
-  a small light on the radio while listening and while the father speaks, a short burst of static (≤ 0.35 s) before
+  a small light on the repair-table radio while listening and while the father speaks, a short burst of static (≤ 0.35 s) before
   each line; one line at a time; music and ambience duck −6 dB while he speaks (`05-audio.md` Mix).
 - **Fail and recovery:** with no network or a timeout, the I02 line for the current step plays. If nothing is
   understood, I17 plays ("the signal is weak, say it again"). Holding A without speaking also counts as I17. "Say that
@@ -449,7 +447,7 @@ One job per button.
 
 | Action | Controllers (Quest 3) | Hands | Notes (seated) |
 |---|---|---|---|
-| Grab / release objects (oars, radio, matchbox, mirror, Fresnel rings, lens frame, music box, notebook) | Grip: hold to grab, release to let go | not in the demo measured from the palm point (tuning `palmOffset`), grab radius 15 cm to the nearest point of the object (its visible bounds; 0 with the palm inside it; handles such as the lens frame keep a grab point; equally near objects: the nearer centre wins; user 2026-12-12 on the headset: the mirror could not be taken) (user 2026-12-12, was 12 cm from the controller centre); the object in reach gets a highlight and a light tick (0.1, 10 ms) the moment it becomes the one Grip would take; a released oar rests on its oarlock; an object dropped out of reach returns to its place |
+| Grab / release objects (oars, matchbox, mirror, Fresnel rings, lens frame, music box, notebook) | Grip: hold to grab, release to let go | not in the demo measured from the palm point (tuning `palmOffset`), grab radius 15 cm to the nearest point of the object (its visible bounds; 0 with the palm inside it; handles such as the lens frame keep a grab point; equally near objects: the nearer centre wins; user 2026-12-12 on the headset: the mirror could not be taken) (user 2026-12-12, was 12 cm from the controller centre); the object in reach gets a highlight and a light tick (0.1, 10 ms) the moment it becomes the one Grip would take; a released oar rests on its oarlock; an object dropped out of reach returns to its place |
 | Row | move the oars physically while holding Grip on both controllers, the drawn hands on the handles (release = that oar rests, rows nothing); easy rowing: Trigger held = reverse / brake | — | |
 | Fine actions: pull the matchbox tray, pick and strike a match, grip the music box key, turn notebook pages | Trigger | — | |
 | Talk to the radio | hold A, release to send | — | does not need the radio in hand; from scene 2 |
@@ -463,7 +461,7 @@ One job per button.
 ## Progression and economy
 
 - **No currency, inventory or score.** Progress is the number of lights lit (1 in the demo, 7 in the full game).
-- **Each light lit** reveals one keepsake, unlocks one 360° memory (one diary beat), warms the sea's colour and makes
+- **Each light lit** reveals one keepsake, unlocks one music box memory (one diary beat), warms the sea's colour and makes
   the father's hints sparser.
 - **Keepsake per lighthouse (full game):** 1 music box, 2 small carved oar, 3 ship's bell, 4 old photo, 5 boat
   ticket, 6 bundle of unsent letters, 7 diary.
@@ -489,7 +487,7 @@ Haptic amplitudes are on a 0–1 scale.
 | Stepping ashore / back in becomes possible | — | — | 0.3, 50 ms, right hand (once; again only after leaving and re-entering the range) |
 | Step ashore / back in (A) | fade 0.2 s out / 0.2 s in | wood step on the dock / hull creak (placeholder later) | — |
 | Walking on foot | vignette Low while moving (setting) | footsteps on wood (later, skill `audio`) | — |
-| Talk to radio (A down / up) | small light on the radio | click, static while waiting | 0.2, 20 ms at start and end |
+| Talk to radio (A down / up) | small light on the radio in LampRoom | click, static while waiting | 0.2, 20 ms at start and end |
 | Father speaks | radio light on | short static, then his voice from the radio (3D) | — |
 | Matchbox tray opens | tray slides | wood slide | 0.2, 30 ms |
 | Strike match | small sparks, no flame | scrape, sparks, fizzle | 0.3, 40 ms, striking hand |
@@ -501,7 +499,7 @@ Haptic amplitudes are on a 0–1 scale.
 | Music box key notch | — | click per notch, then the tune | 0.15, 15 ms per notch |
 | Logbook page turned (held with Grip, other hand's Trigger) | the page flips to the next (cover, then pages, the last stays) | paper | 0.1, 15 ms, the turning hand |
 | Oil can put down near the table | — | soft metal clink | — |
-| Enter / leave memory | fade | present sound fades, father's voice in 3D | — |
+| Enter / leave memory | fade | tune fades, father's voice in 3D | — |
 
 ## Comfort (gameplay-facing)
 

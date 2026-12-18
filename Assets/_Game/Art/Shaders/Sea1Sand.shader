@@ -29,6 +29,7 @@ Shader "MyVrGame/Sea1Sand"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "WaterWaves.hlsl"
             #include "Sea1Swell.hlsl"
+            #include "Sea1Grade.hlsl"
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
@@ -61,13 +62,13 @@ Shader "MyVrGame/Sea1Sand"
                 o.cs=p.positionCS; o.ws=p.positionWS;
                 o.normal=TransformObjectToWorldNormal(a.normal);
                 o.fog=ComputeFogFactor(o.cs.z);
-                o.surfaceY=Sea1SurfaceY(o.ws.xz,_WaterTime);
+                o.surfaceY=_WorldToCoast._m33 > 0 ? -_WorldToCoast._m13 : Sea1SurfaceY(o.ws.xz,_WaterTime);
                 return o;
             }
             half4 Frag(V v):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(v);
-                float2 p=v.ws.xz;
+                float2 p=CoastPosition(v.ws).xz;
                 // The same short and long visual surface that actually meets the sand; interpolated at beach
                 // vertices rather than giving the whole beach a per-pixel swell loop.
                 float above=v.ws.y-v.surfaceY;

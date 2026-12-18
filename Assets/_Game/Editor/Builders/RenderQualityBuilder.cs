@@ -6,13 +6,12 @@ namespace MyVrGame.EditorTools.Builders
 {
     /// <summary>
     /// Puts the Quest pipeline asset (<see cref="MobileAssetPath"/>) on the Medium (default) tier of 09-performance.md
-    /// "Quality tiers": MSAA 2x, shadow distance 25 m with one cascade. It shipped with the URP template's 4x / 50 m (world
-    /// look pass 2026-12-15, plan step 1). Through SerializedObject: this assembly does not reference URP. Idempotent.
+    /// "Quality tiers". The player chooses the eye scale. Keep the shared pipeline at native resolution.
     /// </summary>
     public static class RenderQualityBuilder
     {
         public const string MobileAssetPath = "Assets/Settings/Mobile_RPAsset.asset";
-        public const int Msaa = 2;
+        public const int Msaa = 4;
         public const float ShadowDistance = 25f;
         public const int ShadowCascades = 1;
 
@@ -25,13 +24,14 @@ namespace MyVrGame.EditorTools.Builders
             }
             var so = new SerializedObject(asset);
             Property(so, "m_MSAA").intValue = Msaa;
+            Property(so, "m_RenderScale").floatValue = 1f;
             Property(so, "m_ShadowDistance").floatValue = ShadowDistance;
             Property(so, "m_ShadowCascadeCount").intValue = ShadowCascades;
             if (so.ApplyModifiedPropertiesWithoutUndo())
             {
                 AssetDatabase.SaveAssetIfDirty(asset);
             }
-            log.AppendLine($"render quality: {MobileAssetPath} MSAA {Msaa}x, shadows {ShadowDistance} m x {ShadowCascades} cascade");
+            log.AppendLine($"render quality: {MobileAssetPath} MSAA {Msaa}x, scale 1, shadows {ShadowDistance} m x {ShadowCascades} cascade");
         }
 
         private static SerializedProperty Property(SerializedObject so, string name)

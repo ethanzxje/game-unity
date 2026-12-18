@@ -112,15 +112,16 @@ namespace MyVrGame.Puzzle.Tests
             Vector3 along = LampRoomLayout.TowardStandAlong(LampRoomLayout.LensTablePolar);
             Vector3[] homes = LampRoomLayout.PieceHomes;
             float below = table.y + 0.02f;
-            for (int i = 0; i < 3; i++)
+            for (int i = homes.Length - 1; i >= 0; i--)
             {
                 float r = LampRoomLayout.SpareLensDiameters[i] * 0.5f;
                 Vector3 d = homes[i] - table;
                 d.y = 0f;
                 Assert.LessOrEqual(Mathf.Abs(Vector3.Dot(d, along)) + r, LampRoomLayout.RepairTableSize.x * 0.5f + 0.01f, $"piece {i} within the length");
                 Assert.LessOrEqual(r, LampRoomLayout.RepairTableSize.y * 0.5f, $"piece {i} within the depth");
-                Assert.Greater(homes[i].y, below, $"piece {i} above the one below");
-                below = homes[i].y;
+                float bottom = homes[i].y - LampRoomLayout.SpareLensPivotAboveSurface[i];
+                Assert.AreEqual(below, bottom, Tol, $"piece {i} lifts free in L/M/S order");
+                below = bottom + LampRoomLayout.SpareLensThickness[i];
                 for (int j = i + 1; j < 3; j++)
                 {
                     Vector3 e = homes[j] - homes[i];
@@ -128,6 +129,13 @@ namespace MyVrGame.Puzzle.Tests
                     Assert.GreaterOrEqual(e.magnitude, 0.07f, $"pieces {i} and {j}: distinct centres (the grab picks the nearest)");
                 }
             }
+        }
+
+        [Test]
+        public void SingleLensCutPlan_OuterPieceRestsOnTable()
+        {
+            Vector3 outer = LampRoomLayout.StackHomes(1)[0];
+            Assert.AreEqual(LampRoomLayout.LensTable.y + 0.02f, outer.y - LampRoomLayout.SpareLensPivotAboveSurface[0], Tol);
         }
 
         [Test]

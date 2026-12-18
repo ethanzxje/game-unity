@@ -56,6 +56,18 @@ namespace MyVrGame.UI.Tests
         }
 
         [Test]
+        public void RestartCheckpoint_CanCancelAndMustConfirm()
+        {
+            Assert.AreEqual(MenuAction.None, model.Press(MenuControlId.RestartCheckpoint, settings));
+            Assert.AreEqual(MenuConfirm.RestartCheckpoint, model.Confirm);
+            Assert.AreEqual(MenuAction.None, model.Back());
+            Assert.AreEqual(MenuConfirm.None, model.Confirm);
+            model.Press(MenuControlId.RestartCheckpoint, settings);
+            Assert.AreEqual(MenuAction.RestartCheckpoint, model.Press(MenuControlId.ConfirmYes, settings));
+            Assert.AreEqual(MenuConfirm.None, model.Confirm);
+        }
+
+        [Test]
         public void Press_QuitThenYes_Quits()
         {
             model.Press(MenuControlId.Quit, settings);

@@ -46,8 +46,7 @@ namespace MyVrGame.Core.Settings
         public float effectsVolume = 1f;
         public float voiceVolume = 1f;
 
-        [Header("Accessibility and language")]
-        public bool subtitles = true;
+        [Header("Language")]
         public string language = "";
 
         /// <summary>Defaults at the current version.</summary>

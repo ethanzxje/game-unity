@@ -16,7 +16,12 @@ MonoBehaviour:
   vignetteLow: Low
   vignetteHigh: High
   confirmNewJourney: Start a new journey? This run's progress is lost.
+  confirmRestartCheckpoint: Restart from the last checkpoint? Progress since then
+    will be lost.
   confirmQuit: Quit the game?
   controlsEmpty: Nothing learned yet. Cards you have seen appear here.
   settingsHeader: Settings
   controlsHeader: Controls
+  graphicsHeader: Graphics
+  saveFailed: Settings could not be saved on this headset.
+  settingsReset: Your settings file could not be read; defaults are in use.

@@ -143,12 +143,15 @@ namespace MyVrGame.EditorTools.Builders
 
         /// <summary>Load the cloud mask, first setting its import for Quest (cube from lat-long, linear data, no mips,
         /// clamp, ≤ 1024² per face, ASTC 6×6 on Android). Reimports only when a setting differs.</summary>
-        public static Cubemap CloudMask()
+        public static Cubemap CloudMask() => CloudMask(CloudMaskPath);
+
+        /// <summary>Same import as <see cref="CloudMask()"/> for another lat-long cloud mask (e.g. the Sea1 layers).</summary>
+        public static Cubemap CloudMask(string maskPath)
         {
-            var ti = AssetImporter.GetAtPath(CloudMaskPath) as TextureImporter;
+            var ti = AssetImporter.GetAtPath(maskPath) as TextureImporter;
             if (ti == null)
             {
-                throw new System.InvalidOperationException(CloudMaskPath + " not found (tools/art/cloud_mask.py).");
+                throw new System.InvalidOperationException(maskPath + " not found.");
             }
             bool dirty = false;
             if (ti.textureShape != TextureImporterShape.TextureCube) { ti.textureShape = TextureImporterShape.TextureCube; dirty = true; }
@@ -163,10 +166,10 @@ namespace MyVrGame.EditorTools.Builders
             {
                 ti.SaveAndReimport();
             }
-            var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(CloudMaskPath);
+            var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(maskPath);
             if (cube == null)
             {
-                throw new System.InvalidOperationException(CloudMaskPath + " did not import as a cubemap.");
+                throw new System.InvalidOperationException(maskPath + " did not import as a cubemap.");
             }
             return cube;
         }

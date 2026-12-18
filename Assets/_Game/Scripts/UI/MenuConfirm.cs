@@ -6,5 +6,6 @@ namespace MyVrGame.UI
         None,
         NewJourney,
         Quit,
+        RestartCheckpoint,
     }
 }

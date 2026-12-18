@@ -22,10 +22,10 @@ class Kit:
         for j in range(len(rows)-1):
             for i in range(sides):
                 a=s+j*sides;i1=(i+1)%sides
-                self.f.append((a+i,a+i1,a+sides+i1,a+sides+i))
-        self.f.append(tuple(s+i for i in range(sides-1,-1,-1)))
+                self.f.append((a+i,a+sides+i,a+sides+i1,a+i1))
+        self.f.append(tuple(s+i for i in range(sides)))
         a=s+(len(rows)-1)*sides
-        self.f.append(tuple(a+i for i in range(sides)))
+        self.f.append(tuple(a+i for i in range(sides-1,-1,-1)))
     def bar(self,a,b,r,sides,c):
         a=Vector(a);b=Vector(b);axis=(b-a).normalized()
         u=axis.cross(Vector((.73,.29,.17))).normalized();v=axis.cross(u)

@@ -384,18 +384,24 @@ namespace MyVrGame.EditorTools.Builders
                 throw new InvalidOperationException("Sea1 waterline: the visible shore meshes did not touch the water.");
             }
 
-            var baked = new Texture2D(CoastTexels, CoastTexels, TextureFormat.R8, true, true)
+            log.AppendLine($"Sea1 waterline: {intersections} segments, {CoastTexels} px across {CoastSize:F0} m, lights/physics untouched");
+            return SaveWaterline(Sea1CoastPath, distances, CoastTexels, true);
+        }
+
+        internal static Texture2D SaveWaterline(string path, byte[] values, int size, bool mips)
+        {
+            var baked = new Texture2D(size, size, TextureFormat.R8, mips, true)
             {
-                name = "T_Sea1Waterline",
+                name = Path.GetFileNameWithoutExtension(path),
                 wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Trilinear,
+                filterMode = mips ? FilterMode.Trilinear : FilterMode.Bilinear,
             };
-            baked.SetPixelData(distances, 0);
-            baked.Apply(true, false);
-            Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(Sea1CoastPath);
+            baked.SetPixelData(values, 0);
+            baked.Apply(mips, false);
+            Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (existing == null)
             {
-                AssetDatabase.CreateAsset(baked, Sea1CoastPath);
+                AssetDatabase.CreateAsset(baked, path);
                 existing = baked;
             }
             else
@@ -404,7 +410,6 @@ namespace MyVrGame.EditorTools.Builders
                 UnityEngine.Object.DestroyImmediate(baked);
                 EditorUtility.SetDirty(existing);
             }
-            log.AppendLine($"Sea1 waterline: {intersections} segments, {CoastTexels} px across {CoastSize:F0} m, lights/physics untouched");
             return existing;
         }
 

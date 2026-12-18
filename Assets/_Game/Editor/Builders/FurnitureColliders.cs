@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using MyVrGame.Puzzle;
 using UnityEditor;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace MyVrGame.EditorTools.Builders
     /// <see cref="ChildName"/> under the object it covers, so it moves and hides with it.
     /// The rooms' furniture is merged into one static mesh each (LampRoom Room_Static: shelf, display table, lamp pedestal, sills,
     /// walls; WoodHouse WH_House_LOD0: desk, shelves, stove, beds), so the surface is that visible mesh itself rather
-    /// than hand-measured boxes; single props get a box. Puzzle props, the lens frame and anything grabbable get none.
+    /// than hand-measured boxes; single props get a box. Loose props use triggers seen only by other prop sweeps.
     /// </summary>
     public static class FurnitureColliders
     {
@@ -75,16 +76,34 @@ namespace MyVrGame.EditorTools.Builders
         {
             int layer = EnsureLayer();
             int count = 0;
-            Transform room = Find(present, LampRoomMesh);
-            if (room != null)
+            foreach (string name in new[] { LampRoomMesh, "Lens_Glass", "Lens_Frame" })
             {
-                count += AddMesh(room, RenderMesh(room), layer);
-            }
-            else
-            {
-                log.AppendLine($"WARNING: [HandSurface] LampRoom has no {LampRoomMesh}; hands pass through the room");
+                Transform node = Find(present, name);
+                if (node == null || AddMesh(node, RenderMesh(node), layer) == 0)
+                {
+                    log.AppendLine($"WARNING: [HandSurface] LampRoom has no mesh surface for {name}");
+                    continue;
+                }
+                count++;
             }
             count += AddProps(present, LampRoomProps, layer, log, "LampRoom");
+            // The radio, music box, lid and winding key block props without changing how hands operate them.
+            foreach (string name in new[] { "Radio", LampRoomBuilder.KeepsakeName })
+            {
+                Transform obstacle = present.Find(name);
+                if (obstacle == null)
+                {
+                    log.AppendLine($"WARNING: [HandSurface] LampRoom has no {name}");
+                    continue;
+                }
+                foreach (BoxCollider part in obstacle.GetComponentsInChildren<BoxCollider>(true))
+                {
+                    if (!part.isTrigger)
+                    {
+                        PropBox(part.transform, new Bounds(part.center, part.size), layer);
+                    }
+                }
+            }
             log.AppendLine($"[HandSurface] LampRoom: {count} surface(s) on layer {layer} ({HandSurfaceLayer}): {LampRoomMesh} mesh + props");
         }
 
@@ -172,6 +191,28 @@ namespace MyVrGame.EditorTools.Builders
         public static int AddMeshSurface(Transform t, Mesh mesh)
         {
             return AddMesh(t, mesh, EnsureLayer());
+        }
+
+        /// <summary>Query-only prop shape, in the grabbable's local frame. Hand casts ignore triggers.</summary>
+        public static void HeldBox(Grabbable prop, Bounds local, Transform movingHome = null)
+        {
+            BuilderUtil.SetRef(prop, "sweepBox", PropBox(prop.transform, local, EnsureLayer()));
+            if (movingHome != null)
+            {
+                Transform anchor = new GameObject("MatchHome").transform;
+                anchor.SetParent(movingHome, false);
+                anchor.SetPositionAndRotation(prop.transform.position, prop.transform.rotation);
+                BuilderUtil.SetRef(prop, "homeAnchor", anchor);
+            }
+        }
+
+        private static BoxCollider PropBox(Transform parent, Bounds local, int layer)
+        {
+            var box = Child(parent, layer).AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = local.center;
+            box.size = local.size;
+            return box;
         }
 
         private static int AddMesh(Transform t, Mesh mesh, int layer)

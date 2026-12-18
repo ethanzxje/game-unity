@@ -162,9 +162,33 @@ namespace MyVrGame.Puzzle.Tests
         [Test]
         public void RingLocked_SameRingTwice_CountsOnce()
         {
-            puzzle.RingLocked(1);
-            puzzle.RingLocked(1);
+            puzzle.RingLocked(0);
+            puzzle.RingLocked(0);
             Assert.AreEqual(1, puzzle.RingsLocked);
+        }
+
+        [Test]
+        public void Rings_OutsideInOnly_UndoInnermostUntilLit()
+        {
+            puzzle.RingLocked(1);
+            puzzle.RingLocked(2);
+            Assert.AreEqual(0, puzzle.RingsLocked);
+            CollectionAssert.AreEqual(new[] { PuzzleLine.RingOrder }, lines);
+            LockRings();
+            Assert.IsFalse(puzzle.TryRemove(0, 0.2f));
+            Assert.IsFalse(puzzle.TryRemove(2, -0.1f));
+            Assert.IsFalse(puzzle.TryRemove(2, 0.059f));
+            for (int i = 2; i >= 0; i--)
+            {
+                Assert.IsTrue(puzzle.TryRemove(i, 0.06f));
+                Assert.AreEqual(i, puzzle.RingsLocked);
+                Assert.AreEqual(4 + i, puzzle.HintStep);
+            }
+            LightWick();
+            LockRings();
+            puzzle.LensUpdate(0f);
+            Assert.IsTrue(puzzle.IsLit);
+            Assert.IsFalse(puzzle.TryRemove(2, 0.1f));
         }
 
         [Test]

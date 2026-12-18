@@ -76,7 +76,7 @@ namespace MyVrGame.Art.Tests
         }
 
         [Test]
-        public void PuzzleLens_GlassIsTheRoomsOpaqueLensGlass_BrassIsUntextured()
+        public void PuzzleLens_GlassIsTheRoomsPrismGlass_BrassIsUntextured()
         {
             var glass = AssetDatabase.LoadAssetAtPath<Material>(LensGlass);
             Assert.IsNotNull(glass);

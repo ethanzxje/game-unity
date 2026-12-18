@@ -3,7 +3,7 @@
 Sound, music and voice of the Chapter 1 demo (scenes 1–9 of the demo flow in `02-gameplay.md`). The sound and music
 lists below mirror the team sheet **"O8 Asset & âm thanh", section B** (read 2026-12-12; the sheet is where Ngân
 picks and cuts the files, this doc is what the game is built from). Scene audio per beat: sheet O7 and
-`03-content.md`; the audio timeline of the two 360° videos: `15-video-360.md`. Every file also has a row in
+`03-content.md`; the live memory follows `ChapterTimelines.MemoryLength`. Every file also has a row in
 `13-assets-list.md`.
 
 ## Direction
@@ -57,7 +57,7 @@ creak and crack). Unity normalises every clip, so levels live on the sources:
 | ship's horn | 0.5, 3D 40–400 m | twice in the chapter |
 | beds: sea / wind / rowing music (Sea1) | 0.35 / 0.12 / 0.18 (2D) | music starts when the tutorial ends |
 | beds: lamp-room wind / sea below | 0.15 / 0.15 (2D) | — |
-| intro / memory video SFX | 0.6 | timeline |
+| intro SFX | 0.6 | timeline |
 
 ## Sound list
 
@@ -98,34 +98,39 @@ Open in `11-open-questions.md`.
 
 | ID | Lines | Scenes | Spatial | Source | License | Status |
 |---|---|---|---|---|---|---|
-| father's radio lines (`father_lines.tsv`, 100 lines / 146 recordings) | scripted beats, hints, intents, check-ins | 1–9 | yes (3D at the radio speaker) | **English** text-to-speech (user 2026-12-12: the father speaks English; column `text_en`), male, elderly, very low; provider VoiceStudio (local, see "Voice production" below), voice profile `ffbff815` ("C", the user's choice) | per the TTS provider's terms | wip: recorded by `tools/audio/make_father_voice.py` into `Assets/_Game/Audio/Voice/Father/VO_Father_<id>_<variant>.wav`; the user still has to hear them in the headset. A missing file falls back to `VO_Placeholder_Short/Medium/Long` (2 / 4 / 7 s) |
-| `VO_Intro_01`–`03` | the father's 3 intro lines (text of `intro.1`–`3`), at 7.5 / 12 / 22.5 s of the intro timeline | 1 | yes (3D at the radio) | VoiceStudio profile C (user 2026-12-13) | per the TTS provider's terms | wip: recorded 2026-12-13 to `Audio/Voice/Father/VO_Intro_0N.wav`, 1.6 / 8.6 / 3.2 s (slots 4.5 / 10.5 / 6.5 s); to hear in the headset |
-| `VO_Memory_01` | the father's narration (text of `memory.narration`, FINAL), from 0.5 s of the memory, clear and warm, no static | 8 | yes (3D at the father figure) | VoiceStudio profile C (user 2026-12-13) | per the TTS provider's terms | wip: recorded 2026-12-13, **26.5 s but the memory is 15 s** (open question) |
+| father's radio lines (`father_lines.tsv`, 100 lines / 146 recordings) | scripted beats, hints, intents, check-ins | 1–9 | yes (3D at the radio speaker) | **Vietnamese** text-to-speech (user 2026-12-17: the father speaks Vietnamese; column `text_vi`), male, 55–65, deep, slow; VieNeu-TTS v3 Turbo preset "Phạm Tuyên" at tempo 0.9 (user 2026-12-17, candidate 4 of the Vietnamese voice test), local, see "Voice production" below | Apache-2.0 (model and preset voice; generated audio allowed in commercial products) | wip: recorded by `tools/audio/make_father_voice.py` into `Assets/_Game/Audio/Voice/Father/VO_Father_<id>_<variant>.wav`; the user still has to hear them in the headset. A missing file falls back to `VO_Placeholder_Short/Medium/Long` (2 / 4 / 7 s) |
+| `VO_Intro_01`–`03` | the father's 3 intro lines (text of `intro.1`–`3`), at 7.5 / 12 / 22.5 s of the intro timeline | 1 | yes (3D at the radio) | same voice as the radio lines (VieNeu "Phạm Tuyên", 2026-12-17) | Apache-2.0 | wip: recorded 2026-12-13 to `Audio/Voice/Father/VO_Intro_0N.wav`, 1.6 / 8.6 / 3.2 s (slots 4.5 / 10.5 / 6.5 s); to hear in the headset |
+| `VO_Memory_01` | the father's narration (text of `memory.narration`, FINAL), from 0.5 s of the memory, clear and warm, no static | 8 | yes (3D at the music box) | same voice as the radio lines (VieNeu "Phạm Tuyên", 2026-12-17) | Apache-2.0 | 21.7 s, memory lasts about 23.7 s |
 
 Line lengths are measured after recording and written back to the scene lengths (sheet O7, `03-content.md`).
 
-### Voice production (VoiceStudio)
+### Voice production (VieNeu-TTS)
 
-Every voice in the game is made with **VoiceStudio**, a local voice studio on the Mac (engine OmniVoice,
-`k2-fsa/OmniVoice`, 24 kHz mono; nothing leaves the machine). Agents reach it through the MCP server `voicestudio`
-in `.mcp.json` (`http://127.0.0.1:3900/mcp/`; the app must be running). Flow: `list_voices` → `generate_speech` with
-the profile id.
+Since 2026-12-17 the father's voice is made with **VieNeu-TTS v3 Turbo** (`pnnbao-ump/VieNeu-TTS-v3-Turbo`, SDK
+`vieneu` 3.8.7, ONNX on the Mac CPU, nothing leaves the machine after the one-time model download). It replaced
+VoiceStudio / OmniVoice for two reasons: the father speaks Vietnamese, and the OmniVoice weights are **CC-BY-NC**
+(no commercial use; HF card `k2-fsa/OmniVoice`, "License"). VieNeu's weights and preset voices are Apache-2.0 and its
+card allows generated audio in commercial products.
 
 | Setting | Value |
 |---|---|
-| Father's voice profile | `ffbff815` ("Cha (thử C)", design voice: male, elderly, very low pitch; language `vi`) |
-| `language` | `en` for the radio lines (user 2026-12-12); the profile itself was designed with `vi` |
-| `speed` | 0.85 (0.8 and 0.75 samples exist; slower is not checked by ear) |
-| `steps` | 32 |
-| Pauses | written in the line with `[pause 600ms]` (the father's "Ừ…" and the gaps between short sentences) |
-| Same text + same settings | gives the same file (checked 3 times), so a line can be regenerated |
-| Batch | `python3 -I tools/audio/make_father_voice.py` (`--dry-run`, `--only <id>`, `--force`): reads `text_en` of `father_lines.tsv` (plus the cut-scene files `VO_Intro_01`–`03`, `VO_Memory_01` from `intro.1`–`3` and `memory.narration`), skips recordings whose text and settings did not change (`tools/audio/father_voice.manifest.json` holds text, length and fingerprint), then run the chapter assets builder so `FatherLines.asset` points at the files |
+| Voice | preset `Phạm Tuyên` (male, Northern, natural reading) |
+| Language / text | Vietnamese, column `text_vi` of `father_lines.tsv` (the cut-scene takes use the first wording of `intro.1`–`3`, `memory.narration`) |
+| Temperature | 0.8 (the model card's stable value) |
+| Tempo | 0.9 with ffmpeg `atempo` (pitch kept; VieNeu has no speed setting) |
+| Output | 24 kHz mono 16-bit WAV, `Audio/Voice/Father/` (same file names as before, so the builders need no change) |
+| Repeatable | numpy's RNG is seeded per file (SHA-256 of the file name): same text + settings → the same file (checked) |
+| Pauses | `[pause 600ms]` in a line becomes that much silence (none in the table today) |
+| Re-takes | `TAKES` in the script gives a recording another seed. After the 2026-12-17 batch, Whisper large-v3-turbo transcribed all 152 files (mean word error 5.7 %, mostly ch/tr confusions on short lines); the 7 files worst at ≥ 0.18 were re-taken 3 times and the take with the fewest errors kept (e.g. `intent.I17` "cha nghe", not "chàng nghe") |
+| Batch | `python3 -I tools/audio/make_father_voice.py` (`--dry-run`, `--only <id>`, `--force`), worker `tools/audio/vieneu_worker.py` in the venv `~/.venvs/seven-lights-vieneu` (or `VIENEU_PYTHON`; setup in the script's docstring); skips recordings whose text and settings did not change (`tools/audio/father_voice.manifest.json`); then run the chapter assets builder |
 
-Measured on 3 test lines at speed 0.85 (2026-12-12): median pitch 100–127 Hz, 4.1–5.0 syllables/s; a 20-syllable
-intro line with one 0.6 s pause is 6.3 s, a 4-sentence memory narration 13.1 s. The three other candidates (profiles
-A `42000023`, B `aed1dbb0`, D `ce795d98`) were higher (A, B: 150–170 Hz) or faster (D) and can be deleted in the app.
-Not checked: how it sounds to a person (the choice was made from measurements only) and word accuracy (the app's
-`transcribe` needs a model licence accepted in its Model Catalogue). A new character gets its own profile here.
+Vietnamese voice test, 2026-12-17 (3 lines each: `intro.2`, a line opening with "Ừ…", the start of the memory;
+pitch by autocorrelation, word error rate by Whisper large-v3-turbo): Phạm Tuyên at tempo 0.9 ≈ 100 Hz median,
+≈ 5.0–5.3 syllables/s, word error 2.4 %. Others tried: OmniVoice profile C (113–119 Hz, non-commercial licence),
+VoxCPM2 voice design (Apache-2.0, 100–104 Hz; a description in Vietnamese gave a high voice, 170–216 Hz), VieNeu
+Thiền Tâm Đức / Đức Trí (96–100 Hz, slower), Quang Sơn / Quốc Tuấn / Thanh Bình (138–182 Hz, too young). Engines with
+no Vietnamese: CosyVoice 3, Qwen3-TTS, GPT-SoVITS, IndexTTS 2.5, Ming, PocketTTS, Breeze, Chatterbox, Kokoro,
+OuteTTS. Not checked: how the voice sounds in the headset. A new character gets its own preset or licensed clone here.
 
 ## Music
 
@@ -134,7 +139,7 @@ Not checked: how it sounds to a person (the choice was made from measurements on
 | `Music_Intro` | scenes 1–2: starts with the intro cut scene (35 s), continues into scene 2 and fades out there | 75–95 s (scene 1: 33–37 s; scene 2: 30–45 s) | no | the soft opening of the track | <https://opengameart.org/content/fouler-lhorizon> (backup <https://opengameart.org/content/sunset-plains>, CC0) | CC0 | wip: real file, first 90 s, 6 s fade-out |
 | `Music_Rowing` | scene 3, quiet under the waves | 60–90 s | yes | a 60–90 s loopable section | <https://opengameart.org/content/barque-sur-le-lac> (backup <https://opengameart.org/node/190290>, CC0, the author asks for a comment naming the game) | CC0 | wip: real file, first 90 s looped through a 3 s crossfade; not wired yet |
 | `Music_LightOn` | scene 6: starts when the beam gathers, rises then settles; scene 6 ends when it ends | 15–20 s | no | 15–20 s with a climax then calm | <https://opengameart.org/node/136916> | CC0 | wip: real file, whole cue = 12.6 s (5 s of climax, then the tail); shorter than the 15–20 s planned |
-| `Music_MusicBox` | scene 7 after one full turn of the key (30 s), continues under the memory of scene 8 | 45 s continuous in the sheet (scene 7: 30 s + scene 8: 15 s); the memory is 15 s (user 2026-12-12; `15-video-360.md`), so 45 s there — the sheet's figure | yes | file 2 (`musicbox2_cute_tune`) or file 4 (`musicbox4_happy_polka`) of the pack | <https://opengameart.org/node/136996> (4 files) | CC0 | wip: real file 2 (`musicbox2_cute_tune`), whole 2:17 loop, 32 kHz |
+| `Music_MusicBox` | starts with the full turn, plays under the narration at 0.25 volume on SFX | scene 8, fades in the last second | yes | file 2 (`musicbox2_cute_tune`) or file 4 (`musicbox4_happy_polka`) of the pack | <https://opengameart.org/node/136996> (4 files) | CC0 | wip: real file 2 (`musicbox2_cute_tune`), whole 2:17 loop, 32 kHz |
 | `Music_Ending` | scene 9: orchestral, peaks exactly when the title appears | 30 s | no | *Fantasy Orchestral Theme* from about 1:49, or *New Sunrise* (first file, `New Sunrise.wav`) | <https://opengameart.org/content/fantasy-orchestral-theme> or <https://opengameart.org/content/new-sunrise> | CC0 | wip: real file, *Fantasy Orchestral Theme* 1:49–2:19, 2.5 s fade-out |
 
 ## Credits the game must show

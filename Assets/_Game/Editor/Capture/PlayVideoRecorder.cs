@@ -44,6 +44,8 @@ namespace MyVrGame.EditorTools.Capture
         private static Camera eye;
         private static Camera captureCamera;
         private static InputGateway gateway;
+        private static readonly System.Collections.Generic.List<Renderer> controllerHands = new();
+        private static readonly System.Collections.Generic.List<Renderer> hidden = new();
         private static ScreenFader fader;
         private static MeshRenderer faderRenderer;
         private static RenderTexture target;
@@ -255,6 +257,16 @@ namespace MyVrGame.EditorTools.Capture
             audioPeak = 0f;
             maxPlayingSources = 0;
             PlayVideoGaze.Reset();
+            controllerHands.Clear();
+            if (gateway != null)
+            {
+                foreach (string name in new[] { Builders.PlayerRowingVisualBuilder.LeftWristName,
+                    Builders.PlayerRowingVisualBuilder.RightWristName })
+                {
+                    Transform visual = gateway.transform.Find(name);
+                    if (visual != null) controllerHands.AddRange(visual.GetComponentsInChildren<Renderer>(true));
+                }
+            }
             // Fixed frame step only while recording: before that the game runs in real time.
             Time.captureFramerate = request.Fps;
             frameClock.Restart();
@@ -292,7 +304,22 @@ namespace MyVrGame.EditorTools.Capture
             {
                 faderRenderer.forceRenderingOff = true;
             }
-            captureCamera.Render();
+            // The chapter script poses the head but leaves the simulator controllers parked over the table.
+            if (SceneManager.GetSceneByName(ChapterScenes.LampRoom).isLoaded)
+            {
+                foreach (Renderer r in controllerHands)
+                {
+                    if (r == null || r.forceRenderingOff) continue;
+                    r.forceRenderingOff = true;
+                    hidden.Add(r);
+                }
+            }
+            try { captureCamera.Render(); }
+            finally
+            {
+                foreach (Renderer r in hidden) r.forceRenderingOff = false;
+                hidden.Clear();
+            }
             if (hideFader)
             {
                 faderRenderer.forceRenderingOff = false;

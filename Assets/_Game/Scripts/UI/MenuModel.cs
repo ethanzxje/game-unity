@@ -89,7 +89,7 @@ namespace MyVrGame.UI
 
         /// <summary>
         /// Whether a navigation row is shown: the start screen has Start / Settings / Graphics / Quit, the pause menu
-        /// Continue / New Journey / Controls / Settings / Graphics / Quit. Other controls: true.
+        /// also offers Continue, Controls, Restart Checkpoint and New Journey.
         /// </summary>
         public bool IsVisible(MenuControlId id)
         {
@@ -98,6 +98,7 @@ namespace MyVrGame.UI
                 case MenuControlId.Start:
                     return IsStartScreen;
                 case MenuControlId.Continue:
+                case MenuControlId.RestartCheckpoint:
                 case MenuControlId.NewJourney:
                 case MenuControlId.Controls:
                     return !IsStartScreen;
@@ -134,6 +135,9 @@ namespace MyVrGame.UI
                 case MenuControlId.NewJourney:
                     Confirm = MenuConfirm.NewJourney;
                     return MenuAction.None;
+                case MenuControlId.RestartCheckpoint:
+                    Confirm = MenuConfirm.RestartCheckpoint;
+                    return MenuAction.None;
                 case MenuControlId.Quit:
                     Confirm = MenuConfirm.Quit;
                     return MenuAction.None;
@@ -151,7 +155,13 @@ namespace MyVrGame.UI
                 case MenuControlId.ConfirmYes:
                     MenuConfirm asked = Confirm;
                     Confirm = MenuConfirm.None;
-                    return asked == MenuConfirm.Quit ? MenuAction.Quit : MenuAction.NewJourney;
+                    return asked switch
+                    {
+                        MenuConfirm.RestartCheckpoint => MenuAction.RestartCheckpoint,
+                        MenuConfirm.NewJourney => MenuAction.NewJourney,
+                        MenuConfirm.Quit => MenuAction.Quit,
+                        _ => MenuAction.None,
+                    };
                 case MenuControlId.Calibrate:
                     return MenuAction.Recenter;
             }
@@ -172,14 +182,13 @@ namespace MyVrGame.UI
         {
             return id == MenuControlId.Continue || id == MenuControlId.NewJourney || id == MenuControlId.Controls
                 || id == MenuControlId.Settings || id == MenuControlId.Quit || id == MenuControlId.Start
-                || id == MenuControlId.Graphics;
+                || id == MenuControlId.Graphics || id == MenuControlId.RestartCheckpoint;
         }
 
-        /// <summary>Controls of the Graphics page: the quality tier and the subtitles switch.</summary>
+        /// <summary>Quality tier controls on the Graphics page.</summary>
         public static bool IsQuality(MenuControlId id)
         {
-            return id == MenuControlId.QualityLow || id == MenuControlId.QualityMedium || id == MenuControlId.QualityHigh
-                || id == MenuControlId.SubtitlesOn || id == MenuControlId.SubtitlesOff;
+            return id == MenuControlId.QualityLow || id == MenuControlId.QualityMedium || id == MenuControlId.QualityHigh;
         }
     }
 }

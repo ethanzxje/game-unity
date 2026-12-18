@@ -170,6 +170,21 @@ namespace MyVrGame.Boat.Tests
         }
 
         [UnityTest]
+        public IEnumerator RecenterDuringMemory_DoesNotRestoreTheCutOpacity()
+        {
+            yield return StartAndFadeIn();
+            foreach (float opacity in new[] { .275f, .55f })
+            {
+                yield return fader.FadeTo(opacity, .1f, cut: true);
+                recenter.Raise();
+                Assert.IsTrue(follower.IsRecentering);
+                yield return fader.FadeTo(0f, .15f, cut: true);
+                yield return new WaitWhile(() => follower.IsRecentering);
+                Assert.AreEqual(0f, fader.ViewAlpha);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RecenterDuringRecenter_RunsOnceMoreAfterIt()
         {
             yield return StartAndFadeIn();

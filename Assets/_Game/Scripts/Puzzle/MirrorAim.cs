@@ -25,6 +25,8 @@ namespace MyVrGame.Puzzle
             return (toWick - reflected * along).magnitude;
         }
 
+        public static float Strength(float missMetres) => Mathf.Lerp(0.22f, 0.035f, missMetres / 0.5f);
+
         /// <summary>Direction of the reflected sunlight (unit vector).</summary>
         public static Vector3 Reflected(Vector3 normal, Vector3 sunTravel)
         {

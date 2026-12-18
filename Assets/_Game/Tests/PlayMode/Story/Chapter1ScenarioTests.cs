@@ -19,7 +19,7 @@ namespace MyVrGame.Story.Tests
 {
     /// <summary>
     /// Milestone 9 of the Chapter 1 plan (goal 2026-12-13 D12): one unbroken run from the persistent scene, no manual
-    /// help — start screen (Start pressed) → cut-scene intro (viewpoint cuts only in black) →
+    /// help — start screen (Start pressed) → desk intro (one fixed viewpoint) →
     /// boat (rowed by the stroke-table script through <see cref="RowingScenarioRunner"/>, steered toward the jetty) →
     /// auto-dock → lamp puzzle (the controller's Simulate* seams, in doc order) → light → keepsake (simulated gaze, key
     /// turn) → memory → ending → title → credits → back to the start screen. Branches: the player rows off course once
@@ -36,7 +36,6 @@ namespace MyVrGame.Story.Tests
 
         private readonly List<KeyValuePair<ChapterState, float>> states = new List<KeyValuePair<ChapterState, float>>();
         private IntEventChannel channel;
-        private float memoryShown = -1f;
         private InputGateway gateway;
 
         private void OnState(int state)
@@ -73,7 +72,6 @@ namespace MyVrGame.Story.Tests
                 Application.logMessageReceived += OnLog;
             }
             states.Clear();
-            memoryShown = -1f;
             offCourseSince = -1f;
             followBellAt = -1f;
             memoryLength = 0f;
@@ -85,7 +83,7 @@ namespace MyVrGame.Story.Tests
         private static bool IsGameScene(Scene s)
         {
             return s.name == "Persistent" || s.name == ChapterScenes.Intro || s.name == ChapterScenes.Start || s.name == ChapterScenes.Sea ||
-                   s.name == ChapterScenes.LampRoom || s.name == ChapterScenes.Memory;
+                   s.name == ChapterScenes.LampRoom;
         }
 
         [UnityTearDown]
@@ -310,29 +308,47 @@ namespace MyVrGame.Story.Tests
             // First-time player: listens to "remember" and "wind it up" (3 s later), then winds.
             yield return new WaitForSeconds(1f);
             yield return RadioQuiet();
+            var fill = InSceneByName(room, "Fill").GetComponent<Light>();
+            Color litColor = fill.color;
+            float litIntensity = fill.intensity;
             for (int i = 0; i < 12; i++)
             {
                 keepsake.SimulateTurnKey(30f);
                 yield return null;
             }
             yield return WaitFor(() => Current == ChapterState.Memory, 30f, "keepsake → memory");
-            // Comfort (review 2026-12-12): the room must not vanish before the screen is black.
-            GameObject present = InSceneByName(room, "Present").gameObject;
-            Assert.IsTrue(present.activeInHierarchy, "lamp room hidden at the Memory broadcast, before the fade");
-            yield return WaitFor(() => SceneManager.GetSceneByName(ChapterScenes.Memory).isLoaded, 15f, "memory overlay loaded");
-            memoryShown = Time.time;
-            memoryLength = InScene<Video360Player>(SceneManager.GetSceneByName(ChapterScenes.Memory)).Length;
-            Assert.GreaterOrEqual(memoryLength, 15f, "memory timeline at least 15 s (03-content.md)");
-            yield return null;
-            Assert.IsFalse(present.activeInHierarchy, "lamp room still shown while the memory plays (15-video-360: present-day geometry hidden)");
-            Assert.IsTrue(body.Frozen, "walking not frozen while the room (and its floor) is hidden");
-            Assert.Greater(body.transform.position.y, -0.1f, "the body fell through the hidden floor");
-            yield return WaitFor(() => Current == ChapterState.Ending, 40f, "memory → ending");
-            // GameFlow applies Ending behind the fade, once the memory overlay is gone (ChapterStateApplied): until
-            // then the room is still hidden and walking stays frozen by design. Fade 0.5 s + unload: 5 s is ample.
-            yield return WaitFor(() => present.activeInHierarchy, 5f, "lamp room shown again after the memory");
-            Assert.IsFalse(body.Frozen, "walking still frozen after the memory");
-            Assert.Greater(body.transform.position.y, -0.1f, "the body fell during the memory");
+            var tune = box.Find("MusicBoxTune").GetComponent<AudioSource>();
+            var narration = box.Find("MemoryNarration").GetComponent<AudioSource>();
+            Assert.AreEqual("VO_Memory_01", narration.clip.name);
+            Assert.AreEqual(1f, narration.spatialBlend);
+            Assert.AreEqual("Voice", narration.outputAudioMixerGroup.name);
+            Assert.AreEqual("Music_MusicBox", tune.clip.name);
+            memoryLength = ChapterTimelines.MemoryLength(narration.clip.length);
+            Assert.IsFalse(Application.CanStreamedLevelBeLoaded(ChapterScenes.Memory));
+            yield return WaitFor(() => startFader.ViewAlpha > .05f, 1f, "memory fade");
+            yield return WaitFor(() => narration.isPlaying && tune.isPlaying, 3f, "tune and voice from the box");
+            Assert.IsFalse(radio.IsSpeaking);
+            Assert.IsTrue(body.Frozen);
+            Assert.IsTrue(box.gameObject.activeInHierarchy);
+            Assert.AreEqual(room, SceneManager.GetActiveScene());
+            Assert.Greater(fill.color.r, litColor.r);
+            Assert.Less(fill.color.b, litColor.b);
+            yield return WaitFor(() => Current == ChapterState.Ending, memoryLength + 2f, "memory → ending");
+            Assert.AreEqual(room, SceneManager.GetActiveScene());
+            Assert.IsFalse(body.Frozen);
+            Assert.IsFalse(tune.isPlaying || narration.isPlaying);
+            Assert.AreEqual(litColor, fill.color);
+            Assert.AreEqual(litIntensity, fill.intensity, .001f);
+            yield return WaitFor(() => startFader.ViewAlpha < .01f, 2f, "return from the memory");
+            Transform sail = InSceneByName(room, "SailTarget");
+            gateway.SimulateHead(eye, Quaternion.LookRotation(eye - sail.position));
+            yield return new WaitForSeconds(1f);
+            var ending = InScene<EndingDirector>(room);
+            Assert.IsFalse(ending.Turning);
+            gateway.SimulateHead(eye, Quaternion.LookRotation(sail.position - eye));
+            yield return WaitFor(() => ending.Turning, 8f, "beam → ship");
+            Transform beam = InSceneByName(room, "Beam");
+            Assert.IsTrue(ShipTurn.Hit(beam.forward, sail.position - beam.position), "turn with beam on sail");
             yield return WaitFor(() => Current == ChapterState.Title, 45f, "ending → title");
             // Credits (≤ 15 s), then the fade back to the start screen.
             yield return WaitFor(() => Current == ChapterState.StartScreen, 25f, "title → credits → start screen");
@@ -343,7 +359,7 @@ namespace MyVrGame.Story.Tests
 
         /// <summary>
         /// Waits for the end of the intro cut scene while checking comfort (07-comfort.md, 16-scene-script.md scene 1):
-        /// the rig only jumps between viewpoints while the screen is black, and the intro cuts exactly twice.
+        /// the player watches from a fixed desk position while head tracking stays live.
         /// </summary>
         private IEnumerator WatchIntro()
         {
@@ -364,32 +380,24 @@ namespace MyVrGame.Story.Tests
             Assert.IsNotNull(rig, "Persistent has no RigFollower");
             Assert.IsNotNull(fader, "Persistent has no ScreenFader");
             float until = Time.time + 90f;
-            Vector3 last = rig.transform.position;
-            int cuts = 0;
-            bool seen = false; // the intro has been on screen (fader cleared once): load jumps before it do not count
-            float introStart = -1f;
-            float lastFadeOut = ChapterTimelines.IntroJumpFadeAt; // the jump fade; scene-exit jumps after it do not count
+            bool seen = false;
+            Vector3 start = Vector3.zero;
+            var input = rig.GetComponent<InputGateway>();
             while (Current != ChapterState.IntoBoat)
             {
                 Assert.Less(Time.time, until, "intro → boat: timed out");
                 yield return null;
-                Vector3 now = rig.transform.position;
-                bool inIntro = Current == ChapterState.Intro && SceneManager.GetSceneByName(ChapterScenes.Intro).isLoaded;
-                if (inIntro && !seen && fader.Alpha < 0.5f)
-                {
-                    seen = true;
-                    introStart = Time.time;
-                }
-                if (seen && inIntro && Time.time - introStart < lastFadeOut && (now - last).sqrMagnitude > 0.25f)
-                {
-                    cuts++;
-                    Assert.GreaterOrEqual(fader.Alpha, 0.99f, $"intro viewpoint jumped {(now - last).magnitude:F2} m with the screen at alpha {fader.Alpha:F2}");
-                }
-                last = now;
+                // GameFlow announces Intro before fading the start screen out.
+                if (Current != ChapterState.Intro || !SceneManager.GetSceneByName(ChapterScenes.Intro).isLoaded ||
+                    fader.Alpha >= .5f) continue;
+                if (!seen) start = rig.transform.position;
+                seen = true;
+                Assert.Less(Vector3.Distance(start, rig.transform.position), .005f);
+                Assert.IsTrue(input.WatchOnly);
+                Assert.IsTrue(input.IsVisualHidden(Hand.Left) && input.IsVisualHidden(Hand.Right));
+                Assert.IsFalse(input.GetHand(Hand.Right).Tracked);
             }
             Assert.IsTrue(seen, "the intro never faded in");
-            Debug.Log($"CHAPTER intro viewpoint cuts in black: {cuts}");
-            Assert.AreEqual(2, cuts, "the intro shows the porch, the room and the crack: exactly 2 cuts, both in black");
         }
 
         private static Scene InScenePersistent() => SceneManager.GetSceneByName("Persistent");
@@ -414,11 +422,11 @@ namespace MyVrGame.Story.Tests
             {
                 Assert.AreEqual(order[i], states[i].Key, log.ToString());
             }
-            // Bands: 16-scene-script.md overview (intro 33–37 s since the 2026-12-12 cut to 35 s, memory 15 s: user decisions 2026-12-12), 03-content.md §5 (ending 30 s),
+            // Bands: 16-scene-script.md overview (intro at the desk, memory timed to narration), 03-content.md §5 (ending 30 s),
             // 02-gameplay.md §6 (light sequence), dock ≤ 10 s. Player-paced parts use the first-time player model below
             // (acts when the father has finished speaking; solves each puzzle step at the first idle check-in, §10).
             var failures = new StringBuilder();
-            Band(failures, "intro", Span(ChapterState.Intro), 33f, 37f);
+            Band(failures, "intro", Span(ChapterState.Intro), 19f, 22f);
             // Scene 2 is 30–45 s for a first-time player; this model obeys each line at once (measured 25.6 s), so only
             // the upper bound is checked here. The lower bound needs a human playtest (11-open-questions.md).
             Band(failures, "into the boat (tutorial, prompt player)", Span(ChapterState.IntoBoat), 0f, 45f);
@@ -427,13 +435,9 @@ namespace MyVrGame.Story.Tests
             Band(failures, "crossing (tutorial end → dock, with the off-course branch)", Span(ChapterState.RowToLighthouse), 60f, 140f);
             Band(failures, "dock", Span(ChapterState.Docking), 0f, 10f);
             Band(failures, "light", Span(ChapterState.LightOn), 15f, 20f);
-            // Keepsake: from the box being seen to the memory on screen (key turn + ~5 s of the tune + the fade).
-            float memoryEntered = Entered(ChapterState.Memory);
-            Band(failures, "keepsake (seen → memory shown)", memoryShown - Entered(ChapterState.Keepsake), 0f, 30f);
-            Band(failures, "tune before the memory", memoryShown - memoryEntered, 4.5f, 7f);
-            // The memory lasts max(15 s, narration + 2 s) (decision log 2026-12-14: never cut the father off) + its fade back.
-            Band(failures, "memory (overlay shown → ending)", Entered(ChapterState.Ending) - memoryShown, memoryLength - 0.5f, memoryLength + 1.5f);
-            Band(failures, "ending", Span(ChapterState.Ending), 28f, 32f);
+            Band(failures, "keepsake", Span(ChapterState.Keepsake), 0f, 30f);
+            Band(failures, "memory in LampRoom", Span(ChapterState.Memory), memoryLength - .1f, memoryLength + .5f);
+            Band(failures, "ending", Span(ChapterState.Ending), 27f, 36f);
             Band(failures, "credits (title → start screen)", Span(ChapterState.Title), ChapterTimelines.CreditsSeconds, 15f + 1.5f);
             // 16-scene-script.md total ≈ 5.75–8.5 min (6–8.5 min less the 13 s cut from the intro, user decision 2026-12-12).
             Band(failures, "total (intro → credits → start)", LastEntered(ChapterState.StartScreen) - Entered(ChapterState.Intro), 345f, 510f);

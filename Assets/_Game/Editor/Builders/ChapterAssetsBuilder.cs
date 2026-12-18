@@ -43,6 +43,7 @@ namespace MyVrGame.EditorTools.Builders
         public const string CreditsFinished = "CreditsFinished";
         public const string StartRequested = "StartRequested";
         public const string NewJourneyRequested = "NewJourneyRequested";
+        public const string RestartCheckpointRequested = "RestartCheckpointRequested";
         public const string RadioFadeRequested = "RadioFadeRequested";
         public const string ChapterStateChanged = "ChapterStateChanged";
         public const string ChapterStateApplied = "ChapterStateApplied";
@@ -60,6 +61,7 @@ namespace MyVrGame.EditorTools.Builders
         {
             IntroFinished, TutorialFinished, BoatDocked, LightIsLit, LightSequenceFinished, KeepsakeSeen, KeepsakeOpened,
             MemoryFinished, EndingFinished, RadioFadeRequested, HintProgress, CreditsFinished, StartRequested, NewJourneyRequested,
+            RestartCheckpointRequested,
         };
 
         /// <summary>Music and long loops stream compressed; short effects and lines decompress on load.</summary>

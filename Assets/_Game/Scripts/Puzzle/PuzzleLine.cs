@@ -12,5 +12,6 @@ namespace MyVrGame.Puzzle
         FireNoLens,
         /// <summary>Scene 4, after the lamp-room fade: the room is as it was, only the flame went out long ago.</summary>
         RoomUnchanged,
+        RingOrder,
     }
 }

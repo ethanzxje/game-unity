@@ -21,22 +21,33 @@ namespace MyVrGame.Story.Tests
         private IVoiceInput previousVoice;
 
         [UnityTest]
-        public IEnumerator RealAButtonStillPlaysTheFatherThroughTheInvisibleBoatSpeaker()
+        public IEnumerator RigSpeakerAndLantern_AButtonStillPlaysTheFather()
         {
             yield return SceneManager.LoadSceneAsync("Sea1",LoadSceneMode.Additive);
             sea=SceneManager.GetSceneByName("Sea1");
             yield return SceneManager.LoadSceneAsync("Persistent",LoadSceneMode.Additive);
             persistent=SceneManager.GetSceneByName("Persistent");
+            var boat = Object.FindFirstObjectByType<BoatBody>();
+            Assert.IsNotNull(boat.GetComponentInChildren<BowLantern>());
+            Assert.IsNull(boat.transform.Find("Visual/Radio_Mount"));
+            var hull = System.Array.Find(boat.GetComponentsInChildren<Transform>(), t => t.name == "RB2_Boat");
+            var wood = System.Array.Find(hull.GetComponentInChildren<MeshRenderer>().sharedMaterials,
+                mat => mat.name == "M_Sea1First_RB2_Wood");
+            Assert.IsNotNull(wood);
+            Assert.AreEqual("RB2_Wood_Albedo", wood.GetTexture("_BaseMap").name);
             var father=Object.FindFirstObjectByType<FatherRadio>();
             var speaker=Object.FindFirstObjectByType<RadioSpeaker>();
             var flow=Object.FindFirstObjectByType<GameFlow>();
             Assert.IsNotNull(father);
             Assert.IsNotNull(speaker);
-            Assert.AreEqual(sea,speaker.gameObject.scene);
-            Assert.AreEqual("Sea1 Hint Audio",speaker.name);
+            Assert.AreEqual(persistent,speaker.gameObject.scene);
+            Assert.IsNotNull(speaker.transform.parent.GetComponent<RigFollower>());
             Assert.IsEmpty(speaker.GetComponentsInChildren<Renderer>(true));
             Assert.AreEqual(1f,speaker.Source.spatialBlend);
             var wiring=new SerializedObject(father);
+            var anchor=(RadioSpeakerAnchor)wiring.FindProperty("speakerAnchor").objectReferenceValue;
+            Assert.AreSame(speaker, anchor.Speaker);
+            var head=(Transform)new SerializedObject(speaker).FindProperty("head").objectReferenceValue;
             gateway=((InputGatewayAnchor)wiring.FindProperty("gatewayAnchor").objectReferenceValue).Gateway;
             Assert.IsNotNull(gateway);
             voice=(VoiceInputAnchor)wiring.FindProperty("voiceAnchor").objectReferenceValue;
@@ -54,6 +65,9 @@ namespace MyVrGame.Story.Tests
             yield return null;
             yield return null;
             Assert.IsTrue(gateway.GetHand(Hand.Right).Primary);
+            Vector3 offset=speaker.transform.position-head.position;
+            Assert.AreEqual(-.28f,offset.y,.01f);
+            Assert.AreEqual(.14f,Vector3.Dot(offset,speaker.transform.parent.right),.01f);
             int before=father.Hints.Level;
             var lines=(RadioLineTable)wiring.FindProperty("lines").objectReferenceValue;
             int entry=lines.FindHint(father.Hints.Step,Mathf.Min(3,before+1));
@@ -83,29 +97,21 @@ namespace MyVrGame.Story.Tests
             Assert.IsNotNull(jetty);
             Vector3 along=jetty.forward;
             Vector3 start=jetty.position-along*12f-jetty.right*1.8f;
-            // Stage distance only. Reposition both physically connected oars in the same frame so
-            // their joints do not apply an artificial launch impulse to the hull.
-            start.y=boat.Body.position.y;
-            Vector3 from=boat.Body.position;
-            Quaternion delta=Quaternion.LookRotation(along)*Quaternion.Inverse(boat.Body.rotation);
-            var bodies=boat.transform.root.GetComponentsInChildren<Rigidbody>(true);
-            var pos=new Vector3[bodies.Length];
-            var rot=new Quaternion[bodies.Length];
-            for(int i=0;i<bodies.Length;i++)
-            {
-                pos[i]=start+delta*(bodies[i].position-from);
-                rot[i]=delta*bodies[i].rotation;
-            }
-            for(int i=0;i<bodies.Length;i++)
-            {
-                bodies[i].position=pos[i];
-                bodies[i].rotation=rot[i];
-                if(bodies[i].isKinematic)continue;
-                bodies[i].linearVelocity=Vector3.zero;
-                bodies[i].angularVelocity=Vector3.zero;
-            }
+            // Teleport the interpolated hull and both oarlocks together. SnapOars reads the
+            // transform, while the stroke runner reads the rigidbody on the first physics step.
+            start.y = boat.Body.position.y;
+            var heading = Quaternion.LookRotation(along);
+            boat.transform.SetPositionAndRotation(start, heading);
+            boat.Body.position = start;
+            boat.Body.rotation = heading;
+            boat.Body.linearVelocity = Vector3.zero;
+            boat.Body.angularVelocity = Vector3.zero;
+            var oars = boat.GetComponentInParent<OarRig>();
+            oars.SnapOars(0f, 0f, 0f, 0f);
             Physics.SyncTransforms();
             yield return new WaitForFixedUpdate();
+            Assert.Less(Vector3.Distance(boat.Body.position, start), .1f, "staging moved the hull");
+            Assert.Less(Quaternion.Angle(heading, boat.Body.rotation), 3f, "staging turned the hull");
             runner.Play(RowingStrokeKind.Normal,BoatSide.Right);
             float until=Time.realtimeSinceStartup+25f;int stroke=0;
             while (!director.Docked && Time.realtimeSinceStartup<until)
@@ -125,7 +131,8 @@ namespace MyVrGame.Story.Tests
             }
             runner.Stop();
             float travel=Vector3.Dot(boat.Body.position-start,along);
-            Assert.IsTrue(director.Docked,$"real dock check did not fire: travelled {travel:F2}m at {boat.Speed:F2}m/s");
+            float gap = DockingCheck.BowToJetty(bow.position, jetty.position, along, 10f, 1f);
+            Assert.IsTrue(director.Docked,$"real dock check did not fire: travelled {travel:F2}m at {boat.Speed:F2}m/s, gap {gap:F2}m");
             Assert.Greater(travel,8f,"the hull must really move into range");
             Assert.LessOrEqual(boat.Speed,.81f);
             Debug.Log($"SEA1 real shore approach: {travel:F2}m on oars and drift; docked at {boat.Speed:F2}m/s.");

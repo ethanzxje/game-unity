@@ -14,6 +14,7 @@ namespace MyVrGame.UI
         [SerializeField] private string vignetteLow = "Low";
         [SerializeField] private string vignetteHigh = "High";
         [SerializeField] private string confirmNewJourney = "Start a new journey? This run's progress is lost.";
+        [SerializeField] private string confirmRestartCheckpoint = "Restart from the last checkpoint? Progress since then will be lost.";
         [SerializeField] private string confirmQuit = "Quit the game?";
         [SerializeField] private string controlsEmpty = "Nothing learned yet. Cards you have seen appear here.";
         [SerializeField] private string settingsHeader = "Settings";
@@ -33,6 +34,7 @@ namespace MyVrGame.UI
         }
 
         public string ConfirmNewJourney => confirmNewJourney;
+        public string ConfirmRestartCheckpoint => confirmRestartCheckpoint;
         public string ConfirmQuit => confirmQuit;
         public string ControlsEmpty => controlsEmpty;
         public string SettingsHeader => settingsHeader;

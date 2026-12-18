@@ -2,8 +2,7 @@ namespace MyVrGame.Core.Settings
 {
     /// <summary>
     /// What a quality tier changes at run time, from 09-performance.md "Quality tiers" (starting points): the eye
-    /// texture's render scale and the LOD bias. The URP asset's MSAA and shadow rows are per tier in the doc but are
-    /// not switched at run time yet (they would write the shared pipeline asset). Plain C#.
+    /// texture's render scale and the LOD bias. MSAA and shadows stay on the shared Mobile asset.
     /// </summary>
     public static class QualityTierValues
     {

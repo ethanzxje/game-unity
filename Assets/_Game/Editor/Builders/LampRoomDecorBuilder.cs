@@ -50,6 +50,7 @@ namespace MyVrGame.EditorTools.Builders
             spread.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
             logbookGrab = book.AddComponent<Grabbable>();
             SetGrab(logbookGrab, GrabMode.Free, GrabButton.Grip, null);
+            FurnitureColliders.HeldBox(logbookGrab, new Bounds(Vector3.zero, bookSize));
             AudioSource paper = ChapterAssetsBuilder.Source(book.transform, "PaperSfx", pageSound, true, minDistance: 0.5f, maxDistance: 5f, volume: 0.6f);
             logbookCtl = book.AddComponent<LogbookController>();
             BuilderUtil.SetRef(logbookCtl, "logbook", logbookGrab);
@@ -81,6 +82,7 @@ namespace MyVrGame.EditorTools.Builders
             PlaceOnTable(can.transform, surface, OilCanOnTable, canSize.y);
             oilCanGrab = can.AddComponent<Grabbable>();
             SetGrab(oilCanGrab, GrabMode.Free, GrabButton.Grip, null);
+            FurnitureColliders.HeldBox(oilCanGrab, new Bounds(Vector3.zero, canSize));
             AudioSource clink = ChapterAssetsBuilder.Source(can.transform, "ClinkSfx", canSound, true, minDistance: 0.5f, maxDistance: 5f, volume: 0.5f);
             AddDecorProp(can, oilCanGrab, tuning, eye, gatewayAnchor, clink, canSound);
         }

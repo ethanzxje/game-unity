@@ -1,3 +1,4 @@
+using MyVrGame.Core.Flow;
 using MyVrGame.Puzzle;
 using UnityEditor;
 using UnityEngine;
@@ -33,6 +34,7 @@ namespace MyVrGame.EditorTools.Capture
         private const float LeanMetres = 0.1f;
         private const float SwayDegrees = 0.9f;
 
+        private static GameFlow flow;
         private static LampPuzzleController controller;
         private static Transform tray;
         private static Transform match;
@@ -77,6 +79,7 @@ namespace MyVrGame.EditorTools.Capture
 
         public static void Reset()
         {
+            flow = Object.FindFirstObjectByType<GameFlow>();
             controller = null;
             hasPose = false;
             focus = GazeFocus.None;
@@ -88,6 +91,22 @@ namespace MyVrGame.EditorTools.Capture
         /// <summary>The camera pose for this frame: <paramref name="head"/> outside the lamp room, the gaze pose in it.</summary>
         public static Pose Apply(Pose head, float deltaTime)
         {
+            // Frame the desk in the recording only. Follow scripted gaze for the box, memory and ship.
+            if (flow != null)
+            {
+                var state = flow.ChapterState;
+                if (state != ChapterState.Puzzle && state != ChapterState.LightOn)
+                {
+                    hasPose = false;
+                    if (state == ChapterState.StartScreen)
+                        head.rotation *= Quaternion.Euler(21f, 0f, 0f);
+                    else if (state == ChapterState.Intro && UnityEngine.SceneManagement.SceneManager.GetSceneByName(ChapterScenes.Intro).isLoaded)
+                        head.rotation *= Quaternion.Euler(34f, 0f, 0f);
+                    else if (state == ChapterState.IntoBoat || state == ChapterState.RowToLighthouse)
+                        head.rotation *= Quaternion.Euler(10f, 0f, 0f);
+                    return head;
+                }
+            }
             if (controller == null && !FindController())
             {
                 hasPose = false;

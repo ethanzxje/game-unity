@@ -6,16 +6,27 @@
 # Props stay ~2 m or more from the tip (the boat docks there) and off the centre line (the walk to the shore).
 # Run in Blender: exec(open(".../jetty_dressing.py").read()). Exports Art/models/export/{JettyDressing,HomeDressing}.fbx.
 import math
+import sys
+from pathlib import Path
 import random
 
 import bmesh
 import bpy
 from mathutils import Vector
 
-_src = open("/Users/ethan/develop/game-unity/Art/blender/sea1_props.py").read()
+sys.dont_write_bytecode = True
+here = Path(__file__).resolve().parent if "__file__" in globals() else Path("/Users/ethan/develop/game-unity/Art/blender")
+sys.path.insert(0, str(here))
+from solid_pier import beam
+_src = (here / "sea1_props.py").read_text()
 exec(_src[:_src.rindex("\nmain()")], globals())   # helpers only (board, finish, export, material, DECK_TOP, X, Y, Z)
 
 ROPE_COLOUR_RINGS = 3
+
+
+def solid_slat(bm, uv, rng, centre, axes, half, long_axis):
+    # Connected vertices let the normal pass orient every side of a slat consistently.
+    beam(bm, uv, rng, centre, tuple(2*h for h in half), long_axis, 0, axes)
 
 
 def crate(bm, uv, rng, base, yaw, size, lod):
@@ -25,20 +36,20 @@ def crate(bm, uv, rng, base, yaw, size, lod):
     ay = Vector((-math.sin(yaw), math.cos(yaw), 0.0))
     t = 0.018
     if lod > 0:
-        board(bm, uv, rng, base + Z * (h * 0.5), (ax, ay, Z), (w * 0.5, d * 0.5, h * 0.5), 0)
+        solid_slat(bm, uv, rng, base + Z * (h * 0.5), (ax, ay, Z), (w * 0.5, d * 0.5, h * 0.5), 0)
         return
-    board(bm, uv, rng, base + Z * (t * 0.5), (ax, ay, Z), (w * 0.5, d * 0.5, t * 0.5), 0)
+    solid_slat(bm, uv, rng, base + Z * (t * 0.5), (ax, ay, Z), (w * 0.5, d * 0.5, t * 0.5), 0)
     slat = (h - 0.03) / 2.0
     for k in range(2):
         z = t + slat * (k + 0.5) + 0.01 * k
         for side in (-1.0, 1.0):
-            board(bm, uv, rng, base + ay * (side * (d * 0.5 - t * 0.5)) + Z * z, (ax, ay, Z),
+            solid_slat(bm, uv, rng, base + ay * (side * (d * 0.5 - t * 0.5)) + Z * z, (ax, ay, Z),
                   (w * 0.5, t * 0.5, slat * 0.42), 0)
-            board(bm, uv, rng, base + ax * (side * (w * 0.5 - t * 0.5)) + Z * z, (ax, ay, Z),
+            solid_slat(bm, uv, rng, base + ax * (side * (w * 0.5 - t * 0.5)) + Z * z, (ax, ay, Z),
                   (t * 0.5, d * 0.5 - t, slat * 0.42), 1)
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
-            board(bm, uv, rng, base + ax * (sx * (w * 0.5 - 0.025)) + ay * (sy * (d * 0.5 - 0.025)) + Z * (h * 0.5),
+            solid_slat(bm, uv, rng, base + ax * (sx * (w * 0.5 - 0.025)) + ay * (sy * (d * 0.5 - 0.025)) + Z * (h * 0.5),
                   (ax, ay, Z), (0.022, 0.022, h * 0.5), 2)
 
 
@@ -104,10 +115,10 @@ def lobster_pot(bm, uv, rng, base, yaw, lod):
     ay = Vector((-math.sin(yaw), math.cos(yaw), 0.0))
     length, radius = 0.62, 0.24
     if lod > 0:
-        board(bm, uv, rng, base + Z * (radius * 0.5), (ax, ay, Z), (length * 0.5, radius, radius * 0.5), 0)
+        solid_slat(bm, uv, rng, base + Z * (radius * 0.5), (ax, ay, Z), (length * 0.5, radius, radius * 0.5), 0)
         return
-    board(bm, uv, rng, base + Z * 0.012, (ax, ay, Z), (length * 0.5, radius, 0.012), 0)
-    steps = 5
+    solid_slat(bm, uv, rng, base + Z * 0.012, (ax, ay, Z), (length * 0.5, radius, 0.012), 0)
+    steps = 7
     for bow in (-0.27, 0.0, 0.27):
         for s in range(steps):
             a0 = math.pi * s / steps
@@ -117,12 +128,16 @@ def lobster_pot(bm, uv, rng, base, yaw, lod):
             tangent = (ay * -math.sin(am) + Z * math.cos(am)).normalized()
             normal = (ay * math.cos(am) + Z * math.sin(am)).normalized()
             seg = 2.0 * radius * math.sin((a1 - a0) * 0.5)
-            board(bm, uv, rng, centre, (ax, tangent, normal), (0.012, seg * 0.5, 0.008), 1)
-    for a in (0.35, 0.95, 1.57, 2.19, 2.79):
+            solid_slat(bm, uv, rng, centre, (ax, -tangent, normal), (0.021, seg * 0.54, 0.015), 1)
+    for sign in (-1, 1):
+        for side in (-1, 1):
+            solid_slat(bm, uv, rng, base + ax * (sign*.292) + ay * (side*.071) + Z*.129,
+                 (ax, ay, Z), (.012, .019, .112), 2)
+    for a in (0.23, 0.69, 1.14, 1.57, 2.00, 2.45, 2.91):
         centre = base + ay * (math.cos(a) * (radius + 0.01)) + Z * (0.02 + math.sin(a) * (radius + 0.01))
         normal = (ay * math.cos(a) + Z * math.sin(a)).normalized()
         tangent = (ay * -math.sin(a) + Z * math.cos(a)).normalized()
-        board(bm, uv, rng, centre, (ax, tangent, normal), (length * 0.5, 0.02, 0.007), 0)
+        solid_slat(bm, uv, rng, centre, (ax, -tangent, normal), (length * 0.5, 0.033, 0.012), 0)
 
 
 def deck(x, y):
@@ -159,6 +174,8 @@ def build(col, name, lod):
         crate(bm, uv, rng, base, yaw, size, lod)
     pot_base, pot_yaw = spec["pot"]
     lobster_pot(bm, uv, rng, pot_base, pot_yaw, lod)
+    assert all(e.is_manifold for e in bm.edges), "Open crate or pot slat"
+    assert len(bm.faces) * 2 <= 1000
     out.append(finish(bm, "%s_Wood_LOD%d" % (name, lod), "LH_Wood", col))
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")

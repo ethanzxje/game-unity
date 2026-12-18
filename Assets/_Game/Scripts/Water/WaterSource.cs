@@ -31,7 +31,7 @@ namespace MyVrGame.Water
             IWaveField waves = waveSet != null ? new WaveSampler(waveSet) : null;
             if (sea1Swells != null && sea1Swells.Field != null)
             {
-                waves = new Sea1CombinedWaves(waves,sea1Swells.Field);
+                waves = new Sea1CombinedWaves(waves, sea1Swells.Field, sea1Swells.AmplitudeAt);
             }
             ICurrentField current = lane.enabled ? lane.Create() : null;
             return new WaterQuery(waves, new ConstantWaterLevel(levelY), current);

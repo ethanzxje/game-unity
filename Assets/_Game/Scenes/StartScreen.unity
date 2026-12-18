@@ -435,6 +435,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: MyVrGame.Water::MyVrGame.Water.WaterSurfaceApplier
   surface: {fileID: 279729959}
+  sea1Swell: {fileID: 0}
   mesh:
     innerRadius: 10
     innerSpacing: 0.15
@@ -442,6 +443,10 @@ MonoBehaviour:
     maxSpacingPerRadius: 0.39
     outerRadius: 580
     minSegments: 16
+    swellMidRadius: 0
+    swellMidSpacing: 0
+    swellFarRadius: 0
+    swellFarSpacing: 0
   waveFadeStart: 8
   waveFadeEnd: 12
 --- !u!114 &1391176946
@@ -458,6 +463,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.Water::MyVrGame.Water.WaterSource
   anchor: {fileID: 11400000, guid: 3c3585dc7a408479eb16f203b022bc99, type: 2}
   waveSet: {fileID: 11400000, guid: 5c4cf04a3c4d64f14bbe4e6b6e802c7d, type: 2}
+  sea1Swells: {fileID: 0}
   levelY: 0
   lane:
     enabled: 0

@@ -24,21 +24,21 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 28684132378477856, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+        m_Texture: {fileID: -6760119626148999328, guid: c6011273964fa404d9aec400fb903734, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _FaceDilate: 0
-    - _GradientScale: 10
+    - _GradientScale: 7
     - _OutlineSoftness: 0
     - _OutlineWidth: 0
-    - _ScaleRatioA: 0.9
+    - _ScaleRatioA: 0.85714287
     - _ScaleRatioB: 1
-    - _ScaleRatioC: 0.73125
+    - _ScaleRatioC: 0.6964286
     - _Sharpness: 0
     - _TextureHeight: 1024
-    - _TextureWidth: 1024
+    - _TextureWidth: 2048
     - _WeightBold: 0.75
     - _WeightNormal: 0
     m_Colors:

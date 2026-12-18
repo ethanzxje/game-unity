@@ -11,7 +11,7 @@ radio, get into his rowing boat and row out with your own two hands to relight t
 night.
 
 At each lighthouse you solve a hands-on puzzle to light the lamp, then find a keepsake he left there. Opening it
-takes you into a 360° memory of him. Bit by bit you learn why he rowed out every night, who found their way home by
+takes you into a memory of him. Bit by bit you learn why he rowed out every night, who found their way home by
 his light, and how he thought of you during the years you were away.
 
 The hook is **the father's radio, powered by conversational AI**. His voice is rebuilt from the diary he left behind.
@@ -139,18 +139,17 @@ light of the seven lit lighthouses converges and lights up the whole sea.
 - **Cut plan:** if the puzzle is not done by 09:00, reduce it to 1 Fresnel ring. If it is still not done, drop the lens
   turning step (the lamp faces the sea by itself).
 
-### 3. Keepsakes and 360° memories
+### 3. Keepsakes and memories
 
 - On each island the player finds keepsakes the father left: a letter to open, a photo to turn over, a music box to
-  wind. Opening one moves the player into a **360° memory** of the father, with his voice in 3D. Fade in, fade out,
+  wind. Opening one moves the player into a **memory** of the father, with his voice in 3D. Fade in, fade out,
   and the camera is never moved.
 - **Demo keepsake:** a small wooden music box at the foot of the wall under the window. It is hidden in darkness (not
   visible, not grabbable) until the lamp is lit and the beam reveals it. Grip holds the box, Trigger grips the key,
-  one full turn (each notch clicks and vibrates) starts the music, and ~5 s later it fades into the memory.
-- **Demo memory (diary beat 1):** the lamp room when the child was five. Seven lights burn out at sea (all are dark in
-  the present). Over the music box tune, the father tells how the child asked why he went out every night ("so people
+  one full turn (each notch clicks and vibrates) starts the music and the memory together.
+- **Demo memory (diary beat 1):** the lamp room when the child was five. Amber light fills the same room. Over the music box tune, the father tells how the child asked why he went out every night ("so people
   at sea know the way home") and fell asleep on his shoulder. He ends: since you left, every night I light the lamp I
-  think of you. Image or video, up to 4K.
+  think of you.
 
 ## Support feature: the father's radio (AI)
 
@@ -203,14 +202,14 @@ its oarlock.
 | Scale | Loop |
 |---|---|
 | 30 seconds | row, listen for the bell, correct course; or grab, try, watch the light respond; ask the father when stuck |
-| 5 minutes | reach a lighthouse → solve its lighting puzzle → the beam sweeps the sea → find the keepsake → 360° memory |
+| 5 minutes | reach a lighthouse → solve its lighting puzzle → the beam sweeps the sea → find the keepsake → in-room memory |
 | Full game | seven lighthouses, alternating rock-in-the-sea tasks and island landings, through changing weather; hints thin out; the last light is lit alone; the seven beams converge |
 
 ## Demo (24-hour hackathon build, 5–7 min in the submission; target 5.75–8.5 min, user decision 2026-12-12)
 
 | # | Scene | What happens | Time |
 |---|---|---|---|
-| 1 | Intro | sunset cutscene with fixed angles joined by fades: seven dark lights at sea → the father's room, seen from a fixed viewpoint beside the desk with the radio (no figure; nobody lifts the radio) → radio click, static, the father's 3 lines (welcome home; the seven lights are dark, carry on my work; take the radio and ask me if you need anything) → floor cracks (optional) → jump into the boat. No player input | 33–37 s (timeline 35 s) |
+| 1 | Intro | First-person hands lift the radio at the desk. Three presses cue a click, static and the father’s voice before the fade to Sea1. | 20 s |
 | 2 | Into the boat | the father teaches rowing step by step instead of a tutorial screen: grip the oars → push evenly → turn → praise ("you used to sit at the bow and watch me row") → how to turn around (only if heading far off) | 30–45 s |
 | 3 | Row to lighthouse 1 | follow the bell, avoid reefs; few lines so the player can focus ("every night I rowed this very route") | 60–90 s |
 | 4 | Dock, enter the lamp room | automatic docking and jump; "this is the first light, the one I lit first every evening" | 10 s |
@@ -218,18 +217,18 @@ its oarlock.
 | 6 | The light comes on | music first, father silent, then: "I left something for you in this room, look below the window" | 15–20 s |
 | 6→7 | Transition | the beam reveals the music box under the window; the player has to look down | 0–40 s |
 | 7 | Keepsake | "Do you remember this music box?" → "Wind it up"; one turn of the key | 30 s |
-| 8 | 360° memory | the first night in the lamp room (diary beat 1) | 15 s |
+| 8 | Music box memory | the first night in the lamp room (diary beat 1) | ~23.7 s |
 | 9 | Short ending | a ship heading for a reef sees the light, turns away and sounds its horn in thanks. "Keeping the flame is keeping others safe. Six more to go, I believe you can." Radio fades, title appears. The stormy night is not mentioned | 30 s |
 
 **Must:** intro, two-hand rowing, comfort options, haptics, sunset weather, docking, lighting puzzle, AI radio,
-music box + 1 360° memory, spatial audio, short ending.
-**Should:** reefs and waves, sea warming up when the light comes on, subtitles for the father, the notebook red
+music box + 1 in-room memory, spatial audio, short ending.
+**Should:** reefs and waves, sea warming up when the light comes on, the notebook red
 herring.
 **Not in the demo (vision, slides and docs only):** the home island to explore, the other six lighthouses, converging
 the seven lights with mirrors, hints that thin out across lighthouses.
 
 **Cut plan (checkpoints in the 24-hour build):** rowing → left-stick fallback at 02:30; puzzle → 1 ring at 09:00, then
-no lens turning; AI radio → pre-recorded lines only at 12:00; 360° memory → still image at 14:00; Extras
+no lens turning; AI radio → pre-recorded lines only at 12:00. Extras
 (reefs, notebook) only if Phases 1–5 are done before 15:30.
 
 ## Comfort
@@ -245,9 +244,9 @@ no lens turning; AI radio → pre-recorded lines only at 12:00; 360° memory →
 
 - **Platform:** Meta Quest 3 standalone, **72 Hz** (13.9 ms per frame).
 - **Engine:** Unity 6000.3 + URP 17.3 (Vulkan, foveated rendering); OpenXR + Meta XR SDK (Interaction SDK for grab,
-  teleport and vignette; Voice SDK; XR Audio SDK); Unity VideoPlayer for 360° memories.
+  teleport and vignette; Voice SDK; XR Audio SDK).
 - **Architecture:** a Persistent scene (player, boat, radio, GameFlow, shared audio) is always loaded. Stages
-  (Intro, Sea – Lighthouse 1, 360° Memory, Ending) load and unload additively behind fades. Systems talk through
+  (StartScreen, Intro, Sea1, LampRoom) load and unload additively behind fades. Systems talk through
   ScriptableObject events (puzzle step changed, boat docked, light is lit, keepsake opened). Only GameFlow changes
   scenes. Each puzzle is a PuzzleDefinition. Logic is plain C# and can be tested in EditMode.
 - **Budgets:** ≤ 400 draw calls, ≤ 750k triangles, 360° media ≤ 4K H.265.

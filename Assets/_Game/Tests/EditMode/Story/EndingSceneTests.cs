@@ -79,6 +79,9 @@ namespace MyVrGame.Story.Tests
             Transform ship = Find("Ship1");
             Assert.IsNotNull(reef);
             Assert.IsNotNull(ship, "LampRoom has the ending's Ship");
+            Vector3 eye = LampRoomLayout.Stand + Vector3.up * LampRoomLayout.EyeHeight;
+            Assert.That(Vector3.Distance(eye, ship.position), Is.InRange(90f, 110f));
+            Assert.Less(Vector3.Angle(Find("TitleCard").position - eye, ship.position - eye), 18f);
             Vector3 toReef = reef.position - ship.position;
             toReef.y = 0f;
             Vector3 heading = ship.forward;
@@ -93,6 +96,8 @@ namespace MyVrGame.Story.Tests
             Assert.IsNotNull(card, "LampRoom has a TitleCard");
             Transform title = card.Find("Title");
             Assert.IsNotNull(title, "TitleCard has a Title text");
+            Assert.Less(card.Find("Panel").GetComponent<Renderer>().sharedMaterial.renderQueue,
+                title.GetComponent<Renderer>().sharedMaterial.renderQueue);
             string text = null;
             foreach (Component c in title.GetComponents<Component>())
             {

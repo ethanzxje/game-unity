@@ -127,10 +127,9 @@ namespace MyVrGame.UI
             }
         }
 
-        /// <summary>New run (New Journey): every card can show again; the Controls page empties.</summary>
-        public void ResetRun()
+        public void ResetRun(bool keepHistory = false)
         {
-            queue.ResetRun();
+            queue.ResetRun(keepHistory);
             shownCard = -1;
             hold.Reset();
             follow.Reset();

@@ -4,7 +4,7 @@ namespace MyVrGame.Puzzle
 {
     /// <summary>
     /// Pose math for held objects (plain, no scene access): where an object goes for a hand pose, per <see cref="GrabMode"/>,
-    /// given the poses captured at the moment of the grab. Kinematic: a released object stays where it was let go.
+    /// given the poses captured at the moment of the grab. Grabbable resolves contact and release from this target.
     /// </summary>
     public static class GrabFollow
     {

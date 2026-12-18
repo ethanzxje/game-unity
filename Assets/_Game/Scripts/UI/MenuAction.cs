@@ -11,5 +11,6 @@ namespace MyVrGame.UI
         SettingsChanged,
         /// <summary>Start pressed on the start screen: GameFlow starts the chapter.</summary>
         StartGame,
+        RestartCheckpoint,
     }
 }

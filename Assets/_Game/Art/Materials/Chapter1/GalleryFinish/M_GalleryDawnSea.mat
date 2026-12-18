@@ -22,10 +22,24 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _Bathymetry:
+        m_Texture: {fileID: 2800000, guid: a741b60ccd42740c68dc9663c16bf38f, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RippleA:
+        m_Texture: {fileID: 18700000, guid: beb3bdfc8fbfe434c96eeab2259df149, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShowcaseSky:
+        m_Texture: {fileID: 8900000, guid: 3fd8a59240f294de4b2a3a5c8bc4d6df, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _BaseColor: {r: 0.072, g: 0.177, b: 0.229, a: 1}
+    - _BaseColor: {r: 0.11372549, g: 0.23529412, b: 0.29411766, a: 1}
+    - _BathymetryRect: {r: -96, g: -96, b: 0.0052083335, a: 26}
+    - _RippleAParams: {r: 0.18867923, g: 0.15491934, b: 96, a: 16}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

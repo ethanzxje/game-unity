@@ -15,6 +15,7 @@ namespace MyVrGame.Environment
         public const string StarsKeyword = "_STARS";
         public const string PhotoCloudsKeyword = "_CLOUDS_PHOTO";
 
+        private static readonly int CoastalGrade = Shader.PropertyToID("_CoastalGrade");
         public static readonly int TopColor = Shader.PropertyToID("_TopColor");
         public static readonly int HorizonColor = Shader.PropertyToID("_HorizonColor");
         public static readonly int BottomColor = Shader.PropertyToID("_BottomColor");
@@ -140,6 +141,7 @@ namespace MyVrGame.Environment
         /// </summary>
         public static void WriteRenderSettings(in EnvironmentState s, Material sky, Light sun, Cubemap reflection)
         {
+            Shader.SetGlobalFloat(CoastalGrade, s.CoastalGrade);
             RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
             RenderSettings.fog = true;

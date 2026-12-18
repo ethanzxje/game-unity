@@ -38,14 +38,13 @@ namespace MyVrGame.Radio
         [SerializeField] private StringEventChannel hintContextChanged;
         [SerializeField] private IntEventChannel chapterStateChanged;
         [SerializeField] private VoidEventChannel radioFadeRequested;
+        [SerializeField] private VoidEventChannel restartCheckpointRequested;
         [Tooltip("A stroke that moved the boat (SeaJourneyDirector): progress for the idle check-in.")]
         [SerializeField] private VoidEventChannel hintProgress;
         [Tooltip("ShoreController: a step ashore / back in is offered; A then belongs to the step.")]
         [SerializeField] private BoolEventChannel stepOffered;
         [Tooltip("Raised true when a line starts (static included) and false after it, for the mix (RadioMixDucker).")]
         [SerializeField] private BoolEventChannel radioSpeaking;
-        [Tooltip("The father's line as a subtitle (text of the recorded language and the voice length).")]
-        [SerializeField] private SubtitleEventChannel subtitleRequested;
         [Tooltip("Microphone bridge (Wit.ai); empty or not ready = the offline stub answers.")]
         [SerializeField] private VoiceInputAnchor voiceAnchor;
         [Tooltip("Longest wait for the speech service after A is released, s; then the hint for the step (I02).")]
@@ -85,6 +84,7 @@ namespace MyVrGame.Radio
         private bool buttonWas;
         private bool active;
         private bool checkIns;
+        private bool scriptedOnly;
         private bool fading;
         private float volume = 1f;
 
@@ -159,6 +159,7 @@ namespace MyVrGame.Radio
             {
                 radioFadeRequested.Raised += OnFade;
             }
+            if (restartCheckpointRequested != null) restartCheckpointRequested.Raised += ResetPlayback;
             if (hintProgress != null)
             {
                 hintProgress.Raised += OnProgress;
@@ -187,6 +188,7 @@ namespace MyVrGame.Radio
             {
                 radioFadeRequested.Raised -= OnFade;
             }
+            if (restartCheckpointRequested != null) restartCheckpointRequested.Raised -= ResetPlayback;
             if (hintProgress != null)
             {
                 hintProgress.Raised -= OnProgress;
@@ -222,31 +224,30 @@ namespace MyVrGame.Radio
             }
         }
 
+        private void ResetPlayback()
+        {
+            Silence();
+            hints.SetStep("", false);
+            lastEntry = -1;
+            if (!fading) return;
+            fading = false;
+            volume = 1f;
+            RadioSpeaker speaker = speakerAnchor != null ? speakerAnchor.Speaker : null;
+            if (speaker != null) speaker.SetVolume(1f);
+        }
+
         private void OnChapterState(int value)
         {
             var state = (ChapterState)value;
             // The radio works from scene 2 (02-gameplay.md §9); the memory has its own voice, clear of static, and the
             // radio fades out in the ending.
-            if (RadioActivity.StartsNewRun(state) && fading)
-            {
-                // A new run after credits: undo the ending's fade (review 2026-12-14: the radio stayed silent).
-                fading = false;
-                volume = 1f;
-                RadioSpeaker speaker = speakerAnchor != null ? speakerAnchor.Speaker : null;
-                if (speaker != null)
-                {
-                    speaker.SetVolume(1f);
-                }
-            }
-            if (RadioActivity.StartsNewRun(state))
-            {
-                hints.SetStep("", false);
-                lastEntry = -1;
-            }
+            bool newRun = RadioActivity.StartsNewRun(state);
+            if (newRun) ResetPlayback();
             active = RadioActivity.IsActive(state, fading);
+            scriptedOnly = state == ChapterState.Ending;
             checkIns = state == ChapterState.IntoBoat || state == ChapterState.Puzzle ||
                        state == ChapterState.FindKeepsake || state == ChapterState.Keepsake;
-            if (!active)
+            if (!active && !newRun)
             {
                 Silence();
             }
@@ -303,8 +304,11 @@ namespace MyVrGame.Radio
                 pushToTalk.Reset();
                 return;
             }
-            ReadButton(speaker);
-            PollVoice(dt, speaker);
+            if (!scriptedOnly)
+            {
+                ReadButton(speaker);
+                PollVoice(dt, speaker);
+            }
             Duck(speakingGate.Update(IsSpeaking, dt));
             if (checkIns && !IsSpeaking && queue.Count == 0 && hints.Tick(dt))
             {
@@ -481,28 +485,10 @@ namespace MyVrGame.Radio
             LinesPlayed++;
             LineStarted?.Invoke(e.id);
             playTimer = clip != null ? clip.length : missingClipSeconds;
-            if (subtitleRequested != null)
-            {
-                subtitleRequested.Raise(new Subtitle(SubtitleText(e, playingVariant), playTimer));
-            }
             if (speaker != null && speaker.Source != null && clip != null)
             {
                 speaker.Source.PlayOneShot(clip);
             }
-        }
-
-        /// <summary>
-        /// Subtitle text of a recording: the English wording, the language the lines are recorded in (05-audio.md Voice
-        /// production; the Vietnamese script is kept in <c>text</c> until the voice language is decided).
-        /// </summary>
-        public static string SubtitleText(RadioLineEntry e, int variant)
-        {
-            string[] t = e.textEn != null && e.textEn.Length > 0 ? e.textEn : e.text;
-            if (t == null || t.Length == 0)
-            {
-                return "";
-            }
-            return t[variant >= 0 && variant < t.Length ? variant : 0];
         }
 
         private void Silence()
