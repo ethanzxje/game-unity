@@ -4,7 +4,7 @@ namespace MyVrGame.Puzzle
 {
     /// <summary>
     /// Page state of the keeper's logbook (red herring, 02-gameplay.md §5): page 0 is the closed cover, the first turn
-    /// opens it, each further turn shows the next page, and the last page stays (turning back is not needed). A turn
+    /// opens it. Turns can go in either direction between the cover and the last page. A turn
     /// needs the book to be held and at least <c>minIntervalSeconds</c> since the last turn. Plain C#, no puzzle state.
     /// </summary>
     public sealed class PageTurner
@@ -38,9 +38,9 @@ namespace MyVrGame.Puzzle
         public bool IsLastPage => Page >= PageCount;
 
         /// <summary>True when a turn would be accepted now.</summary>
-        public bool CanTurn(bool held, float now)
+        public bool CanTurn(bool held, float now, bool backward = false)
         {
-            if (!held || IsLastPage)
+            if (!held || (backward ? !IsOpen : IsLastPage))
             {
                 return false;
             }
@@ -49,13 +49,13 @@ namespace MyVrGame.Puzzle
         }
 
         /// <summary>Turn one page if allowed; returns true when the shown page changed.</summary>
-        public bool TryTurn(bool held, float now)
+        public bool TryTurn(bool held, float now, bool backward = false)
         {
-            if (!CanTurn(held, now))
+            if (!CanTurn(held, now, backward))
             {
                 return false;
             }
-            Page++;
+            Page += backward ? -1 : 1;
             lastTurnAt = now;
             return true;
         }

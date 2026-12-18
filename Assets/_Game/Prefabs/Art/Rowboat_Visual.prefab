@@ -252,7 +252,8 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: -0.46390373
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 4742473837712756890, guid: 96726324e8aeb4a1293fbb3b7435f305, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:

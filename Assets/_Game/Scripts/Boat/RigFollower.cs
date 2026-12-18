@@ -1,5 +1,7 @@
 using System.Collections;
+using MyVrGame.Core.Comfort;
 using MyVrGame.Core.Events;
+using MyVrGame.Core.Settings;
 using MyVrGame.Core.Flow;
 using UnityEngine;
 
@@ -41,10 +43,13 @@ namespace MyVrGame.Boat
         private bool initialRecenterDone;
         private bool recentering;
         private bool pendingRecenter;
-        private bool fadeStartedHere;
-        private float fadeRestoreAlpha;
         private Vector3 seatLocalOffset;
         private float boatMeanY;
+        private BoatBody hull;
+        private ComfortVignette vignette;
+        private float vignetteShare;
+
+        public VignetteLevel BoatVignette { get; set; }
         private Vector2 cameraPitchRoll;
         private Transform walkBody;
         private float walkEyeHeight;
@@ -69,6 +74,7 @@ namespace MyVrGame.Boat
         /// </summary>
         public void FollowBody(Transform body, float eyeHeight)
         {
+            ClearBoatVignette();
             walkBody = body;
             walkEyeHeight = eyeHeight;
             footYValid = false; // behind the fade: the first frame snaps to the body's height
@@ -109,10 +115,10 @@ namespace MyVrGame.Boat
 
         private void OnEnable()
         {
+            vignette = GetComponentInChildren<ComfortVignette>(true);
             initialRecenterDone = false;
             recentering = false;
             pendingRecenter = false;
-            fadeStartedHere = false;
             if (seatAnchor != null)
             {
                 seatAnchor.Changed += OnSeatChanged;
@@ -130,13 +136,13 @@ namespace MyVrGame.Boat
 
         private void OnDisable()
         {
+            ClearBoatVignette();
             // A recenter fade stopped half-way would leave the view black with nothing to clear it.
-            if (fadeStartedHere && fader != null)
+            if (recentering && fader != null)
             {
                 StopAllCoroutines();
-                fader.SetAlpha(fadeRestoreAlpha);
+                fader.SetAlpha(0f, ScreenFader.Layer.Recenter);
             }
-            fadeStartedHere = false;
             recentering = false;
             if (seatAnchor != null)
             {
@@ -154,12 +160,21 @@ namespace MyVrGame.Boat
 
         private void OnSeatChanged()
         {
+            ClearBoatVignette();
+            hull = null;
             BoatSeat seat = seatAnchor != null ? seatAnchor.Seat : null;
             if (seat != null && seat.Boat != null)
             {
+                hull = seat.Boat.GetComponent<BoatBody>();
                 seatLocalOffset = seat.SeatLocalOffset;
                 boatMeanY = seat.Boat.position.y;
             }
+        }
+
+        private void ClearBoatVignette()
+        {
+            if (vignette != null) vignette.SetBoatMotion(0f, VignetteLevel.Off);
+            vignetteShare = 0f;
         }
 
         private void OnPauseChanged(bool paused)
@@ -178,14 +193,7 @@ namespace MyVrGame.Boat
             if (!initialRecenterDone && head != null && head.localPosition.sqrMagnitude > 1e-6f)
             {
                 initialRecenterDone = true;
-                if (fader == null || fader.Alpha >= 0.5f)
-                {
-                    ApplyRecenter();
-                }
-                else
-                {
-                    StartCoroutine(RecenterBehindFade());
-                }
+                RequestRecenter();
             }
         }
 
@@ -211,8 +219,18 @@ namespace MyVrGame.Boat
                 cameraPitchRoll = Vector2.zero;
                 Vector3 p = transform.position;
                 p.y = noSeatEyeY;
-                transform.SetPositionAndRotation(p, transform.rotation);
+                transform.SetPositionAndRotation(p, Quaternion.Euler(0f, RigPoseMath.Yaw(transform.rotation), 0f));
                 return;
+            }
+            if (BoatVignette != VignetteLevel.Off && vignette != null && hull != null && hull.Body != null &&
+                Time.timeScale > 0f && seat.Occupied)
+            {
+                vignetteShare = RigPoseMath.BoatVignetteShare(vignetteShare, hull.Speed, hull.YawRate, Time.deltaTime);
+                vignette.SetBoatMotion(vignetteShare, BoatVignette);
+            }
+            else if (vignetteShare > 0f)
+            {
+                ClearBoatVignette();
             }
             Transform boat = seat.Boat;
             Quaternion boatRotation = boat.rotation;
@@ -230,7 +248,6 @@ namespace MyVrGame.Boat
                 float roll = RigPoseMath.PassedTilt(Mathf.DeltaAngle(0f, local.z), true);
                 cameraPitchRoll = new Vector2(pitch, roll);
                 rigRotation *= Quaternion.Euler(pitch, 0f, roll);
-                // Heave passes 100 % up to ±3 cm (07-comfort.md "Camera heave ≤ 0.03 m"); tilt is the 25 % share.
                 rigPosition.y += RigPoseMath.PassedHeave(boat.position.y - boatMeanY, true);
             }
             else
@@ -246,19 +263,18 @@ namespace MyVrGame.Boat
             do
             {
                 pendingRecenter = false;
-                // Already (mostly) black — a scene fade owns the fader: recenter under it, do not fight it.
-                if (fader == null || fader.Alpha >= 0.5f)
+                // A partial scene fade can finish while recentering. Never restore its earlier opacity.
+                if (fader == null || fader.Alpha >= 1f)
                 {
                     ApplyRecenter();
                 }
                 else
                 {
-                    fadeStartedHere = true;
-                    fadeRestoreAlpha = fader.Alpha;
-                    yield return fader.FadeTo(1f);
+                    yield return fader.FadeTo(1f, layer: ScreenFader.Layer.Recenter);
                     ApplyRecenter();
-                    yield return fader.FadeTo(fadeRestoreAlpha);
-                    fadeStartedHere = false;
+                    // Render the new pose fully occluded before starting the fade back in.
+                    yield return null;
+                    yield return fader.FadeTo(0f, layer: ScreenFader.Layer.Recenter);
                 }
             }
             while (pendingRecenter);

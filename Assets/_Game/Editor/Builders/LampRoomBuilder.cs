@@ -158,7 +158,7 @@ namespace MyVrGame.EditorTools.Builders
             // 0.5 m top centred on tableTop (top surface 0.74 m) with its BoxCollider; origin on the floor below.
             PlaceTable(present.transform, "RepairTable", tableTop);
             // Real matchbox size (Matchbox_Quest3: 36.5 × 15.5 × 52 mm, the tray slides along the box's +Z).
-            GameObject matchbox = Box(present.transform, "Matchbox", tableTop + TableDir(new Vector3(0.1f, 0f, 0.12f)) + Vector3.up * (0.02f + MatchboxSize.y * 0.5f),
+            GameObject matchbox = Box(present.transform, "Matchbox", tableTop + TableDir(MatchboxOnTable) + Vector3.up * (0.02f + MatchboxSize.y * 0.5f),
                 MatchboxSize, new Color32(0x9C, 0x3B, 0x2A, 0xFF), false);
             matchbox.transform.rotation = Quaternion.Euler(0f, TableYaw + 90f, 0f);
             var trayGo = Box(matchbox.transform, "Tray", Vector3.zero, Vector3.one, new Color32(0xD8, 0xC8, 0xA0, 0xFF), false);
@@ -167,22 +167,23 @@ namespace MyVrGame.EditorTools.Builders
             SetGrab(trayGrab, GrabMode.Slide, GrabButton.Trigger, null, tuning.trayTravel);
             var striker = new GameObject("Striker");
             striker.transform.SetParent(matchbox.transform, false);
-            striker.transform.localPosition = new Vector3(0f, 0f, 0.5f);
-            striker.transform.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.forward);
-            GameObject match = Prim(PrimitiveType.Cube, present.transform, "Match", matchbox.transform.position + Vector3.up * (MatchboxSize.y * 0.5f + 0.003f),
+            striker.transform.localPosition = new Vector3(0.5f, 0f, 0f);
+            striker.transform.localRotation = Quaternion.LookRotation(Vector3.forward, Vector3.right);
+            // The drawer floor is 6.1 mm below centre. Allow 1.2 mm for the largest match head across LODs.
+            GameObject match = Prim(PrimitiveType.Cube, present.transform, "Match", trayGo.transform.position - trayGo.transform.up * 0.0049f,
                 new Vector3(0.004f, 0.004f, 0.05f), Lit("M_MatchWood", new Color32(0xE0, 0xC8, 0x90, 0xFF), 0.8f), false);
             match.transform.rotation = matchbox.transform.rotation;
-            var head = Prim(PrimitiveType.Sphere, match.transform, "Head", new Vector3(0f, 0f, 0.55f), new Vector3(1.6f, 1.6f, 0.15f),
+            var head = Prim(PrimitiveType.Sphere, match.transform, "Head", new Vector3(0f, 0f, 0.46f), new Vector3(1.6f, 1.6f, 0.15f),
                 Lit("M_MatchHead", new Color32(0x8A, 0x20, 0x1A, 0xFF), 0.7f), false);
             Grabbable matchGrab = match.AddComponent<Grabbable>();
             SetGrab(matchGrab, GrabMode.Free, GrabButton.Either, null); // Grip or Trigger (user 2026-12-12)
-            GameObject sparks = Prim(PrimitiveType.Sphere, head.transform, "Sparks", Vector3.zero, Vector3.one * 3f, Unlit("M_Spark", LampYellow), false);
+            GameObject sparks = Prim(PrimitiveType.Sphere, present.transform, "Sparks", Vector3.zero, Vector3.one * 0.01f, Unlit("M_Spark", LampYellow), false);
             Grabbable boxGrab = matchbox.AddComponent<Grabbable>();
-            SetGrab(boxGrab, GrabMode.Free, GrabButton.Grip, null);
+            SetGrab(boxGrab, GrabMode.Free, GrabButton.Grip, null, extraReach: .03f);
             DressMatchbox(matchbox, trayGo);
             DressMatch(match, head);
             FurnitureColliders.HeldBox(boxGrab, new Bounds(Vector3.zero, Vector3.one));
-            FurnitureColliders.HeldBox(matchGrab, new Bounds(Vector3.zero, Vector3.one), matchbox.transform);
+            FurnitureColliders.HeldBox(matchGrab, new Bounds(Vector3.zero, Vector3.one), trayGo.transform);
             GameObject radio = PlaceRadio(present.transform, tableTop + TableDir(new Vector3(-0.15f, 0f, -0.1f)) + Vector3.up * 0.02f, log);
 
             // Mirror on its swivel stand at the player's front right, in a visible sun shaft from the west windows.
@@ -615,10 +616,13 @@ namespace MyVrGame.EditorTools.Builders
             var radio = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             radio.transform.SetParent(parent, false);
             radio.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, TableYaw + 160f, 0f));
-            // The wider cabinet sits behind the open logbook. Keep the original contact volume at the front.
+            // The wider cabinet sits behind the open logbook. Move its contact volume too, or it displaces the book on pickup.
             Transform cabinet = radio.transform.Find("PortableRadio");
             cabinet.SetPositionAndRotation(position + TableDir(Vector3.back * .047f), Quaternion.Euler(0f, TableYaw - 6f, 0f));
             PrefabUtility.RecordPrefabInstancePropertyModifications(cabinet);
+            Transform contact = radio.transform.Find("Radio_Body_LOD0");
+            contact.position = cabinet.position;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(contact);
             AddSpeaker(cabinet);
             return radio;
         }
@@ -859,11 +863,12 @@ namespace MyVrGame.EditorTools.Builders
             return g;
         }
 
-        private static void SetGrab(Grabbable g, GrabMode mode, GrabButton button, Transform grabPoint, float slideTravelScaled = -1f)
+        private static void SetGrab(Grabbable g, GrabMode mode, GrabButton button, Transform grabPoint, float slideTravelScaled = -1f, float extraReach = 0f)
         {
             var so = new SerializedObject(g);
             so.FindProperty("mode").enumValueIndex = (int)mode;
             so.FindProperty("button").enumValueIndex = (int)button;
+            so.FindProperty("extraReach").floatValue = extraReach;
             if (grabPoint != null)
             {
                 so.FindProperty("grabPoint").objectReferenceValue = grabPoint;

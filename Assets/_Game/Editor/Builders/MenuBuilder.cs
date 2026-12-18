@@ -18,8 +18,8 @@ namespace MyVrGame.EditorTools.Builders
     /// <summary>
     /// Builds the pause menu and the guide cards (06-ui-ux.md "Visual language", "Screens and panels", "Guide cards";
     /// references Menu1.png and the sheet's "Talk to father" card): generated UI sprites, the two UI materials
-    /// (MyVrGame/UIPanel, MyVrGame/UIText on the static LiberationSans_VI SDF atlas), the guide card data G01–G09 (texts from
-    /// docs/game/team-sheet/04-puzzle-controls-guide.md), the channels, and the prefabs PauseMenu / GuideCard.
+    /// (MyVrGame/UIPanel, MyVrGame/UIText on the static LiberationSans_VI SDF atlas), the illustrated guide cards
+    /// G00–G09, the channels, and the prefabs PauseMenu / GuideCard.
     /// <see cref="AddToPersistent"/> places and wires them in the persistent scene. Idempotent.
     /// Canvas units are millimetres (canvas scale 0.001).
     /// </summary>
@@ -53,8 +53,9 @@ namespace MyVrGame.EditorTools.Builders
         private static readonly Color PanelBg = Hex("0E2A30", 0.94f);
         private static readonly Color PanelBorder = Hex("7FC8CC", 0.55f);
         private static readonly Color Glow = Hex("7FC8CC", 0.30f);
-        private static readonly Color CardBg = Hex("032141", 0.92f);
-        private static readonly Color CardBorder = new Color(1f, 1f, 1f, 0.15f);
+        private static readonly Color CardBg = Hex("0A3031", 0.97f);
+        private static readonly Color CardBorder = Hex("A6D1CE", 0.85f);
+        private static readonly Color CardGold = Hex("FFCA49", 1f);
         private static readonly Color Gold = Hex("F4C66B", 1f);
         private static readonly Color Cream = Hex("F3EBDD", 1f);
         private static readonly Color Grey = Hex("B9C2C8", 1f);
@@ -79,7 +80,7 @@ namespace MyVrGame.EditorTools.Builders
             BuildData();
             BuildCardPrefab();
             BuildMenuPrefab();
-            log.AppendLine($"ui: {MenuPrefabPath}, {CardPrefabPath}, {CardSetPath} (G01–G09), {UiTextPath}");
+            log.AppendLine($"ui: {MenuPrefabPath}, {CardPrefabPath}, {CardSetPath} (G00–G09), {UiTextPath}");
         }
 
         /// <summary>Place the settings service, guide director + card and pause menu in the persistent scene.</summary>
@@ -93,6 +94,7 @@ namespace MyVrGame.EditorTools.Builders
             SceneManager.MoveGameObjectToScene(settingsGo, scene);
             SettingsService service = settingsGo.AddComponent<SettingsService>();
             BuilderUtil.SetRef(service, "anchor", settingsAnchor);
+            BuilderUtil.SetRef(service, "fader", eye.GetComponentInChildren<MyVrGame.Core.Flow.ScreenFader>(true));
             ComfortVignette vignette = rigRoot.GetComponentInChildren<ComfortVignette>(true);
             if (vignette != null)
             {
@@ -321,22 +323,29 @@ namespace MyVrGame.EditorTools.Builders
                 File.WriteAllBytes(path, png);
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             }
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            return LoadSprite(path, border, false);
+        }
+
+        private static Sprite LoadSprite(string path, int border, bool mipmaps)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new FileNotFoundException("UI sprite missing", path);
             bool dirty = importer.textureType != TextureImporterType.Sprite || importer.spriteBorder != new Vector4(border, border, border, border)
-                || importer.mipmapEnabled || !importer.alphaIsTransparency || importer.spritePixelsPerUnit != 100f;
+                || importer.spriteImportMode != SpriteImportMode.Single || importer.mipmapEnabled != mipmaps
+                || !importer.alphaIsTransparency || importer.spritePixelsPerUnit != 100f;
             if (dirty)
             {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.spriteBorder = new Vector4(border, border, border, border);
                 importer.spritePixelsPerUnit = 100f;
-                importer.mipmapEnabled = false;
+                importer.mipmapEnabled = mipmaps;
                 importer.alphaIsTransparency = true;
                 importer.wrapMode = TextureWrapMode.Clamp;
-                importer.filterMode = FilterMode.Bilinear;
+                importer.filterMode = mipmaps ? FilterMode.Trilinear : FilterMode.Bilinear;
                 importer.SaveAndReimport();
             }
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path) ?? throw new InvalidDataException($"Could not import {path} as a sprite.");
         }
 
         private static void BuildChannels()
@@ -359,27 +368,25 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.RefuseDirtyScenes();
             BuildData();
             AssetDatabase.SaveAssets();
-            return $"Puzzle guide cards: {PuzzleGuideYaw}° yaw / {PuzzleGuideBelowEye}° below eye; text and rules unchanged.";
+            return $"Guide cards refreshed. Puzzle placement {PuzzleGuideYaw}° yaw / {PuzzleGuideBelowEye}° below eye.";
         }
 
         private static void BuildData()
         {
             BuilderUtil.LoadOrCreate<UiText>(UiTextPath);
-            // Tab "guide" columns D, F, G, H (English text on the card, decision 2026-12-12); G01 timeout 10 s and
-            // its A-hold rule; the lamp-room cards hide when their object reports the action (column "hidden when").
-            const string grip = "GRIP · EITHER CONTROLLER";
-            const string both = "GRIP + TRIGGER · BOTH CONTROLLERS";
+            // The box and book prompts appear once the player is holding the object. Show the free hand's next action.
             var cards = new[]
             {
-                Card("G01", "A", "A · RIGHT CONTROLLER", "TALK TO FATHER", "Hold A to speak, release to send.", "No need to hold the radio.", GuideDoneRule.RightPrimaryHoldRelease, 10f, -15f),
-                Card("G02", "GRIP", grip, "PICK UP", "Hold Grip to pick up, release to let go.", "Objects glow when your hand is near.", GuideDoneRule.External, 0f, 0f),
-                Card("G03", "GRIP\nTRIG", both, "OPEN THE MATCHBOX", "Hold the box with Grip, pull the tray with Trigger.", "Pinch a match with Trigger.", GuideDoneRule.External, 0f, 0f),
-                Card("G04", "TRIG", "TRIGGER · MATCH HAND", "STRIKE A MATCH", "Keep Trigger held and drag the match along the box.", "", GuideDoneRule.External, 0f, 0f),
-                Card("G05", "GRIP", grip, "ANGLE THE MIRROR", "Hold Grip on the edge, then turn and tilt.", "Let go to keep the angle.", GuideDoneRule.External, 0f, 0f),
-                Card("G06", "GRIP", grip, "FIT THE LENS RING", "Line the ring up with a groove, then release Grip.", "A soft pulse means it is close.", GuideDoneRule.External, 0f, 0f),
-                Card("G07", "GRIP", grip, "TURN THE LENS", "Hold Grip on the frame and turn it.", "Let go to keep it in place.", GuideDoneRule.External, 0f, 0f),
-                Card("G08", "GRIP\nTRIG", both, "READ THE LOGBOOK", "Hold it with Grip, flip pages with Trigger.", "", GuideDoneRule.External, 0f, 0f),
-                Card("G09", "GRIP\nTRIG", both, "WIND THE MUSIC BOX", "Hold the box with Grip, turn the key with Trigger.", "One full turn plays the tune.", GuideDoneRule.External, 0f, 0f),
+                Card("G00", "GRIP", "BOTH HANDS", "TAKE THE OARS", "Hold both grips as you row.", 6f),
+                Card("G01", "A", "RIGHT HAND", "TALK TO FATHER", "Hold to talk. Release to send.", 10f, GuideDoneRule.RightPrimaryHoldRelease),
+                Card("G02", "GRIP", "EITHER HAND", "PICK UP", "Hold to grab. Release to drop."),
+                Card("G03", "TRIGGER", "FREE HAND", "OPEN MATCHBOX", "Pull the tray. Take a match."),
+                Card("G04", "TRIGGER", "MATCH HAND", "STRIKE A MATCH", "Hold and swipe along the strip."),
+                Card("G05", "GRIP", "EITHER HAND", "TILT THE MIRROR", "Aim sunlight at the wick."),
+                Card("G06", "GRIP", "EITHER HAND", "FIT THE LENS RING", "Align with the groove. Release."),
+                Card("G07", "GRIP", "EITHER HAND", "TURN THE LENS", "Face the lens out to sea."),
+                Card("G08", "TRIGGER", "FREE HAND", "READ LOGBOOK", "Tap the left or right page."),
+                Card("G09", "TRIGGER", "FREE HAND", "WIND THE KEY", "Twist one full turn."),
             };
             var set = BuilderUtil.LoadOrCreate<GuideCardSet>(CardSetPath);
             var so = new SerializedObject(set);
@@ -392,21 +399,21 @@ namespace MyVrGame.EditorTools.Builders
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static GuideCardDefinition Card(string id, string chip, string label, string title, string main, string sub,
-            GuideDoneRule rule, float timeout, float yaw)
+        private static GuideCardDefinition Card(string id, string chip, string hand, string title, string main,
+            float timeout = 0f, GuideDoneRule rule = GuideDoneRule.External)
         {
             var card = BuilderUtil.LoadOrCreate<GuideCardDefinition>(UiDataDir + "/GuideCards/" + id + ".asset");
             var so = new SerializedObject(card);
             so.FindProperty("id").stringValue = id;
             so.FindProperty("chip").stringValue = chip;
-            so.FindProperty("buttonLabel").stringValue = label;
+            so.FindProperty("hand").stringValue = hand;
             so.FindProperty("title").stringValue = title;
             so.FindProperty("mainLine").stringValue = main;
-            so.FindProperty("subLine").stringValue = sub;
+            so.FindProperty("controllerArt").objectReferenceValue = LoadSprite(UiArtDir + "/Guides/" + id + ".png", 0, true);
             so.FindProperty("doneRule").enumValueIndex = (int)rule;
             so.FindProperty("timeoutSeconds").floatValue = timeout;
-            bool puzzle = id != "G01";
-            so.FindProperty("yawOffsetDegrees").floatValue = puzzle ? PuzzleGuideYaw : yaw;
+            bool puzzle = id != "G00" && id != "G01";
+            so.FindProperty("yawOffsetDegrees").floatValue = puzzle ? PuzzleGuideYaw : -15f;
             so.FindProperty("degreesBelowEye").floatValue = puzzle ? PuzzleGuideBelowEye : 12f;
             so.ApplyModifiedPropertiesWithoutUndo();
             return card;
@@ -419,47 +426,35 @@ namespace MyVrGame.EditorTools.Builders
             var root = new GameObject("GuideCard", typeof(RectTransform));
             try
             {
-                Canvas canvas = MakeCanvas(root, new Vector2(700f, 240f));
+                var size = new Vector2(700f, 208f);
+                Canvas canvas = MakeCanvas(root, size);
                 CanvasGroup group = root.AddComponent<CanvasGroup>();
                 group.interactable = false;
                 group.blocksRaycasts = false;
                 Transform t = root.transform;
 
-                Img(t, "Background", Vector2.zero, new Vector2(700f, 240f), roundSprite, CardBg, 1.5f);
-                Img(t, "Border", Vector2.zero, new Vector2(700f, 240f), outlineSprite, CardBorder, 3f);
-
-                Image art = Img(t, "ControllerArt", new Vector2(-262f, 0f), new Vector2(140f, 200f), null, Color.white, 1f);
+                Img(t, "Background", Vector2.zero, size, roundSprite, CardBg, 1.3f);
+                Img(t, "Border", Vector2.zero, size, outlineSprite, CardBorder, 1.3f);
+                Image art = Img(t, "ControllerArt", new Vector2(-236f, 0f), new Vector2(208f, 156f), null, Color.white, 1f);
                 art.preserveAspect = true;
                 art.enabled = false;
-                Image chipBg = Img(t, "ChipLarge", new Vector2(-262f, 0f), new Vector2(110f, 110f), circleSprite, Gold, 1f);
-                TextMeshProUGUI chipLarge = Txt(chipBg.transform, "Chip", Vector2.zero, new Vector2(96f, 80f), "A", 40f, CardBg, TextAlignmentOptions.Center, 0f, FontStyles.Bold);
-                chipLarge.enableAutoSizing = true;
-                chipLarge.fontSizeMin = 16f;
-                chipLarge.fontSizeMax = 44f;
-                Img(t, "Divider", new Vector2(-180f, 0f), new Vector2(2f, 190f), null, new Color(1f, 1f, 1f, 0.25f), 1f);
+                Img(t, "Divider", new Vector2(-124f, 0f), new Vector2(2f, 152f), null, Hex("A6D1CE", .5f), 1f);
 
-                TextMeshProUGUI label = Txt(t, "ButtonLabel", new Vector2(85f, 88f), new Vector2(490f, 28f), "A · RIGHT CONTROLLER", 18f, Gold, TextAlignmentOptions.Left, 8f, FontStyles.Bold);
-                TextMeshProUGUI title = Txt(t, "Title", new Vector2(85f, 48f), new Vector2(490f, 52f), "TALK TO FATHER", 44f, Cream, TextAlignmentOptions.Left, 2f, FontStyles.Bold);
-                title.enableAutoSizing = true;
-                title.fontSizeMin = 28f;
-                title.fontSizeMax = 44f;
-                Img(t, "Rule", new Vector2(85f, 16f), new Vector2(490f, 2f), null, Gold, 1f);
-                TextMeshProUGUI main = Txt(t, "MainLine", new Vector2(85f, -22f), new Vector2(490f, 56f), "Hold A to speak, release to send.", 25f, Hex("F7F3EC", 1f), TextAlignmentOptions.TopLeft, 0f, FontStyles.Normal);
-                main.enableAutoSizing = true;
-                main.fontSizeMin = 20f;
-                main.fontSizeMax = 25f;
-                TextMeshProUGUI sub = Txt(t, "SubLine", new Vector2(85f, -72f), new Vector2(490f, 30f), "No need to hold the radio.", 20f, Grey, TextAlignmentOptions.TopLeft, 0f, FontStyles.Normal);
+                Image chipBg = Img(t, "Button", new Vector2(-42f, 62f), new Vector2(120f, 36f), roundSprite, CardGold, 2.2f);
+                TextMeshProUGUI chip = Txt(chipBg.transform, "Chip", Vector2.zero, new Vector2(112f, 32f), "A", 20f, CardBg, TextAlignmentOptions.Center, 1f, FontStyles.Bold);
+                Img(t, "Dot", new Vector2(34f, 62f), new Vector2(5f, 5f), circleSprite, Cream, 1f);
+                TextMeshProUGUI label = Txt(t, "ButtonLabel", new Vector2(189f, 62f), new Vector2(278f, 32f), "RIGHT HAND", 21f, CardGold, TextAlignmentOptions.Left, 5f, FontStyles.Bold);
+                TextMeshProUGUI title = Txt(t, "Title", new Vector2(113f, 14f), new Vector2(430f, 50f), "TALK TO FATHER", 38f, Cream, TextAlignmentOptions.Left, 1f, FontStyles.Bold);
+                Img(t, "Rule", new Vector2(113f, -19f), new Vector2(430f, 2.5f), null, CardGold, 1f);
+                TextMeshProUGUI main = Txt(t, "MainLine", new Vector2(113f, -53f), new Vector2(430f, 48f), "Hold to talk. Release to send.", 27f, Hex("FFF5DF", 1f), TextAlignmentOptions.Left, 0f, FontStyles.Normal);
 
                 GuideCardView view = root.AddComponent<GuideCardView>();
                 BuilderUtil.SetRef(view, "canvas", canvas);
                 BuilderUtil.SetRef(view, "group", group);
-                BuilderUtil.SetRef(view, "chipSmall", chipLarge);
+                BuilderUtil.SetRef(view, "chipSmall", chip);
                 BuilderUtil.SetRef(view, "buttonLabel", label);
                 BuilderUtil.SetRef(view, "title", title);
                 BuilderUtil.SetRef(view, "mainLine", main);
-                BuilderUtil.SetRef(view, "subLine", sub);
-                BuilderUtil.SetRef(view, "chipLarge", chipLarge);
-                BuilderUtil.SetRef(view, "chipLargeRoot", chipBg.gameObject);
                 BuilderUtil.SetRef(view, "art", art);
                 SavePrefab(root, CardPrefabPath);
             }
@@ -522,33 +517,44 @@ namespace MyVrGame.EditorTools.Builders
                     controls.Add(Slider(s, sliderIds[i], 176f - 54f * i, sliderNames[i]));
                 }
                 Img(s, "AudioRule", new Vector2(215f, 120f), new Vector2(680f, 2f), null, Faint, 1f);
-                RowLabel(s, "Rowing", 60f);
-                controls.Add(Button(s, MenuControlId.RowingEasy, new Vector2(280f, 60f), new Vector2(184f, 62f), "Easy", 26f, 1.5f));
-                controls.Add(Button(s, MenuControlId.RowingRealistic, new Vector2(473f, 60f), new Vector2(184f, 62f), "Realistic", 26f, 1.5f));
-                RowLabel(s, "Boat motion", -26f);
-                controls.Add(Button(s, MenuControlId.BoatMotionNone, new Vector2(280f, -26f), new Vector2(184f, 62f), "None", 26f, 1.5f));
-                controls.Add(Button(s, MenuControlId.BoatMotionSubtle, new Vector2(473f, -26f), new Vector2(184f, 62f), "Subtle", 26f, 1.5f));
-                RowLabel(s, "Walking vignette", -112f);
-                controls.Add(Button(s, MenuControlId.VignettePrevious, new Vector2(219f, -112f), new Vector2(62f, 62f), "<", 28f, 1.5f));
-                TextMeshProUGUI vignetteValue = Txt(s, "VignetteValue", new Vector2(377f, -112f), new Vector2(220f, 44f), "Low", 26f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
-                controls.Add(Button(s, MenuControlId.VignetteNext, new Vector2(534f, -112f), new Vector2(62f, 62f), ">", 28f, 1.5f));
-                RowLabel(s, "Height & recenter", -198f);
-                controls.Add(Button(s, MenuControlId.Calibrate, new Vector2(377f, -198f), new Vector2(376f, 62f), "Calibrate", 26f, 1.5f));
+                RowLabel(s, "Rowing", 76f);
+                controls.Add(Button(s, MenuControlId.RowingEasy, new Vector2(280f, 76f), new Vector2(184f, 62f), "Easy", 26f, 1.5f));
+                controls.Add(Button(s, MenuControlId.RowingRealistic, new Vector2(473f, 76f), new Vector2(184f, 62f), "Realistic", 26f, 1.5f));
+                RowLabel(s, "Boat motion", 2f);
+                controls.Add(Button(s, MenuControlId.BoatMotionNone, new Vector2(280f, 2f), new Vector2(184f, 62f), "None", 26f, 1.5f));
+                controls.Add(Button(s, MenuControlId.BoatMotionSubtle, new Vector2(473f, 2f), new Vector2(184f, 62f), "Subtle", 26f, 1.5f));
+                TextMeshProUGUI VignetteRow(string label, string name, float y, MenuControlId previous, MenuControlId next, string initial)
+                {
+                    RowLabel(s, label, y);
+                    controls.Add(Button(s, previous, new Vector2(219f, y), new Vector2(62f, 62f), "<", 28f, 1.5f));
+                    var value = Txt(s, name, new Vector2(377f, y), new Vector2(220f, 44f), initial, 26f, Cream, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
+                    controls.Add(Button(s, next, new Vector2(534f, y), new Vector2(62f, 62f), ">", 28f, 1.5f));
+                    return value;
+                }
+                var boatVignetteValue = VignetteRow("Boat vignette", "BoatVignetteValue", -72f,
+                    MenuControlId.BoatVignettePrevious, MenuControlId.BoatVignetteNext, "Off");
+                var vignetteValue = VignetteRow("Walking vignette", "VignetteValue", -146f,
+                    MenuControlId.VignettePrevious, MenuControlId.VignetteNext, "Low");
+                RowLabel(s, "Height & recenter", -220f);
+                controls.Add(Button(s, MenuControlId.Calibrate, new Vector2(377f, -220f), new Vector2(376f, 62f), "Calibrate", 26f, 1.5f));
 
                 // Controls page: the guide cards seen this run.
                 GameObject controlsPage = Group(p, "ControlsPage");
-                const int rowCount = 9;
+                int rowCount = AssetDatabase.LoadAssetAtPath<GuideCardSet>(CardSetPath).Count;
                 var rows = new GameObject[rowCount];
+                var rowArt = new Image[rowCount];
                 var rowLabels = new TMP_Text[rowCount];
                 var rowTitles = new TMP_Text[rowCount];
                 var rowLines = new TMP_Text[rowCount];
                 for (int i = 0; i < rowCount; i++)
                 {
-                    RectTransform row = Rect(controlsPage.transform, "Row" + (i + 1), new Vector2(215f, 205f - 54f * i), new Vector2(700f, 50f));
+                    RectTransform row = Rect(controlsPage.transform, "Row" + (i + 1), new Vector2(215f, 217f - 49f * i), new Vector2(700f, 50f));
                     rows[i] = row.gameObject;
-                    rowLabels[i] = Txt(row, "ButtonLabel", new Vector2(-160f, 12f), new Vector2(370f, 24f), "", 16f, Gold, TextAlignmentOptions.Left, 1f, FontStyles.Bold);
+                    rowArt[i] = Img(row, "ControllerArt", new Vector2(-317f, 0f), new Vector2(56f, 42f), null, Color.white, 1f);
+                    rowArt[i].preserveAspect = true;
+                    rowLabels[i] = Txt(row, "ButtonLabel", new Vector2(-119f, 12f), new Vector2(316f, 24f), "", 17f, Gold, TextAlignmentOptions.Left, 1f, FontStyles.Bold);
                     rowTitles[i] = Txt(row, "Title", new Vector2(192f, 12f), new Vector2(306f, 26f), "", 22f, Cream, TextAlignmentOptions.Left, 1f, FontStyles.Bold);
-                    rowLines[i] = Txt(row, "MainLine", new Vector2(0f, -13f), new Vector2(700f, 24f), "", 19f, Grey, TextAlignmentOptions.Left, 0f, FontStyles.Normal);
+                    rowLines[i] = Txt(row, "MainLine", new Vector2(33f, -13f), new Vector2(620f, 24f), "", 19f, Grey, TextAlignmentOptions.Left, 0f, FontStyles.Normal);
                 }
                 TextMeshProUGUI empty = Txt(controlsPage.transform, "Empty", new Vector2(215f, 120f), new Vector2(640f, 80f), "", 24f, Grey, TextAlignmentOptions.Center, 0f, FontStyles.Normal);
 
@@ -605,9 +611,11 @@ namespace MyVrGame.EditorTools.Builders
                 so.FindProperty("restartCheckpointRequested").objectReferenceValue = BuilderUtil.LoadOrCreate<VoidEventChannel>(ChapterAssetsBuilder.Channel(ChapterAssetsBuilder.RestartCheckpointRequested));
                 so.FindProperty("pageHeader").objectReferenceValue = header;
                 so.FindProperty("confirmText").objectReferenceValue = confirm;
+                so.FindProperty("boatVignetteValue").objectReferenceValue = boatVignetteValue;
                 so.FindProperty("vignetteValue").objectReferenceValue = vignetteValue;
                 so.FindProperty("controlsEmpty").objectReferenceValue = empty;
                 SetArray(so.FindProperty("controlsRows"), rows);
+                SetArray(so.FindProperty("controlsRowArt"), rowArt);
                 SetArray(so.FindProperty("controlsRowLabel"), rowLabels);
                 SetArray(so.FindProperty("controlsRowTitle"), rowTitles);
                 SetArray(so.FindProperty("controlsRowLine"), rowLines);

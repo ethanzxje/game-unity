@@ -5,11 +5,26 @@ using UnityEngine;
 namespace MyVrGame.Boat.Tests
 {
     // 07-comfort.md "Hard rules": rig follows boat position + yaw only, rigidly; rig yaw delta = boat yaw delta,
-    // position offset constant; pitch/roll/heave 0 with "Boat motion" None; Subtle = 25 % pitch/roll, <= 2 deg, <= 3 cm.
+    // position offset constant; pitch/roll/heave 0 with "Boat motion" None; Subtle = 12.5 % pitch/roll, <= 1 deg, <= 1.5 cm.
     // "Recenter and height": head at the seat's eye point, facing the boat's forward.
     public sealed class RigPoseMathTests
     {
         private const float Eps = 1e-4f;
+
+        [Test]
+        public void BoatVignette_IgnoresWaves_EasesInForEitherTurn_AndClearsAfterStopping()
+        {
+            const float dt = 1f / 72f;
+            Assert.Zero(RigPoseMath.BoatVignetteShare(0f, 2f, -20f, dt));
+            float forward = RigPoseMath.BoatVignetteShare(0f, 2.5f, 0f, dt);
+            Assert.That(forward, Is.InRange(.06f, .08f));
+            Assert.AreEqual(forward, RigPoseMath.BoatVignetteShare(0f, 0f, -30f, dt));
+            float value = 0f;
+            for (int i = 0; i < 15; i++) value = RigPoseMath.BoatVignetteShare(value, 0f, 30f, dt);
+            Assert.AreEqual(1f, value);
+            for (int i = 0; i < 29; i++) value = RigPoseMath.BoatVignetteShare(value, 0f, 0f, dt);
+            Assert.Zero(value);
+        }
 
         [Test]
         public void Yaw_OfYawOnlyRotation_ReturnsAngle()
@@ -132,17 +147,17 @@ namespace MyVrGame.Boat.Tests
         }
 
         [Test]
-        public void PassedTilt_Subtle_QuarterAndClampedTo2Degrees()
+        public void PassedTilt_Subtle_EighthAndClampedTo1Degree()
         {
-            Assert.AreEqual(1f, RigPoseMath.PassedTilt(4f, true), Eps);
-            Assert.AreEqual(-2f, RigPoseMath.PassedTilt(-20f, true), Eps);
+            Assert.AreEqual(0.5f, RigPoseMath.PassedTilt(4f, true), Eps);
+            Assert.AreEqual(-1f, RigPoseMath.PassedTilt(-20f, true), Eps);
         }
 
         [Test]
-        public void PassedHeave_Subtle_ClampedTo3Centimeters()
+        public void PassedHeave_Subtle_ClampedTo15Millimeters()
         {
-            Assert.AreEqual(0.03f, RigPoseMath.PassedHeave(0.2f, true), Eps);
-            Assert.AreEqual(-0.01f, RigPoseMath.PassedHeave(-0.01f, true), Eps);
+            Assert.AreEqual(0.015f, RigPoseMath.PassedHeave(0.2f, true), Eps);
+            Assert.AreEqual(-0.005f, RigPoseMath.PassedHeave(-0.01f, true), Eps);
         }
     }
 }

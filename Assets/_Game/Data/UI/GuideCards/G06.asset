@@ -14,11 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G06
   chip: GRIP
-  buttonLabel: "GRIP \xB7 EITHER CONTROLLER"
+  hand: EITHER HAND
   title: FIT THE LENS RING
-  mainLine: Line the ring up with a groove, then release Grip.
-  subLine: A soft pulse means it is close.
-  controllerArt: {fileID: 0}
+  mainLine: Align with the groove. Release.
+  controllerArt: {fileID: 21300000, guid: 815698d4d3a6e4f759b2d9616389ccca, type: 3}
   doneRule: 0
   timeoutSeconds: 0
   yawOffsetDegrees: -18

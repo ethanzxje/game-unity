@@ -66,6 +66,10 @@ namespace MyVrGame.UI
                 case MenuControlId.QualityLow: return Set(ref s.qualityTier, QualityTier.Low);
                 case MenuControlId.QualityMedium: return Set(ref s.qualityTier, QualityTier.Medium);
                 case MenuControlId.QualityHigh: return Set(ref s.qualityTier, QualityTier.High);
+                case MenuControlId.BoatVignettePrevious:
+                    return Set(ref s.vignette, (VignetteLevel)Mathf.Max((int)VignetteLevel.Off, (int)s.vignette - 1));
+                case MenuControlId.BoatVignetteNext:
+                    return Set(ref s.vignette, (VignetteLevel)Mathf.Min((int)VignetteLevel.High, (int)s.vignette + 1));
                 case MenuControlId.VignettePrevious:
                     return Set(ref s.onFootVignette, (VignetteLevel)Mathf.Max((int)VignetteLevel.Off, (int)s.onFootVignette - 1));
                 case MenuControlId.VignetteNext:

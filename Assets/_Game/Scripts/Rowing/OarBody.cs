@@ -40,6 +40,14 @@ namespace MyVrGame.Rowing
         private float assistScale = 1f;
         private float sinceEntry;
         private float strokeImpulse;
+        private float contactSeconds;
+
+        internal bool Blocked => contactSeconds > 0f;
+
+        // Contact can drop for a few solver steps as a blade slides across a pile.
+        private const float ContactHold = .12f;
+        private void OnCollisionEnter() => contactSeconds = ContactHold;
+        private void OnCollisionStay() => contactSeconds = ContactHold;
 
         /// <summary>See <see cref="BoatBody.ManualStepping"/>.</summary>
         public bool ManualStepping { get; set; }
@@ -66,7 +74,7 @@ namespace MyVrGame.Rowing
         public float Submerged { get; private set; }
 
         /// <summary>
-        /// Easy rowing (set every step by <see cref="OarRig"/>; 0 / 1 = real water): <paramref name="grip"/> = share
+        /// Water grip (set every step by <see cref="OarRig"/>; 0 / 1 = real water): <paramref name="grip"/> = share
         /// 0..1 of <paramref name="boatVelocity"/> the blade does not feel — the water at the blade is taken to move
         /// that much with the boat, so a relaxed push still bites at cruise speed. <paramref name="scale"/> multiplies
         /// the blade's normal force. The force still exists only while the blade is in the water and moves through it.
@@ -76,12 +84,6 @@ namespace MyVrGame.Rowing
             assistVelocity = boatVelocity * Mathf.Clamp01(grip);
             assistScale = scale;
         }
-
-        /// <summary>
-        /// Seconds over which the blade force rises after each entry into the water (0 = at once, real water).
-        /// Set by <see cref="OarRig"/> in easy rowing.
-        /// </summary>
-        public float EntryRampSeconds { get; set; }
 
         /// <summary>Blade centre and blade tip in the oar frame.</summary>
         public Vector3 BladeCenterLocal => new Vector3(0f, -(tuning.Outboard - 0.5f * tuning.BladeLength), 0f);
@@ -165,6 +167,7 @@ namespace MyVrGame.Rowing
                     return;
                 }
             }
+            if (contactSeconds > 0f) contactSeconds -= dt;
             BladeMarker.Begin();
             WaterQuery water = Water;
             Vector3 total = Vector3.zero;
@@ -177,7 +180,7 @@ namespace MyVrGame.Rowing
             // Half the blade's height: its width stands upright while the oar is level.
             float halfHeight = 0.5f * tuning.BladeWidth * Mathf.Abs((rotation * Vector3.right).y);
             // The step that sees the entry already counts as one step into the ramp.
-            float ramp = OarAssist.EntryRamp((inWater ? sinceEntry : 0f) + dt, EntryRampSeconds);
+            float ramp = OarAssist.EntryRamp((inWater ? sinceEntry : 0f) + dt, tuning.AssistEntryRamp);
             // The scale goes in before the blade's pressure cap, so the comfort cap on the force always holds.
             BladeParams stepParams = bladeParams;
             stepParams.NormalCoefficient *= assistScale;
@@ -185,6 +188,7 @@ namespace MyVrGame.Rowing
             {
                 float normalDamping = 0f;
                 float tangentDamping = 0f;
+                float maxForce = float.MaxValue;
                 Vector3 point = position + rotation * SampleLocal(i);
                 if (water != null)
                 {
@@ -193,12 +197,17 @@ namespace MyVrGame.Rowing
                     float yLow = Mathf.Min(yA, yB) - halfHeight;
                     float yHigh = Mathf.Max(yA, yB) + halfHeight;
                     water.Sample(point.x, point.z, waterTime, out WaterPoint w);
-                    // Easy rowing: the water the blade works against moves partly with the boat (level only).
+                    // Water grip acts in the horizontal plane only.
                     w.Velocity += new Vector3(assistVelocity.x, 0f, assistVelocity.z);
                     float submerged = BladeForces.SubmergedFraction(w.SurfaceY, yLow, yHigh);
                     if (submerged > 0f)
                     {
                         Vector3 velocity = body.GetPointVelocity(point);
+                        // The implicit joint uses the solver's next velocity. Bound its force as well as the sampled force.
+                        if (stepParams.PressureCap > 0f)
+                        {
+                            maxForce = stepParams.PressureCap * stepParams.SampleArea * submerged * ramp;
+                        }
                         BladeForces.Compute(normal, velocity, w.Velocity, submerged, stepParams, out BladeSample s);
                         if (ramp != 1f)
                         {
@@ -231,7 +240,7 @@ namespace MyVrGame.Rowing
                     // The drive force acts at the WORLD-side joint frame (measured: with that frame metres away the
                     // damper only spins the oar), so that frame rides on the sample point.
                     bladeJoints[i].connectedAnchor = point;
-                    SetDamping(bladeJoints[i], normalDamping, tangentDamping);
+                    SetDamping(bladeJoints[i], normalDamping, tangentDamping, maxForce);
                 }
             }
             BladeForce = total;
@@ -267,11 +276,11 @@ namespace MyVrGame.Rowing
             return new Vector3(0f, -tuning.Outboard + tuning.BladeLength * (i + 0.5f) / Samples, 0f);
         }
 
-        private static void SetDamping(ConfigurableJoint joint, float normalDamping, float tangentDamping)
+        private static void SetDamping(ConfigurableJoint joint, float normalDamping, float tangentDamping, float maxForce = float.MaxValue)
         {
             JointDrive n = default;
             n.positionDamper = normalDamping;
-            n.maximumForce = float.MaxValue;
+            n.maximumForce = maxForce;
             JointDrive t = default;
             t.positionDamper = tangentDamping;
             t.maximumForce = float.MaxValue;

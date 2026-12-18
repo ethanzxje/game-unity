@@ -13,9 +13,9 @@ are kept, items the game does not have are replaced (decision log 2026-12-12).
 
 | Token | Value | Used for |
 |---|---|---|
-| Panel background | `#0E2A30`, 94 % opaque (menu); guide card `#032141`, 92 % (sheet "Rose chốt") | panel fill |
-| Panel border | 2 mm, `#7FC8CC` at 55 % + soft outer glow (menu); 1 mm white at 15 % (card) | outline |
-| Gold | `#F4C66B` (sheet lamp gold) | selected item, slider fill, dividers, button chip, card button label |
+| Panel background | Menu `#0E2A30` at 94 % opacity, guide card `#0A3031` at 97 % | panel fill |
+| Panel border | Menu `#7FC8CC` at 55 % with soft outer glow, guide card `#A6D1CE` at 85 % | outline |
+| Gold | Menu `#F4C66B`, guide card `#FFCA49` | selected item, slider fill, dividers, button chip, hand label |
 | Cream | `#F3EBDD` | titles, item labels |
 | Grey | `#B9C2C8` | secondary lines, values, disabled |
 | Row fill | `#133940`, border `#2F5C63` | nav buttons, segmented controls, Calibrate |
@@ -28,10 +28,10 @@ No pure black or white (04-art-direction). Gold is the "you can use this" colour
 | Panel | Opened by | Contents | Input | Placement |
 |---|---|---|---|---|
 | Pause menu (left column) | Menu button on the left controller. Close with Menu, B or Continue | title "THE SEVEN LIGHTS" / "A Keeper's Story" and gold divider above Continue · Settings · Graphics · Controls · Restart Checkpoint · New Journey · Quit | controller ray + trigger | see Placement |
-| Settings page (right pane, default) | Settings in the left column | Master volume in 5 % steps, Rowing Easy / Realistic, Boat motion None / Subtle, Walking vignette Off / Low / High, Height & recenter → **Calibrate** | ray + trigger, drag with trigger held | right pane |
-| Controls page (right pane) | Controls in the left column | every guide card seen this run, in the order seen: button chip, title, main line; "Nothing learned yet." when empty | read only | right pane |
+| Settings page (right pane, default) | Settings in the left column | Master volume in 5 % steps, Rowing Easy / Realistic, Boat motion None / Subtle, separate Boat vignette and Walking vignette Off / Low / High, Height & recenter → **Calibrate** | ray + trigger, drag with trigger held | right pane |
+| Controls page (right pane) | Controls in the left column | Learned cards in order of first appearance, with the same illustration, button, hand, title and cue. “Nothing learned yet.” when empty. | read only | right pane |
 | Confirm (over the right pane) | Restart Checkpoint, New Journey, Quit | question above Yes / No. B or No cancels | ray + trigger | right pane |
-| Guide card | game events (tab "guide", G01–G09) | button chip, title, gold rule, main line, sub line; controller drawing on the left when the art exists | none (it is read, not clicked) | see Guide cards |
+| Guide card | game events (tab "guide", G00–G09) | controller and action on the left, button and hand above the title, gold rule, one short instruction | read only | see Guide cards |
 
 Replaced from the mock (user 2026-12-12): "LIGHTHOUSE" → the game title; **Map → Controls** (v1 has no map; the
 guide tab asks for a Controls page in the pause menu); **Turn Type → Rowing** (no stick turning in v1,
@@ -50,9 +50,9 @@ Behaviour:
 - Calibrate raises the recenter; the open panel (and a shown guide card) re-anchors when `RigFollower` reports the
   recenter applied (`RecenterApplied`), also after a system recenter.
 - A line under the settings tells the player when `settings.json` could not be written or was unreadable at start.
-- Every setting is written to `settings.json` when it changes (`08-architecture.md` Save data) and applied at once:
+- The menu saves edits to `settings.json` (`08-architecture.md` Save data). Graphics changes take effect under a fade. Other edits apply immediately.
   Master → listener volume; Music / Effects / Voice are stored for the audio mixer (not built yet); Rowing →
-  `OarRig.Style`; Boat motion → `RigFollower`; Walking vignette → `ComfortVignette`.
+  `OarRig.Style`. Boat motion and Boat vignette go to `RigFollower`. Both vignette controls use the same `ComfortVignette` ring.
 - The world keeps rendering behind the menu (time stopped); guide cards hide while paused and come back on resume.
 
 ### Placement and size (menu)
@@ -62,7 +62,7 @@ Behaviour:
 | Distance | 1.4 m from the head, yaw from the head, horizon level, placed once when opened | never head-locked |
 | Height | panel centre 8° below eye level | |
 | Size | 1.20 × 0.68 m (46° wide at 1.4 m) | |
-| Text | title 32–34 mm in a 400 mm box, navigation 30 mm, Settings labels 28 mm and values 24–26 mm | check rendered text bounds at runtime, including all nine Controls rows |
+| Text | title 32–34 mm in a 400 mm box, navigation 30 mm, Settings labels 28 mm and values 24–26 mm | check rendered text bounds at runtime, including all ten Controls rows |
 | Targets | navigation rows and Settings controls 62 mm tall (2.5°), 7 mm between navigation rows, vignette arrows 62 × 62 mm | [Quest] check with a real ray |
 | Draw order | UI draws on top of the world (ZTest Always while UI is shown, high sorting order) | never hidden in the boat or a wall |
 
@@ -70,22 +70,24 @@ Ray: from the controller whose trigger was pressed last (the right one at first)
 dot; trigger press > 0.55, release < 0.35. Hover: row border turns gold + light haptic (0.15 for 20 ms) on the ray's
 hand. Pressed: gold fill. No sound yet (audio is not built).
 
-## Guide cards (tab "guide", G01–G09)
+## Guide cards (tab "guide", G00–G09)
 
 Rules from the sheet (section A), as built: one card at a time, a new one waits until the old one has faded out;
 0.3 s fade in and out; visible at least 3 s even when the action is done at once; each card shows once per run
 (the Controls page lists them); a card shows again when requested again with `force` (father's hint level 3, O5);
-no haptic on show; cards hide while the game is paused. Card 0.70 m wide; text 50 / 25 / 20 mm (title / main / sub);
-1.2–1.5 m from the eye, 10–15° below eye level, facing the player. If the player looks more than 60° away for more
+no haptic on show; cards hide while the game is paused. Each 700 × 208 mm card faces the player at 1.3 m. The title
+is 38 mm, the cue 27 mm, and the button and hand labels 20 and 21 mm. G00–G01 appear 15° left and 12° below
+eye level. G02–G09 sit 18° left and 7° above to keep the workspace clear. If the player looks more than 60° away for more
 than 1 s the card slides back in front at 45 °/s (never follows each head movement).
 
 | Card | Status | Shown when | Hidden when |
 |---|---|---|---|
+| G00 Take the oars (Grip · both controllers) | Live in `Sea1`. Start Game clears learned cards. Continue keeps them. | At the start of the rowing lesson when Grip is required | After 6 s |
 | G01 Talk to father (A · right controller) | **live** in `Sea1` (2026-12-12): `SeaJourneyDirector` requests it when the rowing tutorial finishes (start of scene 3), anchored to the boat, front left; the `RowingPool` stand-in `GuideTrigger` was removed 2026-12-14 | `GuideRequested("G01")` | A held ≥ 1 s then released, or 10 s |
-| G02–G09 | **live** in `LampRoom` (2026-12-14): `PuzzleGuides` (plain C#, `PuzzleGuidesTests`) through `LampRoomGuides`, each card once per run, from the puzzle step the player is on (matchbox, strike, mirror, rings, lens, logbook, music box key); G03 after the match has been held 1 s | `GuideRequested(id)` | `GuideDone(id)` when the step it teaches is done, or its timeout |
+| G02–G09 | `LampRoom` uses `PuzzleGuides` through `LampRoomGuides` for the matchbox, strike, mirror, rings, lens, logbook and music box key. G03 appears after holding the matchbox for 1 s. | `GuideRequested(id)` | `GuideDone(id)` when the step it teaches is done, or its timeout |
 
-The controller drawings (column E) are Rose's art; until they are in the project the card shows the button chip
-large on the left.
+The illustration highlights the active button in gold. G03, G08 and G09 appear while one hand holds the object,
+so they show what the free hand does next. Each card uses its matching sprite from `Assets/_Game/Art/UI/Guides/`.
 
 ## Start screen and Graphics page (2026-12-17)
 
@@ -110,6 +112,7 @@ completion condition testable by a scenario.
 | Seated mode / height calibration | | |
 | Dominant hand | left / right | right |
 | Turning | none in v1 (`07-comfort.md`) | none |
+| Vignette (boat) | off / low / high | off |
 | Vignette (walking) | off / low / high | low |
 | Color-blind support | | |
 

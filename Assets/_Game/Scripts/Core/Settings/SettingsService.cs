@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using MyVrGame.Core.Flow;
 using MyVrGame.Core.Comfort;
 using UnityEngine;
 
@@ -16,6 +18,7 @@ namespace MyVrGame.Core.Settings
         [SerializeField] private GameSettingsAnchor anchor;
         [Tooltip("Walking vignette on the rig (GameSettings.onFootVignette).")]
         [SerializeField] private ComfortVignette walkingVignette;
+        [SerializeField] private ScreenFader fader;
         [SerializeField] private string fileName = "settings.json";
 
         private GameSettingsStore store;
@@ -61,6 +64,12 @@ namespace MyVrGame.Core.Settings
 
         private void OnDisable()
         {
+            if (changingTier)
+            {
+                StopAllCoroutines();
+                changingTier = false;
+                if (fader != null) fader.SetAlpha(0f, ScreenFader.Layer.Quality);
+            }
             if (anchor != null)
             {
                 anchor.Clear(current);
@@ -104,6 +113,7 @@ namespace MyVrGame.Core.Settings
         }
 
         private int appliedTier = -1;
+        private bool changingTier;
 
         private void Apply()
         {
@@ -112,25 +122,48 @@ namespace MyVrGame.Core.Settings
             {
                 walkingVignette.Level = current.onFootVignette;
             }
-            // Quality tier (09-performance.md "Quality tiers"): render scale and LOD bias; other systems read the tier
-            // from the settings anchor (e.g. water leaves).
-            // Only on a tier change (review 2026-12-14): Apply runs on every slider step, and re-setting the eye
-            // texture scale can reallocate the swapchain on Quest (a hitch).
-            if (appliedTier == (int)current.qualityTier)
+            if (changingTier || appliedTier == (int)current.qualityTier) return;
+            if (appliedTier < 0 || fader == null ||
+                QualityTierDefaults.Effective((QualityTier)appliedTier) == QualityTierDefaults.Effective(current.qualityTier))
             {
+                ApplyTier();
                 return;
             }
+            StartCoroutine(ChangeTier());
+        }
+
+        private IEnumerator ChangeTier()
+        {
+            changingTier = true;
+            do
+            {
+                yield return fader.FadeTo(1f, layer: ScreenFader.Layer.Quality);
+                ApplyTier();
+                yield return null; // The first frame with the new eye buffers stays black.
+                yield return fader.FadeTo(0f, layer: ScreenFader.Layer.Quality);
+            }
+            while (appliedTier >= 0 && appliedTier != (int)current.qualityTier);
+            changingTier = false;
+        }
+
+        private void ApplyTier()
+        {
             if (!Application.isEditor)
             {
-                // In the Editor this would write the project's quality settings asset; players only.
                 QualitySettings.lodBias = QualityTierValues.LodBias(current.qualityTier);
+                if (!QualityTierValues.SetsEyeScale(false, UnityEngine.XR.XRSettings.enabled))
+                {
+                    appliedTier = -1; // Retry on XR startup.
+                    return;
+                }
+                // Auto, Medium and High share an eye scale. Avoid reallocating the swapchain between them.
+                float scale = QualityTierValues.RenderScale(current.qualityTier);
+                if (!Mathf.Approximately(UnityEngine.XR.XRSettings.eyeTextureResolutionScale, scale))
+                {
+                    UnityEngine.XR.XRSettings.eyeTextureResolutionScale = scale;
+                }
             }
-            if (QualityTierValues.SetsEyeScale(Application.isEditor, UnityEngine.XR.XRSettings.enabled))
-            {
-                UnityEngine.XR.XRSettings.eyeTextureResolutionScale = QualityTierValues.RenderScale(current.qualityTier);
-                // Marked applied only once XR took it (review 2026-12-14): Update retries while TierPending.
-                appliedTier = (int)current.qualityTier;
-            }
+            appliedTier = (int)current.qualityTier;
         }
     }
 }

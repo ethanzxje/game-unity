@@ -43,6 +43,8 @@ namespace MyVrGame.Story.Tests
             Vector3 rest = button.localPosition;
             var left = (Transform)so.FindProperty("left").objectReferenceValue;
             var right = (Transform)so.FindProperty("right").objectReferenceValue;
+            Assert.IsNotNull(left.GetComponent<Animator>(), "Player pose sampling requires a root Animator");
+            Assert.IsNotNull(right.GetComponent<Animator>(), "Player pose sampling requires a root Animator");
             hands.Sample(2.25f);
             Assert.AreEqual(start, radio.position.y, .001f);
             var grip = radio.InverseTransformPoint(left.position);

@@ -9,8 +9,7 @@ namespace MyVrGame.Story
             "sea.reef", "sea.halfway", "sea.almost", "sea.firstlight", "row.stuck", "row.circle",
         };
 
-        // Step 1 has no hints (both oars are already held, no grip button: decision 2026-12-12), so NotStarted and Grip
-        // share the straight-rowing hints.
+        // G00 teaches Grip. The first recorded hints cover straight rowing.
         private static readonly string[] Steps =
         {
             "row.straight", "row.straight", "row.straight", "row.turn", "sea.crossing", "sea.crossing",

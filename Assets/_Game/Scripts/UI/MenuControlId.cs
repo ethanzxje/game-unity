@@ -33,5 +33,7 @@ namespace MyVrGame.UI
         QualityMedium,
         QualityHigh,
         RestartCheckpoint,
+        BoatVignettePrevious,
+        BoatVignetteNext,
     }
 }

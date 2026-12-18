@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: GuideCards
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardSet
   cards:
+  - {fileID: 11400000, guid: b10cd2ef417234f179243623a1faef93, type: 2}
   - {fileID: 11400000, guid: b1c70350b214510a0a7e6dfca4407aa1, type: 2}
   - {fileID: 11400000, guid: 80de28b008643b1249fc122f01f92bf7, type: 2}
   - {fileID: 11400000, guid: fd2b0c82b50f3de4daeadd34289e8445, type: 2}

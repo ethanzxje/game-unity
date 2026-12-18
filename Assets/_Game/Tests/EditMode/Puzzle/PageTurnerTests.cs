@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace MyVrGame.Puzzle.Tests
 {
-    /// <summary>Logbook pages (red herring, 02-gameplay.md §5): cover → pages, last page stays, 0.3 s between turns.</summary>
+    /// <summary>Logbook pages, including the cover, with 0.3 s between turns in either direction.</summary>
     public sealed class PageTurnerTests
     {
         [Test]
@@ -28,7 +28,7 @@ namespace MyVrGame.Puzzle.Tests
         }
 
         [Test]
-        public void LastPageStays()
+        public void ForwardStopsAtLastPage()
         {
             var t = new PageTurner(2, 0.3f);
             t.TryTurn(true, 0f);
@@ -37,6 +37,26 @@ namespace MyVrGame.Puzzle.Tests
             Assert.IsFalse(t.CanTurn(true, 5f));
             Assert.IsFalse(t.TryTurn(true, 5f));
             Assert.AreEqual(2, t.Page);
+        }
+
+        [Test]
+        public void BackwardReturnsToCover_AndSharesTheTurnInterval()
+        {
+            var t = new PageTurner(2, 0.3f);
+            Assert.IsFalse(t.TryTurn(true, 0f, backward: true));
+            Assert.IsTrue(t.TryTurn(true, 0f));
+            Assert.IsTrue(t.TryTurn(true, 1f));
+            Assert.IsFalse(t.TryTurn(true, 1.2f, backward: true));
+            Assert.IsFalse(t.TryTurn(false, 2f, backward: true));
+            Assert.IsTrue(t.TryTurn(true, 2f, backward: true));
+            Assert.AreEqual(1, t.Page);
+            Assert.IsFalse(t.TryTurn(true, 2.1f));
+            Assert.IsTrue(t.TryTurn(true, 3f, backward: true));
+            Assert.IsFalse(t.IsOpen);
+            Assert.IsFalse(t.TryTurn(true, 4f, backward: true));
+            Assert.AreEqual(0, t.Page);
+            Assert.IsTrue(t.TryTurn(true, 4f));
+            Assert.AreEqual(1, t.Page);
         }
 
         [Test]

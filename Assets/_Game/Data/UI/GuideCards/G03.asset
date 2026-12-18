@@ -13,14 +13,11 @@ MonoBehaviour:
   m_Name: G03
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G03
-  chip: 'GRIP
-
-    TRIG'
-  buttonLabel: "GRIP + TRIGGER \xB7 BOTH CONTROLLERS"
-  title: OPEN THE MATCHBOX
-  mainLine: Hold the box with Grip, pull the tray with Trigger.
-  subLine: Pinch a match with Trigger.
-  controllerArt: {fileID: 0}
+  chip: TRIGGER
+  hand: FREE HAND
+  title: OPEN MATCHBOX
+  mainLine: Pull the tray. Take a match.
+  controllerArt: {fileID: 21300000, guid: e2e4bc762e36b40588996836f61d5b53, type: 3}
   doneRule: 0
   timeoutSeconds: 0
   yawOffsetDegrees: -18

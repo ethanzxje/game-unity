@@ -14,11 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G07
   chip: GRIP
-  buttonLabel: "GRIP \xB7 EITHER CONTROLLER"
+  hand: EITHER HAND
   title: TURN THE LENS
-  mainLine: Hold Grip on the frame and turn it.
-  subLine: Let go to keep it in place.
-  controllerArt: {fileID: 0}
+  mainLine: Face the lens out to sea.
+  controllerArt: {fileID: 21300000, guid: 41454734edec94afe98b94f3bfd4a295, type: 3}
   doneRule: 0
   timeoutSeconds: 0
   yawOffsetDegrees: -18

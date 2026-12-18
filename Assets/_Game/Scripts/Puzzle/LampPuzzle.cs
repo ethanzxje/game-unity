@@ -127,7 +127,7 @@ namespace MyVrGame.Puzzle
             return true;
         }
 
-        /// <summary>The match head was dragged along the striker. Returns true when it sparked (never a flame).</summary>
+        /// <summary>The match head was dragged along the striker. The damp match flares briefly and cannot light the wick.</summary>
         public bool Strike()
         {
             if (!hasMatch)

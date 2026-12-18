@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17c51f68a145f433d91c3ba3e8eec359, type: 3}
   m_Name: BoatTuning
   m_EditorClassIdentifier: MyVrGame.Boat::MyVrGame.Boat.BoatTuning
-  version: 4
+  version: 7
   mass: 155
   centerOfMass: {x: 0, y: 0.05, z: -0.38}
   inertia: {x: 50, y: 40, z: 10}
@@ -20,12 +20,12 @@ MonoBehaviour:
   gravity: 9.81
   dragLinear: {x: 32.9, y: 470, z: 14.4}
   dragQuadratic: {x: 0, y: 0, z: 0.376}
-  angularLinear: {x: 300, y: 320, z: 300}
+  angularLinear: {x: 375, y: 320, z: 375}
   angularQuadratic: {x: 0, y: 0, z: 0}
   referenceWettedArea: 1.77
   maxSpeed: 2.5
   maxYawRateDegrees: 30
-  bumperEngageDeceleration: 2.2
-  bumperMaxDeceleration: 2.8
+  bumperEngageDeceleration: 1.8
+  bumperMaxDeceleration: 2.25
   bumperSkin: 0.05
   bumperTouchDeceleration: 2

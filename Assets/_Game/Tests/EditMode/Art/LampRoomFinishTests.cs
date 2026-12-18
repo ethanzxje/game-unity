@@ -26,7 +26,37 @@ namespace MyVrGame.Tests.Art
                 Vector3 towardStand = Vector3.ProjectOnPlane(LampRoomLayout.Stand - cabinet.position, Vector3.up);
                 Assert.Less(Vector3.Angle(cabinet.forward, towardStand), 30f);
                 var book = Sea1Builder.InScene<LogbookController>(sc).transform;
+                Vector3 table = LampRoomLayout.RepairTable;
+                Quaternion toTable = Quaternion.Inverse(Quaternion.Euler(0f, LampRoomLayout.YawTowardAxis(table), 0f));
+                Vector3 box = toTable * (book.parent.Find("Matchbox").position - table);
+                Vector3 match = toTable * (book.parent.Find("Match").position - table);
+                Vector3 journal = toTable * (book.position - table);
+                Assert.AreEqual(-.12f, box.x, .001f);
+                Assert.AreEqual(.17f, journal.x, .001f);
+                Assert.AreEqual(.12f, box.z, .001f);
+                Assert.AreEqual(box.z, journal.z, .001f);
+                Assert.AreEqual(box.x, match.x, .001f);
+                Assert.AreEqual(box.z, match.z, .001f);
+                var drawer = book.parent.Find("Matchbox/Tray");
+                var stick = book.parent.Find("Match");
+                Assert.Less(Vector3.Distance(drawer.Find("MatchHome").position, stick.position), .0001f);
+                var models = stick.GetComponentsInChildren<MeshFilter>(true).Where(m => m.name.StartsWith("Matchstick_LOD")).ToArray();
+                Assert.AreEqual(3, models.Length);
+                foreach (var model in models)
+                {
+                    foreach (var vertex in model.sharedMesh.vertices)
+                    {
+                        Vector3 p = Quaternion.Inverse(drawer.rotation) * (model.transform.TransformPoint(vertex) - drawer.position);
+                        Assert.Less(Mathf.Abs(p.z), .0249f, model.name);
+                        Assert.Less(Mathf.Abs(p.x), .0165f, model.name);
+                        Assert.That(p.y, Is.InRange(-.00611f, .0061f), model.name);
+                    }
+                }
+                Assert.Less(Vector3.Dot(book.Find("Pages").up, LampRoomLayout.Stand - book.position), 0f,
+                    "The top of the text faces away from the reader.");
                 var page = book.GetComponentInChildren<BoxCollider>();
+                Assert.Less(Mathf.Abs(journal.x) + page.size.x * .5f, LampRoomLayout.RepairTableSize.x * .5f);
+                Assert.Less(Mathf.Abs(journal.z) + page.size.z * .5f, LampRoomLayout.RepairTableSize.y * .5f);
                 var body = cabinet.Find("Cabinet").GetComponent<Renderer>();
                 var bounds = body.localBounds;
                 for (int i = 0; i < 8; i++)

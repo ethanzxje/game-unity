@@ -13,12 +13,11 @@ MonoBehaviour:
   m_Name: G04
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G04
-  chip: TRIG
-  buttonLabel: "TRIGGER \xB7 MATCH HAND"
+  chip: TRIGGER
+  hand: MATCH HAND
   title: STRIKE A MATCH
-  mainLine: Keep Trigger held and drag the match along the box.
-  subLine: 
-  controllerArt: {fileID: 0}
+  mainLine: Hold and swipe along the strip.
+  controllerArt: {fileID: 21300000, guid: 989c98fd7d2784b5f92ea97590310041, type: 3}
   doneRule: 0
   timeoutSeconds: 0
   yawOffsetDegrees: -18

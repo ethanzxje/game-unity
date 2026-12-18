@@ -129,7 +129,7 @@ light of the seven lit lighthouses converges and lights up the whole sea.
 |---|---|---|---|
 | 0. Enter the lamp room | sees the dead wick, empty lens frame, old matchbox and notebook on the table, a mirror catching the sunset, a tray of 3 Fresnel rings | looks at the table | father: the wick is out and the frame is empty |
 | 1. Open the box, find a match | Grip holds the box, the other hand pulls the tray with Trigger, picks a match with Trigger | holding a match | tray slides out, light vibration |
-| 2. Strike the match *(red herring)* | drag the match head along the striker | never: the matches are damp, they spark and die | scrape sound, small sparks, no flame. After 2 strikes the father says the matches are damp but the afternoon sun is still there |
+| 2. Strike the match *(red herring)* | drag the match head along the striker | the damp match flares briefly and dies | scrape sound and a brief flame. After 2 strikes the father says the matches are damp but the afternoon sun is still there |
 | 3. Tilt the mirror onto the wick | Grip the mirror's edge, rotate and tilt so the reflected sunlight rests on the wick; release to keep the angle | the light spot stays on the wick ~2 s | wick catches fire, light falls on the floor |
 | 4–6. Seat 3 Fresnel rings | Grip a ring by its rim, align it with its groove and orientation, release | misalignment below threshold | "clack" lock sound, vibration; a ring dropped out of reach returns to the tray |
 | 7. Turn the lens to the sea | Grip the lens frame, turn it until the beam points at the sea | wick burning + 3 rings locked + correct direction | flame flares, music, beam sweeps the sea, the sea turns warm. Event "Light is lit" |

@@ -307,6 +307,7 @@ namespace MyVrGame.Radio
             if (!scriptedOnly)
             {
                 ReadButton(speaker);
+                if (Time.timeScale == 0f) return;
                 PollVoice(dt, speaker);
             }
             Duck(speakingGate.Update(IsSpeaking, dt));
@@ -337,12 +338,15 @@ namespace MyVrGame.Radio
         private void ReadButton(RadioSpeaker speaker)
         {
             InputGateway gateway = gatewayAnchor != null ? gatewayAnchor.Gateway : null;
-            if (gateway == null || !gateway.HasFocus)
+            bool lostFocus = gateway == null || !gateway.HasFocus;
+            if (lostFocus || Time.timeScale == 0f)
             {
-                // Focus loss masks the button: not a release, nothing is asked (a recording is dropped).
+                // Menu input cannot start or submit a recording. Keep an already sent answer pending on pause.
+                if (buttonWas && !IsSpeaking && speaker != null) speaker.SetLight(false);
                 buttonWas = false;
-                pushToTalk.Reset();
-                CancelVoice();
+                offlinePress = false;
+                pushToTalk.Reset(waitForRelease: true);
+                if (lostFocus || asker.State != VoiceAskState.Waiting) CancelVoice();
                 return;
             }
             bool stepNow = stepIsOffered || stepEndedFrame == Time.frameCount;

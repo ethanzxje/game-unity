@@ -14,11 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G02
   chip: GRIP
-  buttonLabel: "GRIP \xB7 EITHER CONTROLLER"
+  hand: EITHER HAND
   title: PICK UP
-  mainLine: Hold Grip to pick up, release to let go.
-  subLine: Objects glow when your hand is near.
-  controllerArt: {fileID: 0}
+  mainLine: Hold to grab. Release to drop.
+  controllerArt: {fileID: 21300000, guid: 46cf5e02432444ed3b01792728f30ba3, type: 3}
   doneRule: 0
   timeoutSeconds: 0
   yawOffsetDegrees: -18

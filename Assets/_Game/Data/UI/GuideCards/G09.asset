@@ -13,14 +13,11 @@ MonoBehaviour:
   m_Name: G09
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G09
-  chip: 'GRIP
-
-    TRIG'
-  buttonLabel: "GRIP + TRIGGER \xB7 BOTH CONTROLLERS"
-  title: WIND THE MUSIC BOX
-  mainLine: Hold the box with Grip, turn the key with Trigger.
-  subLine: One full turn plays the tune.
-  controllerArt: {fileID: 0}
+  chip: TRIGGER
+  hand: FREE HAND
+  title: WIND THE KEY
+  mainLine: Twist one full turn.
+  controllerArt: {fileID: 21300000, guid: 939734538fe4e49d295da62ca19449a0, type: 3}
   doneRule: 0
   timeoutSeconds: 0
   yawOffsetDegrees: -18

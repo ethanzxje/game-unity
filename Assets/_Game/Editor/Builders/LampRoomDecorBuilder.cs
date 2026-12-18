@@ -21,7 +21,8 @@ namespace MyVrGame.EditorTools.Builders
         private const string CanSoundName = "SFX_CanClink";
 
         /// <summary>Offsets on the repair table in its frame (x right, z toward the lens), m.</summary>
-        private static readonly Vector3 LogbookOnTable = new Vector3(-0.12f, 0f, 0.12f);
+        private static readonly Vector3 MatchboxOnTable = new Vector3(-0.12f, 0f, 0.12f);
+        private static readonly Vector3 LogbookOnTable = new Vector3(0.17f, 0f, 0.12f);
         private static readonly Vector3 OilCanOnTable = new Vector3(0.2f, 0f, -0.12f);
 
         private static void BuildDecor(Transform present, Transform logic, Transform roomT, Transform eye, PuzzleTuning tuning,
@@ -39,17 +40,34 @@ namespace MyVrGame.EditorTools.Builders
             {
                 book = new GameObject("Logbook");
                 book.transform.SetParent(present, false);
-                bookSize = new Vector3(0.2f, 0.03f, 0.28f);
+                bookSize = new Vector3(0.24f, 0.022f, 0.17f);
                 Prim(PrimitiveType.Cube, book.transform, "LogbookGreybox", Vector3.zero, bookSize, Lit("M_LogbookGreybox", new Color32(0x4A, 0x33, 0x22, 0xFF), 0.8f), false);
                 log.AppendLine("[LampRoom] Prop_Logbook missing in the room model: greybox logbook (greybox)");
+            }
+            else
+            {
+                // The room mesh has a baked-in tilt across the table. Fit the open spread and grab box to its cover.
+                var cover = book.GetComponentInChildren<MeshFilter>(true);
+                Transform model = cover.transform;
+                model.localRotation = Quaternion.Euler(0f, 59f, 0f) * model.localRotation;
+                model.localScale *= 0.7f;
+                model.localPosition = Vector3.zero;
+                var bounds = new Bounds();
+                foreach (Vector3 vertex in cover.sharedMesh.vertices)
+                {
+                    bounds.Encapsulate(book.transform.InverseTransformPoint(model.TransformPoint(vertex)));
+                }
+                model.localPosition = -bounds.center;
+                bookSize = bounds.size;
             }
             PlaceOnTable(book.transform, surface, LogbookOnTable, bookSize.y);
             Material[] pages = LogbookPageMaterials();
             GameObject spread = Prim(PrimitiveType.Quad, book.transform, "Pages", new Vector3(0f, bookSize.y * 0.5f + 0.0015f, 0f),
                 new Vector3(bookSize.x * 0.96f, bookSize.z * 0.96f, 1f), pages[0], false);
-            spread.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            // The reader stands at the +Z edge of the table.
+            spread.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
             logbookGrab = book.AddComponent<Grabbable>();
-            SetGrab(logbookGrab, GrabMode.Free, GrabButton.Grip, null);
+            SetGrab(logbookGrab, GrabMode.Free, GrabButton.Grip, null, extraReach: .03f);
             FurnitureColliders.HeldBox(logbookGrab, new Bounds(Vector3.zero, bookSize));
             AudioSource paper = ChapterAssetsBuilder.Source(book.transform, "PaperSfx", pageSound, true, minDistance: 0.5f, maxDistance: 5f, volume: 0.6f);
             logbookCtl = book.AddComponent<LogbookController>();

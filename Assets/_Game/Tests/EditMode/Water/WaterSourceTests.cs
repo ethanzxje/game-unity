@@ -40,6 +40,16 @@ namespace MyVrGame.Water.Tests
         }
 
         [Test]
+        public void SailDrift_DoesNotJumpAtWaveClockWrap()
+        {
+            const double step = 1d / 72d;
+            float before = ReferenceCoastFloat.DriftAt(WaterTime.WrapSeconds - step);
+            float after = ReferenceCoastFloat.DriftAt(WaterTime.WrapSeconds);
+            Assert.Less(Mathf.Abs(after - before) * 6.8f, .003f);
+            Assert.Greater(Mathf.Abs(after), .4f);
+        }
+
+        [Test]
         public void OnEnable_RegistersTheQueryInTheAnchor()
         {
             Assert.IsNull(anchor.Query);

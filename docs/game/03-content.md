@@ -59,7 +59,7 @@ player stands and walks (user 2026-12-12).
 
 | # | Trigger | Beat (the father on the radio) |
 |---|---|---|
-| 1 | seated in the boat | take both oars |
+| 1 | seated in the boat | G00 teaches holding both Grip buttons. The original voice line is only for automatic pickup. |
 | 2 | both oars held | with the blades in the water, push both hands forward evenly to go straight |
 | 3 | ~3 straight strokes | to turn to a side, push harder with the other hand |
 | 4 | ~6 strokes | praise, and a memory: as a small child you used to sit at the bow and watch me row |
@@ -93,7 +93,7 @@ docking thresholds are in the gameplay doc.
 | Player start | the model's `Spawn_Point`: on the axis' +Z side, 1.55 m out (0, 0, 1.55), facing the lens; the door is behind them (r 2.2 m) | walks with the left stick, 1.4 m/s (`02-gameplay.md` 4b) |
 | Lamp with wick, inside the rotating lens frame | on the axis, the vendor lens Ø 1.5 m (0.86 – 2.86 m), wick 1.86 m above the floor | wick dead at the start; the lens has a Ø 45 cm hole (centre 0.72 m from the axis, 1.86 m up) that faces a random direction around the room at load (`lensHoleRandom`; off = the door); the lens column (r 0.85 m) is solid |
 | Display table (model, `LR_TableWood`) | 51°, r 1.81 m (1.14, 1.41), top 0.52 m, 1.1 × 0.52 m, against the wall left of the door; front edge 1.55 m from the axis | holds the 3 nested lens pieces `Prop_SpareLens_L/M/S` (Ø 45 / 31 / 18 cm) in a row along its length, where the model puts them; each is set into the lens' hole, into its own slot, in any order (lamp room v4, user 2026-12-12). `PuzzleLens` is no longer placed |
-| Repair table: matchbox, radio, keeper's notebook | 330°, r 1.86 m (1.61, −0.93), top 0.74 m, 0.6 × 0.5 m, front toward the lens | the oil can on the table is decoration only; 0.79 m between its front and the lens column |
+| Repair table | 114°, r 1.53 m, top 0.74 m, 0.6 × 0.5 m, front toward the lens | The match rests inside the sliding tray at x −0.12 m. The logbook sits at x +0.17 m with the text upright from the front of the table. Both sit at z +0.12 m, in front of the radio and oil can. |
 | Mirror on a swivel stand | 203°, r 1.9 m (−1.75, −0.74), mirror centre 1.1 m | in the beam of the window pane centred on 202.5°: catches the low sunset sun |
 | Sun window | the pane centred on 202.5° (0.86 m wide, 0.93 – 2.94 m) | lets the sunset light in |
 | Sea-facing window | the panes behind the lamp (−Z), facing the ending reef | the beam goes out through it |
@@ -102,7 +102,7 @@ docking thresholds are in the gameplay doc.
 - **Puzzle beats in order** (steps 1–3 and 4–6 can be done in either order):
   0. Enter: the father notices the wick is out and the frame is empty.
   1. Open the matchbox and take a match.
-  2. Strike the match: sparks, no flame (red herring). After 2 strikes the father says the matches are damp but the
+  2. Strike the match and watch the flame die out (red herring). After 2 strikes the father says the matches are damp but the
      afternoon sun is still there.
   3. Tilt the mirror so the sunlight rests on the wick for 2 s: the wick catches fire. A short praise.
   4–6. Set the 3 Fresnel pieces (L, M, S, in any order) into the hole of the lens. A short praise after pieces 1 and 2; after piece 3 the father reminds the player that

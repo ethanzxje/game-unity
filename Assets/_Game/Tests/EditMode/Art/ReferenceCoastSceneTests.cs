@@ -232,7 +232,33 @@ namespace MyVrGame.Tests.Art
                 Assert.IsTrue(water.sharedMaterial.IsKeywordEnabled(Sea1ShelvesBuilder.ShowcaseKeyword),"baked showcase reflections over it");
                 var link=coast.Find("Keeper catwalk joining the existing jetty");
                 Assert.IsNotNull(link);
-                Assert.IsEmpty(link.GetComponentsInChildren<Collider>(true));
+                var shore = coast.parent;
+                foreach (string name in new[] { link.name, "HamletTimber_LOD1", "HamletSkiffs_LOD1", "KeeperHomeIsland_LOD1",
+                    "KeeperQuaySteps_LOD1", "Ch1RefArch_ArchScree_LOD0", "IslandApron_LOD0", "Sea1SandPocket",
+                    "HomeJettyStructural_LOD0", "JettyStructural_LOD0", "JettyDressing_Float_LOD0", "HomeDressing_Float_LOD0" })
+                {
+                    var surface = shore.GetComponentsInChildren<MeshCollider>().Single(c => c.name == name);
+                    Assert.AreSame(surface.GetComponent<MeshFilter>().sharedMesh, surface.sharedMesh, name);
+                    Assert.IsTrue(surface.enabled && !surface.isTrigger, name);
+                    Assert.Zero(surface.excludeLayers.value & LayerMask.GetMask("Boat"), name);
+                    Assert.IsFalse(Physics.GetIgnoreLayerCollision(LayerMask.NameToLayer("Boat"), surface.gameObject.layer), name);
+                }
+                foreach (string name in new[] { "Jetty", "HomeJetty" })
+                {
+                    var deck = shore.Find(name).GetComponent<BoxCollider>();
+                    Assert.Less(deck.bounds.min.y, 0f);
+                    Assert.AreEqual(.56f, deck.bounds.max.y, .001f);
+                }
+                var sides = link.GetComponentsInChildren<BoxCollider>();
+                Assert.AreEqual(3, sides.Length, "Keep all three boardwalk spans closed at the waterline.");
+                foreach (var side in sides)
+                {
+                    Assert.AreEqual(~LayerMask.GetMask("Boat", "Oar"), side.excludeLayers.value);
+                    Assert.IsTrue(side.enabled && !side.isTrigger);
+                    Assert.AreEqual(1.38f, side.size.x, .001f, "Match the board width without blocking open water.");
+                    Assert.Less(side.bounds.min.y, -.4f);
+                    Assert.Greater(side.bounds.max.y, .4f);
+                }
                 Vector3 sill=link.Find("Scenic stair sill").position;
                 var rock=coast.Find("Keeper headland").GetComponentInChildren<MeshCollider>();
                 Assert.IsTrue(rock.Raycast(new Ray(sill + rock.transform.right * .02f
@@ -243,7 +269,8 @@ namespace MyVrGame.Tests.Art
                 {
                     var accent=coast.Find(name);
                     Assert.IsNotNull(accent.GetComponent<ReferenceCoastFloat>());
-                    Assert.IsEmpty(accent.GetComponentsInChildren<Collider>(true));
+                    Assert.IsFalse(accent.GetComponent<CapsuleCollider>().isTrigger);
+                    Assert.IsTrue(accent.GetComponent<Rigidbody>().isKinematic);
                 }
             }
             finally{if(!already)EditorSceneManager.CloseScene(sc,true);}

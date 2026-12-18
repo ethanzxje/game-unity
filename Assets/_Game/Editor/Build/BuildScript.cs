@@ -19,6 +19,22 @@ namespace MyVrGame.EditorTools.Build
 
         public static string Build(string target, bool development)
         {
+            return Build(target, development, null);
+        }
+
+        public static void BuildQuestFromCommandLine()
+        {
+            string output = System.Environment.GetEnvironmentVariable("QUEST_BUILD_DIR");
+            if (string.IsNullOrWhiteSpace(output) || !Path.IsPathRooted(output))
+            {
+                throw new InvalidOperationException("QUEST_BUILD_DIR must be an absolute path.");
+            }
+
+            Debug.Log(Build("android", false, output));
+        }
+
+        private static string Build(string target, bool development, string outputDirectory)
+        {
             BuildTarget buildTarget;
             BuildTargetGroup group;
             string folder;
@@ -49,7 +65,7 @@ namespace MyVrGame.EditorTools.Build
                 throw new InvalidOperationException("Build list is empty: run the scene builder first.");
             }
             string product = SafeName(PlayerSettings.productName);
-            string dir = Path.Combine(OutputRoot, folder);
+            string dir = outputDirectory ?? Path.Combine(OutputRoot, folder);
             Directory.CreateDirectory(dir);
             var options = new BuildPlayerOptions
             {

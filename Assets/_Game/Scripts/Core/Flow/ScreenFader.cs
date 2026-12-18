@@ -35,12 +35,12 @@ namespace MyVrGame.Core.Flow
 
         private MeshRenderer meshRenderer;
         private MaterialPropertyBlock block;
-        private float alpha;
-        private float cutAlpha;
+        public enum Layer { Scene, Cut, Recenter, Quality }
+        private readonly float[] opacity = new float[4];
 
-        /// <summary>Scene and recenter opacity. Recenter must never restore a transient story fade.</summary>
-        public float Alpha => alpha;
-        public float ViewAlpha => Mathf.Max(alpha, cutAlpha);
+        /// <summary>Independent fades can overlap on resume. Only their owners may clear them.</summary>
+        public float Alpha => Mathf.Max(opacity[(int)Layer.Scene], Mathf.Max(opacity[(int)Layer.Recenter], opacity[(int)Layer.Quality]));
+        public float ViewAlpha => Mathf.Max(Alpha, opacity[(int)Layer.Cut]);
 
         private void Awake()
         {
@@ -49,37 +49,30 @@ namespace MyVrGame.Core.Flow
             SetAlpha(startOpaque ? 1f : 0f);
         }
 
-        /// <summary>Fade to <paramref name="target"/> opacity (0..1); yield it from a coroutine.</summary>
-        public IEnumerator FadeTo(float target)
-        {
-            return FadeTo(target, Mathf.Clamp01(target) > alpha ? fadeOutSeconds : fadeInSeconds);
-        }
-
         /// <summary>
         /// Fade to <paramref name="target"/> over <paramref name="seconds"/> (chapter changes use 0.5 s, 07-comfort.md);
         /// a value ≤ 0 falls back to the configured in-chapter duration.
         /// </summary>
-        public IEnumerator FadeTo(float target, float seconds, bool cut = false)
+        public IEnumerator FadeTo(float target, float seconds = 0f, Layer layer = Layer.Scene)
         {
             target = Mathf.Clamp01(target);
-            float start = cut ? cutAlpha : alpha;
+            float start = opacity[(int)layer];
             float duration = seconds > 0f ? seconds : (target > start ? fadeOutSeconds : fadeInSeconds);
             float t = 0f;
             while (t < duration)
             {
                 // Unscaled time: fades must also work while the game is paused (timeScale 0).
                 t += FadeStep(Time.unscaledDeltaTime);
-                SetAlpha(Mathf.Lerp(start, target, duration > 0f ? t / duration : 1f), cut);
+                SetAlpha(Mathf.Lerp(start, target, duration > 0f ? t / duration : 1f), layer);
                 yield return null;
             }
-            SetAlpha(target, cut);
+            SetAlpha(target, layer);
         }
 
         /// <summary>Set the opacity at once (no animation).</summary>
-        public void SetAlpha(float value, bool cut = false)
+        public void SetAlpha(float value, Layer layer = Layer.Scene)
         {
-            if (cut) cutAlpha = Mathf.Clamp01(value);
-            else alpha = Mathf.Clamp01(value);
+            opacity[(int)layer] = Mathf.Clamp01(value);
             if (meshRenderer == null)
             {
                 return;

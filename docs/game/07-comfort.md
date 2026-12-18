@@ -30,15 +30,15 @@ Foundation feel check and playtests; they only get stricter without a decision r
 | Max boat speed (terminal, hardest paddling) | 2.5 | m/s | starting point; recreational canoe/kayak cruise ~1–2 m/s (kit `boat-physics` reference, inference); reached by drag tuning, enforced by a soft limiter only as a safety net |
 | Cruise speed (steady normal paddling) | 1.2–1.8 | m/s | concept feel target |
 | Max forward acceleration | 1.5 | m/s² | starting point: one strong stroke adds ≤ 0.7 m/s over ≥ 0.5 s; self-driven |
-| Max yaw rate (boat) | 30 | °/s | starting point; self-driven turning (pivot turns 20–30 °/s are normal) |
+| Max yaw rate (boat) | 30 | °/s | When a player pivots at speed, increase hull yaw damping over the last 15% of the range. Preserve full response up to 25.5 °/s. |
 | Current speed | ≤ 0.8 | m/s | starting point; slower than cruise so the player can always paddle out |
 | Yaw rate caused by current alone | ≤ 10 | °/s | starting point; passive rotation is the most likely trigger of discomfort |
 | Current gradient across the flow | ≤ 0.15 | (m/s)/m | ≈ 0.45 m/s over the 3 m boat ≈ ≤ 9 °/s yaw; test: boat held across a current edge, yaw ≤ 10 °/s |
 | Current edge ramp (0 → full speed) | ≥ 5 | m | no speed step on entry |
 | Current path curvature radius | ≥ 15 | m | |
 | Collision deceleration (boat vs rock / wall at max speed) | ≤ 3 | m/s² | starting point; hull and walls have soft contact (bumper collider + damping), no instant stop |
-| Camera pitch / roll from the boat | 0 (setting: 0 % / 25 %) | ° share | horizon locked by default; "subtle" passes 25 % of the boat's pitch/roll, never > 2° |
-| Camera heave from the boat | 0 (setting: ≤ 0.03) | m | same setting as above |
+| Camera pitch / roll from the boat | 0 (setting: 0 % / 12.5 %) | ° share | horizon locked by default; "subtle" passes 12.5 % of the boat's pitch/roll, never > 1° |
+| Camera heave from the boat | 0 (setting: ≤ 0.015) | m | "subtle" passes half the heave up to this limit |
 | Snap turn / smooth turn | not offered in v1 | — | the boat turns by paddling; recenter covers body rotation in the chair |
 | Walk speed on foot (stick, full) | 1.4 | m/s | user 2026-12-12; on foot only, never on the water (`02-gameplay.md` 4b) |
 | Walk speed quantized | stopped / walking only | — | 2026-12-12 comfort pass: the stick's travel does not scale speed (Meta: quantized velocity); start > 0.35, stop < 0.2 stick length |
@@ -53,7 +53,7 @@ Foundation feel check and playtests; they only get stricter without a decision r
 | Fade duration (out / in), in-chapter | 0.2 / 0.2 | s | kit default |
 | Fade duration (out / in), chapter change | 0.5 / 0.5 | s | time-of-day change happens while black |
 | Fade duration (out / in), quality tier switch | 0.2 / 0.2 | s | tier change (render scale, shadows, water variant) never pops in view (`09-performance.md`) |
-| Vignette start (when enabled) | yaw > 20 °/s or speed > 2.0 m/s | °/s, m/s | setting Off / Low / High, default **Off** (decision log); pivots trigger it by design for players who enable it; eye-locked mesh ring, not post (0.2 ms in `09-performance.md`) |
+| Vignette start (when enabled) | yaw > 20 °/s or speed > 2.0 m/s | °/s, m/s | The stronger of the two signals drives the eye-locked ring up to full strength at 30 °/s or 2.5 m/s. A full change takes at least 0.2 s in and 0.4 s out. Pause clears the ring. Head movements never drive it. |
 | Oar grip: tracked wrist separation diagnostic | 30 | mm | `OarTuning.ghostSeparation`; one articulated hand grips each held oar. A 25 cm tapered sleeve fades towards the elbow. Releasing restores the free tracked hand. The grip pose is visual only; inputs, pins, and camera are unchanged. Headset comfort pending. |
 | Hand visual held back by a surface: ghost hand shown when the tracked palm is further from the visual than | 30 | mm | user 2026-12-12, same limit as the oars; `HandVisualClamp.ghostSeparation`; the ghost fades in over the next 30 mm to opacity 0.35 (`M_GhostHand`, `MyVrGame/GhostHand`); visual only — no force, the rig and the tracked pose are never moved; numbers in `02-gameplay.md` tuning "Hand visual" |
 | Paddle grip: release when separation > | 300 | mm | starting point; prevents the paddle yanking the hand |
@@ -73,7 +73,7 @@ the same offset. Boundary: stationary; the paddle sweep needs ~1.2 m clear to th
 | Setting | Options | Default |
 |---|---|---|
 | Boat motion in view | None / Subtle | None |
-| Vignette | Off / Low / High | Off |
+| Boat vignette | Off / Low / High | Off |
 | Walking vignette | Off / Low / High | Low |
 | Paddling | Physical (two hands) / Assisted (trigger = stroke, one arm) | Physical — Assisted is a Should item (concept) |
 | Handedness | auto (from the first grip) | auto |

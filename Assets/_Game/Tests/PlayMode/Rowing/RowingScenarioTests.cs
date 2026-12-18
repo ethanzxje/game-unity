@@ -1,5 +1,7 @@
 using System.Text;
 using MyVrGame.Boat;
+using MyVrGame.Controls;
+using MyVrGame.Core.Settings;
 using MyVrGame.Water;
 using NUnit.Framework;
 using UnityEngine;
@@ -72,6 +74,116 @@ namespace MyVrGame.Rowing.Tests
             Assert.IsTrue(pass, log.ToString());
         }
 
+        [TestCase(0f, 2.5f)]
+        [TestCase(180f, 1.5f)]
+        [TestCase(180f, 2.5f)]
+        [TestCase(-35f, 2.5f)]
+        [TestCase(-135f, 2.5f)]
+        [TestCase(90f, .8f)]
+        [TestCase(-90f, .8f)]
+        [TestCase(90f, 2.5f)]
+        [TestCase(-90f, 2.5f)]
+        [TestCase(35f, 2.5f)]
+        [TestCase(135f, 2.5f)]
+        [TestCase(90f, 1.5f, 2f)]
+        [TestCase(-90f, 1.5f, 2f)]
+        public void ThinMeshWall_HullStopsAndCanBackAway(float degrees, float speed, float glide = 0f)
+        {
+            var rig = MakeRig();
+            RowingScenarios.Settle(rig);
+            var body = rig.Boat.Body;
+            var normal = Quaternion.Euler(0f, degrees, 0f) * Vector3.forward;
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            SceneManager.MoveGameObjectToScene(wall, scene);
+            Object.DestroyImmediate(wall.GetComponent<BoxCollider>());
+            wall.AddComponent<MeshCollider>().sharedMesh = wall.GetComponent<MeshFilter>().sharedMesh;
+            wall.transform.SetPositionAndRotation(body.position + normal * 4.1f, Quaternion.LookRotation(normal));
+            wall.transform.localScale = new Vector3(40f, 4f, .02f);
+            Physics.SyncTransforms();
+            void Launch(Vector3 velocity)
+            {
+                body.linearVelocity = rig.Left.Body.linearVelocity = rig.Right.Body.linearVelocity = velocity;
+            }
+            Vector3 start = body.position;
+            Launch(normal * speed + Vector3.forward * glide);
+            float nearest = float.MaxValue;
+            for (int i = 0; i < 72 * 7; i++)
+            {
+                rig.Step(RowingScenarios.Dt);
+                nearest = Mathf.Min(nearest, Vector3.Dot(wall.transform.position - body.position, normal));
+            }
+            Debug.Log($"WALL angle={degrees} speed={speed} glide={glide} forward={body.position.z-start.z:F3} nearest={nearest:F3} decel={rig.MaxDeceleration:F3} yaw={rig.MaxAbsYawRate:F2}");
+            Assert.Greater(nearest, degrees == 0f ? 1.79f : degrees == 180f ? 1.54f : .64f);
+            Assert.LessOrEqual(rig.MaxDeceleration, 3f);
+            if (glide > 0f)
+            {
+                Assert.Greater(body.position.z - start.z, 4f, "a glancing hit should slide along the wall");
+                Assert.Less(Mathf.Abs(Vector3.Dot(body.linearVelocity, normal)), .15f);
+            }
+            else Assert.Less(rig.Boat.Speed, .15f);
+            Assert.LessOrEqual(rig.MaxAbsYawRate, RowingScenarios.MaxYawRate);
+            Launch(-normal * .5f);
+            rig.Run(1f, RowingScenarios.Dt);
+            Assert.Greater(Vector3.Dot(wall.transform.position - body.position, normal), nearest + .2f);
+        }
+
+        [Test]
+        public void MovingObstacle_ApproachingAtSailSpeed_BrakesBeforeContact()
+        {
+            var rig = MakeRig();
+            RowingScenarios.Settle(rig);
+            var body = rig.Boat.Body;
+            var obstacle = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            SceneManager.MoveGameObjectToScene(obstacle, scene);
+            obstacle.transform.position = body.position + Vector3.forward * 4.1f;
+            obstacle.transform.localScale = new Vector3(4f, 2f, .1f);
+            var other = obstacle.AddComponent<Rigidbody>();
+            other.isKinematic = true;
+            Physics.SyncTransforms();
+            body.linearVelocity = rig.Left.Body.linearVelocity = rig.Right.Body.linearVelocity = Vector3.forward * 2.5f;
+            float nearest = float.MaxValue;
+            for (int i = 0; i < 72 * 4; i++)
+            {
+                other.MovePosition(other.position - Vector3.forward * (.18f * RowingScenarios.Dt));
+                rig.Step(RowingScenarios.Dt);
+                nearest = Mathf.Min(nearest, other.position.z - body.position.z);
+            }
+            Debug.Log($"MOVING nearest={nearest:F3} decel={rig.MaxDeceleration:F3} yaw={rig.MaxAbsYawRate:F2}");
+            Assert.Greater(nearest, 1.84f);
+            Assert.LessOrEqual(rig.MaxDeceleration, 3f);
+            Assert.LessOrEqual(rig.MaxAbsYawRate, RowingScenarios.MaxYawRate);
+        }
+
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void PierCorner_CanReverseOutWithoutSpinning(float side)
+        {
+            var rig = MakeRig();
+            RowingScenarios.Settle(rig);
+            var body = rig.Boat.Body;
+            var start = body.position;
+            foreach (Vector3 axis in new[] { Vector3.right * side, Vector3.forward })
+            {
+                var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                SceneManager.MoveGameObjectToScene(wall, scene);
+                wall.transform.SetPositionAndRotation(start + axis * (axis.x != 0f ? 4.3f : 3.9f), Quaternion.LookRotation(axis));
+                wall.transform.localScale = new Vector3(12f, 2f, .02f);
+            }
+            Physics.SyncTransforms();
+            Vector3 diagonal = (Vector3.right * side + Vector3.forward).normalized;
+            body.linearVelocity = rig.Left.Body.linearVelocity = rig.Right.Body.linearVelocity = diagonal * 2.5f;
+            rig.Run(5f, RowingScenarios.Dt);
+            Vector3 stopped = body.position - start;
+            Debug.Log($"CORNER delta={stopped:F3} decel={rig.MaxDeceleration:F3} yaw={rig.MaxAbsYawRate:F2}");
+            Assert.Less(stopped.z, 2.13f);
+            Assert.Less(stopped.x * side, 2.1f);
+            Assert.LessOrEqual(rig.MaxDeceleration, 3f);
+            Assert.LessOrEqual(rig.MaxAbsYawRate, RowingScenarios.MaxYawRate);
+            body.linearVelocity = rig.Left.Body.linearVelocity = rig.Right.Body.linearVelocity = -diagonal * .5f;
+            rig.Run(1f, RowingScenarios.Dt);
+            Assert.Less(Vector3.Dot(body.position - start - stopped, diagonal), -.25f);
+        }
+
         [Test]
         public void Rest_DraftInBand_NoDriftNoSpin()
         {
@@ -84,6 +196,52 @@ namespace MyVrGame.Rowing.Tests
         {
             var log = new StringBuilder();
             Report(log, RowingScenarios.OneStroke(MakeRig(), log));
+        }
+
+        // Fixed hand travel, independent of boat speed. Include fast, deep catches from rest.
+        [TestCase(RowingStyle.Realistic, .40f, 25, 1f, .20f, 1.10f)]
+        [TestCase(RowingStyle.Easy, .40f, 25, 1f, .20f, 1.60f)]
+        [TestCase(RowingStyle.Realistic, .55f, 50, .45f, .25f, 1.20f)]
+        [TestCase(RowingStyle.Easy, .55f, 50, .45f, .25f, 1.60f)]
+        [TestCase(RowingStyle.Realistic, .40f, 60, .30f, .20f, .60f)]
+        [TestCase(RowingStyle.Easy, .40f, 60, .30f, .20f, .60f)]
+        [TestCase(RowingStyle.Easy, .62f, 55, .70f, .20f, 2.00f)]
+        public void MatchedStrokes_CruiseWithinComfortLimits(RowingStyle style, float travel, int rpm,
+            float driveSeconds, float depth, float minimumCruise)
+        {
+            const float dt = RowingScenarios.Dt;
+            var rig = MakeRig();
+            RowingScenarios.Settle(rig);
+            rig.Oars.Style = style;
+            var boat = rig.Boat.Body;
+            var left = rig.Oars.Geometry(Hand.Left);
+            var right = rig.Oars.Geometry(Hand.Right);
+            float up = OarMath.LiftForTipClearance(right, right.Pin.y, .15f);
+            float down = OarMath.LiftForBladeDepth(right, right.Pin.y, depth);
+            int cycle = Mathf.RoundToInt(60f / rpm / dt);
+            int push = Mathf.RoundToInt(driveSeconds / dt);
+            float sumAtEight = 0f;
+            for (int step = 0; step <= 18 * cycle; step++)
+            {
+                int i = step % cycle;
+                float t = i <= push ? (float)i / push : (float)(cycle - i) / (cycle - push);
+                float z = travel * Mathf.SmoothStep(-.5f, .5f, t);
+                float lift = Mathf.SmoothStep(up, down, Mathf.Min(i, push - i) / (.15f * push));
+                float angle = Mathf.Asin(z / (right.Inboard * Mathf.Cos(lift)));
+                if (step == 0) rig.Oars.SnapOars(angle, lift, angle, lift);
+                rig.Oars.DriveHands(boat.position + boat.rotation * OarMath.HandlePoint(left, angle, lift),
+                    boat.position + boat.rotation * OarMath.HandlePoint(right, angle, lift));
+                rig.Step(dt);
+                if (step == 8 * cycle) sumAtEight = rig.SumForwardSpeed;
+            }
+            float cruise = (rig.SumForwardSpeed - sumAtEight) / (10 * cycle);
+            Assert.GreaterOrEqual(cruise, minimumCruise);
+            Assert.LessOrEqual(rig.MaxSpeed, RowingScenarios.MaxSpeed);
+            Assert.LessOrEqual(rig.MaxAcceleration, RowingScenarios.MaxAcceleration);
+            Assert.LessOrEqual(rig.MaxDeceleration, 3f);
+            Assert.LessOrEqual(rig.MaxAbsYawRate, RowingScenarios.MaxYawRate);
+            Assert.LessOrEqual(rig.MaxAbsRoll, RowingScenarios.MaxRoll);
+            Assert.Zero(rig.Boat.LimitClampCount);
         }
 
         [Test]

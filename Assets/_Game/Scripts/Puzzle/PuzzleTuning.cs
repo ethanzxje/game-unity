@@ -18,8 +18,9 @@ namespace MyVrGame.Puzzle
         /// 5 = 2026-12-12: 15 cm capture, any facing, 30 cm preview.
         /// 6 = 2026-12-12: the modeler's lamp room v4: three nested lens pieces L/M/S, each fits only its own slot at the
         /// hole centre (outside in); the hole starts at a random yaw (<see cref="lensHoleRandom"/>).
+        /// 7: real drawer travel and contact distance on the long striker.
         /// </summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         [SerializeField, HideInInspector] private int version;
 
@@ -37,7 +38,7 @@ namespace MyVrGame.Puzzle
         [Tooltip("Lens piece preview: within this distance of its own slot the ghost piece shows there and the hand ticks, m")] public float ringPreviewRadius = 0.30f;
         [Tooltip("Lens piece slide into its slot after release, s")] public float ringSlideSeconds = 0.3f;
         [Tooltip("Lens direction threshold, degrees")] public float lensAngleTolerance = 10f;
-        [Tooltip("Match spark duration before it dies, s")] public float sparkSeconds = 1f;
+        [Tooltip("Match flame duration before it dies, s")] public float sparkSeconds = 1f;
         [Tooltip("Strikes before the father mentions the sun")] public int strikesBeforeSunLine = 2;
         [Tooltip("Object out of reach returns to its place after, s")] public float returnToPlaceSeconds = 3f;
 
@@ -56,9 +57,9 @@ namespace MyVrGame.Puzzle
         [Tooltip("Step 7 played; cut plan: off = the lamp faces the sea by itself")] public bool lensTurnRequired = true;
 
         [Header("Open questions (recommended values)")]
-        [Tooltip("Matchbox tray travel, m")] public float trayTravel = 0.06f;
+        [Tooltip("Matchbox tray travel, m")] public float trayTravel = 0.04f;
         [Tooltip("Tray counts as fully open at this fraction of its travel")] public float trayOpenFraction = 0.95f;
-        [Tooltip("Match head within this distance of the striker, m")] public float strikeDistance = 0.02f;
+        [Tooltip("Match head within this distance of the striker, m")] public float strikeDistance = 0.012f;
         [Tooltip("Match head speed along the striker for a strike, m/s")] public float strikeSpeed = 0.3f;
         [Tooltip("Out of reach: farther than this from the player's head (standing, walking), m")] public float reachRadius = 1.2f;
         [Tooltip("An object counts as 'in view' within this angle of the gaze, degrees")] public float viewAngle = 25f;

@@ -103,6 +103,27 @@ namespace MyVrGame.Art.Tests
             Assert.IsNotEmpty(new List<Renderer>(Visible(root)), $"{path} has no visible renderer");
         }
 
+        [TestCase(Quest3ArtBuilder.WoodHousePrefab)]
+        [TestCase(Quest3ArtBuilder.ShipPrefab)]
+        [TestCase(Quest3ArtBuilder.MatchboxPrefab)]
+        [TestCase(RowboatVisual)]
+        [TestCase(Quest3ArtBuilder.RowBoatEdit1Prefab)]
+        [TestCase(Quest3ArtBuilder.OilLanternPrefab)]
+        [TestCase(Quest3ArtBuilder.Rock1Prefab)]
+        public void MovingParts_OneLodOwnerPerRenderer(string path)
+        {
+            var owners = new Dictionary<Renderer, LODGroup>();
+            foreach (var group in Open(path).GetComponentsInChildren<LODGroup>(true))
+            foreach (var lod in group.GetLODs())
+            foreach (var renderer in lod.renderers)
+            {
+                if (owners.TryGetValue(renderer, out var owner))
+                    Assert.AreSame(owner, group, renderer.name);
+                owners[renderer] = group;
+            }
+            Assert.IsNotEmpty(owners);
+        }
+
         [Test]
         public void RowboatVisual_ShowsBothOars_UnscaledInTheOarFrame()
         {
@@ -868,6 +889,7 @@ namespace MyVrGame.Art.Tests
             {
                 if (!node.name.StartsWith("WristOnly_",System.StringComparison.Ordinal)) continue;
                 replacements++;
+                Assert.IsNotNull(node.GetComponent<Animator>(), "Player pose sampling requires a root Animator");
                 var skin = node.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 Assert.IsNotNull(skin);
                 Assert.That(skin.bones.Length,Is.GreaterThanOrEqualTo(17),"complete articulated fingers");

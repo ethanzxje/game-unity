@@ -13,14 +13,11 @@ MonoBehaviour:
   m_Name: G08
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G08
-  chip: 'GRIP
-
-    TRIG'
-  buttonLabel: "GRIP + TRIGGER \xB7 BOTH CONTROLLERS"
-  title: READ THE LOGBOOK
-  mainLine: Hold it with Grip, flip pages with Trigger.
-  subLine: 
-  controllerArt: {fileID: 0}
+  chip: TRIGGER
+  hand: FREE HAND
+  title: READ LOGBOOK
+  mainLine: Tap the left or right page.
+  controllerArt: {fileID: 21300000, guid: 9633e89b257f8489094b565bd89aec0e, type: 3}
   doneRule: 0
   timeoutSeconds: 0
   yawOffsetDegrees: -18

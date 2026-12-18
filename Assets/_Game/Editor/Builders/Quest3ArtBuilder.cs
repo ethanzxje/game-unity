@@ -763,6 +763,7 @@ namespace MyVrGame.EditorTools.Builders
             GameObject model = Model(RowBoatEdit1);
             float lift = BoatBuilder.ModelLift(model);
             GameObject inst = Place(model, root.transform, "RowBoatEdit1_Quest3");
+            RemoveCombinedLod(inst);
             inst.transform.localPosition = new Vector3(0f, lift, 0f);
             Transform hull = Find(inst, "RB2_Boat");
             AddLods(hull.gameObject, hull, BoatLods);
@@ -933,8 +934,9 @@ namespace MyVrGame.EditorTools.Builders
                     }
                 }
                 BoxCollider deck = root.AddComponent<BoxCollider>();
-                deck.center = new Vector3(0f, 0.5f, length * 0.5f);
-                deck.size = new Vector3(2f, 0.12f, length);
+                // Close the spaces between piles down to -0.24 m, retaining the walkable top at 0.56 m.
+                deck.center = new Vector3(0f, 0.16f, length * 0.5f);
+                deck.size = new Vector3(2f, 0.80f, length);
                 foreach (float z in pileRows)
                 {
                     foreach (float x in new[] { -1.06f, 1.06f })
@@ -1623,12 +1625,19 @@ namespace MyVrGame.EditorTools.Builders
         /// <summary>Which face of the curtain sheet a normal belongs to (prefab-space z sign).</summary>
         public static bool CurtainFront(Transform node, Vector3 localNormal) => node.TransformDirection(localNormal).z >= 0f;
 
+        // The importer combines all parts. Each renderer must belong only to its moving part's LODGroup.
+        private static void RemoveCombinedLod(GameObject instance)
+        {
+            if (instance.TryGetComponent(out LODGroup combined)) UnityEngine.Object.DestroyImmediate(combined);
+        }
+
         private static void BuildWoodHouse(StringBuilder log)
         {
             var root = new GameObject("WoodHouse");
             try
             {
                 GameObject inst = Place(Model(WoodHouse), root.transform, "WoodHouse_Quest3");
+                RemoveCombinedLod(inst);
                 AddMeshCollider(inst, "WH_House_LOD0", "WH_House_LOD2");
                 AddMeshCollider(inst, "WH_Dock_LOD0", "WH_Dock_LOD2");
                 AddBox(Find(inst, "WH_Door_Mesh"));
@@ -1786,10 +1795,11 @@ namespace MyVrGame.EditorTools.Builders
             try
             {
                 GameObject inst = Place(Model(Ship1), root.transform, "Ship1_Quest3");
+                RemoveCombinedLod(inst);
                 AddMeshCollider(inst, "SH_Ship_LOD0", "SH_Ship_LOD2");
                 foreach (string part in new[] { "SH_Ship", "SH_Boom", "SH_Jib" })
                 {
-                    Transform t = Find(inst, part); // the importer's LODGroup sits on each part node
+                    Transform t = Find(inst, part);
                     AddLods(t.gameObject, t, ShipLods);
                 }
             }
@@ -1884,6 +1894,7 @@ namespace MyVrGame.EditorTools.Builders
         private static void BuildOilLantern(StringBuilder log) => SaveOrDiscard(new GameObject("OilLantern"), OilLanternPrefab, log, root =>
         {
             GameObject inst = Place(Model(OilLantern), root.transform, "OilLantern_Quest3");
+            RemoveCombinedLod(inst);
             MeshCollider mc = Find(inst, "LN_Lantern_LOD0").gameObject.AddComponent<MeshCollider>();
             mc.sharedMesh = Find(inst, "LN_Lantern_LOD2").GetComponent<MeshFilter>().sharedMesh;
             mc.convex = true;
@@ -1905,6 +1916,7 @@ namespace MyVrGame.EditorTools.Builders
         private static void BuildMatchbox(StringBuilder log) => SaveOrDiscard(new GameObject("Matchbox"), MatchboxPrefab, log, root =>
         {
             GameObject inst = Place(Model(Matchbox), root.transform, "Matchbox_Quest3");
+            RemoveCombinedLod(inst);
             foreach (string part in new[] { "Sleeve", "Drawer" })
             {
                 AddBox(Find(inst, part + "_LOD0"));
@@ -1940,6 +1952,7 @@ namespace MyVrGame.EditorTools.Builders
         private static void BuildRock1(StringBuilder log) => SaveOrDiscard(new GameObject("Rock1"), Rock1Prefab, log, root =>
         {
             GameObject inst = Place(Model(Rock1), root.transform, "Rock1_Quest3");
+            RemoveCombinedLod(inst);
             AddMeshCollider(inst, "RK1_Rock_LOD0", "RK1_Rock_LOD2");
             Transform rock = Find(inst, "RK1_Rock");
             AddLods(rock.gameObject, rock, RockLods);
@@ -1965,6 +1978,7 @@ namespace MyVrGame.EditorTools.Builders
         private static void BuildRowBoatEdit1(StringBuilder log) => SaveOrDiscard(new GameObject("RowBoatEdit1"), RowBoatEdit1Prefab, log, root =>
         {
             GameObject inst = Place(Model(RowBoatEdit1), root.transform, "RowBoatEdit1_Quest3");
+            RemoveCombinedLod(inst);
             Transform boat = Find(inst, "RB2_Boat");
             AddLods(boat.gameObject, boat, BoatLods);
         });

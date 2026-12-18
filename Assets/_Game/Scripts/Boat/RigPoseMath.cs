@@ -10,13 +10,13 @@ namespace MyVrGame.Boat
     public static class RigPoseMath
     {
         /// <summary>Share of the boat's pitch/roll passed to the view with "Subtle" (07-comfort.md).</summary>
-        public const float SubtleTiltShare = 0.25f;
+        public const float SubtleTiltShare = 0.125f;
 
         /// <summary>Max camera pitch/roll from the boat with "Subtle", degrees.</summary>
-        public const float SubtleTiltMaxDegrees = 2f;
+        public const float SubtleTiltMaxDegrees = 1f;
 
         /// <summary>Max camera heave from the boat with "Subtle", meters.</summary>
-        public const float SubtleHeaveMaxMeters = 0.03f;
+        public const float SubtleHeaveMaxMeters = 0.015f;
 
         /// <summary>On foot: largest vertical speed of the eye, m/s (07-comfort.md "Eye height on foot").</summary>
         public const float FootEyeMaxVerticalSpeed = 0.6f;
@@ -83,7 +83,7 @@ namespace MyVrGame.Boat
         }
 
         /// <summary>
-        /// Camera tilt passed from the boat for the "Boat motion" setting: none → 0; subtle → 25 % clamped to 2°.
+        /// Camera tilt passed from the boat for the "Boat motion" setting: none → 0; subtle → 12.5 % clamped to 1°.
         /// Angles in degrees, signed (-180..180].
         /// </summary>
         public static float PassedTilt(float boatTiltDegrees, bool subtle)
@@ -95,14 +95,22 @@ namespace MyVrGame.Boat
             return Mathf.Clamp(boatTiltDegrees * SubtleTiltShare, -SubtleTiltMaxDegrees, SubtleTiltMaxDegrees);
         }
 
-        /// <summary>Heave passed to the camera: none → 0; subtle → clamped to ±3 cm.</summary>
+        // Ignore wave drift and small steering corrections. Only the vignette eases, never the head pose.
+        public static float BoatVignetteShare(float previous, float speed, float yawRate, float dt)
+        {
+            float target = Mathf.Max(Mathf.InverseLerp(2f, 2.5f, speed), Mathf.InverseLerp(20f, 30f, Mathf.Abs(yawRate)));
+            float seconds = target > previous ? .2f : .4f;
+            return Mathf.MoveTowards(previous, target, Mathf.Clamp(dt, 0f, 1f / 30f) / seconds);
+        }
+
+        /// <summary>Heave passed to the camera: none → 0; subtle → clamped to ±1.5 cm.</summary>
         public static float PassedHeave(float boatHeaveMeters, bool subtle)
         {
             if (!subtle)
             {
                 return 0f;
             }
-            return Mathf.Clamp(boatHeaveMeters, -SubtleHeaveMaxMeters, SubtleHeaveMaxMeters);
+            return Mathf.Clamp(boatHeaveMeters * 0.5f, -SubtleHeaveMaxMeters, SubtleHeaveMaxMeters);
         }
     }
 }

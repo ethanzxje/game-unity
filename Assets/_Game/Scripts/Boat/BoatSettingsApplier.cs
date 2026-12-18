@@ -37,6 +37,7 @@ namespace MyVrGame.Boat
         {
             if (rigFollower != null)
             {
+                rigFollower.BoatVignette = s.vignette;
                 rigFollower.BoatMotion = s.boatMotion == BoatMotionLevel.Subtle ? BoatMotionInView.Subtle : BoatMotionInView.None;
             }
         }

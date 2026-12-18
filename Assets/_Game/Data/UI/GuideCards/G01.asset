@@ -14,11 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G01
   chip: A
-  buttonLabel: "A \xB7 RIGHT CONTROLLER"
+  hand: RIGHT HAND
   title: TALK TO FATHER
-  mainLine: Hold A to speak, release to send.
-  subLine: No need to hold the radio.
-  controllerArt: {fileID: 0}
+  mainLine: Hold to talk. Release to send.
+  controllerArt: {fileID: 21300000, guid: b010bf04a20134a9a842c37fda666623, type: 3}
   doneRule: 1
   timeoutSeconds: 10
   yawOffsetDegrees: -15

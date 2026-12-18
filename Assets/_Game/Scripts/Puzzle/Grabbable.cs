@@ -22,13 +22,15 @@ namespace MyVrGame.Puzzle
         [Tooltip("How near the palm must be to the rim, m.")]
         [SerializeField] private float rimReach = 0.08f;
         [Tooltip("Slide mode: travel along local +Z, m.")]
-        [SerializeField] private float slideTravel = 0.06f;
+        [SerializeField] private float slideTravel = 0.04f;
         [SerializeField] private bool canGrab = true;
         [Tooltip("Loose lamp-room props only. Query-only box in the prop's local frame.")]
         [SerializeField] private BoxCollider sweepBox;
+        [Tooltip("Extra pickup distance from the oriented surface of a loose prop, in metres.")]
+        [SerializeField] private float extraReach;
         [Tooltip("Clear the round socket while inserting or extracting a loose lens piece.")]
         [SerializeField] private Transform lensSlot;
-        [Tooltip("Moving home for a loose match, on top of the matchbox.")]
+        [Tooltip("Moving home for a loose match, inside the sliding tray.")]
         [SerializeField] private Transform homeAnchor;
 
         private Pose home;
@@ -62,6 +64,7 @@ namespace MyVrGame.Puzzle
 
         public GrabMode Mode => mode;
         public GrabButton Button => button;
+        public float ExtraReach => extraReach;
         public Vector3 GrabPoint => grabPoint != null ? grabPoint.position : transform.position;
         public bool IsHeld { get; private set; }
         public Hand Holder { get; private set; }
@@ -133,7 +136,7 @@ namespace MyVrGame.Puzzle
 
         /// <summary>
         /// Squared distance from <paramref name="point"/> to the object: to its grab point when one is set (handles), else
-        /// to the nearest point of its visible renderers' bounds (0 inside), so a palm touching any part of it is near.
+        /// to the oriented pickup box for table props, or the nearest visible bounds for other shapes.
         /// </summary>
         public float ReachDistanceSq(Vector3 point)
         {
@@ -142,6 +145,13 @@ namespace MyVrGame.Puzzle
                 // Rim-held (user 2026-12-12: "the mirror only by its edge"): out of reach unless near the frame.
                 float rim = GrabReach.RimDistance(transform.InverseTransformPoint(point), rimRadius);
                 return rim <= rimReach ? rim * rim : float.MaxValue;
+            }
+            if (sweepBox != null && lensSlot == null && grabPoint == null)
+            {
+                // Use the current transform even when the previous physics sync predates a hand movement.
+                var bounds = new Bounds(sweepBox.center, sweepBox.size);
+                Vector3 local = bounds.ClosestPoint(sweepBox.transform.InverseTransformPoint(point));
+                return (sweepBox.transform.TransformPoint(local) - point).sqrMagnitude;
             }
             if (grabPoint != null || renderers == null)
             {
@@ -263,10 +273,13 @@ namespace MyVrGame.Puzzle
         public void BeginGrab(Hand hand, Pose handPose)
         {
             Returning = false;
+            Transform pickup = anchored ? homeAnchor : transform;
             if (anchored)
             {
                 anchored = false;
                 sweepBox.enabled = true;
+                // Start the sweep at the tray lip so the solid sleeve pushes the match up, preserving the grab point.
+                transform.SetPositionAndRotation(homeAnchor.parent.TransformPoint(Vector3.up * 0.5f), homeAnchor.rotation);
             }
             if (body != null && !Seated)
             {
@@ -277,9 +290,13 @@ namespace MyVrGame.Puzzle
             handAtGrab = handPose;
             PullDelta = Vector3.zero;
             Quaternion inv = Quaternion.Inverse(handPose.rotation);
-            objectInHand = new Pose(inv * (transform.position - handPose.position), inv * transform.rotation);
+            objectInHand = new Pose(inv * (pickup.position - handPose.position), inv * pickup.rotation);
             objectAtGrab = transform.rotation;
-            offsetAtGrab = SlideOffset;
+            if (mode == GrabMode.Slide)
+            {
+                Vector3 axis = transform.parent != null ? transform.parent.forward : Vector3.forward;
+                offsetAtGrab = Vector3.Dot(transform.position - handPose.position, axis);
+            }
             twistAtLastFollow = 0f;
             Grabbed?.Invoke(hand, this);
         }
@@ -311,7 +328,8 @@ namespace MyVrGame.Puzzle
                     break;
                 case GrabMode.Slide:
                     Vector3 axis = transform.parent != null ? transform.parent.rotation * Vector3.forward : Vector3.forward;
-                    SetSlideOffset(GrabFollow.Slide(axis, handAtGrab.position, handPose.position, offsetAtGrab, slideTravel));
+                    Vector3 origin = transform.parent != null ? transform.parent.TransformPoint(slideZero) : slideZero;
+                    SetSlideOffset(GrabFollow.Slide(axis, origin, handPose.position, offsetAtGrab, slideTravel));
                     break;
                 case GrabMode.Twist:
                     float twist = GrabFollow.Twist(handAtGrab.rotation, handPose.rotation, transform.rotation * Vector3.forward);
@@ -350,7 +368,9 @@ namespace MyVrGame.Puzzle
         public void SetSlideOffset(float offset)
         {
             SlideOffset = Mathf.Clamp(offset, 0f, slideTravel);
-            transform.localPosition = slideZero + Vector3.forward * SlideOffset;
+            // SlideOffset is in metres. A matchbox is a scaled primitive, and the holding hand can move it.
+            Vector3 axis = transform.parent != null ? transform.parent.InverseTransformVector(transform.parent.forward) : Vector3.forward;
+            transform.localPosition = slideZero + axis * SlideOffset;
         }
 
         /// <summary>Twist mode: turn the object about its local +Z (also the test seam).</summary>

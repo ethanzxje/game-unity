@@ -14,11 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G05
   chip: GRIP
-  buttonLabel: "GRIP \xB7 EITHER CONTROLLER"
-  title: ANGLE THE MIRROR
-  mainLine: Hold Grip on the edge, then turn and tilt.
-  subLine: Let go to keep the angle.
-  controllerArt: {fileID: 0}
+  hand: EITHER HAND
+  title: TILT THE MIRROR
+  mainLine: Aim sunlight at the wick.
+  controllerArt: {fileID: 21300000, guid: c88311faf2b074364bcdbb4ec4dee6ec, type: 3}
   doneRule: 0
   timeoutSeconds: 0
   yawOffsetDegrees: -18

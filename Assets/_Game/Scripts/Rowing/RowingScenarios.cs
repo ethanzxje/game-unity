@@ -450,10 +450,11 @@ namespace MyVrGame.Rowing
         /// bow in <paramref name="driveTime"/> s and back in <paramref name="returnTime"/> s (smooth), the right hand
         /// travelling <paramref name="rightScale"/> of the left. Hands only move fore and aft, as a beginner pushes.
         /// </summary>
-        public static void EasyCycle(RowingScenarioRig rig, float travel, float driveTime, float returnTime, float leftScale = 1f, float rightScale = 1f)
+        public static void EasyCycle(RowingScenarioRig rig, float travel, float driveTime, float returnTime,
+            float leftScale = 1f, float rightScale = 1f, bool reverse = false)
         {
-            EasyHalf(rig, travel, driveTime, true, leftScale, rightScale);
-            EasyHalf(rig, travel, returnTime, false, leftScale, rightScale);
+            EasyHalf(rig, travel, driveTime, true, leftScale, rightScale, reverse);
+            EasyHalf(rig, travel, returnTime, false, leftScale, rightScale, reverse);
         }
 
         private static void EasyHalf(RowingScenarioRig rig, float travel, float seconds, bool push, float leftScale, float rightScale, bool hold = false)

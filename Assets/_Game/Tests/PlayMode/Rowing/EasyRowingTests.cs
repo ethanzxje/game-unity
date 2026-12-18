@@ -103,6 +103,30 @@ namespace MyVrGame.Rowing.Tests
             Assert.Greater(rig.Boat.ForwardSpeed, 0.6f * afterPush, "the boat glides through the recovery");
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void EasyCoast_AfterTenStrokes(bool release)
+        {
+            Sweep(0f, -HalfSweep, 0f, -HalfSweep, 0.5f);
+            rig.ResetStatistics();
+            float start = rig.Boat.Body.position.z;
+            Stroke();
+            float first = rig.Boat.Body.position.z - start;
+            for (int i = 1; i < 10; i++) Stroke();
+            float cruise = rig.Boat.ForwardSpeed;
+            float distance = rig.Boat.Body.position.z - start;
+            float acceleration = rig.MaxAcceleration;
+            if (release) rig.Oars.StopDriving();
+            rig.ResetStatistics();
+            rig.Run(4f, Dt);
+            float coast = rig.Boat.Body.position.z - start - distance;
+            Debug.Log($"EASY_COAST released={release} first={first:F3} total={distance:F3} cruise={cruise:F3} accel={acceleration:F3} coast={coast:F3} end={rig.Boat.ForwardSpeed:F3} decel={rig.MaxDeceleration:F3}");
+            Assert.Greater(first, 0.3f);
+            Assert.Greater(cruise, 1f);
+            Assert.LessOrEqual(acceleration, RowingScenarios.MaxAcceleration);
+            Assert.Greater(rig.Boat.ForwardSpeed, cruise * 0.48f);
+        }
+
         [Test]
         public void TenStrokes_ComfortLimitsHold_OarsStayInTheirOarlocks()
         {

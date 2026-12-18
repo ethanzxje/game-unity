@@ -6,7 +6,7 @@ namespace MyVrGame.Puzzle
     /// <summary>
     /// The keeper's logbook, a red herring (02-gameplay.md §5, team sheet O13 part C): Grip holds it (its own
     /// <see cref="Grabbable"/>, driven by <see cref="HandGrabber"/>); while it is held, a Trigger press of the OTHER hand
-    /// turns one page (<see cref="PageTurner"/>: cover → pages, the last page stays, 0.3 s between turns). A turn plays
+    /// turns one page (left goes back, right goes forward, 0.3 s between turns). A turn plays
     /// the paper sound and a light haptic on the turning hand (0.1 / 15 ms). The pages are art (materials); this class
     /// never touches the lamp puzzle and nothing in the puzzle waits for it. Reads the hand only through
     /// <see cref="InputGateway"/>. 0 allocations per frame.
@@ -47,7 +47,7 @@ namespace MyVrGame.Puzzle
 
         private void Update()
         {
-            if (logbook == null || !logbook.IsHeld)
+            if (Time.timeScale == 0f || logbook == null || !logbook.IsHeld)
             {
                 armed = false;
                 return;
@@ -59,11 +59,16 @@ namespace MyVrGame.Puzzle
             }
             Hand other = logbook.Holder == Hand.Left ? Hand.Right : Hand.Left;
             HandState state = gateway.GetHand(other);
+            if (!state.Tracked)
+            {
+                armed = false;
+                return;
+            }
             bool was = triggerDown;
-            triggerDown = state.Tracked && (was ? state.Trigger > releaseThreshold : state.Trigger >= pressThreshold);
+            triggerDown = was ? state.Trigger > releaseThreshold : state.Trigger >= pressThreshold;
             if (!armed)
             {
-                // Just gripped: a Trigger already held counts only after it is released and pressed again.
+                // Gripping the book or regaining tracking while holding Trigger cannot turn a page.
                 armed = true;
                 return;
             }
@@ -74,14 +79,17 @@ namespace MyVrGame.Puzzle
                 {
                     return;
                 }
-                TryTurnPage(other);
+                // A press at the spine still advances. Read left and right in the held spread's frame.
+                bool backward = turner.IsOpen && pageRenderer != null
+                    && pageRenderer.transform.InverseTransformPoint(state.Position).x < -0.05f;
+                TryTurnPage(other, backward);
             }
         }
 
         /// <summary>Turn one page as if <paramref name="turningHand"/> pressed Trigger (also the test seam).</summary>
-        public bool TryTurnPage(Hand turningHand)
+        public bool TryTurnPage(Hand turningHand, bool backward = false)
         {
-            if (turner == null || logbook == null || !turner.TryTurn(logbook.IsHeld, Time.time))
+            if (turner == null || logbook == null || !turner.TryTurn(logbook.IsHeld, Time.time, backward))
             {
                 return false;
             }

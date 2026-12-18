@@ -4,12 +4,13 @@ namespace MyVrGame.Boat
 {
     /// <summary>
     /// Soft contact of the hull against rocks, walls and props (07-comfort.md: collision deceleration ≤ 3 m/s²,
-    /// "bumper collider + damping, no instant stop"): probe points on the hull look for the closest obstacle surface;
+    /// "bumper collider + damping, no instant stop"): sweep the convex hull along its path, and probe for moving props;
     /// once stopping in the remaining gap needs the engage deceleration, the boat is braked with that constant
     /// deceleration (<see cref="BumperMath"/>) down to the touch speed the contact may take in one step, the obstacle
     /// gets the opposite force. Only ever opposes the closing
     /// speed; the force acts at the centre of mass so a bump does not spin the boat (yaw comfort).
     /// </summary>
+    [DefaultExecutionOrder(10)] // Include the current step's water resistance in the braking budget.
     [RequireComponent(typeof(Rigidbody))]
     public sealed class BoatBumper : MonoBehaviour
     {
@@ -26,7 +27,10 @@ namespace MyVrGame.Boat
 
         private readonly Collider[] buffer = new Collider[MaxColliders];
         private Rigidbody body;
+        private BoatBody hull;
+        private ConfigurableJoint[] oarlocks;
         private bool engaged;
+        private Vector3? velocityAfterBrake;
         [System.NonSerialized] private bool initialized;
 
         /// <summary>See <see cref="BoatBody.ManualStepping"/>.</summary>
@@ -45,6 +49,9 @@ namespace MyVrGame.Boat
                 return;
             }
             body = GetComponent<Rigidbody>();
+            hull = GetComponent<BoatBody>();
+            // OarRig installs the pins before this component wakes. Broadside, the blades hit first.
+            oarlocks = GetComponents<ConfigurableJoint>();
             initialized = true;
         }
 
@@ -65,6 +72,7 @@ namespace MyVrGame.Boat
                 // Moored boat (BoatBody.SetMoored): it cannot be braked and nobody is aboard to feel a bump; whatever
                 // drifts into it is stopped by the contact solver.
                 engaged = false;
+                velocityAfterBrake = null;
                 return;
             }
             Vector3 origin = body.position;
@@ -83,21 +91,62 @@ namespace MyVrGame.Boat
             // Under this closing speed the contact itself may finish the stop: one solver step of it stays inside the
             // comfort limit (slow approaches still touch).
             float touchSpeed = BumperMath.TouchSpeed(tuning.BumperTouchDeceleration, dt);
+            // A concave coast can surround open water. Its bounds give neither the gap nor the contact normal.
+            Vector3 travel = new Vector3(velocity.x, 0f, velocity.z);
+            float speed = travel.magnitude;
+            if (count > 0 && speed > touchSpeed)
+            {
+                Vector3 demand = Vector3.zero;
+                for (int i = -1; i < oarlocks.Length; i++)
+                {
+                    Rigidbody part = i < 0 ? body : oarlocks[i].connectedBody;
+                    if (part == null || !part.SweepTest(travel, out RaycastHit hit, searchRadius, QueryTriggerInteraction.Ignore) ||
+                        (obstacles.value & (1 << hit.collider.gameObject.layer)) == 0 ||
+                        (hit.rigidbody != null && !hit.rigidbody.isKinematic)) continue;
+                    Vector3 normal = hit.normal;
+                    normal.y = 0f;
+                    Vector3 direction = -normal.normalized;
+                    float intoSurface = Vector3.Dot(travel, direction);
+                    if (intoSurface <= 0f) continue;
+                    float closing = intoSurface;
+                    if (hit.rigidbody != null)
+                    {
+                        closing -= Vector3.Dot(hit.rigidbody.GetPointVelocity(hit.point), direction);
+                    }
+                    float gap = hit.distance * intoSurface / speed;
+                    float required = BumperMath.RequiredDeceleration(closing, gap, tuning.BumperSkin, touchSpeed);
+                    if (required <= 0f) continue;
+                    // A corner can catch the blade and bow at once. Count each normal only to the extent still unmet.
+                    float missing = Mathf.Min(required, tuning.BumperMaxDeceleration) - Vector3.Dot(demand, direction);
+                    if (missing <= 0f) continue;
+                    demand += direction * missing;
+                    if (required > worst)
+                    {
+                        worst = required;
+                        worstPoint = hit.point;
+                    }
+                }
+                worst = demand.magnitude;
+                if (worst > 0f)
+                {
+                    worstDirection = demand / worst;
+                    worstClosing = Vector3.Dot(travel, worstDirection);
+                }
+            }
+
             for (int c = 0; c < count; c++)
             {
                 Collider col = buffer[c];
                 Rigidbody other = col.attachedRigidbody;
-                if (other == body)
+                if (other == null || other == body || other.isKinematic)
                 {
                     continue;
                 }
-                MeshCollider mesh = col as MeshCollider;
-                bool canClosest = mesh == null || mesh.convex;
-                Vector3 otherVelocity = other != null && !other.isKinematic ? other.linearVelocity : Vector3.zero;
+                Vector3 otherVelocity = other.linearVelocity;
                 for (int i = 0; i < probes.Length; i++)
                 {
                     Vector3 probe = origin + rotation * probes[i];
-                    Vector3 closest = canClosest ? col.ClosestPoint(probe) : col.bounds.ClosestPoint(probe);
+                    Vector3 closest = col.ClosestPoint(probe);
                     Vector3 d = closest - probe;
                     d.y = 0f;
                     float distance = d.magnitude;
@@ -115,16 +164,32 @@ namespace MyVrGame.Boat
                         worstClosing = closing;
                         worstDirection = direction;
                         worstPoint = closest;
-                        worstOther = other != null && !other.isKinematic ? other : null;
-                        worstMass = worstOther != null ? worstOther.mass : 0f;
+                        worstOther = other;
+                        worstMass = other.mass;
                     }
                 }
             }
 
             float brake = BumperMath.BrakeDeceleration(worst, worstClosing, tuning.BumperEngageDeceleration,
                 tuning.BumperMaxDeceleration, engaged, dt, touchSpeed);
+            if (brake > 0f && hull != null && dt > 0f)
+            {
+                // The hull, water and both blades share a single stopping budget. The previous step includes
+                // joint thrust and blade impacts that the hull drag estimate alone cannot see.
+                Vector3 coast = velocityAfterBrake.HasValue ? (velocity - velocityAfterBrake.Value) / dt
+                    : hull.LastHull.Force / body.mass;
+                float extra = Vector3.Dot(coast, worstDirection);
+                brake = Mathf.Min(brake + Mathf.Min(extra, tuning.BumperMaxDeceleration), (worstClosing - touchSpeed) / dt);
+                // A grazing blade can also brake along the surface, beyond the normal component above.
+                if (speed > touchSpeed && worstOther == null)
+                {
+                    float remaining = tuning.BumperMaxDeceleration * speed + Vector3.Dot(coast, travel);
+                    brake = Mathf.Min(brake, remaining / worstClosing);
+                }
+            }
             if (brake <= 0f)
             {
+                velocityAfterBrake = count > 0 && speed > touchSpeed ? velocity : null;
                 engaged = false;
                 return;
             }
@@ -137,6 +202,7 @@ namespace MyVrGame.Boat
                 worstOther.AddForce(push);
             }
             LastDeceleration = reduced * brake / body.mass;
+            velocityAfterBrake = velocity - worstDirection * (LastDeceleration * dt);
             if (!engaged)
             {
                 engaged = true;

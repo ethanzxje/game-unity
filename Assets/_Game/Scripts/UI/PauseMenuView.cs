@@ -65,10 +65,12 @@ namespace MyVrGame.UI
         [SerializeField] private TMP_Text pageHeader;
         [SerializeField] private TMP_Text confirmText;
         [SerializeField] private TMP_Text vignetteValue;
+        [SerializeField] private TMP_Text boatVignetteValue;
         [SerializeField] private TMP_Text controlsEmpty;
         [Tooltip("One line about the settings file (could not be saved / was reset).")]
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private GameObject[] controlsRows = new GameObject[0];
+        [SerializeField] private UnityEngine.UI.Image[] controlsRowArt = new UnityEngine.UI.Image[0];
         [SerializeField] private TMP_Text[] controlsRowLabel = new TMP_Text[0];
         [SerializeField] private TMP_Text[] controlsRowTitle = new TMP_Text[0];
         [SerializeField] private TMP_Text[] controlsRowLine = new TMP_Text[0];
@@ -257,6 +259,11 @@ namespace MyVrGame.UI
             }
             chapterSeen = state != (int)ChapterState.None;
             bool start = (ChapterState)state == ChapterState.StartScreen;
+            // Starting through the event channel can bypass the menu button (e.g. after credits).
+            if (model.IsStartScreen && (ChapterState)state == ChapterState.Intro && guides != null)
+            {
+                guides.ResetRun();
+            }
             if (start && !model.IsStartScreen)
             {
                 if (pause != null)
@@ -645,6 +652,10 @@ namespace MyVrGame.UI
                         _ => text.ConfirmQuit,
                     };
                 }
+                if (boatVignetteValue != null)
+                {
+                    boatVignetteValue.text = text.VignetteName(settings.Current.vignette);
+                }
                 if (vignetteValue != null)
                 {
                     vignetteValue.text = text.VignetteName(settings.Current.onFootVignette);
@@ -704,6 +715,7 @@ namespace MyVrGame.UI
                     continue;
                 }
                 GuideCardDefinition card = guides.SeenCard(i);
+                controlsRowArt[i].sprite = card.ControllerArt;
                 controlsRowLabel[i].text = card.ButtonLabel;
                 controlsRowTitle[i].text = card.Title;
                 controlsRowLine[i].text = card.MainLine;

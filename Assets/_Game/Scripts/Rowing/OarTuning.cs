@@ -11,7 +11,7 @@ namespace MyVrGame.Rowing
     public sealed class OarTuning : ScriptableObject
     {
         /// <summary>Bump when a default changes so the builder refreshes the asset.</summary>
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
         [SerializeField] private int version = CurrentVersion;
 
@@ -44,6 +44,8 @@ namespace MyVrGame.Rowing
         [SerializeField] private float tangentCoefficient = 0.02f;
         [Tooltip("Blade force at which the blade ventilates, N (cap of the normal force, fully submerged).")]
         [SerializeField] private float bladeForceCap = 115f;
+        [Tooltip("Seconds for blade force to rise after each catch, in both rowing styles.")]
+        [SerializeField] private float assistEntryRamp = 0.1f;
         [Tooltip("Solve the blade force as implicit PhysX drives (stable for a light oar at 1/72 s) instead of explicit forces.")]
         [SerializeField] private bool implicitBladeDrive = true;
 
@@ -61,6 +63,10 @@ namespace MyVrGame.Rowing
         [Tooltip("Where an oar rests while its hand is not tracked (pause, controller off): sweep and lift, degrees.")]
         [SerializeField] private float restSweepDegrees = 0f;
         [SerializeField] private float restLiftDegrees = -8f;
+
+        [Header("Forward strokes")]
+        [Tooltip("Water grip for a two-oar forward stroke in Realistic, fading out by the top of the cruise band.")]
+        [SerializeField] private float realisticWaterGrip = 0.8f;
 
         [Header("Easy rowing (RowingStyle.Easy, OarAssist)")]
         [Tooltip("Handle speed toward the bow above which the blade drops in, m/s.")]
@@ -80,7 +86,7 @@ namespace MyVrGame.Rowing
         [Tooltip("Share of the course hold that stays on while both blades are out (gliding between pushes), 0..1.")]
         [SerializeField] private float straightAssistGlide = 0.5f;
         [Tooltip("Share of the boat's own speed the blades do not feel, 0..1: a relaxed push still bites at cruise speed (0 = real water).")]
-        [SerializeField] private float assistWaterGrip = 0.85f;
+        [SerializeField] private float assistWaterGrip = 0.98f;
         [Tooltip("Forward speed at which the water grip is gone (m/s) and the band under it over which it fades (m/s): full-length easy strokes stay under the 2.5 m/s comfort cap by the water alone (07-comfort.md).")]
         [SerializeField] private float assistTopSpeed = 2.4f;
         [SerializeField] private float assistTopSpeedFade = 0.5f;
@@ -88,8 +94,6 @@ namespace MyVrGame.Rowing
         [SerializeField] private float assistBladeScale = 0.72f;
         [Tooltip("Multiplier on the hull's forward water drag in easy rowing (1 = real hull): the boat glides further between pushes.")]
         [SerializeField] private float assistGlideDrag = 0.65f;
-        [Tooltip("Easy rowing: seconds over which the blade force rises after each entry (no jerk at the catch).")]
-        [SerializeField] private float assistEntryRamp = 0.1f;
         [Tooltip("Easy rowing, backing up (trigger held): water grip of the pull 0..1, and the speed astern (m/s) at which the pull stops adding speed.")]
         [SerializeField] private float assistReverseGrip = 0.85f;
         [SerializeField] private float assistReverseSpeed = 1.0f;
@@ -128,6 +132,7 @@ namespace MyVrGame.Rowing
         /// <summary>Length of handle left beyond the middle of the hand, m.</summary>
         public const float HandleEndBeyondGrip = 0.07f;
         public float StraightAssistDamping => straightAssistDamping;
+        public float RealisticWaterGrip => Mathf.Clamp01(realisticWaterGrip);
         public float AssistWaterGrip => Mathf.Clamp01(assistWaterGrip);
         public float AssistTopSpeed => Mathf.Max(0.1f, assistTopSpeed);
         public float AssistTopSpeedFade => Mathf.Max(1e-3f, assistTopSpeedFade);

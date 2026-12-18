@@ -10,7 +10,7 @@ namespace MyVrGame.Boat
     public sealed class BoatTuning : ScriptableObject
     {
         /// <summary>Bump when a default changes so the builder refreshes the asset.</summary>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 7;
 
         [SerializeField] private int version = CurrentVersion;
 
@@ -29,7 +29,7 @@ namespace MyVrGame.Boat
         [Tooltip("Quadratic drag per wetted area: x, y, z, N·s²/m⁴.")]
         [SerializeField] private Vector3 dragQuadratic = new Vector3(0f, 0f, 0.376f);
         [Tooltip("Extra angular damping about x pitch, y yaw, z roll, N·m·s/rad.")]
-        [SerializeField] private Vector3 angularLinear = new Vector3(300f, 320f, 300f);
+        [SerializeField] private Vector3 angularLinear = new Vector3(375f, 320f, 375f);
         [Tooltip("Extra quadratic angular damping about x, y, z, N·m·s²/rad².")]
         [SerializeField] private Vector3 angularQuadratic = new Vector3(0f, 0f, 0f);
         [Tooltip("Wetted area at rest, m² (angular damping scales with wetted / this).")]
@@ -41,9 +41,9 @@ namespace MyVrGame.Boat
 
         [Header("Soft contact (07-comfort.md: collision deceleration ≤ 3 m/s²)")]
         [Tooltip("The bumper starts braking when stopping before the obstacle needs this deceleration, m/s².")]
-        [SerializeField] private float bumperEngageDeceleration = 2.2f;
-        [Tooltip("Largest deceleration the bumper applies, m/s².")]
-        [SerializeField] private float bumperMaxDeceleration = 2.8f;
+        [SerializeField] private float bumperEngageDeceleration = 1.8f;
+        [Tooltip("Target ceiling for combined braking, water resistance and oar forces, m/s².")]
+        [SerializeField] private float bumperMaxDeceleration = 2.25f;
         [Tooltip("Gap left between hull and obstacle when the bumper has stopped the boat, m.")]
         [SerializeField] private float bumperSkin = 0.05f;
         [Tooltip("Deceleration the contact itself may cause when it finishes the stop in one physics step, m/s²: the bumper brakes down to this × fixed step (0.028 m/s at 72 Hz) and leaves the rest to the contact.")]

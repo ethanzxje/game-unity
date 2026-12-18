@@ -101,6 +101,18 @@ namespace MyVrGame.Tests.EditMode.Radio
             Assert.AreEqual(PushEdge.Press, gate.Read(true, false));
         }
 
+        [Test]
+        public void PushToTalk_PauseDuringQuestion_RequiresReleaseAndFreshPress()
+        {
+            var gate = new PushToTalkGate();
+            Assert.AreEqual(PushEdge.Press, gate.Read(true, false));
+            gate.Reset(waitForRelease: true);
+            Assert.AreEqual(PushEdge.None, gate.Read(true, false));
+            Assert.AreEqual(PushEdge.None, gate.Read(false, false));
+            Assert.AreEqual(PushEdge.Press, gate.Read(true, false));
+            Assert.AreEqual(PushEdge.Release, gate.Read(false, false));
+        }
+
         // ---- Microphone round trip with a fake IVoiceInput.
 
         [Test]

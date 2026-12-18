@@ -84,7 +84,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: Rock1_Quest3
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 4742473837712756890, guid: ebe497d72862a4b598048c1ced39ca49, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:

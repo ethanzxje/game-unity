@@ -6,7 +6,7 @@ namespace MyVrGame.Puzzle
     /// <summary>
     /// Lets both hands take the scene's <see cref="Grabbable"/>s: hold the object's button (Grip or Trigger, 02-gameplay.md
     /// controls table) near its grab point to take the nearest one, release to let go. Reach is measured from the palm
-    /// point (<see cref="GrabReach"/>, 15 cm); the object a free hand would take is highlighted, with a light tick when it
+    /// point (<see cref="GrabReach"/>, 15 cm by default, 18 cm for the book and box). The next object is highlighted with a light tick when it
     /// becomes that object (user 2026-12-12). Reads the hands only through
     /// <see cref="InputGateway"/> (via its anchor), so scripted tests drive it with <c>InputGateway.SimulateHand</c>.
     /// Grab haptic 0.2 / 20 ms (feedback matrix). 0 allocations per frame.
@@ -65,8 +65,11 @@ namespace MyVrGame.Puzzle
                 return;
             }
             lastGateway = gateway;
-            UpdateHand(Hand.Left, gateway.GetHand(Hand.Left));
-            UpdateHand(Hand.Right, gateway.GetHand(Hand.Right));
+            // Move the sleeve before the tray or match even when the right hand holds the box.
+            Hand first = held[1] != null && held[1].Button == GrabButton.Grip ? Hand.Right : Hand.Left;
+            Hand second = first == Hand.Left ? Hand.Right : Hand.Left;
+            UpdateHand(first, gateway.GetHand(first));
+            UpdateHand(second, gateway.GetHand(second));
         }
 
         private void UpdateHand(Hand hand, HandState state)
@@ -74,8 +77,16 @@ namespace MyVrGame.Puzzle
             int i = (int)hand;
             bool gripWas = gripDown[i];
             bool triggerWas = triggerDown[i];
-            gripDown[i] = state.Tracked && (gripWas ? state.Grip > releaseThreshold : state.Grip >= pressThreshold);
-            triggerDown[i] = state.Tracked && (triggerWas ? state.Trigger > releaseThreshold : state.Trigger >= pressThreshold);
+            // A lost pose releases the prop, but cannot turn a held button into a fresh press on recovery.
+            gripDown[i] = gripWas ? !state.Tracked || state.Grip > releaseThreshold : state.Grip >= pressThreshold;
+            triggerDown[i] = triggerWas ? !state.Tracked || state.Trigger > releaseThreshold : state.Trigger >= pressThreshold;
+            // Consume button edges used by the pause menu without moving props or taking new ones.
+            if (Time.timeScale == 0f)
+            {
+                SetHover(i, null);
+                Unpin(i);
+                return;
+            }
             var pose = new Pose(state.Position, state.Rotation);
             Vector3 palm = GrabReach.PalmPoint(pose, tuning != null ? tuning.palmOffset : Vector3.zero);
 
@@ -83,7 +94,7 @@ namespace MyVrGame.Puzzle
             if (current != null)
             {
                 bool stillDown = GrabReach.StillHeld(current.Button, gripDown[i], triggerDown[i]);
-                if (!stillDown || !current.CanGrab || !current.IsHeld)
+                if (!state.Tracked || !stillDown || !current.CanGrab || !current.IsHeld)
                 {
                     current.EndGrab();
                     held[i] = null;
@@ -97,9 +108,10 @@ namespace MyVrGame.Puzzle
                     Physics.SyncTransforms();
                 }
                 current.Follow(pose);
-                if (pinned[i])
+                if (current.HeldAtRim)
                 {
                     // Held by the rim: the drawn hand stays on the rim point it took (ghost hand past 30 mm).
+                    pinned[i] = true;
                     lastGateway.SetVisualAttach(hand, current.transform.TransformPoint(rimContact[i]));
                 }
                 SetHover(i, null);
@@ -116,6 +128,7 @@ namespace MyVrGame.Puzzle
             {
                 Unpin(i);
             }
+            if (candidate == null) return;
             if (gripDown[i] && !gripWas)
             {
                 TryGrab(hand, GrabButton.Grip, pose, palm);
@@ -137,7 +150,6 @@ namespace MyVrGame.Puzzle
         private Grabbable Nearest(Vector3 palm, GrabButton? button)
         {
             float radius = tuning != null ? tuning.grabRadius : 0.15f;
-            float radiusSq = radius * radius;
             float best = float.MaxValue;
             float bestCentre = float.MaxValue;
             Grabbable pick = null;
@@ -149,7 +161,8 @@ namespace MyVrGame.Puzzle
                     continue;
                 }
                 float d = c.ReachDistanceSq(palm);
-                if (d > radiusSq)
+                float reach = radius + c.ExtraReach;
+                if (d > reach * reach)
                 {
                     continue;
                 }

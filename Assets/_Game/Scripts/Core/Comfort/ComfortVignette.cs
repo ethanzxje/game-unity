@@ -7,7 +7,7 @@ namespace MyVrGame.Core.Comfort
     /// <summary>
     /// Eye-locked comfort vignette (07-comfort.md): a ring mesh whose shader (<c>MyVrGame/ComfortVignette</c>) places
     /// it in each eye's view space, clear inside the clear angle, fading to black at the dark angle. Driven by a motion
-    /// share 0..1 (speed / full speed) raised on <c>motionChanged</c> by the walking body; hidden (no GPU cost) at 0.
+    /// share 0..1 from the boat or walking body, hidden (no GPU cost) at 0.
     /// Lives under the eye camera in the XR rig.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
@@ -29,6 +29,8 @@ namespace MyVrGame.Core.Comfort
         private MaterialPropertyBlock block;
         private Mesh mesh;
         private float strength;
+        private float walkShare;
+        private float boatShare;
 
         /// <summary>Current strength 0..1 (tests).</summary>
         public float Strength => strength;
@@ -43,7 +45,7 @@ namespace MyVrGame.Core.Comfort
             set
             {
                 level = value;
-                Apply(strength);
+                if (boatShare == 0f) Apply(walkShare, level);
             }
         }
 
@@ -53,7 +55,7 @@ namespace MyVrGame.Core.Comfort
             block = new MaterialPropertyBlock();
             mesh = BuildRing();
             GetComponent<MeshFilter>().sharedMesh = mesh;
-            Apply(0f);
+            Apply(0f, level);
         }
 
         private void OnDestroy()
@@ -78,22 +80,33 @@ namespace MyVrGame.Core.Comfort
             {
                 motionChanged.Raised -= OnMotion;
             }
-            Apply(0f);
+            walkShare = boatShare = 0f;
+            Apply(0f, level);
         }
 
         private void OnMotion(float share)
         {
-            Apply(VignetteMath.Strength(share, level));
+            walkShare = share;
+            if (boatShare == 0f) Apply(share, level);
         }
 
-        private void Apply(float value)
+        public void SetBoatMotion(float share, VignetteLevel boatLevel)
         {
-            strength = level == VignetteLevel.Off ? 0f : Mathf.Clamp01(value);
+            float next = VignetteMath.Strength(share, boatLevel);
+            if (next == 0f && boatShare == 0f) return;
+            boatShare = next;
+            if (boatShare > 0f) Apply(boatShare, boatLevel);
+            else Apply(walkShare, level);
+        }
+
+        private void Apply(float value, VignetteLevel activeLevel)
+        {
+            strength = VignetteMath.Strength(value, activeLevel);
             if (meshRenderer == null)
             {
                 return;
             }
-            VignetteMath.Angles(level, out float clear, out float dark);
+            VignetteMath.Angles(activeLevel, out float clear, out float dark);
             block.SetFloat(StrengthId, strength);
             block.SetFloat(ClearId, clear);
             block.SetFloat(DarkId, dark);

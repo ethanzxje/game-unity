@@ -41,6 +41,21 @@ namespace MyVrGame.Boat.Tests
             }
         }
 
+        [Test]
+        public void HullShaftAndBladeShareSlidingContacts()
+        {
+            var parts = rig.GetComponentsInChildren<Collider>(true);
+            Assert.AreEqual(5, parts.Length);
+            var material = parts[0].sharedMaterial;
+            Assert.IsNotNull(material);
+            foreach (var part in parts) Assert.AreSame(material, part.sharedMaterial, part.name);
+            Assert.AreEqual(PhysicsMaterialCombine.Minimum, material.frictionCombine);
+            Assert.AreEqual(PhysicsMaterialCombine.Minimum, material.bounceCombine);
+            Assert.AreEqual(0f, material.bounciness);
+            Assert.AreEqual(.08f, material.dynamicFriction);
+            Assert.AreEqual(material.dynamicFriction, material.staticFriction);
+        }
+
         private Transform Find(string name)
         {
             foreach (Transform t in rig.GetComponentsInChildren<Transform>(true))

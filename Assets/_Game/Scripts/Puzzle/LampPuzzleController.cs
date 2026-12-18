@@ -11,6 +11,7 @@ namespace MyVrGame.Puzzle
     /// <c>lightIsLit</c>. Test seams <c>Simulate…</c> pose the props the way a player would; the same per-frame checks
     /// then run. 0 allocations per frame.
     /// </summary>
+    [DefaultExecutionOrder(10)] // Sample both hands after HandGrabber.
     public sealed class LampPuzzleController : MonoBehaviour
     {
         [SerializeField] private PuzzleTuning tuning;
@@ -39,7 +40,7 @@ namespace MyVrGame.Puzzle
         [SerializeField] private Transform matchHead;
         [Tooltip("Striker strip: local +Z along the strip, local +Y out of the box side.")]
         [SerializeField] private Transform striker;
-        [SerializeField] private float strikerHalfLength = 0.035f;
+        [SerializeField] private float strikerHalfLength = 0.026f;
         [SerializeField] private GameObject sparks;
 
         [Header("Step 3: mirror")]
@@ -91,7 +92,8 @@ namespace MyVrGame.Puzzle
         private Transform[] looseParents;
         private float mirrorPulse;
         private Vector3 lastHead;
-        private bool matchWasHeld;
+        private bool couldStrikeLastFrame;
+        private Grabbable sleeve;
         private bool lensWasAimed;
         private bool entered;
         private bool stateSeen;
@@ -113,7 +115,7 @@ namespace MyVrGame.Puzzle
             puzzle = new LampPuzzle(rules);
             strike = tuning != null
                 ? new StrikeDetector(tuning.strikeDistance, tuning.strikeSpeed, tuning.sparkSeconds)
-                : new StrikeDetector(0.02f, 0.3f, 1f);
+                : new StrikeDetector(0.012f, 0.3f, 1f);
             returners = new ReturnToPlace[returnables.Length];
             for (int i = 0; i < returners.Length; i++)
             {
@@ -129,6 +131,10 @@ namespace MyVrGame.Puzzle
             for (int i = 0; i < rings.Length; i++)
             {
                 if (rings[i] != null) looseParents[i] = rings[i].transform.parent;
+            }
+            if (striker != null && striker.parent != null)
+            {
+                sleeve = striker.parent.GetComponent<Grabbable>();
             }
             PlaceHole();
             for (int i = 0; i < ringGhosts.Length; i++)
@@ -213,6 +219,12 @@ namespace MyVrGame.Puzzle
 
         private void Update()
         {
+            if (Time.timeScale == 0f)
+            {
+                // Never sweep across a break in tracking or a menu recenter.
+                couldStrikeLastFrame = false;
+                return;
+            }
             float dt = Time.deltaTime;
             if (!puzzle.Arrived)
             {
@@ -255,6 +267,7 @@ namespace MyVrGame.Puzzle
             {
                 puzzle.OpenTray();
                 Haptic(tray.IsHeld ? tray.Holder : Hand.Left, tuning.trayHaptic);
+                tray.CanGrab = false; // The next Trigger press takes the exposed match.
                 Play(traySlide);
                 if (match != null)
                 {
@@ -265,34 +278,34 @@ namespace MyVrGame.Puzzle
             {
                 return;
             }
-            Vector3 head = matchHead.position;
-            if (match.IsHeld)
+            // Measure in the moving sleeve frame, in metres. Both long sides carry a striker.
+            Vector3 local = Quaternion.Inverse(striker.rotation) * (matchHead.position - striker.position);
+            float width = striker.parent != null ? Vector3.Dot(striker.position - striker.parent.position, striker.up) * 2f : 0f;
+            bool canStrike = match.IsHeld && (sleeve == null || !sleeve.Returning);
+            if (canStrike && couldStrikeLastFrame && dt > 0f)
             {
-                // Strike tolerances are metres. The primitive holding the striker has nonuniform millimetre scale.
-                Vector3 local = Quaternion.Inverse(striker.rotation) * (head - striker.position);
-                float distance = Mathf.Abs(local.y);
-                if (Mathf.Abs(local.z) > strikerHalfLength || Mathf.Abs(local.x) > 0.02f)
-                {
-                    distance = float.PositiveInfinity;
-                }
-                float speed = matchWasHeld && dt > 0f
-                    ? Mathf.Abs(Vector3.Dot(head - lastHead, striker.forward)) / dt
-                    : 0f;
-                if (strike.Update(distance, speed, dt))
-                {
-                    OnStrike(match.Holder);
-                }
+                if (strike.Sweep(lastHead, local, width, strikerHalfLength, dt)) OnStrike(match.Holder);
+            }
+            else if (!match.IsHeld)
+            {
+                strike.Reset();
             }
             else
             {
-                strike.Update(float.PositiveInfinity, 0f, dt);
+                strike.BreakContact(dt);
             }
-            if (sparks != null && sparks.activeSelf != strike.SparkActive)
+            lastHead = local;
+            couldStrikeLastFrame = canStrike;
+            if (sparks != null)
             {
-                sparks.SetActive(strike.SparkActive);
+                if (sparks.activeSelf != strike.SparkActive) sparks.SetActive(strike.SparkActive);
+                if (strike.SparkActive)
+                {
+                    float height = .024f * Mathf.Min(1f, strike.SecondsLeft * 5f) * (1f + .12f * Mathf.Sin(Time.time * 32f));
+                    sparks.transform.position = matchHead.position + Vector3.up * (height * .45f);
+                    sparks.transform.localScale = new Vector3(height * .44f, height, height * .44f);
+                }
             }
-            matchWasHeld = match.IsHeld;
-            lastHead = head;
         }
 
         private void OnStrike(Hand hand)
@@ -570,11 +583,13 @@ namespace MyVrGame.Puzzle
 
         private float TrayOpenOffset()
         {
-            return tuning != null ? tuning.trayTravel * tuning.trayOpenFraction : 0.057f;
+            return tuning != null ? tuning.trayTravel * tuning.trayOpenFraction : 0.038f;
         }
 
         private void OnMatchGrabbed(Hand hand, Grabbable g)
         {
+            couldStrikeLastFrame = false;
+            strike.Reset();
             puzzle.TakeMatch();
         }
 

@@ -329,7 +329,7 @@ below the eye line, so the player steps up to the table. Walking pauses during t
 |---|---|---|---|---|
 | 0. Enter | sees the dead wick, empty frame, matchbox and notebook on the table, the mirror, the three lens pieces on the lens table, and the big lens with a round hole in it | looks at the table | father: the wick is out and the frame is empty | — |
 | 1. Open the box, get a match | Grip holds the box; the other hand pulls the tray out with Trigger, then picks a match with Trigger or Grip (user 2026-12-12) | holding a match | tray slides out, light vibration, wood slide sound | no match can be taken until the tray is fully open |
-| 2. Strike the match *(red herring)* | drag the match head along the striker | never: the matches are damp | scrape, small sparks that die, vibration in the striking hand | no flame however many strikes; after **2 strikes** the father says the matches are damp but the afternoon sun is still there |
+| 2. Strike the match *(red herring)* | drag the match head along either long side | a brief flame that dies on the damp match | scrape and vibration in the striking hand | after **2 strikes** the father suggests using sunlight to light the wick |
 | 3. Mirror onto the wick | Grip the mirror frame, rotate and tilt so the reflected sunlight rests on the wick; release to keep the angle | light spot on the wick for **~2 s** | wick catches fire with crackling, light falls on the floor, light vibration when the spot touches the wick; father gives a short praise | the spot moves with the mirror so the player can aim it; nothing happens off target |
 | 4–6. Fit the lens | Bring L, then M, then S to the brass seat from the lens table. Grip the innermost fitted piece and pull it 6 cm outward to undo a step before lighting. | Only the next piece fits, in any orientation. | Preview its ghost within 30 cm, vibrate, then draw it in over 0.3 s within 15 cm. Clack and vibrate on seating. The father praises the first two and cues the remaining task after S. | No ghost for a later piece. The father explains the order when it approaches. Pull a removed piece clear before trying again. |
 | 7. Turn the lens to the sea | Grip the lens frame, turn it until the beam points at the sea; release to keep it | wick burning + 3 pieces locked + correct direction | flame flares, light music, the beam sweeps the sea, the sea and light shift from cold to warm, long soft vibration; the father stays silent. Event **Light is lit** | the beam hits the wall, not the sea |
@@ -338,9 +338,10 @@ below the eye line, so the player steps up to the table. Walking pauses during t
 uses the hints for steps 2–3. With the flame lit but pieces missing, he says there is fire but the lens is missing,
 then uses the hints for steps 4–6.
 
-**Red herring (should, only if time allows):** the keeper's notebook. Grip to hold it, Trigger in the other hand to turn pages. The
-handwritten pages hold no puzzle hints. The oil can and cloth are decoration only. The focusing glass and focus slider
-have been dropped.
+**The keeper's notebook** is a red herring. Hold it with Grip and press the free hand's Trigger to open it.
+Press over the left page to go back or the right page to go forward. Going back from the first spread closes
+the book. The handwriting gives no puzzle hints. The oil can and cloth are decoration only. The focusing glass
+and focus slider have been dropped.
 
 | Parameter | Value | Unit |
 |---|---|---|
@@ -355,7 +356,7 @@ have been dropped.
 | Lens pieces (model) | the vendor `Prop_SpareLens_L/M/S`: nested pieces of the hole, outer rim Ø 45 cm (r 15.5 – 22.5 cm), middle ring Ø 31 cm (r 9 – 15.5 cm), centre dome Ø 18 cm (r 0 – 9 cm); each pivot is the hole centre on the lens surface, so a seated piece just takes its slot's pose; `Grabbable`, Free mode, Grip; ghost = a copy of the piece's mesh in `M_RingGhost` at the slot | — |
 | Lens hole (model) | Ø 45 cm bull's-eye in `Lens_Glass` / `Lens_Frame` on the door side at the start, centre 0.72 m from the axis and 1.86 m above the floor (the lens runs 0.86 – 2.86 m); `LensSlot_L/M/S` under `Lens_Pivot` | — |
 | ~~Missing panels (random 3 of 60), their height and spread; `PuzzleLens` (own beehive lens, 12 bands × 12 panels); loose panel~~ | superseded 2026-12-12 by lamp room v4 (user: "use v4"): the vendor lens with its hole is back and `PuzzleLens` is no longer placed; the `PuzzleLens` prefab build, `LensPanelPicker` and their tests stay, unused | — |
-| Match spark duration before it dies | 1 | s |
+| Match flame duration before it dies | 1 | s |
 | Strikes before the father mentions the sun | 2 | strikes |
 | Free props sweep against surfaces and one another. A valid tabletop release stays put. An unsupported or invalid release glides home. | 0.4 | s |
 | Logbook: shortest time between two page turns | 0.3 | s |
@@ -447,12 +448,12 @@ One job per button.
 
 | Action | Controllers (Quest 3) | Hands | Notes (seated) |
 |---|---|---|---|
-| Grab / release objects (oars, matchbox, mirror, Fresnel rings, lens frame, music box, notebook) | Grip: hold to grab, release to let go | not in the demo measured from the palm point (tuning `palmOffset`), grab radius 15 cm to the nearest point of the object (its visible bounds; 0 with the palm inside it; handles such as the lens frame keep a grab point; equally near objects: the nearer centre wins; user 2026-12-12 on the headset: the mirror could not be taken) (user 2026-12-12, was 12 cm from the controller centre); the object in reach gets a highlight and a light tick (0.1, 10 ms) the moment it becomes the one Grip would take; a released oar rests on its oarlock; an object dropped out of reach returns to its place |
+| Grab / release objects (oars, matchbox, mirror, Fresnel rings, lens frame, music box, notebook) | Grip: hold to grab, release to let go | not in the demo measured from the palm point (tuning `palmOffset`), grab radius 18 cm from the oriented matchbox and logbook surfaces, otherwise 15 cm to the nearest point of the object (its visible bounds; 0 with the palm inside it; handles such as the lens frame keep a grab point; equally near objects: the nearer centre wins; user 2026-12-12 on the headset: the mirror could not be taken) (user 2026-12-12, was 12 cm from the controller centre); the object in reach gets a highlight and a light tick (0.1, 10 ms) the moment it becomes the one Grip would take; a released oar rests on its oarlock; an object dropped out of reach returns to its place |
 | Row | move the oars physically while holding Grip on both controllers, the drawn hands on the handles (release = that oar rests, rows nothing); easy rowing: Trigger held = reverse / brake | — | |
 | Fine actions: pull the matchbox tray, pick and strike a match, grip the music box key, turn notebook pages | Trigger | — | |
-| Talk to the radio | hold A, release to send | — | does not need the radio in hand; from scene 2 |
+| Talk to the radio | hold A, release to send | — | From scene 2, even with the radio on its mount. Pausing cancels a recording. Release A and press again after Continue. |
 | Hand visual vs. world | — | — | the hand visual stops at tables, walls and furniture and slides along them; when the tracked hand is more than 3 cm inside, a faint ghost hand shows where it really is (user 2026-12-12, same 30 mm ghost limit as the oars; 07-comfort.md); grabbing still uses the tracked hand |
-| Look around | turn the head; snap turn with the right stick (optional) | — | vignette while turning |
+| Look around | turn the head | — | full head tracking |
 | Walk (on foot only) | left stick, head-relative (or heading at the push), one speed 1.4 m/s, back/side 60 % | — | only after stepping ashore (section 4b); unused in the boat |
 | Step ashore / back into the boat | A, while the step tick has been given | — | the step takes A only while a step is possible; otherwise A stays the radio (open question) |
 | Pause / menu | Menu | — | volume and comfort settings here |
@@ -490,14 +491,14 @@ Haptic amplitudes are on a 0–1 scale.
 | Talk to radio (A down / up) | small light on the radio in LampRoom | click, static while waiting | 0.2, 20 ms at start and end |
 | Father speaks | radio light on | short static, then his voice from the radio (3D) | — |
 | Matchbox tray opens | tray slides | wood slide | 0.2, 30 ms |
-| Strike match | small sparks, no flame | scrape, sparks, fizzle | 0.3, 40 ms, striking hand |
+| Strike match | brief flame | scrape | 0.3, 40 ms, striking hand |
 | Mirror moving | reflected spot follows the mirror | mirror joint creak | — |
 | Mirror spot on the wick | wick catches fire, light falls on the floor | crackle | 0.2, 40 ms |
 | Fresnel ring near the fit / locked | ring settles in its groove | "clack" on lock | 0.15, 20 ms near; 0.6, 50 ms on lock |
 | Lens frame turned / correct direction | beam sweeps with the frame | joint turn | 0.4, 40 ms when correct |
 | Light is lit | flame flares, beam out to sea, sea shifts cold → warm | flame bursts, light music swells then settles | 0.3, 600 ms long and soft |
 | Music box key notch | — | click per notch, then the tune | 0.15, 15 ms per notch |
-| Logbook page turned (held with Grip, other hand's Trigger) | the page flips to the next (cover, then pages, the last stays) | paper | 0.1, 15 ms, the turning hand |
+| Logbook page turned (held with Grip, other hand's Trigger) | One spread back or forward, bounded by the cover and the last spread | paper | 0.1, 15 ms, the turning hand |
 | Oil can put down near the table | — | soft metal clink | — |
 | Enter / leave memory | fade | tune fades, father's voice in 3D | — |
 
@@ -507,10 +508,10 @@ Haptic amplitudes are on a 0–1 scale.
 |---|---|
 | Rowing faces forward, gradual acceleration, hull acts as a fixed cockpit | — |
 | Speed cap / yaw cap | 2.5 m/s / 30 °/s |
-| Vignette while turning | on |
-| Snap turn | optional, right stick |
+| Boat vignette | optional for rapid turns and high speeds, Off by default |
+| Snap turn | unavailable in v1 |
 | Rowing assist | option |
-| Camera never bobs with waves | — |
+| Boat motion in view | None by default. Subtle allows at most 1° per axis and 15 mm of heave. |
 | Transitions | fades only, no camera pans in the intro |
 | Dizziness check | the father answers I22 first: stop rowing, look at the horizon, rest |
 | Playtest bar | a new player rows 3 min with no discomfort |
@@ -544,11 +545,10 @@ the changed values are marked "boat swap" in the tables below. The "Measured" ta
 `RowBoat_Quest3` run; the `RowBoatEdit1` numbers measured in the final verify (2026-12-12) are in the last column of
 "Predicted for RowBoatEdit1" under it.
 
-Assets: `Assets/_Game/Data/Tuning/BoatTuning.asset` (version 3) and `OarTuning.asset` (version 6); the class defaults
-are the tuned values, `BoatBuilder` rewrites the asset when `CurrentVersion` changes — never edited by hand. Evidence:
-`BoatBuilder.RunScenarios("")` (preview scene, 1/72 s, 105 rows, all in band) and `RowingScenarioTests`,
-`EasyRowingTests`, `AlwaysHeldOarsTests` (PlayMode), 2026-12-12, Mac Editor. Headset feel is `[Windows]` / `[User]`
-(roadmap) — the values below are tuned by numbers only.
+`BoatBuilder` writes the class defaults to `Assets/_Game/Data/Tuning/BoatTuning.asset` (version 7) and
+`OarTuning.asset` (version 8). In the Mac Editor on 2026-12-18, all 105 checks in
+`BoatBuilder.RunScenarios("")` passed at a fixed step of 1/72 s. PlayMode coverage includes
+`RowingScenarioTests`, `EasyRowingTests` and `AlwaysHeldOarsTests`. Headset feel is still a player check.
 
 **BoatTuning**
 
@@ -560,12 +560,14 @@ are the tuned values, `BoatBuilder` rewrites the asset when `CurrentVersion` cha
 | waterDensity / gravity | 1000 kg/m³ / 9.81 m/s² | fresh water |
 | dragLinear sway / heave / surge | boat swap: 32.9 / 470 / 14.4 N·s/m³ (per wetted m²) = the values before (35 / 500 / 15.3) × 0.94: the `RowBoatEdit1` proxy wets 2.685 m² at rest, the old proxy 2.523 m², and drag is per wetted area — the hull's total drag is kept (51.1 N at 1.28 m/s on both). Unscaled the new hull would coast 6 % shorter (2.61 s / 10.3 s) and cruise near 1.22 m/s. Reasons for the values before: | surge: coast 1.5 → 0.1 m/s in 8–12 s (long tail); sway: the hull tracks instead of sliding sideways; heave: settles without bobbing. Unchanged from the canoe: the coast-down bands still hold with 155 kg (2.81 s / 11.01 s) |
 | dragQuadratic surge | boat swap: 0.376 N·s²/m⁴ (was 0.4 × 0.94, same reason; sway, heave 0) | with the blade force cap: hard rowing peaks at 2.34 m/s ≤ 2.5 (96 N of hull drag at 2.34 m/s on both hulls) |
-| angularLinear pitch / yaw / roll | 300 / 320 / 300 N·m·s/rad | pitch / roll: upright 0.58 s after a 10° push. Yaw 320 (was 0): two oars 2.1 m off the centreline turn the hull far harder than the paddle did; a linear law holds one-oar turns at 17° per stroke and the pivot at 21 °/s (peak 28.5), stops the turn within ~0.2 s of the blades leaving (no passive rotation) and keeps the hull quiet on waves and in the current lane |
+| angularLinear pitch / yaw / roll | 375 / 320 / 375 N·m·s/rad | Pitch and roll return upright in 0.72 s after a 10° push. Above 25.5 °/s, yaw damping rises linearly to 640 at 30 °/s to ease a pivot after a hard stroke. One oar turns 17° per stroke. Pivot from rest averages 20.6 °/s during the drive and peaks at 26.8 °/s. |
 | angularQuadratic yaw | 0 N·m·s²/rad² (was 450) | replaced by the linear term: with the quadratic law the one-oar turn (≤ 25°) and the pivot mean (≥ 20 °/s) could not both be in band |
 | referenceWettedArea | 1.77 m² | scales the angular damping when the hull lifts. Kept: both rowboat proxies wet more than this at rest (2.52 / 2.69 m²), so the damping is at full strength until the hull is a third out of the water |
 | maxSpeed / maxYawRateDegrees | 2.5 m/s / 30 °/s | `BoatLimits` safety net = `07-comfort.md` limits; 0 clamps in every scenario |
-| bumperEngageDeceleration | 2.2 m/s² | braking starts when stopping in the remaining gap needs this: 1.42 m before the wall at 2.5 m/s |
-| bumperMaxDeceleration | 2.8 m/s² | under the 3 m/s² limit with the hull drag of the last decimetres on top (measured peak step 2.75) |
+| bumperEngageDeceleration | 1.8 m/s² | Start braking with 1.74 m of stopping distance at 2.5 m/s, plus the hull clearance. |
+| bumperMaxDeceleration | 2.25 m/s² | Target net braking early enough to leave room for the extra deceleration when a blade catches on the jetty. |
+| WetWood | 0.08 static and dynamic friction, zero bounce | Hull, shafts and blades use Minimum combine to slide along rock and timber. |
+| Obstructed oar | 60 N at the hand, 0.12 s contact hold | Limit the blocked drive to 10% until it is within 30 mm of the hand. Reuse straight assist damping to resist the turn. The free oar remains at full power. |
 | bumperSkin | 0.05 m | gap left when the bumper has stopped the boat |
 | bumperTouchDeceleration | 2.0 m/s² | the bumper brakes down to this × fixed step (0.028 m/s at 72 Hz) and leaves that to the contact, which stops it in one step: the last step stays under 3 m/s² at any step rate; slow approaches still touch. Inside the skin it brakes any faster closing speed. Replaces bumperMinClosingSpeed 0.08 m/s, which let the RowBoatEdit1 hull touch at 0.055 m/s = 3.55 m/s² in one step |
 
@@ -577,7 +579,7 @@ are the tuned values, `BoatBuilder` rewrites the asset when `CurrentVersion` cha
 | sweep / lift limits | ±60° / boat swap: −36 … +12° (was −32) | Numbers table: the pins are 0.07 m higher above the water; with −32 the hard stroke's blade depth (needs −32.9°) would be cut at the limit and the hand would leave the handle by 10 mm more |
 | mass / centerOfMassY / inertia x, y, z | 2 kg / 0.3 m outboard of the pin / 0.8, 0.05, 0.8 kg·m² | wooden oar; start values, pin drift and stability in band |
 | normalCoefficient / tangentCoefficient | 1.25 / 0.02 | 1.25 (was 1.0; flat plate across the flow ≈ 1.2–1.3): +0.645 m/s per normal double stroke and cruise 1.28 m/s — with 1.0 the cruise was 1.15 m/s, under the 1.2 band; edge-on slicing nearly free |
-| bladeForceCap | 115 N per blade | blade ventilates: hard rowing stays under the speed (2.34 m/s) and acceleration (1.27 m/s²) limits |
+| bladeForceCap / assistEntryRamp | 115 N per blade / 0.1 s | Both modes ramp up at the catch. Each joint shares the normal force cap in proportion to the submerged area it represents. |
 | implicitBladeDrive | on | blade force as implicit drives: stable for a 2 kg oar at 1/72 s (72 vs 144 Hz agree within 0.5 %) |
 | handSpring / handDamper / handMaxForce | 30000 N/m / 400 N·s/m / 600 N | spring 30000 (was 20000): hand separation 23 mm normal (was 33 mm, over the 30 mm ghost limit), 35 mm hard. The separation is blade force × gearing 3.76 / spring + damper lag (damper / spring × handle speed) |
 | maxHandleSpeed / limitMarginDegrees | 2 m/s / 1° | a hand that jumps swings the oar at a bounded speed; the drive does not lean on the joint stops |
@@ -586,39 +588,57 @@ are the tuned values, `BoatBuilder` rewrites the asset when `CurrentVersion` cha
 | solverIterations / velocity iterations | 32 / 4 | 32 (was 16): at 16 the oarlock, hand and blade constraints were not converged — the same scenario gave 1.23 or 1.27 m/s cruise depending on the order the bodies were created in; at 32 the two orders agree within 0.4 % (64: no further change). Cost 0.14 ms per step (Editor) |
 | Easy: assistDipSpeed / assistLiftSpeed / assistDepth / assistClearance / assistSmoothing | 0.05 m/s / 0.015 m/s / 0.15 m / 0.15 m / 0.05 s | blade drops in on a push, lifts on the way back |
 | Easy: straightAssistDamping / Tolerance / Glide | 1500 N·m·s/rad / 0.5 / 0.5 | course held while both oars push: 0.2 °/s net yaw with hands 10 % unequal |
-| Easy: assistWaterGrip · assistTopSpeed / assistTopSpeedFade | 0.85 · 2.4 m/s / 0.5 m/s | a relaxed push still bites at cruise speed. New: the grip fades from 1.9 m/s and is gone at 2.4 m/s, so full-length easy strokes top out at 2.19 m/s by the water alone (before: 2.51 m/s with the `BoatLimits` clamp working every stroke) |
+| Realistic water grip | 0.80 | Both blades must be submerged, held, free of obstacles and pushing together. Grip rises from 0.45 to 0.85 m/s and fades between 1.2 and 1.8 m/s. The player controls depth, recovery and steering. |
+| Easy water grip / top speed / fade | 0.98 / 2.4 m/s / 0.5 m/s | Forward assistance fades from 1.9 to 2.4 m/s. |
 | Easy: assistBladeScale / assistBrakeScale | 0.72 / 6.4 | × normalCoefficient = 0.9 / 8.0 as before: easy rowing kept as it was tuned when the blade coefficient went up |
-| Easy: assistGlideDrag / assistEntryRamp | 0.65 / 0.1 s | longer glide between relaxed pushes; no jerk at the catch (acceleration ≤ 1.5 m/s²) |
+| Easy glide drag | 0.65 | Full drag returns progressively between 2.1 and 2.4 m/s and immediately when braking. |
 | Easy: assistReverseGrip / assistReverseSpeed | 0.85 / 1.0 m/s | backing up 0.81 m/s, never over 1.0 |
 
-**Measured — oarlock rowing** (`BoatBuilder.RunScenarios("")`, shipped tuning, flat water unless noted, 2026-12-12; the
-stroke-table scenarios row Realistic)
+**Matched hand movements, 2026-12-18.** Unity Editor at 72 Hz on flat water, 40 cm per push in 1 s, 25 strokes
+per minute. Mean forward speed covers cycles 9–18. The distance check starts at rest and follows a straight line
+for 91.85 m without the tutorial or docking manoeuvre.
+
+| Mode | Previous mean | New mean | Time to 91.85 m |
+|---|---:|---:|---:|
+| Realistic | 0.784 m/s | 1.161 m/s | 81.5 s |
+| Easy | 1.425 m/s | 1.673 m/s | 59.4 s |
+
+Across 30 runs covering 25–60 strokes per minute and 30–66 cm of travel, peak speed reached 2.462 m/s and
+peak acceleration over 0.1 s reached 1.458 m/s². The safety limiter never engaged. `MatchedStrokes_CruiseWithinComfortLimits`
+covers relaxed strokes, fast catches and sustained high speed. Headset comfort still needs a player check.
+
+**Measured rowing performance, 2026-12-18.** `BoatBuilder.RunScenarios("")` uses flat water and Realistic
+unless noted. The normal and hard trials adjust the hand motion to the boat speed. The matched trials above
+keep the same hand motion across both modes.
 
 | Scenario | Band | Measured |
 |---|---|---|
-| Rest: draft / drift / spin | 0.08–0.12 m / ≤ 0.005 m/s / ≤ 0.05 °/s | 0.100 m / 0.000 / 0.000 |
-| Rest on the lagoon waves, 70 s | peak speed ≤ 0.05 m/s; peak yaw ≤ 2 °/s; net drift ≤ 0.02 m/s | 0.026 m/s; 1.47 °/s; 0.002 m/s |
-| 1 normal double stroke from rest | +0.5–0.7 m/s | 0.645 m/s (accel 0.77 m/s², separation 21.7 mm) | +0.648 m/s |
-| Normal, 60 s | 1.2–1.8 m/s after ≤ 8 strokes; net yaw ≤ 3 °/s; separation ≤ 30 mm | cycle means 1.277–1.283 m/s; net yaw 0.00 °/s; peak 1.49 m/s; separation 23.0 mm; pin drift 0.30 mm |
-| Hard, 60 s | ≤ 2.5 m/s; roll ≤ 2°; pin drift ≤ 5 mm; separation ≤ 60 mm | peak 2.34 m/s (mean 2.13); roll 0.18°; pin drift 0.66 mm; separation 34.7 mm; accel 1.27 m/s² |
-| One-oar turn, 10 strokes | 15–25° per stroke | 17.2° (peak yaw 21.6 °/s, roll 0.38°, separation 23.5 mm) |
-| Pivot | 20–30 °/s (mean while the blades drive); peak ≤ 30 °/s | 20.9 °/s; peak 28.5 °/s; whole-cycle mean 9.9 °/s; separation 21.0 mm |
-| Stop at 1.5 m/s | 50 % in 2.5–4 s; 0.1 m/s in 8–12 s | 2.81 s; 11.01 s; monotonic |
+| Rest, draft / drift / spin | 0.08–0.12 m / ≤ 0.005 m/s / ≤ 0.05 °/s | 0.106 m / 0.000 / 0.000 |
+| Rest on the lagoon waves, 70 s | peak speed ≤ 0.05 m/s, peak yaw ≤ 2 °/s, net drift ≤ 0.02 m/s | 0.028 m/s, 1.23 °/s, 0.003 m/s |
+| 1 normal double stroke from rest | +0.5–0.7 m/s | 0.654 m/s (accel 0.80 m/s², separation 23.2 mm) |
+| Normal, 60 s | 1.2–1.8 m/s after ≤ 8 strokes, net yaw ≤ 3 °/s, separation ≤ 30 mm | cycle mean 1.499 m/s, net yaw 0.009 °/s, peak 1.761 m/s, separation 25.6 mm, pin drift 0.34 mm |
+| Hard, 60 s | ≤ 2.5 m/s, roll ≤ 2°, pin drift ≤ 5 mm, separation ≤ 60 mm | peak 2.229 m/s, roll 0.023°, pin drift 0.66 mm, separation 35.7 mm, accel 1.285 m/s² |
+| One-oar turn, 10 strokes | 15–25° per stroke | 16.8° (peak yaw 21.4 °/s, roll 0.34°, separation 23.6 mm) |
+| Pivot | 20–30 °/s (mean while the blades drive), peak ≤ 30 °/s | 20.04 °/s, peak 26.69 °/s, whole-cycle mean 9.51 °/s, separation 21.9 mm |
+| Stop at 1.5 m/s | 50 % in 2.5–4 s, 0.1 m/s in 8–12 s | 2.79 s, 10.97 s, monotonic |
 | Blades out of water, hands pushing | Δspeed < 0.02 m/s | 0.008 m/s |
-| Stability, 10° push | upright ≤ 3 s | 0.58 s |
-| Rock wall at 2.5 m/s | ≤ 3 m/s² | 2.35 m/s² over 0.1 s; 2.75 m/s² worst single step; bumper 2.80 m/s²; final speed 0.001 m/s; yaw 0.01 °/s (RowBoatEdit1 hull, touch speed rule) |
-| Current only (0.6 m/s lane edge) | yaw ≤ 10 °/s | 0.67 °/s; drift 0.25 m/s |
-| Timestep 72 vs 144 Hz, normal 20 s | speeds within 10 % | 0.5 % (1.281 vs 1.274 m/s) |
-| Easy: one relaxed double push (0.4 m in 0.8 s) | +0.6–0.7 m/s | 0.673 m/s (accel 1.32 m/s²) |
-| Easy: relaxed pushes 25 /min, 60 s, right hand 10 % short | ≥ 1.4 m/s after 8; ≤ 2.5 m/s; net yaw ≤ 3 °/s | min cycle 1.50 m/s; peak 1.78 m/s; 0.20 °/s |
-| Easy: hardest pushes (0.6 m in 0.4 s), 40 s | ≤ 2.5 m/s; accel ≤ 1.5 m/s² | 2.03 m/s; 1.44 m/s² |
-| Easy: full-length strokes (0.55 m in 1 s, 30 /min), 10 strokes | ≤ 2.5 m/s, 0 clamps | 2.19 m/s, 0 clamps (`EasyRowingTests`) |
-| Easy: right hand alone, 6 pushes | 8–25° per push; yaw ≤ 30 °/s | 12.0°; peak 24.0 °/s |
-| Easy: backing up (grip held), 12 pulls | 0.8–1.0 m/s astern; never ahead after 1 s | 0.81 m/s; max 0.99 m/s astern |
-| Easy: brake from 1.6 m/s (grip held, hands still) | < 0.1 m/s in ≤ 4 s; ≤ 3 m/s² | 2.42 s; 2.02 m/s² |
+| Stability, 10° push | upright ≤ 3 s | 0.72 s |
+| Rock wall at 2.5 m/s | ≤ 3 m/s² | 1.839 m/s² over 0.1 s, 2.201 m/s² worst step, bumper 2.231 m/s², final speed 0.001 m/s, yaw 0.021 °/s |
+| Current only (0.6 m/s lane edge) | yaw ≤ 10 °/s | 0.65 °/s, drift 0.25 m/s |
+| Timestep 72 vs 144 Hz, normal 20 s | speeds within 10 % | 0.105 % (1.500 vs 1.498 m/s) |
+| Easy, one relaxed double push (0.4 m in 0.8 s) | +0.6–0.7 m/s | 0.664 m/s (accel 1.30 m/s²) |
+| Easy, relaxed pushes 25 /min, 60 s, right hand 10 % short | ≥ 1.4 m/s after 8, ≤ 2.5 m/s, net yaw ≤ 3 °/s | min cycle 1.594 m/s, peak 1.899 m/s, net yaw 0.159 °/s |
+| Easy, hardest pushes (0.6 m in 0.4 s), 40 s | ≤ 2.5 m/s, accel ≤ 1.5 m/s² | 2.019 m/s, 1.414 m/s² |
+| Easy, full-length strokes (0.55 m in 1 s, 30 /min), 10 strokes | ≤ 2.5 m/s, 0 clamps | 1.753 m/s after recovery, 0 clamps (`EasyRowingTests`) |
+| Easy, right hand alone, 6 pushes | 8–25° per push, yaw ≤ 30 °/s | 12.0°, peak 23.1 °/s |
+| Easy, backing up (trigger held), 12 pulls | 0.8–1.0 m/s astern, never ahead after 1 s | 0.814 m/s, max 0.988 m/s astern |
+| Easy, brake from 1.6 m/s (trigger held, hands still) | < 0.1 m/s in ≤ 4 s, ≤ 3 m/s² | 2.47 s, 1.68 m/s² |
 | Limiter clamps, all scenarios | 0 | 0 |
-| Physics cost / GC | ≤ 1.0 ms per step; 0 B | 0.139 ms (Editor, Mac — Quest value pending); 0 B over 600 steps |
+| Physics cost / GC | ≤ 1.0 ms per step, 0 B | 0.180 ms (Mac Editor), 0 B over 600 steps. Quest measurement pending. |
 
+In Sea1, 336 approaches to the buoy and jetty across both sides at four starting distances and seven offsets
+peaked at 2.762 m/s² deceleration over 0.1 s. The boat backed away whenever needed. The limiter never engaged.
+`Sea1_RowPastBuoyAndJetty_CanBackOutWithoutSpinning` covers the blade catch at a 1.9 m offset.
 The Easy rows have no design section of their own yet: their bands are the ones written in `RowingScenarios` /
 `EasyRowingTests` (open point, `11-open-questions.md`).
 

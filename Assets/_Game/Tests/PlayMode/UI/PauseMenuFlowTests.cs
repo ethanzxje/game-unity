@@ -22,6 +22,8 @@ namespace MyVrGame.UI.Tests
         private Transform head;
         private RowingStyle rowingBefore;
         private float masterBefore;
+        private VignetteLevel boatVignetteBefore;
+        private QualityTier qualityBefore;
         private readonly System.Collections.Generic.List<string> otherErrors = new System.Collections.Generic.List<string>();
 
         // The Linux Editor has no OVRPlugin native library (docs/agent memory: Linux machine): the real XR rig in the
@@ -71,6 +73,8 @@ namespace MyVrGame.UI.Tests
             Assert.IsNotNull(head);
             rowingBefore = settings.Current.rowing;
             masterBefore = settings.Current.masterVolume;
+            boatVignetteBefore = settings.Current.vignette;
+            qualityBefore = settings.Current.qualityTier;
         }
 
         [UnityTearDown]
@@ -85,6 +89,8 @@ namespace MyVrGame.UI.Tests
                 // Leave the Editor's settings.json as it was.
                 settings.Current.rowing = rowingBefore;
                 settings.Current.masterVolume = masterBefore;
+                settings.Current.vignette = boatVignetteBefore;
+                settings.Current.qualityTier = qualityBefore;
                 settings.NotifyChanged();
                 settings.Save();
             }
@@ -103,12 +109,17 @@ namespace MyVrGame.UI.Tests
         public void ApplyingIntro_ClearsMenuPressedDuringFadeAndKeepsFocusPause()
         {
             var flow = Object.FindFirstObjectByType<GameFlow>();
+            Assert.IsTrue(guides.Request("G01", false));
+            guides.Tick(0.5f);
+            Assert.AreEqual(1, guides.SeenCount);
             flow.SimulateChapterState(ChapterState.StartScreen);
             pause.SetReason(PauseReason.Menu, true);
             pause.SetReason(PauseReason.FocusLost, true);
             try
             {
                 flow.SimulateChapterState(ChapterState.Intro);
+                Assert.AreEqual(0, guides.SeenCount);
+                Assert.IsTrue(guides.Request("G01", false), "a new journey can show the first card again");
                 Assert.IsFalse(pause.MenuOpen);
                 Assert.IsTrue(pause.IsPaused);
             }
@@ -130,6 +141,27 @@ namespace MyVrGame.UI.Tests
         }
 
         [UnityTest]
+        public IEnumerator Ray_StartGame_ReplaysTheFirstGuideAfterCompletingTheTutorial()
+        {
+            var flow = Object.FindFirstObjectByType<GameFlow>();
+            flow.Signal(ChapterSignal.TutorialFinished);
+            Assert.IsTrue(guides.Request("G00", false));
+            guides.Tick(0.5f);
+            Assert.AreEqual(1, guides.SeenCount);
+            flow.SimulateChapterState(ChapterState.StartScreen);
+            yield return null;
+            yield return Press(MenuControlId.Start);
+            yield return WaitForLoad(flow);
+            Assert.AreEqual(ChapterState.Intro, flow.ChapterState);
+            Assert.AreEqual(0, guides.SeenCount);
+            flow.Signal(ChapterSignal.IntroFinished);
+            yield return WaitForLoad(flow);
+            yield return null;
+            Assert.AreEqual(Story.TutorialStep.Grip, Object.FindFirstObjectByType<Story.SeaJourneyDirector>().Tutorial.Step);
+            Assert.AreEqual("G00", guides.CurrentCard.Id);
+        }
+
+        [UnityTest]
         public IEnumerator MenuButton_OpensPausedPanelInFront()
         {
             pause.SetReason(PauseReason.Menu, true);
@@ -145,6 +177,9 @@ namespace MyVrGame.UI.Tests
         [UnityTest]
         public IEnumerator Ray_SwitchesPagesAndContinueResumes()
         {
+            Assert.IsTrue(guides.Request("G01", false));
+            guides.Tick(0.5f);
+            int saves = settings.SaveCount;
             pause.SetReason(PauseReason.Menu, true);
             yield return null;
             yield return Press(MenuControlId.Controls);
@@ -164,6 +199,8 @@ namespace MyVrGame.UI.Tests
                 }
             }
             yield return Press(MenuControlId.Continue);
+            Assert.AreEqual(1, guides.SeenCount);
+            Assert.AreEqual(saves, settings.SaveCount);
             Assert.IsFalse(menu.PanelVisible);
             Assert.IsFalse(pause.IsPaused);
             Assert.AreEqual(1f, Time.timeScale);
@@ -173,11 +210,16 @@ namespace MyVrGame.UI.Tests
         public IEnumerator SettingsAndControls_RenderEveryLabelInsideItsBox()
         {
             guides.ResetRun();
-            for (int i = 1; i <= 9; i++)
+            for (int i = 0; i <= 9; i++)
             {
                 string id = "G0" + i;
                 Assert.IsTrue(guides.Request(id, false));
-                guides.Tick(0f);
+                guides.Tick(0.5f);
+                var art = guides.View.transform.Find("ControllerArt").GetComponent<UnityEngine.UI.Image>();
+                Assert.IsTrue(art.enabled && art.preserveAspect, id);
+                Assert.IsNotNull(art.sprite, id);
+                Assert.AreEqual(id, art.sprite.name);
+                CheckTextBounds(guides.View);
                 guides.Done(id);
                 guides.Tick(4f);
                 guides.Tick(1f);
@@ -185,28 +227,85 @@ namespace MyVrGame.UI.Tests
             }
             pause.SetReason(PauseReason.Menu, true);
             yield return null;
-            CheckTextBounds();
+            CheckTextBounds(menu);
             yield return Press(MenuControlId.Controls);
-            Assert.AreEqual(9, guides.SeenCount);
-            CheckTextBounds();
+            Assert.AreEqual(10, guides.SeenCount);
+            var icons = System.Array.FindAll(menu.GetComponentsInChildren<UnityEngine.UI.Image>(), x => x.name == "ControllerArt");
+            Assert.AreEqual(guides.SeenCount, icons.Length);
+            for (int i = 0; i < icons.Length; i++) Assert.AreSame(guides.SeenCard(i).ControllerArt, icons[i].sprite);
+            Assert.IsTrue(System.Array.Exists(menu.GetComponentsInChildren<TMPro.TMP_Text>(),
+                label => label.text == guides.SeenCard(9).Title), "last learned card still fits in Controls");
+            CheckTextBounds(menu);
             yield return Press(MenuControlId.Graphics);
-            CheckTextBounds();
+            CheckTextBounds(menu);
             yield return Press(MenuControlId.RestartCheckpoint);
-            CheckTextBounds();
+            CheckTextBounds(menu);
         }
 
-        private void CheckTextBounds()
+        private static void CheckTextBounds(Component panel)
         {
-            foreach (var label in menu.GetComponentsInChildren<TMPro.TMP_Text>())
+            foreach (var label in panel.GetComponentsInChildren<TMPro.TMP_Text>())
             {
                 if (string.IsNullOrWhiteSpace(label.text)) continue;
                 label.ForceMeshUpdate();
+                if (panel is GuideCardView) Assert.AreEqual(1, label.textInfo.lineCount, label.text);
                 Assert.IsFalse(label.isTextOverflowing, label.text);
                 var box = label.rectTransform.rect;
                 var bounds = label.textBounds;
                 Assert.LessOrEqual(bounds.size.x, box.width + 1f, label.text);
                 Assert.LessOrEqual(bounds.size.y, box.height + 1f, label.text);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Ray_QualitySwitch_FadesToBlackAndBackWhilePaused()
+        {
+            var fader = Object.FindFirstObjectByType<ScreenFader>();
+            pause.SetReason(PauseReason.Menu, true);
+            yield return null;
+            yield return Press(MenuControlId.Graphics);
+            yield return Press(qualityBefore == QualityTier.Low ? MenuControlId.QualityMedium : MenuControlId.QualityLow);
+            float peak = fader.ViewAlpha;
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (fader.ViewAlpha > 0f && Time.realtimeSinceStartup < deadline)
+            {
+                peak = Mathf.Max(peak, fader.ViewAlpha);
+                yield return null;
+            }
+            Assert.AreEqual(1f, peak);
+            Assert.Zero(fader.ViewAlpha);
+            Assert.IsTrue(pause.IsPaused);
+        }
+
+        [UnityTest]
+        public IEnumerator Ray_BoatVignette_FollowsHullMotionAndClearsWhenPaused()
+        {
+            yield return SceneManager.LoadSceneAsync("Sea1", LoadSceneMode.Additive);
+            yield return null;
+            var hull = Object.FindFirstObjectByType<Boat.BoatBody>();
+            var ring = Object.FindFirstObjectByType<Core.Comfort.ComfortVignette>();
+            var walking = settings.Current.onFootVignette;
+            settings.Current.vignette = VignetteLevel.Off;
+            settings.NotifyChanged();
+            pause.SetReason(PauseReason.Menu, true);
+            yield return null;
+            Assert.IsFalse(ring.Visible);
+            yield return Press(MenuControlId.BoatVignetteNext);
+            Assert.AreEqual(VignetteLevel.Low, settings.Current.vignette);
+            Assert.AreEqual(walking, settings.Current.onFootVignette);
+            yield return Press(MenuControlId.Continue);
+            hull.Body.linearVelocity = hull.Body.rotation * Vector3.forward * 2.45f;
+            yield return new WaitForSeconds(.16f);
+            Assert.IsTrue(ring.Visible);
+            Assert.Greater(ring.Strength, .2f);
+            pause.SetReason(PauseReason.Menu, true);
+            yield return null;
+            Assert.IsFalse(ring.Visible);
+            yield return Press(MenuControlId.BoatVignettePrevious);
+            Assert.AreEqual(VignetteLevel.Off, settings.Current.vignette);
+            yield return Press(MenuControlId.Continue);
+            yield return null;
+            Assert.IsFalse(ring.Visible);
         }
 
         [UnityTest]

@@ -175,13 +175,46 @@ namespace MyVrGame.Boat.Tests
             yield return StartAndFadeIn();
             foreach (float opacity in new[] { .275f, .55f })
             {
-                yield return fader.FadeTo(opacity, .1f, cut: true);
+                yield return fader.FadeTo(opacity, .1f, ScreenFader.Layer.Cut);
                 recenter.Raise();
                 Assert.IsTrue(follower.IsRecentering);
-                yield return fader.FadeTo(0f, .15f, cut: true);
+                yield return fader.FadeTo(0f, .15f, ScreenFader.Layer.Cut);
                 yield return new WaitWhile(() => follower.IsRecentering);
                 Assert.AreEqual(0f, fader.ViewAlpha);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator RecenterDuringSceneFade_OnlyMovesAtBlack_LeavesSceneInControl()
+        {
+            yield return StartAndFadeIn();
+            int before = follower.RecenterCount;
+            fader.SetAlpha(.6f);
+            recenter.Raise();
+            Assert.AreEqual(before, follower.RecenterCount);
+            fader.SetAlpha(0f);
+            yield return new WaitUntil(() => follower.RecenterCount > before);
+            Assert.AreEqual(1f, fader.ViewAlpha);
+            yield return new WaitWhile(() => follower.IsRecentering);
+            Assert.Zero(fader.ViewAlpha);
+            recenter.Raise();
+            yield return fader.FadeTo(1f, .1f);
+            yield return new WaitWhile(() => follower.IsRecentering);
+            Assert.AreEqual(1f, fader.ViewAlpha);
+        }
+
+        [UnityTest]
+        public IEnumerator UnloadingSeat_DoesNotLeaveTheHorizonTilted()
+        {
+            yield return StartAndFadeIn();
+            follower.BoatMotion = BoatMotionInView.Subtle;
+            boat.transform.rotation = Quaternion.Euler(5f, 30f, -8f);
+            yield return null;
+            Assert.Greater(Vector3.Angle(rig.transform.up, Vector3.up), .5f);
+            boat.SetActive(false);
+            yield return null;
+            Assert.Less(Vector3.Angle(rig.transform.up, Vector3.up), .01f);
+            Assert.AreEqual(30f, RigPoseMath.Yaw(rig.transform.rotation), .01f);
         }
 
         [UnityTest]
@@ -222,16 +255,16 @@ namespace MyVrGame.Boat.Tests
         }
 
         [UnityTest]
-        public IEnumerator SubtleMotion_PassesQuarterTiltCappedAt2Degrees()
+        public IEnumerator SubtleMotion_PassesEighthTiltCappedAt1Degree()
         {
             yield return StartAndFadeIn();
             follower.BoatMotion = BoatMotionInView.Subtle;
             boat.transform.rotation = Quaternion.Euler(4f, 30f, 0f);
             yield return null;
-            Assert.AreEqual(1f, follower.CameraPitchRoll.x, 0.05f, "25 % of 4 deg pitch");
+            Assert.AreEqual(0.5f, follower.CameraPitchRoll.x, 0.05f, "12.5 % of 4 deg pitch");
             boat.transform.rotation = Quaternion.Euler(0f, 30f, -20f);
             yield return null;
-            Assert.AreEqual(-2f, follower.CameraPitchRoll.y, 0.05f, "roll capped at 2 deg");
+            Assert.AreEqual(-1f, follower.CameraPitchRoll.y, 0.05f, "roll capped at 1 deg");
             follower.BoatMotion = BoatMotionInView.None;
             yield return null;
             Assert.AreEqual(Vector2.zero, follower.CameraPitchRoll);

@@ -448,6 +448,26 @@ namespace MyVrGame.EditorTools.Builders
             throw new InvalidOperationException($"'{name}' missing under {root.name}.");
         }
 
+        private static void ApplyWetWood(GameObject rig)
+        {
+            const string path = TuningDir + "/WetWood.asset";
+            var material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
+            if (material == null)
+            {
+                material = new PhysicsMaterial("WetWood");
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.staticFriction = material.dynamicFriction = .08f;
+            material.bounciness = 0f;
+            material.frictionCombine = material.bounceCombine = PhysicsMaterialCombine.Minimum;
+            EditorUtility.SetDirty(material);
+            foreach (Collider part in rig.GetComponentsInChildren<Collider>(true))
+            {
+                if (part.GetComponent<BoatBody>() != null || part.GetComponent<OarBody>() != null)
+                    part.sharedMaterial = material;
+            }
+        }
+
         private static GameObject BuildRigPrefab(StringBuilder log)
         {
             PlayerRowingVisualBuilder.ImportModels();
@@ -610,6 +630,7 @@ namespace MyVrGame.EditorTools.Builders
 
             PlayerRowingVisualBuilder.InstallOars(root.transform,left,right,log);
             BowLanternBuilder.Install(boatGo.transform);
+            ApplyWetWood(root);
 
             BuilderUtil.EnsureFolder(SceneBuilder.CodeRoot + "/Prefabs");
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, PrefabPath, InteractionMode.AutomatedAction);

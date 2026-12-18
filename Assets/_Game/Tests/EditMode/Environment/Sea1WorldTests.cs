@@ -124,7 +124,7 @@ namespace MyVrGame.Environment.Tests
                 Bounds land = sand.GetComponent<MeshRenderer>().bounds;
                 Assert.That(land.max.y, Is.GreaterThan(.2f));
                 Assert.That(land.min.y, Is.LessThan(-.5f));
-                Assert.IsNull(sand.GetComponent<Collider>(), "sand visual must not alter the oars or hull");
+                Assert.IsNotNull(sand.GetComponent<MeshCollider>(), "the exposed sand bank must stop the hull");
                 var film = material.GetTexture("_SandFilm") as Texture2D;
                 Assert.IsNotNull(film, "wet grade cannot share grain/class data");
                 Assert.AreEqual(Sea1ShelvesBuilder.SandFilmPath,AssetDatabase.GetAssetPath(film));
@@ -171,7 +171,9 @@ namespace MyVrGame.Environment.Tests
                 Assert.IsNotNull(Find(scene, "KeeperHomeIsland"));
                 Assert.IsFalse(coast.transform.Find("KeeperSeawardShelf").gameObject.activeSelf);
                 Assert.IsFalse(coast.transform.Find("KeeperTerrace").gameObject.activeSelf);
-                Assert.IsEmpty(coast.GetComponentsInChildren<Collider>(), "do not modify the rowing or docking physics");
+                var shores = coast.GetComponentsInChildren<Collider>();
+                Assert.AreEqual(1, shores.Length, "only the solid home island blocks the boat");
+                Assert.AreEqual("KeeperHomeIsland_LOD1", shores[0].name);
                 Assert.That(coast.transform.Find("KeeperSplitStack").transform.position,
                     Is.EqualTo(Sea1Builder.Start + Sea1Builder.RouteDir * 70f + Sea1Builder.RouteLeft * 37f));
             }

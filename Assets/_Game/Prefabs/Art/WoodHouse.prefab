@@ -769,7 +769,8 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 4300000, guid: 5fd5c52f30cff441496dafd1386f1bf9, type: 2}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 4742473837712756890, guid: dba48cf3cc5cb4edc867645538c86857, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: -3654163595296493135, guid: dba48cf3cc5cb4edc867645538c86857, type: 3}

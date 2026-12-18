@@ -106,6 +106,7 @@ namespace MyVrGame.EditorTools.Builders
                 // Capsense: hand poses generated from the controllers' touch sensors, drawn as bare hands
                 // ("Natural"), so the player sees their hands on the oars (07-comfort.md "Hands").
                 SetEnum(so, "controllerDrivenHandPosesType", "Natural");
+                SetEnum(so, "_sharpenType", "Normal");
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 AddHand(Require(ovr.transform, "LeftHandAnchor"), "HandLeft", preview);

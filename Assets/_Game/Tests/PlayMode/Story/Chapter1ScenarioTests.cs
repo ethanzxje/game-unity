@@ -240,12 +240,13 @@ namespace MyVrGame.Story.Tests
             Assert.IsEmpty(outOfContext, "out-of-context lines on the sea:" + seaLines);
             Assert.IsTrue(director.Docked, "boat did not dock");
             Assert.AreEqual(TutorialStep.Done, director.Tutorial.Step, "tutorial not completed (grip → straight → turn → praise)");
-            // 03-content.md §2 beats: take oars, go straight, turn, praise, listen to the bell — all heard.
-            Assert.GreaterOrEqual(radio.LinesPlayed - linesAtBoat, 5, "tutorial lines missing");
+            // G00 teaches Grip, then the father covers straight, turn, praise and the bell.
+            Assert.GreaterOrEqual(radio.LinesPlayed - linesAtBoat, 4, "tutorial lines missing");
             // 06-ui-ux.md Guide cards: G01 (talk to father) is shown when the crossing starts.
             MyVrGame.UI.GuideCardDirector guides = InScene<MyVrGame.UI.GuideCardDirector>(SceneManager.GetSceneByName("Persistent"));
-            Assert.GreaterOrEqual(guides.SeenCount, 1, "no guide card was shown on the sea");
-            Assert.AreEqual("G01", guides.SeenCard(0).Id, "first guide card on the sea");
+            Assert.GreaterOrEqual(guides.SeenCount, 2, "missing guide on the sea");
+            Assert.AreEqual("G00", guides.SeenCard(0).Id);
+            Assert.AreEqual("G01", guides.SeenCard(1).Id);
 
             // Scene 4: the lamp puzzle.
             yield return WaitFor(() => Current == ChapterState.Puzzle, 20f, "docking → puzzle");

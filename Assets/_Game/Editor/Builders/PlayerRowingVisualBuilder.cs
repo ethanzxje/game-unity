@@ -140,6 +140,8 @@ namespace MyVrGame.EditorTools.Builders
                 renderer.receiveShadows = true;
                 renderer.updateWhenOffscreen = false;
             }
+            // Player builds require an Animator on the sampled root even for these single-frame poses.
+            if (!obj.TryGetComponent<Animator>(out _)) obj.AddComponent<Animator>();
             foreach (Animator animator in obj.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
             return obj;
         }

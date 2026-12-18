@@ -47,6 +47,7 @@ namespace MyVrGame.Rowing
         private readonly Vector3[] handLocal = new Vector3[2];
         private readonly Vector3[] wantedLocal = new Vector3[2];
         private readonly bool[] tracked = new bool[2];
+        private readonly bool[] yielding = new bool[2];
         private readonly float[] targetSweep = new float[2];
         private readonly float[] targetLift = new float[2];
         private readonly float[] separation = new float[2];
@@ -334,19 +335,28 @@ namespace MyVrGame.Rowing
                     handJoints[i] = hand;
                 }
                 handJoints[i].anchor = new Vector3(0f, g.Inboard, 0f);
-                JointDrive drive = default;
-                drive.positionSpring = tuning.HandSpring;
-                drive.positionDamper = tuning.HandDamper;
-                drive.maximumForce = tuning.HandMaxForce;
-                handJoints[i].xDrive = drive;
-                handJoints[i].yDrive = drive;
-                handJoints[i].zDrive = drive;
+                SetHandDrive(i, false);
                 tracked[i] = false;
             }
             assistParams = tuning.ToAssistParams();
             initialized = true;
             Place(0, tuning.RestSweep, tuning.RestLift);
             Place(1, tuning.RestSweep, tuning.RestLift);
+        }
+
+        // Keep the obstructed blade movable under load. The other hand can still row out of a tight berth.
+        private const float BlockedForceScale = .1f;
+
+        private void SetHandDrive(int i, bool blocked)
+        {
+            yielding[i] = blocked;
+            JointDrive drive = default;
+            drive.positionSpring = tuning.HandSpring;
+            drive.positionDamper = tuning.HandDamper;
+            drive.maximumForce = blocked ? tuning.HandMaxForce * BlockedForceScale : tuning.HandMaxForce;
+            handJoints[i].xDrive = drive;
+            handJoints[i].yDrive = drive;
+            handJoints[i].zDrive = drive;
         }
 
         /// <summary>One physics step: read the hands, measure, move the hand drives' anchors on the boat.</summary>
@@ -367,6 +377,7 @@ namespace MyVrGame.Rowing
             Vector3 boatPosition = boatBody.position;
             Quaternion boatRotation = boatBody.rotation;
             float margin = tuning.LimitMargin;
+            bool pairedPush = style == RowingStyle.Realistic;
             for (int i = 0; i < 2; i++)
             {
                 Rigidbody oar = oarBodies[i];
@@ -412,25 +423,34 @@ namespace MyVrGame.Rowing
                     wantedLocal[i] = OarMath.HandlePoint(geometry[i], sweep, lift);
                     handDistance[i] = 0f;
                 }
+                // Keep the drive soft until the handle catches up. A stronger spring here flings the hull on release.
+                bool blocked = oars[i].Blocked || (yielding[i] && separation[i] > tuning.GhostSeparation);
+                if (blocked != yielding[i]) SetHandDrive(i, blocked);
+                pairedPush = pairedPush && tracked[i] && !blocked && oars[i].InWater
+                    && sweep - targetSweep[i] > assistParams.DipRate * dt;
                 OarMath.MoveTowards(ref targetSweep[i], ref targetLift[i], sweep, lift,
                     tuning.MaxHandleSpeed * dt / geometry[i].Inboard);
                 handJoints[i].connectedAnchor = OarMath.HandlePoint(geometry[i], targetSweep[i], targetLift[i]);
             }
-            // Course assist: while both oars push together the hull resists turning (never drives the boat).
+            // The same damping resists yaw from a trapped blade without applying thrust.
             StraightAssist = style == RowingStyle.Easy ? OarAssist.StraightFactor(assist[0], assist[1], assistParams) : 0f;
-            boat.AssistYawDamping = tuning.StraightAssistDamping * StraightAssist;
+            boat.AssistYawDamping = tuning.StraightAssistDamping * (yielding[0] || yielding[1] ? 1f : StraightAssist);
             bool easy = style == RowingStyle.Easy;
-            // Glide only while nobody brakes: a blade in the water that is not pushing gives the real hull back.
+            // Resting the oars after a catch must preserve the same glide as a held recovery.
             bool braking = (oars[0].InWater && assist[0].Rate <= 0f) || (oars[1].InWater && assist[1].Rate <= 0f);
-            boat.SurgeDragScale = easy && (tracked[0] || tracked[1]) && !braking ? tuning.AssistGlideDrag : 1f;
             Vector3 boatVelocity = boatBody.linearVelocity;
             float forward = Vector3.Dot(boatVelocity, boatRotation * Vector3.forward);
+            // Restore full hull drag over the last 0.3 m/s of Easy assistance, even between rapid strokes.
+            boat.SurgeDragScale = easy && !braking
+                ? Mathf.Lerp(tuning.AssistGlideDrag, 1f, Mathf.InverseLerp(tuning.AssistTopSpeed - 0.3f, tuning.AssistTopSpeed, forward))
+                : 1f;
+            // Realistic keeps manual depth, catch, steering and braking. Help only between launch and fast cruise.
+            float pairedGrip = pairedPush
+                ? Mathf.InverseLerp(0.45f, 0.85f, forward) * OarAssist.GripAtSpeed(tuning.RealisticWaterGrip, forward, 1.8f, 0.6f)
+                : 0f;
             for (int i = 0; i < 2; i++)
             {
-                // Water grip only for a stroke that drives the boat the way it already goes: a push while it moves
-                // ahead, a reverse pull while it moves astern. A blade that brakes, an oar at rest and Realistic
-                // feel the real water.
-                float grip = 0f;
+                float grip = pairedGrip;
                 float scale = 1f;
                 if (easy && tracked[i])
                 {
@@ -451,7 +471,6 @@ namespace MyVrGame.Rowing
                     }
                 }
                 oars[i].SetAssist(grip, boatVelocity, scale);
-                oars[i].EntryRampSeconds = easy ? tuning.AssistEntryRamp : 0f;
             }
         }
 

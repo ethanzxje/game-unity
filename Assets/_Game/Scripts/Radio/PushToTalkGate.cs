@@ -17,7 +17,7 @@ namespace MyVrGame.Radio
     public sealed class PushToTalkGate
     {
         private bool was;
-        private bool ownedByStep;
+        private bool ignoreRelease;
 
         public PushEdge Read(bool down, bool stepOffered)
         {
@@ -28,22 +28,22 @@ namespace MyVrGame.Radio
             was = down;
             if (down)
             {
-                ownedByStep = stepOffered;
+                ignoreRelease = stepOffered;
                 return stepOffered ? PushEdge.None : PushEdge.Press;
             }
-            if (ownedByStep)
+            if (ignoreRelease)
             {
-                ownedByStep = false;
+                ignoreRelease = false;
                 return PushEdge.None;
             }
             return PushEdge.Release;
         }
 
-        /// <summary>Focus loss or the radio silenced: the button counts as up, nothing is sent.</summary>
-        public void Reset()
+        /// <summary>After a pause, discard a held press and its release before accepting another question.</summary>
+        public void Reset(bool waitForRelease = false)
         {
-            was = false;
-            ownedByStep = false;
+            was = waitForRelease;
+            ignoreRelease = waitForRelease;
         }
     }
 }

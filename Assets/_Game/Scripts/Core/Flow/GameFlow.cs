@@ -151,7 +151,7 @@ namespace MyVrGame.Core.Flow
             {
                 StopCoroutine(cutFade);
             }
-            cutFade = StartCoroutine(fader.FadeTo(alpha, cutFadeSeconds, cut: true));
+            cutFade = StartCoroutine(fader.FadeTo(alpha, cutFadeSeconds, ScreenFader.Layer.Cut));
         }
 
         private static void Subscribe(VoidEventChannel channel, Action handler, bool add)
@@ -311,7 +311,7 @@ namespace MyVrGame.Core.Flow
                 cutFade = null;
             }
             yield return fader.FadeTo(1f, seconds);
-            fader.SetAlpha(0f, cut: true);
+            fader.SetAlpha(0f, ScreenFader.Layer.Cut);
         }
 
         private IEnumerator LoadRoutine(string sceneName)

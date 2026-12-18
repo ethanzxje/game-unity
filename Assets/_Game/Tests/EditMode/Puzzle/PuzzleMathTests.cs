@@ -8,6 +8,15 @@ namespace MyVrGame.Puzzle.Tests
     public sealed class PuzzleMathTests
     {
         [Test]
+        public void StrikeDetector_SeparatedShortContactsDoNotAddUp()
+        {
+            var s = new StrikeDetector(.012f, .3f, 1f);
+            Vector3 outside = new Vector3(0f, .013f, .01f);
+            Assert.IsFalse(s.Sweep(Vector3.up * .008f, outside, .0365f, .026f, 1f / 72f));
+            Assert.IsFalse(s.Sweep(outside, new Vector3(0f, .008f, .02f), .0365f, .026f, 1f / 72f));
+        }
+
+        [Test]
         public void SpotDistance_MirrorFacingHalfway_HitsWick()
         {
             // Sun from +X (light travels −X), mirror at the origin, wick 1 m along −Z: the mirror normal halfway between
@@ -43,33 +52,42 @@ namespace MyVrGame.Puzzle.Tests
             Assert.AreEqual(8f, LensAim.AngleToSea(beam, Vector3.forward), 1e-3f);
         }
 
-        [Test]
-        public void StrikeDetector_FastAlongStriker_Strikes()
+        [TestCase(.01f, 1f)]
+        [TestCase(-.0465f, -1f)]
+        public void StrikeDetector_CrossesWholeSideBetweenFrames_OncePerPass(float y, float direction)
         {
-            var s = new StrikeDetector(0.02f, 0.3f, 1f);
-            Assert.IsTrue(s.Update(0.01f, 0.5f, 0.05f));
+            var s = new StrikeDetector(.012f, .3f, 1f);
+            var a = new Vector3(0f, y, -.04f * direction);
+            var b = new Vector3(0f, y, .04f * direction);
+            Assert.IsTrue(s.Sweep(a, b, .0365f, .026f, .025f));
             Assert.IsTrue(s.SparkActive);
+            Assert.IsFalse(s.Sweep(b, a, .0365f, .026f, .025f));
+            s.Sweep(a, a, .0365f, .026f, 1f);
+            Assert.IsFalse(s.SparkActive);
+            Assert.IsTrue(s.Sweep(a, b, .0365f, .026f, .025f));
+            s.Reset();
+            Assert.IsFalse(s.SparkActive);
         }
 
         [Test]
-        public void StrikeDetector_SlowOrFar_DoesNotStrike()
+        public void StrikeDetector_SlowFarPerpendicularAndJitterDoNotStrike()
         {
-            var s = new StrikeDetector(0.02f, 0.3f, 1f);
-            Assert.IsFalse(s.Update(0.01f, 0.2f, 0.05f));
-            Assert.IsFalse(s.Update(0.03f, 0.6f, 0.05f));
+            var s = new StrikeDetector(.012f, .3f, 1f);
+            var end = Vector3.forward * .02f;
+            Assert.IsFalse(s.Sweep(Vector3.zero, end, .0365f, .026f, .1f));
+            Assert.IsFalse(s.Sweep(Vector3.up * .03f, end + Vector3.up * .03f, .0365f, .026f, .02f));
+            Assert.IsFalse(s.Sweep(Vector3.up * .05f, end, .0365f, .026f, .02f));
+            Assert.IsFalse(s.Sweep(Vector3.zero, end * .3f, .0365f, .026f, .01f));
+            Assert.IsFalse(s.Sweep(end * .3f, Vector3.zero, .0365f, .026f, .01f));
         }
 
         [Test]
-        public void StrikeDetector_OneStrikePerPass_SparkDiesAfterOneSecond()
+        public void StrikeDetector_AccumulatesContactAt72Hz()
         {
-            var s = new StrikeDetector(0.02f, 0.3f, 1f);
-            Assert.IsTrue(s.Update(0.01f, 0.5f, 0.05f));
-            Assert.IsFalse(s.Update(0.01f, 0.5f, 0.05f), "same pass along the striker");
-            s.Update(0.05f, 0f, 0.5f);
-            Assert.IsTrue(s.SparkActive);
-            s.Update(0.05f, 0f, 0.5f);
-            Assert.IsFalse(s.SparkActive, "spark dies after 1 s");
-            Assert.IsTrue(s.Update(0.01f, 0.5f, 0.05f), "a new pass strikes again");
+            var s = new StrikeDetector(.012f, .3f, 1f);
+            var delta = Vector3.forward * .005f;
+            for (int i = 0; i < 5; i++)
+                Assert.AreEqual(i == 2, s.Sweep(delta * i, delta * (i + 1), .0365f, .026f, 1f / 72f));
         }
 
         [Test]

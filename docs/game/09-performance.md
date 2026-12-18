@@ -50,7 +50,9 @@ Quest GPU capture, including arithmetic, memory traffic and any vertex reprocess
 
 Use the Mobile Forward path, Vulkan multiview, no extra opaque/depth copy or full-frame grade. The 17 December
 playtest build uses pipeline scale 1.0 and 4× MSAA. The earlier `fix0` capture used 0.8 and 2×.
-The shared Mobile asset supplies MSAA. The player sets eye scale to 1.0 by default or 0.8 on manual Low.
+The shared Mobile asset supplies MSAA. The Quest rig requests Normal eye buffer sharpening from the compositor. The player sets eye scale to 1.0 by default or 0.8 on manual Low.
+Apply quality changes behind a 0.2 s fade each way. Reuse the existing eye buffers when the scale stays the same.
+The boat, sailboat, house and matchbox use one LOD group per independently controlled part. Each renderer has a single owner.
 GPU cost is **PENDING [Quest]**. Measure 2× and 4× at the same eye scale and fixed FFR, then compare scales
 at the same MSAA level to isolate each cost. Check actual XR allocation, sample count, backend and
 fixed FFR on the device. No eye tracking. Keep 0 B/frame managed allocations, the 8 ms main-thread target and

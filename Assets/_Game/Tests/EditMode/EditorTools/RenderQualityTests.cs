@@ -20,6 +20,18 @@ namespace MyVrGame.EditorTools.Tests
             Assert.AreEqual(1, so.FindProperty("m_ShadowCascadeCount").intValue, "cascades");
         }
 
+        [Test]
+        public void QuestRig_UsesCompositorSharpeningAndNativeMsaa()
+        {
+            var rig = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/XRRig.prefab");
+            var eye = System.Array.Find(rig.GetComponentsInChildren<Camera>(true), c => c.name == "CenterEyeAnchor");
+            Assert.IsTrue(eye.allowMSAA);
+            Assert.IsFalse(eye.allowDynamicResolution);
+            var ovr = System.Array.Find(rig.GetComponentsInChildren<Component>(true), c => c && c.GetType().Name == "OVRManager");
+            var sharpen = new SerializedObject(ovr).FindProperty("_sharpenType");
+            Assert.AreEqual("Normal", sharpen.enumNames[sharpen.enumValueIndex]);
+        }
+
         [TestCase(Sea1GroundCoverBuilder.AtlasPath)]
         [TestCase(Sea1FoliageBuilder.SprayPath)]
         [TestCase(Sea1ModelFinishBuilder.TextureRoot + "/WH_Post_Albedo.png")]

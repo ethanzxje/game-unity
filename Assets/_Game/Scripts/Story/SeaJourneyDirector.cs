@@ -171,6 +171,12 @@ namespace MyVrGame.Story
 
         private void OnBeat(SeaBeat beat)
         {
+            // The original recording assumes the oars are already held. Teach the actual controller binding.
+            if (beat == SeaBeat.TakeOars && oars != null && oars.GripToHold && guideRequested != null)
+            {
+                guideRequested.Raise("G00");
+                return;
+            }
             Line(SeaLineIds.Beat(beat));
         }
 

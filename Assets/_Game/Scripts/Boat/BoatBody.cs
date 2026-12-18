@@ -240,20 +240,22 @@ namespace MyVrGame.Boat
             float glide = Mathf.Clamp(SurgeDragScale, 0.1f, 1f);
             stepDrag.Linear.z *= glide;
             stepDrag.Quadratic.z *= glide;
-            hull.Compute(body.position, body.rotation, body.worldCenterOfMass, body.linearVelocity,
-                body.angularVelocity, water, waterTime, stepDrag, out last);
+            Vector3 v = body.linearVelocity;
+            Vector3 w = body.angularVelocity;
+            // A pivot out of a fast stroke can overshoot before the next step's safety clamp.
+            // Ease into the last 15% of the yaw range without changing surge or ordinary steering.
+            float yawLimit = tuning.MaxYawRateDegrees * Mathf.Deg2Rad;
+            stepDrag.AngularLinear.y *= 1f + Mathf.InverseLerp(.85f * yawLimit, yawLimit, Mathf.Abs(w.y));
+            hull.Compute(body.position, body.rotation, body.worldCenterOfMass, v, w, water, waterTime, stepDrag, out last);
             body.AddForce(last.Force + new Vector3(0f, -tuning.Gravity * body.mass, 0f));
             body.AddTorque(last.Torque);
             if (AssistYawDamping > 0f)
             {
                 // Implicit form (stable for any damping at this step): torque that removes the share c·dt/(I + c·dt).
                 float inertia = body.inertiaTensor.y;
-                float yawRate = body.angularVelocity.y;
-                body.AddTorque(new Vector3(0f, -AssistYawDamping * yawRate * inertia / (inertia + AssistYawDamping * dt), 0f));
+                body.AddTorque(new Vector3(0f, -AssistYawDamping * w.y * inertia / (inertia + AssistYawDamping * dt), 0f));
             }
 
-            Vector3 v = body.linearVelocity;
-            Vector3 w = body.angularVelocity;
             bool clamped = limits.Apply(ref v, ref w);
             if (clamped)
             {

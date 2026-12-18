@@ -108,8 +108,9 @@ namespace MyVrGame.EditorTools.Builders
             DressPier(detail,jetty,island.transform);
             MarineWoodFinishBuilder.DressDock(jetty);
             MarineWoodFinishBuilder.DressDock(world.Find("HomeJetty"));
+            InstallBoatCollision(world);
             RestoreBoatVisual(scene,log);
-            log.AppendLine("Reference coast: terrain and hamlet frame the original open navigation lane; buoy and sail use only optical water height.");
+            log.AppendLine("Reference coast: terrain and hamlet frame the original open navigation lane; buoy and sail follow the water with kinematic collision proxies.");
         }
 
         private static void InstallFloats(Transform coast,WaterSource source)
@@ -470,6 +471,35 @@ namespace MyVrGame.EditorTools.Builders
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        // Use the existing surfaces, independent of which visual LOD is visible. Leave walking and hand masks alone.
+        public static void InstallBoatCollision(Transform world)
+        {
+            int exclude = ~LayerMask.GetMask("Boat", "Oar");
+            foreach (var f in world.GetComponentsInChildren<MeshFilter>())
+            {
+                if (f.name is not ("KeeperHomeIsland_LOD1" or "KeeperQuaySteps_LOD1" or "Sea1SandPocket" or
+                    "IslandApron_LOD0" or "Ch1RefArch_ArchScree_LOD0" or "HamletTimber_LOD1" or "HamletSkiffs_LOD1" or
+                    "JettyStructural_LOD0" or "HomeJettyStructural_LOD0" or "JettyDressing_Float_LOD0" or
+                    "HomeDressing_Float_LOD0" or "Keeper catwalk joining the existing jetty")) continue;
+                if (!f.TryGetComponent(out MeshCollider surface)) surface = f.gameObject.AddComponent<MeshCollider>();
+                surface.sharedMesh = f.sharedMesh;
+                surface.excludeLayers = exclude;
+            }
+            foreach (var prop in world.GetComponentsInChildren<ReferenceCoastFloat>())
+            {
+                bool buoy = prop.name == Sea1RockBuilder.BuoyName;
+                if (!prop.TryGetComponent(out CapsuleCollider hull)) hull = prop.gameObject.AddComponent<CapsuleCollider>();
+                hull.direction = buoy ? 1 : 2;
+                hull.center = buoy ? Vector3.up * .35f : new Vector3(0f, .25f, -.16f);
+                hull.radius = buoy ? .64f : .94f;
+                hull.height = buoy ? 1.5f : 6.16f;
+                hull.excludeLayers = exclude;
+                if (!prop.TryGetComponent(out Rigidbody body)) body = prop.gameObject.AddComponent<Rigidbody>();
+                body.isKinematic = true;
+                body.useGravity = false;
+            }
+        }
+
         private static void AddShoreCollision(Transform host)
         {
             foreach(var f in host.GetComponentsInChildren<MeshFilter>())
@@ -522,6 +552,14 @@ namespace MyVrGame.EditorTools.Builders
 
             void AddDeck(Vector3 a,Vector3 b)
             {
+                // Close the gaps between piles under the boards. A blade hooked behind a pile can pin both oars.
+                var rail = new GameObject("CatwalkWaterline").transform;
+                rail.SetParent(link, false);
+                rail.SetPositionAndRotation((a + b) * .5f - Vector3.up * .7f, Quaternion.LookRotation(b - a));
+                var side = rail.gameObject.AddComponent<BoxCollider>();
+                side.size = new Vector3(1.38f, 1.4f, (b - a).magnitude);
+                side.excludeLayers = ~LayerMask.GetMask("Boat", "Oar");
+
                 Vector3 level=b-a;level.y=0f;
                 Quaternion bearing=Quaternion.LookRotation(level.normalized);
                 int boards=Mathf.Max(2,Mathf.CeilToInt(level.magnitude/.31f));

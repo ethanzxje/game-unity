@@ -879,6 +879,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.Core::MyVrGame.Core.Settings.SettingsService
   anchor: {fileID: 11400000, guid: cca18604c604812909b4d4d5cbd28b5b, type: 2}
   walkingVignette: {fileID: 373343282}
+  fader: {fileID: 373343283}
   fileName: settings.json
 --- !u!4 &1000864771
 Transform:
