@@ -17,6 +17,35 @@ namespace MyVrGame.Puzzle.Tests
         }
 
         [Test]
+        public void Heat_ColdAtTheNearRadius_HotOnTheWick()
+        {
+            // 02-gameplay.md §5 step 3: the spot warms within 50 cm of the wick.
+            Assert.AreEqual(0f, MirrorAim.Heat(0.5f, 0.5f), 1e-5f);
+            Assert.AreEqual(0f, MirrorAim.Heat(2f, 0.5f), 1e-5f);
+            Assert.AreEqual(0f, MirrorAim.Heat(float.PositiveInfinity, 0.5f), 1e-5f);
+            Assert.AreEqual(0.5f, MirrorAim.Heat(0.25f, 0.5f), 1e-5f);
+            Assert.AreEqual(1f, MirrorAim.Heat(0f, 0.5f), 1e-5f);
+        }
+
+        [Test]
+        public void RoomExit_LevelRayFromInside_EndsOnTheWall()
+        {
+            // No collider in the way (window glass): the spot is drawn on the wall cylinder, not in mid-air.
+            float t = MirrorAim.RoomExit(new Vector3(0.5f, 1.2f, 0f), Vector3.right, 2.16f, 0f, 3f);
+            Assert.AreEqual(1.66f, t, 1e-4f);
+        }
+
+        [Test]
+        public void RoomExit_SteepRays_EndOnTheFloorOrTheCeiling()
+        {
+            Vector3 down = new Vector3(0.1f, -1f, 0f).normalized;
+            Vector3 up = new Vector3(0.1f, 1f, 0f).normalized;
+            Vector3 origin = new Vector3(0f, 1f, 0f);
+            Assert.AreEqual(0f, (origin + down * MirrorAim.RoomExit(origin, down, 2.16f, 0f, 3f)).y, 1e-4f);
+            Assert.AreEqual(3f, (origin + up * MirrorAim.RoomExit(origin, up, 2.16f, 0f, 3f)).y, 1e-4f);
+        }
+
+        [Test]
         public void SpotDistance_MirrorFacingHalfway_HitsWick()
         {
             // Sun from +X (light travels −X), mirror at the origin, wick 1 m along −Z: the mirror normal halfway between

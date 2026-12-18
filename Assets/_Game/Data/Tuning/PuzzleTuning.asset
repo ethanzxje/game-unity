@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a56b1dfcce7f94b5aaef4cced8d0ecdd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: MyVrGame.Puzzle::MyVrGame.Puzzle.PuzzleTuning
-  version: 7
+  version: 8
   mirrorDwellSeconds: 2
-  mirrorHitRadius: 0.07
+  mirrorHitRadius: 0.1
   ringCaptureRadius: 0.15
   ringCaptureTilt: 180
   ringPreviewRadius: 0.3
@@ -23,6 +23,21 @@ MonoBehaviour:
   sparkSeconds: 1
   strikesBeforeSunLine: 2
   returnToPlaceSeconds: 3
+  mirrorPitchMin: -25
+  mirrorPitchMax: 60
+  mirrorYawHalfRange: 70
+  mirrorSmoothSeconds: 0.08
+  mirrorMinLever: 0.08
+  mirrorPrecisionRadius: 0.3
+  mirrorPrecisionScale: 0.5
+  mirrorNearRadius: 0.5
+  mirrorSpotSize: 0.15
+  mirrorSpotCold: {r: 1, g: 0.88, b: 0.55, a: 0.85}
+  mirrorSpotHot: {r: 1, g: 0.66, b: 0.2, a: 1}
+  mirrorHaloSize: 0.3
+  mirrorHaloAlpha: {x: 0.3, y: 0.6}
+  mirrorHaloPeriod: 2.4
+  mirrorRingSize: 0.26
   lensHoleRandom: 0
   lensStartMinAwayDegrees: 45
   panelSeed: 0

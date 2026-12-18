@@ -50,9 +50,12 @@ namespace MyVrGame.Puzzle
         [Tooltip("Sunlight direction = this transform's forward (the light travels this way).")]
         [SerializeField] private Transform sun;
         [SerializeField] private Transform wick;
-        [SerializeField] private Transform lightSpot;
-        [Tooltip("Visible reflected ray (root along +Z, unit length; scaled to the spot).")]
-        [SerializeField] private Transform reflectedBeam;
+        [Tooltip("Draws the reflected beam, the light spot, the aim halo and the dwell ring.")]
+        [SerializeField] private MirrorLightView mirrorLight;
+        [Tooltip("Colliders of the visible surfaces the light spot may land on (the HandSurface layer: room mesh, table tops, stands).")]
+        [SerializeField] private LayerMask lightSurfaces = ~0;
+        [Tooltip("Ceiling height: a reflected ray no collider stops ends on the wall cylinder, the floor or here, m.")]
+        [SerializeField] private float ceilingY = 3f;
         [SerializeField] private GameObject flame;
 
         [Header("Steps 4–7: lens pieces and lens (lamp room v4)")]
@@ -79,8 +82,10 @@ namespace MyVrGame.Puzzle
         [Header("Return to place")]
         [SerializeField] private Grabbable[] returnables = new Grabbable[0];
 
-        private readonly RaycastHit[] hits = new RaycastHit[4];
         private LampPuzzle puzzle;
+        private MirrorGimbal gimbal;
+        private Quaternion faceToRoot = Quaternion.identity;
+        private bool mirrorWasHeld;
         private StrikeDetector strike;
         private ReturnToPlace[] returners;
         private bool[] ringNear;
@@ -95,6 +100,7 @@ namespace MyVrGame.Puzzle
         private bool couldStrikeLastFrame;
         private Grabbable sleeve;
         private bool lensWasAimed;
+        private float lensAlignedUntil;
         private bool entered;
         private bool stateSeen;
         private float sinceStart;
@@ -102,6 +108,9 @@ namespace MyVrGame.Puzzle
 
         /// <summary>The puzzle state (tests, scenarios).</summary>
         public LampPuzzle Puzzle => puzzle;
+
+        /// <summary>The mirror's two-axis mount (tests, scripted players).</summary>
+        public MirrorGimbal MirrorMount => gimbal;
 
         private void Awake()
         {
@@ -137,6 +146,25 @@ namespace MyVrGame.Puzzle
                 sleeve = striker.parent.GetComponent<Grabbable>();
             }
             PlaceHole();
+            if (mirror != null && mirrorFace != null && sun != null)
+            {
+                // The mount takes over the built start pose (inside its limits by LampRoomBuilder's start normal).
+                faceToRoot = Quaternion.Inverse(mirrorFace.rotation) * mirror.transform.rotation;
+                gimbal = new MirrorGimbal(tuning.MirrorMount(mirror.RimRadius), MirrorGimbal.YawOf(-sun.forward), mirrorFace.forward);
+                if (mirror.RimRadius <= 0f)
+                {
+                    Debug.LogError("LampPuzzleController: the mirror has no rim radius; run LampRoomBuilder.RefreshMirrorLight.", this);
+                }
+            }
+            else if (mirror != null)
+            {
+                // A bed without a mirror (other steps' tests) is fine; a mirror without its face or sun is a broken scene.
+                Debug.LogError("LampPuzzleController: mirrorFace or sun is not assigned; the mirror cannot be turned.", this);
+            }
+            if (mirror != null && mirrorLight == null)
+            {
+                Debug.LogError("LampPuzzleController: mirrorLight is not assigned; the reflected light is not drawn (run LampRoomBuilder.RefreshMirrorLight).", this);
+            }
             for (int i = 0; i < ringGhosts.Length; i++)
             {
                 if (ringGhosts[i] != null)
@@ -211,7 +239,7 @@ namespace MyVrGame.Puzzle
 
         private void Start()
         {
-            if (hintContextChanged != null)
+            if (hintContextChanged != null && !puzzle.IsLit)
             {
                 hintContextChanged.Raise(PuzzleLineIds.Step(0));
             }
@@ -257,6 +285,20 @@ namespace MyVrGame.Puzzle
             stateSeen = true;
             if (puzzle != null && LampPuzzle.InLampRoom((Core.Flow.ChapterState)state))
             {
+                if (Debug.isDebugBuild && state == (int)Core.Flow.ChapterState.Keepsake && !puzzle.IsLit)
+                {
+                    puzzle.RestoreLit();
+                    entered = true;
+                    AlignLensToSea();
+                    SimulateAimMirrorAtWick();
+                    for (int i = 0; i < puzzle.RingCount; i++)
+                    {
+                        rings[i].Seated = true;
+                        SeatRing(i);
+                    }
+                    OnWickLit();
+                    LockOptics();
+                }
                 puzzle.Arrive();
             }
         }
@@ -323,57 +365,108 @@ namespace MyVrGame.Puzzle
             {
                 return;
             }
+            Vector3 sunTravel = sun.forward;
+            Vector3 centre = mirrorFace.position;
+            Vector3 toWick = wick.position - centre;
+            if (gimbal != null)
+            {
+                // Two-axis mount (playtest 2026-12-18): the rim follows the hand's position; the wrist is not read.
+                gimbal.SunYaw = MirrorGimbal.YawOf(-sunTravel);
+                // Fine-aim zone: the mirror angle that moves the spot by the precision radius at the wick's distance.
+                float fine = Mathf.Atan2(tuning.mirrorPrecisionRadius, toWick.magnitude) * Mathf.Rad2Deg * 0.5f;
+                gimbal.SetFocus(toWick.normalized - sunTravel.normalized, fine, tuning.mirrorPrecisionScale);
+                bool held = mirror != null && mirror.IsHeld;
+                if (held)
+                {
+                    Vector3 hand = mirror.HandPosition - centre;
+                    if (mirrorWasHeld)
+                    {
+                        gimbal.Drag(hand);
+                    }
+                    else
+                    {
+                        gimbal.Begin(hand);
+                    }
+                    gimbal.Step(dt);
+                }
+                mirrorWasHeld = held;
+                mirror.transform.rotation = gimbal.Rotation * faceToRoot;
+            }
             Vector3 normal = mirrorFace.forward;
-            float d = MirrorAim.SpotDistance(mirrorFace.position, normal, sun.forward, wick.position);
-            puzzle.MirrorUpdate(d <= tuning.mirrorHitRadius, dt);
-            if (lightSpot == null)
-            {
-                return;
-            }
-            bool lit = Vector3.Dot(sun.forward, normal) < 0f;
-            if (lightSpot.gameObject.activeSelf != lit)
-            {
-                lightSpot.gameObject.SetActive(lit);
-            }
-            bool guiding = lit && mirror != null && mirror.IsHeld;
-            if (reflectedBeam != null && reflectedBeam.gameObject.activeSelf != guiding)
-            {
-                reflectedBeam.gameObject.SetActive(guiding);
-            }
+            float d = MirrorAim.SpotDistance(centre, normal, sunTravel, wick.position);
+            bool onWick = d <= tuning.mirrorHitRadius;
+            puzzle.MirrorUpdate(onWick, dt);
+            bool lit = Vector3.Dot(sunTravel, normal) < 0f;
+            bool guiding = lit && mirror != null && mirror.IsHeld && !puzzle.WickLit;
             mirrorPulse -= dt;
-            if (guiding && !puzzle.WickLit && mirrorPulse <= 0f && d < 0.5f)
+            if (guiding && mirrorPulse <= 0f && d < tuning.mirrorNearRadius)
             {
                 Haptic(mirror.Holder, new Vector2(MirrorAim.Strength(d), 0.035f));
                 mirrorPulse = 0.12f;
             }
-            if (!lit)
+            if (mirrorLight == null)
             {
                 return;
             }
-            Vector3 dir = MirrorAim.Reflected(normal, sun.forward);
-            Vector3 origin = mirrorFace.position + dir * 0.02f;
-            float along = Mathf.Max(0.05f, Vector3.Dot(wick.position - origin, dir));
-            Vector3 point = origin + dir * along;
-            int n = Physics.RaycastNonAlloc(origin, dir, hits, along + 3f, ~0, QueryTriggerInteraction.Ignore);
-            float best = float.PositiveInfinity;
-            for (int i = 0; i < n; i++)
+            var frame = new MirrorLightFrame
             {
-                if (hits[i].distance < best && hits[i].distance > along)
+                Lit = lit,
+                BeamVisible = !puzzle.WickLit,
+                AimHint = guiding,
+                Heat = MirrorAim.Heat(d, tuning.mirrorNearRadius),
+                Progress = puzzle.WickLit ? 0f : Mathf.Clamp01(puzzle.Dwell / Mathf.Max(0.01f, tuning.mirrorDwellSeconds)),
+                Wick = wick.position,
+                Eye = EyePoint(),
+                Time = Time.time,
+            };
+            // Once the pieces are seated the wick ring becomes the turn indicator on the near side of the lens.
+            if (puzzle.WickLit && puzzle.RingsDone && lensFrame != null && sea != null &&
+                (!puzzle.IsLit || Time.time < lensAlignedUntil))
+            {
+                Vector3 axis = lensFrame.transform.position;
+                Vector3 near = Vector3.ProjectOnPlane(frame.Eye - axis, Vector3.up).normalized;
+                float yaw = Vector3.SignedAngle(lensFrame.transform.forward, sea.forward, Vector3.up);
+                frame.LensTurn = -Mathf.Sign(yaw);
+                frame.Progress = puzzle.IsLit ? 1f : Mathf.InverseLerp(180f, tuning.lensAngleTolerance, Mathf.Abs(yaw));
+                frame.Wick = axis + near * LampRoomLayout.LensHoleRadius;
+                frame.Wick.y = wick.position.y - 0.42f;
+            }
+            if (lit)
+            {
+                Vector3 dir = MirrorAim.Reflected(normal, sunTravel);
+                Vector3 origin = centre + dir * 0.02f;
+                frame.Origin = origin;
+                if (onWick)
                 {
-                    best = hits[i].distance;
+                    // On target the light goes through the lens glass and rests on the wick.
+                    frame.Point = origin + dir * Mathf.Max(0.05f, Vector3.Dot(wick.position - origin, dir));
+                    frame.SurfaceNormal = -dir;
+                }
+                else if (Physics.Raycast(origin, dir, out RaycastHit hit, 12f, lightSurfaces, QueryTriggerInteraction.Ignore))
+                {
+                    // Off target it lands on the first visible surface (the lens, a wall, the floor, a table, a
+                    // pedestal): never mid-air, and on the lens it is right in front of the player.
+                    frame.Point = hit.point;
+                    frame.SurfaceNormal = hit.normal;
+                }
+                else
+                {
+                    // Nothing solid that way (window glass): the wall line of the round room.
+                    frame.Point = origin + dir * MirrorAim.RoomExit(origin, dir, LampRoomLayout.WallRadius, floorY, ceilingY);
+                    frame.SurfaceNormal = -dir;
                 }
             }
-            if (d > tuning.mirrorHitRadius && best < float.PositiveInfinity)
+            mirrorLight.Show(frame, tuning);
+        }
+
+        private Vector3 EyePoint()
+        {
+            InputGateway gateway = gatewayAnchor != null ? gatewayAnchor.Gateway : null;
+            if (gateway != null)
             {
-                point = origin + dir * best;
+                return gateway.HeadPose.position;
             }
-            lightSpot.position = point;
-            lightSpot.rotation = Quaternion.LookRotation(-dir);
-            if (reflectedBeam != null)
-            {
-                reflectedBeam.SetPositionAndRotation(origin, Quaternion.LookRotation(dir));
-                reflectedBeam.localScale = new Vector3(1f, 1f, Mathf.Max(0.01f, Vector3.Distance(origin, point)));
-            }
+            return seatEye != null ? seatEye.position : transform.position + Vector3.up * LampRoomLayout.EyeHeight;
         }
 
         /// <summary>
@@ -506,12 +599,17 @@ namespace MyVrGame.Puzzle
             SetGhost(i, false);
         }
 
-        private void LockRing(int i)
+        private void SeatRing(int i)
         {
-            ringSliding[i] = false;
             Grabbable ring = rings[i];
             ring.transform.SetParent(ringSlots[i], true);
             ring.transform.SetPositionAndRotation(ringSlots[i].position, ringSlots[i].rotation);
+        }
+
+        private void LockRing(int i)
+        {
+            ringSliding[i] = false;
+            SeatRing(i);
             Haptic(ringSlideHand[i], tuning.ringLockHaptic);
             Play(clack);
             puzzle.RingLocked(i);
@@ -538,6 +636,11 @@ namespace MyVrGame.Puzzle
             {
                 Haptic(lensFrame.Holder, tuning.lensHaptic);
                 Play(lensTurn);
+            }
+            if (aimed && puzzle.WickLit && puzzle.RingsDone && !puzzle.IsLit)
+            {
+                AlignLensToSea();
+                lensAlignedUntil = Time.time + 0.8f;
             }
             lensWasAimed = aimed;
             puzzle.LensUpdate(angle);
@@ -631,6 +734,15 @@ namespace MyVrGame.Puzzle
         {
             Haptic(Hand.Left, tuning.litHaptic);
             Haptic(Hand.Right, tuning.litHaptic);
+            LockOptics();
+            if (lightIsLit != null)
+            {
+                lightIsLit.Raise();
+            }
+        }
+
+        private void LockOptics()
+        {
             for (int i = 0; i < rings.Length; i++)
             {
                 if (rings[i] != null)
@@ -641,10 +753,6 @@ namespace MyVrGame.Puzzle
             if (lensFrame != null)
             {
                 lensFrame.CanGrab = false;
-            }
-            if (lightIsLit != null)
-            {
-                lightIsLit.Raise();
             }
         }
 
@@ -703,7 +811,12 @@ namespace MyVrGame.Puzzle
             }
             Vector3 toWick = (wick.position - mirrorFace.position).normalized;
             Vector3 normal = (toWick - sun.forward.normalized).normalized;
-            Quaternion faceToRoot = Quaternion.Inverse(mirrorFace.rotation) * mirror.transform.rotation;
+            if (gimbal != null)
+            {
+                gimbal.Aim(normal);
+                mirror.transform.rotation = gimbal.Rotation * faceToRoot;
+                return;
+            }
             mirror.transform.rotation = Quaternion.LookRotation(normal, Vector3.up) * faceToRoot;
         }
 
@@ -728,6 +841,11 @@ namespace MyVrGame.Puzzle
             {
                 return;
             }
+            AlignLensToSea();
+        }
+
+        private void AlignLensToSea()
+        {
             Vector3 f = sea.forward;
             f.y = 0f;
             lensFrame.transform.rotation = Quaternion.LookRotation(f.normalized, Vector3.up);

@@ -43,7 +43,7 @@ namespace MyVrGame.Puzzle
         private Pose objectInHand;
         private Quaternion objectAtGrab;
         private float offsetAtGrab;
-        private float twistAtLastFollow;
+        private float woundThisGrab;
         private Renderer[] renderers;
         private Color[][] baseColors;
         private MaterialPropertyBlock block;
@@ -52,6 +52,9 @@ namespace MyVrGame.Puzzle
 
         /// <summary>Highlight brightness: base colour × this while a hand would take the object (02-gameplay.md controls).</summary>
         public const float HighlightGain = 1.6f;
+        private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+        private static readonly Color KeyHover = new Color(.85f, .42f, .07f);
+        private static readonly Color KeyHeld = new Color(.12f, .055f, .01f);
 
         /// <summary>True while the object shows the "Grip takes me" highlight.</summary>
         public bool Highlighted { get; private set; }
@@ -71,6 +74,9 @@ namespace MyVrGame.Puzzle
         public bool UsesHeldSweep => body != null;
         public bool Returning { get; private set; }
         public Vector3 PullDelta { get; private set; }
+
+        /// <summary>World position of the holding hand at the last grab or follow (Gimbal mode: the owner turns the object from it).</summary>
+        public Vector3 HandPosition { get; private set; }
 
         /// <summary>A seated ring is driven by its slot. Its solid proxy must leave the nested hole clear.</summary>
         public bool Seated
@@ -140,11 +146,16 @@ namespace MyVrGame.Puzzle
         /// </summary>
         public float ReachDistanceSq(Vector3 point)
         {
+            if (mode == GrabMode.Yaw && grabPoint != null)
+            {
+                return (LensContact(point) - point).sqrMagnitude;
+            }
             if (rimRadius > 0f)
             {
-                // Rim-held (user 2026-12-12: "the mirror only by its edge"): out of reach unless near the frame.
-                float rim = GrabReach.RimDistance(transform.InverseTransformPoint(point), rimRadius);
-                return rim <= rimReach ? rim * rim : float.MaxValue;
+                // Allow approaching the frame from either face, while keeping the centre of the glass clear.
+                Vector3 local = transform.InverseTransformPoint(point);
+                if (Mathf.Abs(new Vector2(local.x, local.y).magnitude - rimRadius) > rimReach) return float.MaxValue;
+                return (local - GrabReach.RimPoint(local, rimRadius)).sqrMagnitude;
             }
             if (sweepBox != null && lensSlot == null && grabPoint == null)
             {
@@ -174,16 +185,36 @@ namespace MyVrGame.Puzzle
             return best < float.MaxValue ? best : (transform.position - point).sqrMagnitude;
         }
 
+        /// <summary>Radius of the rim the object is taken by, m (0 = not rim-held).</summary>
+        public float RimRadius => rimRadius;
+
         /// <summary>True when the object is taken by its rim (the hand is drawn on the rim while it holds it).</summary>
         public bool HeldAtRim => rimRadius > 0f;
+
+        public bool IsOpticalGrip => HeldAtRim || mode == GrabMode.Yaw || lensSlot != null;
+
+        public Vector3 GripContactLocal(Vector3 palm)
+        {
+            if (HeldAtRim) return RimContactLocal(palm);
+            Vector3 contact = mode == GrabMode.Yaw ? LensContact(palm) : renderers[0].bounds.ClosestPoint(palm);
+            return transform.InverseTransformPoint(contact);
+        }
+
+        // The frame turns around Y. The authored handle gives its radius and the height of its bottom rail.
+        private Vector3 LensContact(Vector3 palm)
+        {
+            Vector3 axis = transform.position;
+            float radius = Vector3.ProjectOnPlane(GrabPoint - axis, Vector3.up).magnitude;
+            Vector3 radial = Vector3.ProjectOnPlane(palm - axis, Vector3.up);
+            if (radial.sqrMagnitude < 1e-8f) return GrabPoint;
+            Vector3 contact = axis + radial.normalized * radius;
+            contact.y = Mathf.Clamp(palm.y, GrabPoint.y, LampRoomLayout.LensHoleHeight + LampRoomLayout.LensHoleDiameter * 0.5f);
+            return contact;
+        }
 
         /// <summary>The rim point nearest <paramref name="world"/>, in the object's local frame.</summary>
         public Vector3 RimContactLocal(Vector3 world)
         {
-            if (grabPoint != null && (world - grabPoint.position).sqrMagnitude <= rimReach * rimReach)
-            {
-                return grabPoint.localPosition;
-            }
             return GrabReach.RimPoint(transform.InverseTransformPoint(world), rimRadius);
         }
 
@@ -199,6 +230,11 @@ namespace MyVrGame.Puzzle
                 return;
             }
             Highlighted = on;
+            if (mode != GrabMode.Twist || !IsHeld) ApplyHighlight(on);
+        }
+
+        private void ApplyHighlight(bool on)
+        {
             for (int r = 0; r < renderers.Length; r++)
             {
                 Renderer rend = renderers[r];
@@ -219,7 +255,10 @@ namespace MyVrGame.Puzzle
                 {
                     Color c = baseColors[r][m];
                     block.Clear();
-                    block.SetColor(BaseColorId, new Color(c.r * HighlightGain, c.g * HighlightGain, c.b * HighlightGain, c.a));
+                    if (mode == GrabMode.Twist)
+                        block.SetColor(EmissionId, IsHeld ? KeyHeld : KeyHover);
+                    else
+                        block.SetColor(BaseColorId, new Color(c.r * HighlightGain, c.g * HighlightGain, c.b * HighlightGain, c.a));
                     rend.SetPropertyBlock(block, m);
                 }
             }
@@ -289,6 +328,7 @@ namespace MyVrGame.Puzzle
             Holder = hand;
             handAtGrab = handPose;
             PullDelta = Vector3.zero;
+            HandPosition = handPose.position;
             Quaternion inv = Quaternion.Inverse(handPose.rotation);
             objectInHand = new Pose(inv * (pickup.position - handPose.position), inv * pickup.rotation);
             objectAtGrab = transform.rotation;
@@ -297,13 +337,18 @@ namespace MyVrGame.Puzzle
                 Vector3 axis = transform.parent != null ? transform.parent.forward : Vector3.forward;
                 offsetAtGrab = Vector3.Dot(transform.position - handPose.position, axis);
             }
-            twistAtLastFollow = 0f;
+            if (mode == GrabMode.Twist)
+            {
+                woundThisGrab = 0f;
+                ApplyHighlight(true);
+            }
             Grabbed?.Invoke(hand, this);
         }
 
         /// <summary>Called by <see cref="HandGrabber"/> every frame while held.</summary>
         public void Follow(Pose handPose)
         {
+            HandPosition = handPose.position;
             switch (mode)
             {
                 case GrabMode.Free:
@@ -322,6 +367,9 @@ namespace MyVrGame.Puzzle
                 case GrabMode.Swivel:
                     transform.rotation = GrabFollow.Swivel(handAtGrab.rotation, handPose.rotation, objectAtGrab);
                     break;
+                case GrabMode.Gimbal:
+                    // The owner reads HandPosition and turns the object (no wrist rotation involved).
+                    break;
                 case GrabMode.Yaw:
                     float yaw = GrabFollow.YawDelta(transform.position, handAtGrab.position, handPose.position);
                     transform.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * objectAtGrab;
@@ -332,10 +380,21 @@ namespace MyVrGame.Puzzle
                     SetSlideOffset(GrabFollow.Slide(axis, origin, handPose.position, offsetAtGrab, slideTravel));
                     break;
                 case GrabMode.Twist:
-                    float twist = GrabFollow.Twist(handAtGrab.rotation, handPose.rotation, transform.rotation * Vector3.forward);
-                    float step = Mathf.DeltaAngle(twistAtLastFollow, twist);
-                    twistAtLastFollow = twist;
-                    Twist(step);
+                    // Count only the furthest turn since pickup so tracking jitter cannot accumulate.
+                    Quaternion start = handAtGrab.rotation;
+                    float roll = GrabFollow.Twist(start, handPose.rotation, start * Vector3.forward);
+                    float shaft = GrabFollow.Twist(start, handPose.rotation, objectAtGrab * Vector3.forward);
+                    // The fingers follow the short physical stroke. Only the winding mechanism multiplies it.
+                    if (Vector3.Dot(start * Vector3.forward, objectAtGrab * Vector3.forward) < 0f) roll = -roll;
+                    float turn = Mathf.Abs(shaft) >= Mathf.Abs(roll) ? shaft : roll;
+                    float stroke = Mathf.InverseLerp(3f, 35f, Mathf.Abs(turn));
+                    transform.rotation = objectAtGrab * Quaternion.AngleAxis(Mathf.Sign(turn) * stroke * 35f, Vector3.forward);
+                    float wound = 360f * stroke;
+                    if (wound > woundThisGrab)
+                    {
+                        Twist(wound - woundThisGrab);
+                        woundThisGrab = wound;
+                    }
                     break;
             }
         }
@@ -354,6 +413,7 @@ namespace MyVrGame.Puzzle
                 return;
             }
             IsHeld = false;
+            if (mode == GrabMode.Twist) ApplyHighlight(Highlighted && CanGrab);
             Released?.Invoke(Holder, this);
             // A successful slot capture takes ownership during Released, before the fallback can start.
             if (body != null && CanGrab && !Seated && !IsHeld)
@@ -373,10 +433,9 @@ namespace MyVrGame.Puzzle
             transform.localPosition = slideZero + axis * SlideOffset;
         }
 
-        /// <summary>Twist mode: turn the object about its local +Z (also the test seam).</summary>
+        /// <summary>Queue winding for the keepsake to apply up to its stop (also the test seam).</summary>
         public void Twist(float degrees)
         {
-            transform.localRotation *= Quaternion.AngleAxis(degrees, Vector3.forward);
             PendingTwist += degrees;
         }
 

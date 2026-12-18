@@ -86,8 +86,8 @@ than 1 s the card slides back in front at 45 °/s (never follows each head movem
 | G01 Talk to father (A · right controller) | **live** in `Sea1` (2026-12-12): `SeaJourneyDirector` requests it when the rowing tutorial finishes (start of scene 3), anchored to the boat, front left; the `RowingPool` stand-in `GuideTrigger` was removed 2026-12-14 | `GuideRequested("G01")` | A held ≥ 1 s then released, or 10 s |
 | G02–G09 | `LampRoom` uses `PuzzleGuides` through `LampRoomGuides` for the matchbox, strike, mirror, rings, lens, logbook and music box key. G03 appears after holding the matchbox for 1 s. | `GuideRequested(id)` | `GuideDone(id)` when the step it teaches is done, or its timeout |
 
-The illustration highlights the active button in gold. G03, G08 and G09 appear while one hand holds the object,
-so they show what the free hand does next. Each card uses its matching sprite from `Assets/_Game/Art/UI/Guides/`.
+The illustration highlights the active button in gold. G03 and G08 show what the free hand does while the other holds an object.
+G09 appears when either hand reaches the key on the fixed music box after the father's hint. Each card uses its matching sprite from `Assets/_Game/Art/UI/Guides/`.
 
 ## Start screen and Graphics page (2026-12-17)
 

@@ -145,8 +145,8 @@ light of the seven lit lighthouses converges and lights up the whole sea.
   wind. Opening one moves the player into a **memory** of the father, with his voice in 3D. Fade in, fade out,
   and the camera is never moved.
 - **Demo keepsake:** a small wooden music box at the foot of the wall under the window. It is hidden in darkness (not
-  visible, not grabbable) until the lamp is lit and the beam reveals it. Grip holds the box, Trigger grips the key,
-  one full turn (each notch clicks and vibrates) starts the music and the memory together.
+  visible, not grabbable) until the lamp is lit and the beam reveals it. The box stays on its stand. Either Grip or Trigger takes the key.
+  One full turn starts the music and the memory together. Each notch clicks and vibrates.
 - **Demo memory (diary beat 1):** the lamp room when the child was five. Amber light fills the same room. Over the music box tune, the father tells how the child asked why he went out every night ("so people
   at sea know the way home") and fell asleep on his shoulder. He ends: since you left, every night I light the lamp I
   think of you.
@@ -187,7 +187,7 @@ light of the seven lit lighthouses converges and lights up the whole sea.
 
 | Input | Use |
 |---|---|
-| Grip | grab / release: oars, radio, matchbox, mirror, Fresnel rings, lens frame, music box, notebook |
+| Grip | grab / release: oars, radio, matchbox, mirror, Fresnel rings, lens frame, music box key, notebook |
 | Trigger | fine actions: pull the matchbox tray, pick and strike a match, grip the music box key, turn notebook pages |
 | A | hold to talk to the radio, release to send |
 | Right stick | snap turn (optional) |

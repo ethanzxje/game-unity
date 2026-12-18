@@ -19,8 +19,10 @@ namespace MyVrGame.Puzzle
         /// 6 = 2026-12-12: the modeler's lamp room v4: three nested lens pieces L/M/S, each fits only its own slot at the
         /// hole centre (outside in); the hole starts at a random yaw (<see cref="lensHoleRandom"/>).
         /// 7: real drawer travel and contact distance on the long striker.
+        /// 8 = 2026-12-18: the mirror's two-axis mount and light readability (every <c>mirror…</c> field; hit radius 10 cm).
+        /// LampRoomBuilder.RefreshMirrorLight brings an older asset's mirror fields to these defaults without a full reset.
         /// </summary>
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
         [SerializeField, HideInInspector] private int version;
 
@@ -32,7 +34,7 @@ namespace MyVrGame.Puzzle
 
         [Header("02-gameplay.md §5 parameters")]
         [Tooltip("Mirror spot dwell on the wick, s")] public float mirrorDwellSeconds = 2f;
-        [Tooltip("Mirror spot hit radius on the wick, m")] public float mirrorHitRadius = 0.07f;
+        [Tooltip("Mirror spot hit radius on the wick, m (playtest 2026-12-18: 7 -> 10 cm)")] public float mirrorHitRadius = 0.10f;
         [Tooltip("Lens piece capture: a held piece whose pivot comes this close to ITS OWN slot (LensSlot_L/M/S, all at the hole centre) leaves the hand and goes in, m")] public float ringCaptureRadius = 0.15f;
         [Tooltip("Lens piece capture: largest angle between the piece's axis and its slot's, degrees (180 = any facing; the slide turns it)")] public float ringCaptureTilt = 180f;
         [Tooltip("Lens piece preview: within this distance of its own slot the ghost piece shows there and the hand ticks, m")] public float ringPreviewRadius = 0.30f;
@@ -41,6 +43,25 @@ namespace MyVrGame.Puzzle
         [Tooltip("Match flame duration before it dies, s")] public float sparkSeconds = 1f;
         [Tooltip("Strikes before the father mentions the sun")] public int strikesBeforeSunLine = 2;
         [Tooltip("Object out of reach returns to its place after, s")] public float returnToPlaceSeconds = 3f;
+
+        [Header("Step 3: mirror mount (02-gameplay.md §5 parameters, playtest 2026-12-18)")]
+        [Tooltip("Lowest elevation of the mirror normal, degrees (the face looks down)")] public float mirrorPitchMin = -25f;
+        [Tooltip("Highest elevation of the mirror normal, degrees (the wick pose is at about 40)")] public float mirrorPitchMax = 60f;
+        [Tooltip("The mirror normal's bearing stays within this angle of the sun's bearing, degrees: the face can never turn its back to the sun")] public float mirrorYawHalfRange = 70f;
+        [Tooltip("Time constant of the mirror's orientation smoothing, s")] public float mirrorSmoothSeconds = 0.08f;
+        [Tooltip("Damping lever: a hand point nearer a mount axis than this hardly turns it (no spin from tracking noise), m")] public float mirrorMinLever = 0.08f;
+        [Tooltip("Fine aiming: within this distance of the wick the mirror turns at mirrorPrecisionScale, m")] public float mirrorPrecisionRadius = 0.30f;
+        [Tooltip("Fine aiming: hand-to-mirror sensitivity near the wick (1 = same as far away)")] [Range(0.25f, 1f)] public float mirrorPrecisionScale = 0.5f;
+
+        [Header("Step 3: light readability (02-gameplay.md §5, playtest 2026-12-18)")]
+        [Tooltip("Hot/cold: the spot warms and brightens, and the hand pulses, within this distance of the wick, m")] public float mirrorNearRadius = 0.5f;
+        [Tooltip("Light spot diameter on a surface, m")] public float mirrorSpotSize = 0.15f;
+        [Tooltip("Spot colour far from the wick (alpha = brightness)")] public Color mirrorSpotCold = new Color(1f, 0.88f, 0.55f, 0.85f);
+        [Tooltip("Spot colour on the wick (alpha = brightness)")] public Color mirrorSpotHot = new Color(1f, 0.66f, 0.20f, 1f);
+        [Tooltip("Aim halo on the wick while the mirror is held: diameter, m")] public float mirrorHaloSize = 0.30f;
+        [Tooltip("Aim halo: faintest and strongest alpha of its slow pulse")] public Vector2 mirrorHaloAlpha = new Vector2(0.30f, 0.60f);
+        [Tooltip("Aim halo: one pulse, s")] public float mirrorHaloPeriod = 2.4f;
+        [Tooltip("Dwell progress ring around the wick: diameter, m")] public float mirrorRingSize = 0.26f;
 
         [Header("Lens hole (02-gameplay.md §5: the lens' hole starts at a random yaw)")]
         [Tooltip("The hole starts facing a random direction around the room; off = it faces the door (the vendor README)")] public bool lensHoleRandom = true;
@@ -93,6 +114,18 @@ namespace MyVrGame.Puzzle
             LensAngleDegrees = lensAngleTolerance,
             RingCount = ringCount,
             LensTurnRequired = lensTurnRequired,
+        };
+
+        /// <summary>Limits and feel of the mirror's two-axis mount.</summary>
+        public MirrorGimbalSettings MirrorMount(float rimRadius) => new MirrorGimbalSettings
+        {
+            // A longer virtual lever reduces yaw and tilt without changing the physical grip.
+            LeverRadius = rimRadius / 0.55f,
+            PitchMin = mirrorPitchMin,
+            PitchMax = mirrorPitchMax,
+            YawHalfRange = mirrorYawHalfRange,
+            SmoothSeconds = mirrorSmoothSeconds,
+            MinLever = mirrorMinLever,
         };
 
         public KeepsakeRules Keepsake => new KeepsakeRules

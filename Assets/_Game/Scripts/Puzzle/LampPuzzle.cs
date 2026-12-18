@@ -63,6 +63,14 @@ namespace MyVrGame.Puzzle
             }
         }
 
+        // Development entry at the music box skips the puzzle's dialogue and one-shot effects.
+        internal void RestoreLit()
+        {
+            arrived = entered = wickLit = lensAimed = lit = true;
+            ringsLocked = rules.RingCount;
+            hintStep = LitStep;
+        }
+
         public bool TrayOpen => trayOpen;
         public bool HasMatch => hasMatch;
         public int Strikes => strikes;

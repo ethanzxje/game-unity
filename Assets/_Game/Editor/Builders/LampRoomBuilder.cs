@@ -98,15 +98,16 @@ namespace MyVrGame.EditorTools.Builders
 
             PuzzleTuning tuning = ChapterAssetsBuilder.Load<PuzzleTuning>(ChapterAssetsBuilder.PuzzleTuningPath);
             // The player stands still in front of the hole, so the hole must start facing them (the door side), not at random.
-            // Aiming the mirror while standing still (user 2026-12-12 "hard"): hit radius at least 7 cm on the wick.
-            if (tuning.lensHoleRandom || tuning.mirrorHitRadius < 0.07f)
+            // Aiming the mirror while standing still (user 2026-12-12 "hard", playtest 2026-12-18 "very hard"): hit radius
+            // at least 10 cm on the wick.
+            if (tuning.lensHoleRandom || tuning.mirrorHitRadius < MirrorHitRadiusMin)
             {
                 var tuningSo = new SerializedObject(tuning);
                 tuningSo.FindProperty("lensHoleRandom").boolValue = false;
-                tuningSo.FindProperty("mirrorHitRadius").floatValue = Mathf.Max(0.07f, tuning.mirrorHitRadius);
+                tuningSo.FindProperty("mirrorHitRadius").floatValue = Mathf.Max(MirrorHitRadiusMin, tuning.mirrorHitRadius);
                 tuningSo.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(tuning);
-                log.AppendLine("[LampRoom] PuzzleTuning: lensHoleRandom false (the hole faces the fixed stand), mirrorHitRadius >= 0.07 m");
+                log.AppendLine("[LampRoom] PuzzleTuning: lensHoleRandom false (the hole faces the fixed stand), mirrorHitRadius >= 0.10 m");
             }
             var gatewayAnchor = ChapterAssetsBuilder.Load<InputGatewayAnchor>(RigBuilder.InputAnchorPath);
             var haptics = ChapterAssetsBuilder.Load<HapticRequestEventChannel>(RigBuilder.Channel("HapticRequested"));
@@ -216,7 +217,7 @@ namespace MyVrGame.EditorTools.Builders
             FurnitureColliders.AddMeshSurface(glass.transform, glass.GetComponent<MeshFilter>().sharedMesh);
             log.AppendLine($"[LampRoom] mirror held by its rim only (radius {rimRadius:F3} m, reach {LampRoomLayout.MirrorRimReach:F2} m), glass is a hand surface");
             Grabbable mirrorGrab = mirror.AddComponent<Grabbable>();
-            SetGrab(mirrorGrab, GrabMode.Swivel, GrabButton.Grip,
+            SetGrab(mirrorGrab, GrabMode.Gimbal, GrabButton.Grip,
                 Handle(mirror.transform, "FrameHandle", mirror.transform.TransformPoint(Vector3.up * rimRadius)));
             // Reach and highlight on the visible stand head (the puzzle mirror's own glass is hidden; user 2026-12-12 "hard to grab").
             Transform headPivot = FindChild(present.transform.Find("MirrorStand_Model"), "Yaw_Pivot");
@@ -245,7 +246,7 @@ namespace MyVrGame.EditorTools.Builders
             var reflected = new GameObject("ReflectedBeam");
             reflected.transform.SetParent(present.transform, false);
             reflected.SetActive(false);
-            Prim(PrimitiveType.Cylinder, reflected.transform, "Core", new Vector3(0f, 0f, 0.5f), new Vector3(0.03f, 0.5f, 0.03f),
+            Prim(PrimitiveType.Cylinder, reflected.transform, "Core", new Vector3(0f, 0f, 0.5f), new Vector3(ReflectedBeamWidth, 0.5f, ReflectedBeamWidth),
                 Transparent("M_ReflectedBeam", new Color(1f, 0.9f, 0.65f, 0.35f)), false).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
             PaintTaskRays(shaft.transform, reflected.transform.Find("Core"));
@@ -254,8 +255,7 @@ namespace MyVrGame.EditorTools.Builders
             // walking), dark until the light comes on.
             Vector3 musicBoxPos = LampRoomLayout.Keepsake;
             Pedestal(present.transform, "KeepsakeStand", musicBoxPos);
-            GameObject boxVisual = PlaceMusicBox(present.transform, musicBoxPos, out Grabbable musicBox,
-                out Grabbable key, out Transform lid);
+            GameObject boxVisual = PlaceMusicBox(present.transform, musicBoxPos, out Grabbable key, out Transform lid);
             Light reveal = AddLight(present.transform, "MusicBoxReveal", LightType.Point, LampYellow, 1.2f, 1.2f);
             reveal.transform.position = musicBoxPos + Vector3.up * 0.4f;
 
@@ -318,7 +318,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(grabber, "gatewayAnchor", gatewayAnchor);
             BuilderUtil.SetRef(grabber, "hapticRequested", haptics);
             BuilderUtil.SetRef(grabber, "tuning", tuning);
-            SetArray(grabber, "grabbables", new Object[] { trayGrab, matchGrab, boxGrab, mirrorGrab, rings[0], rings[1], rings[2], lensGrab, musicBox, key, logbookGrab, oilCanGrab });
+            SetArray(grabber, "grabbables", new Object[] { trayGrab, matchGrab, boxGrab, mirrorGrab, rings[0], rings[1], rings[2], lensGrab, key, logbookGrab, oilCanGrab });
             BuilderUtil.SetRef(logbookCtl, "grabber", grabber);
 
             var puzzleGo = new GameObject("LampPuzzle");
@@ -343,8 +343,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(puzzle, "mirrorFace", mirror.transform);
             BuilderUtil.SetRef(puzzle, "sun", sun.transform);
             BuilderUtil.SetRef(puzzle, "wick", wick.transform);
-            BuilderUtil.SetRef(puzzle, "lightSpot", spot.transform);
-            BuilderUtil.SetRef(puzzle, "reflectedBeam", reflected.transform);
+            InstallMirrorLight(present.transform, puzzle, log);
             BuilderUtil.SetRef(puzzle, "flame", flame);
             SetArray(puzzle, "rings", rings);
             SetArray(puzzle, "ringSlots", ringSlots);
@@ -386,8 +385,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(keepsake, "radioLineRequested", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.RadioLineRequested));
             BuilderUtil.SetRef(keepsake, "hintContextChanged", ChapterAssetsBuilder.Str(ChapterAssetsBuilder.HintContextChanged));
             BuilderUtil.SetRef(keepsake, "boxVisual", boxVisual);
-            BuilderUtil.SetRef(keepsake, "box", musicBox);
-            BuilderUtil.SetRef(keepsake, "key", key);
+            PrepareWindingKey(keepsake, key);
             if (lid != null)
             {
                 BuilderUtil.SetRef(keepsake, "lid", lid);
@@ -396,7 +394,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(keepsake, "sfx", sfx);
             BuilderUtil.SetRef(keepsake, "notchClick", ChapterAssetsBuilder.Clip("SFX_KeyClick"));
             SetArray(keepsake, "moreNotchClicks", new Object[] { ChapterAssetsBuilder.Clip("SFX_KeyClick_02"), ChapterAssetsBuilder.Clip("SFX_KeyClick_03") });
-            InstallMemory(logic.transform, musicBox.transform);
+            InstallMemory(logic.transform, boxVisual.transform);
 
             var endingGo = new GameObject("Ending");
             endingGo.transform.SetParent(logic.transform, false);
@@ -429,13 +427,12 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(guides, "puzzle", puzzle);
             BuilderUtil.SetRef(guides, "keepsake", keepsake);
             BuilderUtil.SetRef(guides, "logbook", logbookCtl);
-            SetArray(guides, "grabbables", new Object[] { trayGrab, matchGrab, boxGrab, mirrorGrab, rings[0], rings[1], rings[2], lensGrab, musicBox, key, logbookGrab, oilCanGrab });
+            SetArray(guides, "grabbables", new Object[] { trayGrab, matchGrab, boxGrab, mirrorGrab, rings[0], rings[1], rings[2], lensGrab, key, logbookGrab, oilCanGrab });
             SetArray(guides, "matchbox", new Object[] { boxGrab, trayGrab });
             BuilderUtil.SetRef(guides, "mirror", mirrorGrab);
             SetArray(guides, "rings", rings);
             BuilderUtil.SetRef(guides, "lensFrame", lensGrab);
             BuilderUtil.SetRef(guides, "logbookGrab", logbookGrab);
-            BuilderUtil.SetRef(guides, "musicBox", musicBox);
             BuilderUtil.SetRef(guides, "musicBoxKey", key);
 
             var creditsGo = new GameObject("Credits");
@@ -671,7 +668,7 @@ namespace MyVrGame.EditorTools.Builders
             BuilderUtil.SetRef(director, "narration", voice);
         }
 
-        private static GameObject PlaceMusicBox(Transform parent, Vector3 position, out Grabbable box, out Grabbable key, out Transform lid)
+        private static GameObject PlaceMusicBox(Transform parent, Vector3 position, out Grabbable key, out Transform lid)
         {
             // The box stands on its stand top (LampRoomLayout.Keepsake is the top surface).
             var prefab = ChapterAssetsBuilder.Load<GameObject>(Quest3ArtBuilder.MusicBoxPrefab);
@@ -680,8 +677,6 @@ namespace MyVrGame.EditorTools.Builders
             inst.name = KeepsakeName;
             inst.transform.SetParent(parent, false);
             inst.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, LampRoomLayout.KeyFacingYaw(position, LampRoomLayout.Stand), 0f)); // key toward the player
-            box = inst.AddComponent<Grabbable>();
-            SetGrab(box, GrabMode.Free, GrabButton.Grip, null);
             Transform keyT = FindDeep(inst.transform, "Winding_Key");
             lid = FindDeep(inst.transform, "Lid");
             var keyRoot = new GameObject("KeyTwist");
@@ -694,8 +689,29 @@ namespace MyVrGame.EditorTools.Builders
                 keyT.SetParent(keyRoot.transform, true);
             }
             key = keyRoot.AddComponent<Grabbable>();
-            SetGrab(key, GrabMode.Twist, GrabButton.Trigger, null);
+            SetGrab(key, GrabMode.Twist, GrabButton.Either, null);
             return inst;
+        }
+
+        // Enable emission on the key alone. Its normal appearance still uses the box's original brass atlas.
+        public static void PrepareWindingKey(KeepsakeController keepsake, Grabbable key)
+        {
+            BuilderUtil.SetRef(keepsake, "key", key);
+            var renderers = key.GetComponentsInChildren<Renderer>(true);
+            var brass = MaterialAsset("M_WindingKey", "Universal Render Pipeline/Lit");
+            if (renderers[0].sharedMaterial != brass) brass.CopyPropertiesFromMaterial(renderers[0].sharedMaterial);
+            brass.EnableKeyword("_EMISSION");
+            brass.SetColor("_EmissionColor", Color.black);
+            brass.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(brass);
+            foreach (Renderer renderer in renderers) renderer.sharedMaterial = brass;
+
+            // The brass loop is almost edge-on from the player's standing position.
+            var glow = LightMarker(key.transform.parent, "KeyGlow",
+                SoftSpot("M_KeyGlow", new Color(1f, .63f, .12f, .48f), 0f, 1f), .079f);
+            Vector3 shaft = key.transform.forward;
+            glow.transform.SetPositionAndRotation(key.GrabPoint + shaft * .027f, Quaternion.LookRotation(shaft + Vector3.up));
+            BuilderUtil.SetRef(keepsake, "keyGlow", glow.gameObject);
         }
 
         private static GameObject PlaceShip(Transform parent, StringBuilder log)
@@ -1064,6 +1080,187 @@ namespace MyVrGame.EditorTools.Builders
             return m;
         }
 
+        /// <summary>Smallest mirror hit radius on the wick the lamp room is built with, m (playtest 2026-12-18).</summary>
+        public const float MirrorHitRadiusMin = 0.10f;
+
+        /// <summary>Look of the mirror task's light (02-gameplay.md §5 step 3, playtest 2026-12-18 "very hard to see").</summary>
+        public const float SunShaftAlpha = 0.40f;
+        public const float ReflectedBeamAlpha = 0.50f;
+        public const float ReflectedBeamWidth = 0.055f;
+        public const float ReflectedBeamLengthFade = 0.55f;
+        public const string SoftSpotShader = "MyVrGame/SoftSpot";
+
+        /// <summary>
+        /// Mirror step only, in the built scene (no rebuild, the bake stays): the mirror goes on its two-axis mount
+        /// (<see cref="GrabMode.Gimbal"/>), the hit radius is at least 10 cm, the reflected beam, the soft light spot,
+        /// the aim halo and the dwell ring are created or updated and wired to <see cref="MirrorLightView"/>, and the
+        /// finish pass re-tints the rays. Idempotent.
+        /// </summary>
+        public static string RefreshMirrorLight()
+        {
+            BuilderUtil.RefuseDirtyScenes();
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            bool opened = !scene.isLoaded;
+            if (opened)
+            {
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            }
+            try
+            {
+                Transform present = null;
+                LampPuzzleController puzzle = null;
+                foreach (GameObject root in scene.GetRootGameObjects())
+                {
+                    if (root.name == "Present")
+                    {
+                        present = root.transform;
+                    }
+                    if (puzzle == null)
+                    {
+                        puzzle = root.GetComponentInChildren<LampPuzzleController>(true);
+                    }
+                }
+                if (present == null || puzzle == null || present.Find("Mirror") == null || present.Find("SunShaft") == null ||
+                    present.Find("ReflectedBeam/Core") == null || present.Find("LightSpot") == null)
+                {
+                    throw new System.InvalidOperationException("LampRoom mirror task objects missing.");
+                }
+                var log = new StringBuilder();
+                var mirrorGrab = present.Find("Mirror").GetComponent<Grabbable>();
+                var grabSo = new SerializedObject(mirrorGrab);
+                grabSo.FindProperty("mode").enumValueIndex = (int)GrabMode.Gimbal;
+                grabSo.ApplyModifiedPropertiesWithoutUndo();
+                PuzzleTuning tuning = ChapterAssetsBuilder.Load<PuzzleTuning>(ChapterAssetsBuilder.PuzzleTuningPath);
+                if (tuning.Version < 8)
+                {
+                    // Mirror fields only (a full reset would also drop the other steps' tuned values).
+                    var fresh = ScriptableObject.CreateInstance<PuzzleTuning>();
+                    var from = new SerializedObject(fresh);
+                    var to = new SerializedObject(tuning);
+                    SerializedProperty it = from.GetIterator();
+                    int copied = 0;
+                    for (bool more = it.NextVisible(true); more; more = it.NextVisible(false))
+                    {
+                        if (it.name.StartsWith("mirror"))
+                        {
+                            to.CopyFromSerializedProperty(it);
+                            copied++;
+                        }
+                    }
+                    to.ApplyModifiedPropertiesWithoutUndo();
+                    Object.DestroyImmediate(fresh);
+                    tuning.MarkCurrentVersion();
+                    EditorUtility.SetDirty(tuning);
+                    log.AppendLine($"[LampRoom] PuzzleTuning: {copied} mirror fields set to the version 8 defaults");
+                }
+                InstallMirrorLight(present, puzzle, log);
+                LampRoomFinishBuilder.FitSoftRays(present);
+                AssetDatabase.SaveAssets();
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene))
+                {
+                    throw new System.InvalidOperationException("Unable to save the LampRoom mirror light refresh.");
+                }
+                log.AppendLine("LampRoom: mirror on its two-axis mount; beam, spot, aim halo and dwell ring refreshed; bake untouched.");
+                return log.ToString();
+            }
+            finally
+            {
+                if (opened && !scene.isDirty)
+                {
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The light objects of the mirror step under <paramref name="present"/> (created when missing, otherwise
+        /// updated in place) and the view that draws them, wired to <paramref name="puzzle"/>.
+        /// </summary>
+        private static void InstallMirrorLight(Transform present, LampPuzzleController puzzle, StringBuilder log)
+        {
+            PuzzleTuning tuning = ChapterAssetsBuilder.Load<PuzzleTuning>(ChapterAssetsBuilder.PuzzleTuningPath);
+            Transform spot = present.Find("LightSpot");
+            Renderer spotRenderer = spot.GetComponent<Renderer>();
+            spotRenderer.sharedMaterial = SoftSpot("M_LightSpot", tuning.mirrorSpotCold, 0f, 0.6f);
+            spotRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            spotRenderer.receiveShadows = false;
+            spot.localScale = Vector3.one * tuning.mirrorSpotSize;
+
+            Transform beam = present.Find("ReflectedBeam");
+            Transform core = beam.Find("Core");
+            core.localScale = new Vector3(ReflectedBeamWidth, 0.5f, ReflectedBeamWidth);
+            PaintTaskRays(present.Find("SunShaft"), core);
+
+            Renderer halo = LightMarker(present, "WickHalo", SoftSpot("M_WickHalo", new Color(1f, 0.80f, 0.35f, 0.45f), 0.55f, 0.5f), tuning.mirrorHaloSize);
+            Renderer ring = LightMarker(present, "WickRing", SoftSpot("M_WickRing", new Color(1f, 0.86f, 0.50f, 0.95f), 0.62f, 0.2f), tuning.mirrorRingSize);
+
+            MirrorLightView view = puzzle.GetComponent<MirrorLightView>();
+            if (view == null)
+            {
+                view = puzzle.gameObject.AddComponent<MirrorLightView>();
+            }
+            BuilderUtil.SetRef(view, "spot", spotRenderer);
+            BuilderUtil.SetRef(view, "beam", beam);
+            BuilderUtil.SetRef(view, "halo", halo);
+            BuilderUtil.SetRef(view, "ring", ring);
+            BuilderUtil.SetRef(puzzle, "mirrorLight", view);
+
+            // A ray no collider stops ends on the room's wall line, floor or ceiling (the visible room mesh's top).
+            float ceiling = 3f;
+            Transform room = FindDeep(present.root, "Room_Static");
+            if (room == null)
+            {
+                foreach (GameObject root in present.gameObject.scene.GetRootGameObjects())
+                {
+                    room = FindDeep(root.transform, "Room_Static");
+                    if (room != null)
+                    {
+                        break;
+                    }
+                }
+            }
+            if (room != null && room.GetComponent<Renderer>() != null)
+            {
+                ceiling = room.GetComponent<Renderer>().bounds.max.y;
+            }
+            var puzzleSo = new SerializedObject(puzzle);
+            // The spot lands on what the player sees: the hand-surface colliders are the visible room mesh, table tops
+            // and stands (the Default-layer room collider is a coarse walking proxy with an invisible lens column).
+            puzzleSo.FindProperty("lightSurfaces").intValue = 1 << FurnitureColliders.EnsureLayer();
+            puzzleSo.FindProperty("ceilingY").floatValue = ceiling;
+            puzzleSo.ApplyModifiedPropertiesWithoutUndo();
+            log.AppendLine($"[LampRoom] mirror light: spot {tuning.mirrorSpotSize:F2} m, beam {ReflectedBeamWidth:F3} m alpha {ReflectedBeamAlpha:F2}, shaft alpha {SunShaftAlpha:F2}, halo + dwell ring on the wick, ceiling {ceiling:F2} m");
+        }
+
+        private static Material SoftSpot(string name, Color color, float inner, float soft)
+        {
+            Material m = MaterialAsset(name, SoftSpotShader);
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Inner", inner);
+            m.SetFloat("_Soft", soft);
+            m.SetFloat("_Arc", 1f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>A soft light marker, hidden until it is needed.</summary>
+        private static Renderer LightMarker(Transform present, string name, Material material, float size)
+        {
+            Transform t = present.Find(name);
+            if (t == null)
+            {
+                t = Prim(PrimitiveType.Quad, present, name, Vector3.zero, Vector3.one * size, material, false).transform;
+            }
+            t.localScale = Vector3.one * size;
+            var r = t.GetComponent<Renderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            t.gameObject.SetActive(false);
+            return r;
+        }
+
         /// <summary>Refresh the existing two puzzle rays, retaining their transforms and gameplay links.</summary>
         public static string RefreshTaskRays()
         {
@@ -1113,8 +1310,10 @@ namespace MyVrGame.EditorTools.Builders
             Mesh mesh = SoftRayMesh();
             Material incoming = MaterialAsset("M_SunShaft", shader);
             Material reflected = MaterialAsset("M_ReflectedBeam", shader);
-            incoming.SetColor("_BaseColor", new Color(1f, 0.88f, 0.60f, 0.23f));
-            reflected.SetColor("_BaseColor", new Color(1f, 0.90f, 0.65f, 0.23f));
+            incoming.SetColor("_BaseColor", new Color(1f, 0.88f, 0.60f, SunShaftAlpha));
+            reflected.SetColor("_BaseColor", new Color(1f, 0.90f, 0.65f, ReflectedBeamAlpha));
+            incoming.SetFloat("_LengthFade", 0f);
+            reflected.SetFloat("_LengthFade", ReflectedBeamLengthFade);
             shaft.GetComponent<MeshFilter>().sharedMesh = mesh;
             shaft.GetComponent<MeshRenderer>().sharedMaterial = incoming;
             reflection.GetComponent<MeshFilter>().sharedMesh = mesh;

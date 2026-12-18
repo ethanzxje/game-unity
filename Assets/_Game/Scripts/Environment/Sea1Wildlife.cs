@@ -35,6 +35,7 @@ namespace MyVrGame.Environment
         private WildlifeRhythm rhythm;
         private WildlifeRandom random;
         private WildlifeEvent flight, pending;
+        private const float FlightRate = 0.75f;
         private float time, nextBird, birdStart, pendingUntil, halfFlight, arc, transit, rest, exit;
         private Vector3 flightCentre, across, along, entry, landFrom, platformFacing, exitHeading;
         private Transform selectedPerch;
@@ -99,7 +100,7 @@ namespace MyVrGame.Environment
             time+=delta;
             if(!flying && time>=nextBird) StartFlight();
             if(!flying)return;
-            float age=time-birdStart;
+            float age=(time-birdStart)*FlightRate;
             if(flight.Kind==WildlifeRhythm.Landing) AnimatePerch(age);
             else AnimatePass(age);
         }
@@ -151,7 +152,7 @@ namespace MyVrGame.Environment
             lastSide=BirdSide; lastKind=flight.Kind;
             BirdEvents++;
             // Once the gull settles, a small (often peripheral) grounded silhouette need not block a far breach.
-            window.Reserve(transit+1.05f);
+            window.Reserve(transit/FlightRate+1.05f);
         }
 
         private bool PlanPass(CoastalView view,int kind)
@@ -213,7 +214,7 @@ namespace MyVrGame.Environment
             platformFacing=Vector3.ProjectOnPlane(pointAt-from,Vector3.up).normalized;
             entry=from; landFrom=pointAt-platformFacing*6.0f+Vector3.up*4.2f;
             exitHeading=Vector3.zero;
-            transit=random.Range(6.1f,7.7f); rest=random.Range(3.4f,6.85f); exit=random.Range(4.1f,5.15f);
+            transit=random.Range(6.1f,7.7f); rest=random.Range(3.4f,6.85f)*FlightRate; exit=random.Range(4.1f,5.15f);
             BirdSide=Vector3.Dot(pointAt-view.Boat,view.Right)>0?1:-1;
             return true;
         }

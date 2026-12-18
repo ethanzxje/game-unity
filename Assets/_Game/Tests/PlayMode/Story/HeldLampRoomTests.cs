@@ -213,7 +213,6 @@ namespace MyVrGame.Story.Tests
             yield return SceneManager.LoadSceneAsync("LampRoom", LoadSceneMode.Additive);
             room = SceneManager.GetSceneByName("LampRoom");
             var props = new Dictionary<string, Grabbable>();
-            Grabbable keepsake = null;
             LampPuzzleController puzzle = null;
             foreach (GameObject root in room.GetRootGameObjects())
             {
@@ -223,10 +222,6 @@ namespace MyVrGame.Story.Tests
                 }
                 foreach (Grabbable prop in root.GetComponentsInChildren<Grabbable>(true))
                 {
-                    if (prop.name == "Keepsake_MusicBox")
-                    {
-                        keepsake = prop;
-                    }
                     if (prop.UsesHeldSweep)
                     {
                         Assert.AreEqual(GrabMode.Free, prop.Mode);
@@ -235,12 +230,14 @@ namespace MyVrGame.Story.Tests
                 }
             }
             Assert.AreEqual(7, props.Count);
+            GameObject present = System.Array.Find(room.GetRootGameObjects(), root => root.name == "Present");
+            Transform keepsake = present.transform.Find("Keepsake_MusicBox");
             Assert.IsNotNull(keepsake);
+            Assert.IsNull(keepsake.GetComponent<Grabbable>(), "the music box stays on its stand");
             BoxCollider[] parts = keepsake.GetComponentsInChildren<BoxCollider>(true);
             Assert.AreEqual(3, System.Array.FindAll(parts, part => part.isTrigger && part.gameObject.layer ==
                 LayerMask.NameToLayer("HandSurface")).Length, "body, lid and key are obstacles only");
             Assert.IsNotNull(puzzle);
-            GameObject present = System.Array.Find(room.GetRootGameObjects(), root => root.name == "Present");
             int surface = LayerMask.NameToLayer("HandSurface");
             BoxCollider[] radio = present.transform.Find("Radio").GetComponentsInChildren<BoxCollider>(true);
             Assert.IsTrue(System.Array.Exists(radio, part => part.isTrigger && part.gameObject.layer == surface));

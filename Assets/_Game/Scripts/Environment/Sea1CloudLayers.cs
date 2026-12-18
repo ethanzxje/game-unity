@@ -34,7 +34,11 @@ namespace MyVrGame.Environment
             // Low cumulus belt: 2-30 degrees, squashed vertically (seen edge-on near the horizon), flat-ish base.
             float belt = Smooth(2f, 7f, elev) * (1f - Smooth(18f, 32f, elev));
             Vector3 warp = new Vector3(Fbm(d * 1.3f + new Vector3(5.1f, 0f, 2.3f), 2), 0f, Fbm(d * 1.3f + new Vector3(-3.7f, 0f, 8.9f), 2)) * 0.35f;
-            float cumulus = Fbm(new Vector3(d.x * 3.2f, d.y * 9f, d.z * 3.2f) + warp, 4);
+            // Break up the broad belt with smaller rising lobes and wispy gaps along the edges.
+            Vector3 detail = new Vector3(d.x * 17f, d.y * 27f, d.z * 17f) + warp * 3f;
+            float billows = Fbm(detail, 3) - 0.5f;
+            warp.y = billows * 0.42f;
+            float cumulus = Fbm(new Vector3(d.x * 3.2f, d.y * 7.5f, d.z * 3.2f) + warp, 4) + billows * 0.22f;
             // The belt swells and thins around the horizon so its puffs do not repeat.
             float swell = Mathf.Lerp(0.6f, 1.25f, Smooth(0.30f, 0.70f, Fbm(d * 0.9f + new Vector3(-4.4f, 0f, 7.1f), 2)));
             cumulus = Mathf.Clamp01(Smooth(0.44f, 0.74f, cumulus) * belt * swell);
@@ -42,7 +46,7 @@ namespace MyVrGame.Environment
             // Mid fleece: patches 15-60 degrees, gathered into a few large groups.
             float midBand = Smooth(12f, 22f, elev) * (1f - Smooth(50f, 70f, elev));
             float groups = Smooth(0.40f, 0.62f, Fbm(d * 1.4f + new Vector3(11.3f, 4.1f, -6.2f), 2));
-            float fleece = Smooth(0.40f, 0.78f, Fbm(d * 4.2f + new Vector3(-7.7f, 2.9f, 3.3f), 3)) * groups * midBand * 0.85f;
+            float fleece = Smooth(0.42f, 0.80f, Fbm(d * 4.2f + new Vector3(-7.7f, 2.9f, 3.3f), 3) + billows * 0.25f) * groups * midBand * 0.85f;
 
             // High cirrus: long streaks along the wind, 25-85 degrees, faint.
             Vector3 across = new Vector3(-Wind.z, 0f, Wind.x);
@@ -60,7 +64,7 @@ namespace MyVrGame.Environment
         /// </summary>
         public static float Shade(Vector3 d, Vector3 sun)
         {
-            const float eps = 0.02f;
+            const float eps = 0.014f;
             Vector3 toSun = (sun - Vector3.Dot(sun, d) * d);
             toSun = toSun.sqrMagnitude > 1e-8f ? toSun.normalized : Vector3.up;
             Vector3 up = (Vector3.up - d.y * d);
@@ -68,7 +72,8 @@ namespace MyVrGame.Environment
             float here = Density(d);
             float sunSide = here - Density((d + toSun * eps).normalized); // > 0: thinner toward the sun = lit edge
             float topSide = here - Density((d + up * eps).normalized);
-            return Mathf.Clamp01(0.5f + sunSide * 1.6f + topSide * 0.9f - here * 0.18f);
+            float shadow = Density((d + toSun * 0.065f).normalized);
+            return Mathf.Clamp01(0.54f + sunSide * 0.86f + topSide * 0.55f - here * 0.09f - shadow * 0.16f);
         }
 
         /// <summary>Unit direction for pixel (x, y) of a w×h lat-long image (Unity's cube-from-lat-long layout:

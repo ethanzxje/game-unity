@@ -219,7 +219,7 @@ and structure are in English.
 ## 7. Kỷ vật
 
 - **Starts when:** Người chơi nhìn về hộp nhạc (sau chuyển tiếp 6→7)
-- **Player sees / does:** Mở kỷ vật: hộp nhạc. Grip cầm hộp, Trigger nắm chìa rồi xoay; mỗi nấc xoay kêu lách cách và
+- **Player sees / does:** Mở kỷ vật: hộp nhạc. Hộp nằm cố định trên đế. Giữ Grip hoặc Trigger để nắm chìa rồi vặn nhẹ cổ tay. Mỗi nấc xoay kêu lách cách và
   rung nhẹ. Xoay chìa đủ một vòng để mở nắp, phát nhạc và bắt đầu ký ức.
 - **Key ideas of the lines (Ngân):** Người chơi đã thấy hộp nên cha nhận ra nó thay vì chỉ chỗ: "Con còn nhớ chiếc hộp
   nhạc này không" → 3 s sau nói tiếp "Xoay dây cót để phát nhạc"

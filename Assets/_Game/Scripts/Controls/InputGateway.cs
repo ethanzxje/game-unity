@@ -43,6 +43,7 @@ namespace MyVrGame.Controls
         private readonly Vector3[] attachPoint = new Vector3[2];
 
         private readonly bool[] attached = new bool[2];
+        private readonly Quaternion?[] pinchRotation = new Quaternion?[2];
         private readonly Pose[] oarGrip = new Pose[2];
         private readonly bool[] hasOarGrip = new bool[2];
         private readonly bool[] visualHidden = new bool[2];
@@ -88,6 +89,9 @@ namespace MyVrGame.Controls
         /// <summary>The Intro owns this lock until its scene unloads. Head tracking and focus events stay live.</summary>
         public bool WatchOnly { get; set; }
 
+        /// <summary>The active lamp-room grabber uses the player's articulated wrist models for both hands.</summary>
+        public bool PuzzleHands { get; set; }
+
         /// <summary>Current state of one hand (by value; no allocation).</summary>
         public HandState GetHand(Hand hand)
         {
@@ -99,8 +103,9 @@ namespace MyVrGame.Controls
         /// Visual only; the regular tracked pose remains unchanged. The oar has a separate oriented socket. Set every frame by its owner; cleared with
         /// <see cref="ClearVisualAttach"/>.
         /// </summary>
-        public void SetVisualAttach(Hand hand, Vector3 palmWorld)
+        public void SetVisualAttach(Hand hand, Vector3 palmWorld, Quaternion? pinch = null)
         {
+            pinchRotation[(int)hand] = pinch;
             attachPoint[(int)hand] = palmWorld;
             attached[(int)hand] = true;
         }
@@ -108,7 +113,10 @@ namespace MyVrGame.Controls
         public void ClearVisualAttach(Hand hand)
         {
             attached[(int)hand] = false;
+            pinchRotation[(int)hand] = null;
         }
+
+        public Quaternion? PinchRotation(Hand hand) => pinchRotation[(int)hand];
 
         /// <summary>True with the pinned palm position while <paramref name="hand"/>'s drawn hand is attached to something.</summary>
         public bool TryGetVisualAttach(Hand hand, out Vector3 palmWorld)

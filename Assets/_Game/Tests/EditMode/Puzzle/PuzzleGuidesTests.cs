@@ -162,9 +162,9 @@ namespace MyVrGame.Puzzle.Tests
         }
 
         [Test]
-        public void MusicBox_HeldBeforeWindLine_WaitsForTheLineAndSilence()
+        public void MusicBox_KeyInReachBeforeWindLine_WaitsForTheLineAndSilence()
         {
-            s.MusicBoxHeld = true;
+            s.KeyInReach = true;
             Tick();
             CollectionAssert.DoesNotContain(shown, PuzzleGuides.WindMusicBox);
             s.WindLineSaid = true;

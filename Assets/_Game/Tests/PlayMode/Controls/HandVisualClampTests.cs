@@ -77,6 +77,24 @@ namespace MyVrGame.Controls.Tests
         }
 
         [UnityTest]
+        public IEnumerator PuzzleWrist_ReplacesNativeHandAndGhost_WhenPinnedToMirror()
+        {
+            yield return Build(SurfaceLayer);
+            Vector3 target = Vector3.up * 1.4f;
+            gateway.PuzzleHands = true;
+            gateway.SetVisualAttach(Hand.Left, target);
+            gateway.SimulateHand(Hand.Left, target + Vector3.right * 0.12f, Quaternion.identity, 1f);
+            yield return null;
+            Assert.AreEqual(target, clamp.PalmPosition(Hand.Left));
+            Assert.IsTrue(clamp.Hidden(Hand.Left));
+            Assert.IsFalse(clamp.GhostVisible(Hand.Left));
+            gateway.ClearVisualAttach(Hand.Left);
+            gateway.PuzzleHands = false;
+            yield return null;
+            Assert.IsFalse(clamp.Hidden(Hand.Left));
+        }
+
+        [UnityTest]
         public IEnumerator HandPushedIntoTable_VisualStopsOnTop_SlidesAlong_GhostPast30mm_ThenComesBack()
         {
             yield return Build(SurfaceLayer);

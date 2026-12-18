@@ -78,6 +78,12 @@ namespace MyVrGame.Puzzle
 
         private void OnChapter(int state)
         {
+            if (Debug.isDebugBuild && !lit && state == (int)Core.Flow.ChapterState.Keepsake)
+            {
+                EnableBeam();
+                t = Mathf.Max(warmSeconds, 1.2f);
+                if (!localFlameOwnsLamp && lamp != null) lamp.intensity = lampIntensity;
+            }
             memory = state == (int)Core.Flow.ChapterState.Memory;
             memoryBlend = 0f;
             Apply(Warmth);
@@ -93,14 +99,9 @@ namespace MyVrGame.Puzzle
             }
         }
 
-        private void OnLit()
+        private void EnableBeam()
         {
-            if (lit)
-            {
-                return;
-            }
             lit = true;
-            t = 0f;
             if (beam != null)
             {
                 beam.gameObject.SetActive(true);
@@ -109,6 +110,13 @@ namespace MyVrGame.Puzzle
             {
                 lamp.enabled = true;
             }
+        }
+
+        private void OnLit()
+        {
+            if (lit) return;
+            EnableBeam();
+            t = 0f;
             if (music != null)
             {
                 music.Play();

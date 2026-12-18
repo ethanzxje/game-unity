@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace MyVrGame.Story
 {
-    /// <summary>Scene 8 stays in LampRoom. Both sounds travel with the box, including when held.</summary>
+    /// <summary>Scene 8 stays in LampRoom. Both sounds come from the music box.</summary>
     public sealed class MemoryDirector : MonoBehaviour
     {
         [SerializeField] private IntEventChannel chapterStateChanged;
@@ -72,9 +72,13 @@ namespace MyVrGame.Story
         {
             if (timeline == null) return;
             timeline = null;
-            tune.Stop();
-            tune.volume = volume;
-            narration.Stop();
+            // During scene unload the box and its audio sources may already be gone.
+            if (tune != null)
+            {
+                tune.Stop();
+                tune.volume = volume;
+            }
+            if (narration != null) narration.Stop();
             cutFadeRequested.Raise(0f);
         }
     }

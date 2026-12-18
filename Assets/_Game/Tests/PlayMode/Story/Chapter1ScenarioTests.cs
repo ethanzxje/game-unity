@@ -150,6 +150,64 @@ namespace MyVrGame.Story.Tests
             }
         }
 
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator DevStartAtKeepsake_OpensOnUnwoundKey_ThenEntersMemory()
+        {
+            void SetEntry(Scene scene, LoadSceneMode mode)
+            {
+                if (scene.name != "Persistent") return;
+                var settings = new UnityEditor.SerializedObject(InScene<GameFlow>(scene));
+                settings.FindProperty("devStartAt").intValue = (int)ChapterState.Keepsake;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            SceneManager.sceneLoaded += SetEntry;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("Persistent", LoadSceneMode.Additive);
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= SetEntry;
+            }
+            var flow = InScene<GameFlow>(SceneManager.GetSceneByName("Persistent"));
+            yield return WaitFor(() => !flow.IsBusy && flow.ChapterState == ChapterState.Keepsake, 15f, "music box ready");
+            var room = SceneManager.GetSceneByName(ChapterScenes.LampRoom);
+            Assert.IsTrue(InScene<LampPuzzleController>(room).Puzzle.IsLit);
+            Assert.AreEqual(1f, InScene<LampRoomLighting>(room).Warmth);
+            var keepsake = InScene<KeepsakeController>(room);
+            Assert.IsTrue(keepsake.Logic.KeyGrabbable);
+            Assert.AreEqual(0f, keepsake.Logic.KeyTurnDegrees);
+            var persistent = SceneManager.GetSceneByName("Persistent");
+            gateway = InScene<InputGateway>(persistent);
+            var wrists = InScene<PlayerWristHands>(persistent);
+            Transform key = InSceneByName(room, "KeyTwist");
+            Vector3 tip = key.position + key.forward * .034f;
+            foreach (Hand hand in new[] { Hand.Left, Hand.Right })
+            {
+                gateway.SimulateHand(hand, tip, Quaternion.identity, 1f);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(wrists.IsDrawingGrip(hand));
+                Transform wrist = InSceneByName(persistent, hand == Hand.Left ? "WristOnly_Left" : "WristOnly_Right");
+                string side = hand == Hand.Left ? "L" : "R";
+                Transform index = InSceneByName(persistent, "Index_03." + side);
+                Transform thumb = InSceneByName(persistent, "Thumb_03." + side);
+                Assert.IsTrue(index.IsChildOf(wrist) && thumb.IsChildOf(wrist));
+                Vector3 indexPad = index.position + index.up * .012f;
+                Vector3 thumbPad = thumb.position + thumb.up * .019f;
+                Assert.Less(Vector3.Distance(tip, (indexPad + thumbPad) * .5f), .006f);
+                Assert.Less(Vector3.Dot(indexPad - tip, key.right) * Vector3.Dot(thumbPad - tip, key.right), 0f);
+                gateway.SimulateHand(hand, tip, Quaternion.identity, 0f);
+                yield return null;
+                yield return null;
+            }
+            keepsake.SimulateTurnKey(360f);
+            yield return WaitFor(() => flow.ChapterState == ChapterState.Memory, 2f, "wind key to enter memory");
+        }
+#endif
+
         [UnityTest]
         [Timeout(1800000)]
         public IEnumerator Chapter1_OneRun_StatesInOrderAndDurationsInBands()

@@ -104,7 +104,7 @@ docking thresholds are in the gameplay doc.
   1. Open the matchbox and take a match.
   2. Strike the match and watch the flame die out (red herring). After 2 strikes the father says the matches are damp but the
      afternoon sun is still there.
-  3. Tilt the mirror so the sunlight rests on the wick for 2 s: the wick catches fire. A short praise.
+  3. Drag the mirror by its rim so the sunlight rests within 10 cm of the wick for 2 s: the wick catches fire. A short praise.
   4–6. Set the 3 Fresnel pieces (L, M, S, in any order) into the hole of the lens. A short praise after pieces 1 and 2; after piece 3 the father reminds the player that
      the lamp must face the sea.
   7. Turn the lens frame so the beam points at the sea. The father stays silent.

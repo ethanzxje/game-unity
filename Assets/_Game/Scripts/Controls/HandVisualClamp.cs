@@ -159,14 +159,14 @@ namespace MyVrGame.Controls
                 return;
             }
             bool hidden = gateway.IsVisualHidden((Hand)i) || gateway.TryGetOarGrip((Hand)i,out _);
-            ApplyHidden(i, hidden);
+            ApplyHidden(i, hidden || gateway.PuzzleHands);
             if (hidden || !state.Tracked || !visual.gameObject.activeInHierarchy)
             {
                 Release(i);
                 return;
             }
             Vector3 target = state.Position + state.Rotation * palmOffset;
-            // Attached (on an oar handle): the palm is drawn on the handle; past the ghost limit the ghost shows the real hand.
+            // Keep resolving the palm for the articulated hands even when the native skin is hidden.
             bool pinned = gateway.TryGetVisualAttach((Hand)i, out Vector3 attach);
             Vector3 solved = pinned ? attach : Resolve(i, target);
             Vector3 shift = solved - target;
@@ -183,7 +183,7 @@ namespace MyVrGame.Controls
             separation[i] = distance;
             valid[i] = true;
             ApplyShift(i, visual, shift, distance > 0f);
-            ShowGhost(i, HandSurfaceMath.GhostVisible(true, distance, ghostSeparation), distance, shift);
+            ShowGhost(i, !gateway.PuzzleHands && !pinned && HandSurfaceMath.GhostVisible(true, distance, ghostSeparation), distance, shift);
         }
 
         /// <summary>Where the palm sphere of hand <paramref name="i"/> goes this frame for the tracked palm <paramref name="target"/>.</summary>

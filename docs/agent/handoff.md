@@ -21,6 +21,7 @@ Updated: 2026-12-18 · machine: mac (no Quest) · branch: feat/radio-voice-tools
 4. Repeat `tools/scenarios/sea1-graphics-budget.sh --showcase <fresh-name>` for all ten poses. Set `SEA1_REST_HANDS=1` for a separate stereo check with both hands at rest.
 
 ## Needs the other machine
+- [Quest] Lamp puzzle step 3 (mirror): rim drag feel for top, bottom and side grabs, spot steadiness, light readability in both eyes, GPU cost of the beam and the three soft quads. Mount and light numbers are in `02-gameplay.md` §5 and `PuzzleTuning` (`mirror…` fields). No commit.
 - [Quest] Check grip and cuff comfort, radio pickup and A, menu targeting and recovery, waves, prism visibility, memory audio, ending sightline and head turns in LampRoom. The new exterior adds draws there.
 - [Quest] Profile unplugged for 60 s per view plus turns. Confirm the ≤0.1 ms water change and total GPU budget. The user deferred device measurement for Showcase work on 17 December.
 

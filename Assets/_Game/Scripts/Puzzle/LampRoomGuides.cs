@@ -28,7 +28,6 @@ namespace MyVrGame.Puzzle
         [SerializeField] private Grabbable[] rings = new Grabbable[0];
         [SerializeField] private Grabbable lensFrame;
         [SerializeField] private Grabbable logbookGrab;
-        [SerializeField] private Grabbable musicBox;
         [SerializeField] private Grabbable musicBoxKey;
 
         private readonly PuzzleGuides guides = new PuzzleGuides();
@@ -117,12 +116,12 @@ namespace MyVrGame.Puzzle
                 WickLit = p != null && p.WickLit,
                 RingHeld = AnyHeld(rings),
                 RingLocked = p != null && p.RingsLocked > 0,
-                LensHeld = lensFrame != null && lensFrame.IsHeld,
+                LensHeld = lensFrame != null && lensFrame.IsHeld && p != null && p.WickLit && p.RingsDone,
                 Lit = p != null && p.IsLit,
                 LogbookHeld = logbookGrab != null && logbookGrab.IsHeld,
                 LogbookPage = logbook != null ? logbook.Page : 0,
                 WindLineSaid = windSaid,
-                MusicBoxHeld = (musicBox != null && musicBox.IsHeld) || (musicBoxKey != null && musicBoxKey.IsHeld),
+                KeyInReach = musicBoxKey != null && (musicBoxKey.Highlighted || musicBoxKey.IsHeld),
                 KeepsakeOpened = keepsake != null && keepsake.Logic != null && keepsake.Logic.IsOpened,
             };
             guides.Tick(s, Time.deltaTime);

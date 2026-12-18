@@ -303,6 +303,7 @@ namespace MyVrGame.Environment.Tests
                 }
                 var card = AssetDatabase.LoadAssetAtPath<MyVrGame.UI.GuideCardDefinition>("Assets/_Game/Data/UI/GuideCards/G05.asset");
                 Assert.IsNotNull(card, "mirror instruction is still present");
+                Assert.That(card.TimeoutSeconds, Is.InRange(2f, 4f), "clear the beam while aiming");
                 Assert.LessOrEqual(card.YawOffsetDegrees, -15f);
                 Assert.Less(card.DegreesBelowEye, 0f, "guide hangs above the interaction area");
             }

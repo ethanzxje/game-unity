@@ -24,7 +24,7 @@ namespace MyVrGame.Puzzle
         public int LogbookPage;
         /// <summary>The father's "wind the key" line (scene 7, "keepsake.windit") has been requested.</summary>
         public bool WindLineSaid;
-        public bool MusicBoxHeld;
+        public bool KeyInReach;
         public bool KeepsakeOpened;
     }
 
@@ -141,12 +141,12 @@ namespace MyVrGame.Puzzle
                 Request(6);
             }
 
-            // G09 music box: the box is held and the father has said "wind the key"; done when the tune plays.
+            // G09 music box: the hand reaches the key and the father has said "wind the key"; done when the tune plays.
             if (s.KeepsakeOpened)
             {
                 Finish(7);
             }
-            else if (s.WindLineSaid && !s.RadioSpeaking && s.MusicBoxHeld)
+            else if (s.WindLineSaid && !s.RadioSpeaking && s.KeyInReach)
             {
                 Request(7);
             }

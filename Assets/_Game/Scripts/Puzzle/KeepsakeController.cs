@@ -8,7 +8,7 @@ namespace MyVrGame.Puzzle
 {
     /// <summary>
     /// Scenes 6–7 bridge (02-gameplay.md §6): drives <see cref="KeepsakeLogic"/> from <c>lightIsLit</c>, the gaze and
-    /// the key's twist; shows the music box only after the light, lets it be grabbed only in scene 7; raises
+    /// the key's twist; shows the music box only after the light, lets the player wind its key on reveal; raises
     /// <c>lightSequenceFinished</c>, <c>keepsakeSeen</c>, <c>keepsakeOpened</c>; requests the father's lines; clicks and
     /// vibrates per key notch and starts the memory. 0 allocations per frame.
     /// </summary>
@@ -26,8 +26,8 @@ namespace MyVrGame.Puzzle
         [SerializeField] private StringEventChannel hintContextChanged;
 
         [SerializeField] private GameObject boxVisual;
-        [SerializeField] private Grabbable box;
         [SerializeField] private Grabbable key;
+        [SerializeField] private GameObject keyGlow;
         [SerializeField] private Transform lid;
         [SerializeField] private float lidOpenDegrees = -70f;
         [SerializeField] private Light reveal;
@@ -116,6 +116,13 @@ namespace MyVrGame.Puzzle
             }
         }
 
+        private void LateUpdate()
+        {
+            if (keyGlow == null) return;
+            bool show = key.CanGrab && key.Highlighted && !key.IsHeld;
+            if (keyGlow.activeSelf != show) keyGlow.SetActive(show);
+        }
+
         private bool BoxInView()
         {
             InputGateway gateway = gatewayAnchor != null ? gatewayAnchor.Gateway : null;
@@ -139,13 +146,9 @@ namespace MyVrGame.Puzzle
             {
                 reveal.enabled = logic.BoxVisible;
             }
-            if (box != null)
-            {
-                box.CanGrab = logic.BoxGrabbable;
-            }
             if (key != null)
             {
-                key.CanGrab = logic.BoxGrabbable && !logic.IsOpened;
+                key.CanGrab = logic.KeyGrabbable;
             }
         }
 
@@ -213,7 +216,7 @@ namespace MyVrGame.Puzzle
 
         // ---- Test seams ----
 
-        /// <summary>Turn the key by <paramref name="degrees"/> as the player's Trigger hand would.</summary>
+        /// <summary>Turn the key by <paramref name="degrees"/> as the player's hand would.</summary>
         public void SimulateTurnKey(float degrees)
         {
             if (key != null && key.CanGrab)

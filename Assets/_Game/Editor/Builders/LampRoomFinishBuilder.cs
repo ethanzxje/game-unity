@@ -271,7 +271,8 @@ namespace MyVrGame.EditorTools.Builders
             }
         }
 
-        private static void FitSoftRays(Transform present)
+        /// <summary>Fit and tint the mirror task's rays to the dawn sun (also run by LampRoomBuilder.RefreshMirrorLight).</summary>
+        public static void FitSoftRays(Transform present)
         {
             // Use the same incident ray as the puzzle and the sun disk. Only scene-side light dressing:
             // the mirror, latch radius, dwell and slots are still owned by LampPuzzleController.
@@ -299,9 +300,12 @@ namespace MyVrGame.EditorTools.Builders
                 spot.spotAngle=21f;
                 spot.intensity=1.12f;
             }
-            TintRay(shaft,"M_GalleryDawnShaft",new Color(1f,.81f,.54f,.13f));
-            TintRay(present.Find("ReflectedBeam/Core"),"M_GalleryDawnBounce",new Color(1f,.83f,.54f,.23f));
-            TintRay(present.Find("LightSpot"),"M_GalleryDawnSpot",new Color(1f,.88f,.65f,1f));
+            // Playtest 2026-12-18 ("the light is very hard to see"): shaft .13 -> .25, bounce .23 -> .50 and fading along
+            // its length; the spot is a soft additive disc whose colour LampPuzzleController drives (cold to hot).
+            BuilderUtil.EnsureFolder(FinishPath);
+            TintRay(shaft,"M_GalleryDawnShaft",new Color(1f,.81f,.54f,LampRoomBuilder.SunShaftAlpha));
+            TintRay(present.Find("ReflectedBeam/Core"),"M_GalleryDawnBounce",new Color(1f,.83f,.54f,LampRoomBuilder.ReflectedBeamAlpha));
+            TintRay(present.Find("LightSpot"),"M_GalleryDawnSpot",new Color(1f,.88f,.65f,.75f));
         }
 
         private static void TintRay(Transform t,string name,Color color)
@@ -315,6 +319,14 @@ namespace MyVrGame.EditorTools.Builders
                 material=new Material(r.sharedMaterial){name=name};
                 AssetDatabase.CreateAsset(material,path);
             }
+            if(material!=r.sharedMaterial && material.shader!=r.sharedMaterial.shader)
+            {
+                // The source look moved to another shader (the soft spot): the finish copy follows it.
+                material.shader=r.sharedMaterial.shader;
+                material.CopyPropertiesFromMaterial(r.sharedMaterial);
+            }
+            if(material!=r.sharedMaterial && material.HasProperty("_LengthFade"))
+                material.SetFloat("_LengthFade",r.sharedMaterial.GetFloat("_LengthFade"));
             material.SetColor("_BaseColor",color);
             EditorUtility.SetDirty(material);
             r.sharedMaterial=material;

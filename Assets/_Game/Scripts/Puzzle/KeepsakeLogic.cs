@@ -4,7 +4,7 @@ namespace MyVrGame.Puzzle
 {
     /// <summary>
     /// Scenes 6 → 7 as plain state: the light comes on (music, silence, "I left something for you"), the box is revealed
-    /// but only grabbable in scene 7, scene 7 starts after the box has been in view ~1 s, then "Do you remember this
+    /// and its key can be turned. Scene 7 starts on a deliberate turn or after ~1 s in view, then "Do you remember this
     /// music box?", "Wind it up" 3 s later, and one full key turn opens it (02-gameplay.md §6).
     /// </summary>
     public sealed class KeepsakeLogic
@@ -38,8 +38,8 @@ namespace MyVrGame.Puzzle
         /// <summary>The box can be seen (revealed by the beam).</summary>
         public bool BoxVisible => phase != Phase.Dark;
 
-        /// <summary>The box can be grabbed (scene 7 only).</summary>
-        public bool BoxGrabbable => phase == Phase.Keepsake || phase == Phase.Opened;
+        /// <summary>Only the key can be taken, from reveal until the lid opens.</summary>
+        public bool KeyGrabbable => BoxVisible && !IsOpened;
 
         public float KeyTurnDegrees => key;
 
@@ -83,18 +83,12 @@ namespace MyVrGame.Puzzle
                     }
                     if (timer >= rules.LightSequenceSeconds)
                     {
-                        phase = Phase.Find;
-                        viewTimer = 0f;
-                        Raise(KeepsakeCue.LightSequenceFinished);
+                        FinishLight();
                     }
                     break;
                 case Phase.Find:
                     viewTimer = boxInView ? viewTimer + deltaTime : 0f;
-                    if (!seen && viewTimer >= rules.ViewSeconds)
-                    {
-                        seen = true;
-                        Raise(KeepsakeCue.Seen);
-                    }
+                    if (viewTimer >= rules.ViewSeconds) MarkSeen();
                     break;
                 case Phase.Keepsake:
                     timer += deltaTime;
@@ -107,13 +101,28 @@ namespace MyVrGame.Puzzle
             }
         }
 
+        private void FinishLight()
+        {
+            phase = Phase.Find;
+            viewTimer = 0f;
+            Raise(KeepsakeCue.LightSequenceFinished);
+        }
+
+        private void MarkSeen()
+        {
+            if (seen) return;
+            seen = true;
+            Raise(KeepsakeCue.Seen);
+        }
+
         /// <summary>The key turned by <paramref name="degrees"/> (winding direction positive; backwards is ignored).</summary>
         public void TurnKey(float degrees)
         {
-            if (phase != Phase.Keepsake || degrees <= 0f)
-            {
-                return;
-            }
+            if (degrees <= 0f) return;
+            // Winding proves the player found the box. GameFlow enters Keepsake on Seen.
+            if (phase == Phase.LightOn) FinishLight();
+            if (phase == Phase.Find) MarkSeen();
+            if (phase != Phase.Keepsake) return;
             key = Math.Min(key + degrees, rules.FullTurnDegrees);
             float notchSize = rules.FullTurnDegrees / rules.Notches;
             int passed = (int)(key / notchSize + 1e-4f);

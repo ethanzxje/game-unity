@@ -33,7 +33,7 @@ puts the player back in the boat at the home jetty or at the start of the lamp p
 | 5 | Lighting puzzle | in the lamp room | wick lit + 3 rings locked + lens facing the sea | 2–3 min | grab, pull, strike, tilt, seat, turn; A |
 | 6 | Light comes on | puzzle solved | light music ends | 15–20 s | none |
 | 6→7 | Transition | music ends | music box has been in view for ~1 s | 0–40 s | look down under the window |
-| 7 | Keepsake | player looks at the music box | key wound one full turn | 30 s | grab box, turn key |
+| 7 | Keepsake | player looks at the music box | key wound one full turn | 30 s | turn the key |
 | 8 | music box memory | keepsake opened | normal lighting returns | ~23.7 s | none |
 | 9 | Short ending | after the memory | title shown | 30 s | none |
 | | **Total** | | | **~5.75–8.5 min** (total length target, user 2026-12-12, the submission text says 5–7 min; slow players overrun in scenes 3 and 5) | |
@@ -303,8 +303,8 @@ lens; the hole starts facing them (`lensHoleRandom` off), 0.48 m ahead. Everythi
 (matchbox, radio, logbook, oil can) at the right, a second table at the left with the pieces L/M/S fanned on it
 (L on top, then M, then S, with distinct centres), the mirror stand front right (sun side), the music box on its own
 stand front left. The sunlight is made visible: a soft shaft from the west windows onto the mirror, a narrow spot light
-on it, and the reflected ray drawn from the mirror to its spot (10 cm); the mirror starts lit, its spot on the wall
-ahead. The spot must stay within 7 cm of the wick for 2 s. The palm snaps to the frame within 10 cm, the rim brightens and the controller ticks. While held, the sun streak and stronger pulses guide the player toward the wick. Earlier layout (walking) used the modeler’s v4 (`LampRoom_Quest3.fbx`;
+on it, and the reflected ray drawn from the mirror to its spot (15 cm, soft); the mirror starts lit, its spot on the
+wall ahead. The spot must stay within 10 cm of the wick for 2 s. The palm snaps to the nearest point on the mirror rim within 15 cm, with up to 10 cm of radial error. The rim brightens and the controller ticks. Grip can start up to 0.35 s before reaching the mirror, a loose lens piece or the main lens. The main lens accepts a grip anywhere around its circumference from the bottom rail to the top of the opening. The mirror sits on a two-axis mount (yaw and pitch, no roll) that follows the hand's position on the rim, not the wrist (step 3 below). The beam and spot show whenever the mirror faces the sun; while held, a faint gold halo marks the wick and stronger pulses guide the player toward it. Earlier layout (walking) used the modeler’s v4 (`LampRoom_Quest3.fbx`;
 v3 on 2026-12-12 "use LampRoom_Quest3_v3 and redo everything to fit it", v4 the same day "use v4"; replaces our own Ø 6 m
 widening): a glazed lantern room of interior Ø 4.4 m (a 16-sided wall, corners at r 2.2 m, flat sides 2.16 m), a walkable
 ring 1.3 m wide between the lens column (r 0.85 m) and the wall. The player starts at the model's `Spawn_Point`, 1.55 m from
@@ -330,9 +330,9 @@ below the eye line, so the player steps up to the table. Walking pauses during t
 | 0. Enter | sees the dead wick, empty frame, matchbox and notebook on the table, the mirror, the three lens pieces on the lens table, and the big lens with a round hole in it | looks at the table | father: the wick is out and the frame is empty | — |
 | 1. Open the box, get a match | Grip holds the box; the other hand pulls the tray out with Trigger, then picks a match with Trigger or Grip (user 2026-12-12) | holding a match | tray slides out, light vibration, wood slide sound | no match can be taken until the tray is fully open |
 | 2. Strike the match *(red herring)* | drag the match head along either long side | a brief flame that dies on the damp match | scrape and vibration in the striking hand | after **2 strikes** the father suggests using sunlight to light the wick |
-| 3. Mirror onto the wick | Grip the mirror frame, rotate and tilt so the reflected sunlight rests on the wick; release to keep the angle | light spot on the wick for **~2 s** | wick catches fire with crackling, light falls on the floor, light vibration when the spot touches the wick; father gives a short praise | the spot moves with the mirror so the player can aim it; nothing happens off target |
+| 3. Mirror onto the wick | Grip the top or bottom of the rim. Slide sideways to turn, push or pull to tilt. With a side grip, swing around the stand to turn and lift or lower to tilt. The guide clears after 3 s. Only the hand's position counts (wrist twist does nothing). Release to keep the angle | light spot within **10 cm** of the wick for **2 s** | a progress ring fills around the wick and the spot grows hotter during the dwell; then the wick catches fire with crackling, light falls on the floor, light vibration when the spot touches the wick; father gives a short praise | the reflected beam and its soft spot always show (the mount cannot turn its back to the sun) and the spot lies on the first visible surface (the lens glass included); within 50 cm of the wick the spot warms and brightens and the hand pulses harder; while the mirror is held a faint gold halo pulses on the wick; the mount reduces hand motion to about 55% and halves it again near the wick |
 | 4–6. Fit the lens | Bring L, then M, then S to the brass seat from the lens table. Grip the innermost fitted piece and pull it 6 cm outward to undo a step before lighting. | Only the next piece fits, in any orientation. | Preview its ghost within 30 cm, vibrate, then draw it in over 0.3 s within 15 cm. Clack and vibrate on seating. The father praises the first two and cues the remaining task after S. | No ghost for a later piece. The father explains the order when it approaches. Pull a removed piece clear before trying again. |
-| 7. Turn the lens to the sea | Grip the lens frame, turn it until the beam points at the sea; release to keep it | wick burning + 3 pieces locked + correct direction | flame flares, light music, the beam sweeps the sea, the sea and light shift from cold to warm, long soft vibration; the father stays silent. Event **Light is lit** | the beam hits the wall, not the sea |
+| 7. Turn the lens to the sea | With the wick lit and all pieces seated, drag the frame in the arrow direction. The gold ring fills toward the sea. Within 10° the frame locks and the ring turns green | wick burning + 3 pieces locked + correct direction | flame flares, light music, the beam sweeps the sea, the sea and light shift from cold to warm, long soft vibration; the father stays silent. Event **Light is lit** | the beam hits the wall, not the sea |
 
 **Order mix-ups:** with all 3 pieces in but no flame, the father says the lens is ready but the lamp has no fire, then
 uses the hints for steps 2–3. With the flame lit but pieces missing, he says there is fire but the lens is missing,
@@ -346,7 +346,18 @@ and focus slider have been dropped.
 | Parameter | Value | Unit |
 |---|---|---|
 | Mirror spot dwell on the wick | 2 | s |
-| Mirror spot hit radius on the wick | 7 | cm |
+| Mirror spot hit radius on the wick | 10 | cm |
+| Mirror mount pitch limits (elevation of the mirror normal; the wick pose is 39.7°) | −25 to +60 | ° |
+| Mirror mount yaw limit around the sun's bearing (the wick pose is 48.4° from it; the face always sees the sun) | ± 70 | ° |
+| Mirror orientation smoothing, time constant (frame-rate independent) | 0.08 | s |
+| Mirror yaw and tilt for small arm movements | 0.55 | × |
+| Mirror fine aiming within the 30 cm zone | 0.5 | × normal response |
+| Mirror largest turn from one hand sample (tracking jump guard) | 6 | ° |
+| Mirror hot/cold radius (spot warms, hand pulses) | 50 | cm |
+| Mirror light spot diameter, soft edge | 15 | cm |
+| Sun shaft alpha / reflected beam alpha, width, fade along its length | 0.40 / 0.5, 5.5 cm, 55 % | — |
+| Aim halo on the wick while the mirror is held: diameter, alpha pulse, period | 30 cm, 0.30–0.60, 2.4 s | — |
+| Dwell progress ring on the wick, diameter | 26 | cm |
 | Piece preview: distance of a held piece's pivot from its own slot's centre that shows the ghost + light vibration | ≤ 30 | cm |
 | Capture radius for the next piece, outside in (L → M → S), any facing | ≤ 15 | cm |
 | Piece slide into its slot after capture | 0.3 | s |
@@ -370,11 +381,13 @@ and focus slider have been dropped.
 - **When the light comes on (scene 6):** music plays first and the father is silent for a few seconds. Then he says he
   left something for the player in this room and tells them to look below the window.
 - **Transition 6→7:** the beam reveals a small wooden box at the foot of the wall under the window. Players usually keep
-  watching the beam out at sea, so they need to look down. Scene 7 starts once the box has been in view for **~1 s**.
+  watching the beam out at sea, so they need to look down. Scene 7 normally starts once the box has been in view for **~1 s**. The key is usable immediately on reveal. Turning the key early advances to scene 7 and counts that turn.
   If the player asks, the father gives hint level 3 straight away ("look at the foot of the wall right under the
   window, there is a small wooden box").
 - **Scene 7:** the father recognises it ("Do you remember this music box?"), then **3 s** later says "wind it up".
-  Grip holds the box, Trigger grips the key on its side (one rotation axis). Each notch clicks and vibrates. **One full
+  Hold Grip or Trigger before or as you reach the gold key (27 cm). The box stays on its stand. The brass glows amber in reach. On pickup it dims to a soft glow, the controller ticks and the thumb and index finger pinch the flat end 34 mm from the box. The fingers and key follow the same short stroke while the internal winding mechanism advances. Leaving reach or opening the lid clears the glow.
+  Twist your wrist about 35° either way to wind the key one full turn. The first 3° absorb small tremors. Holding still or returning to centre adds nothing.
+  Release and grab again to continue a partial turn. Each notch clicks and vibrates. **One full
   turn** starts the tune and the memory together.
 
 ### 7. Music box memory (scene 8)
@@ -448,11 +461,11 @@ One job per button.
 
 | Action | Controllers (Quest 3) | Hands | Notes (seated) |
 |---|---|---|---|
-| Grab / release objects (oars, matchbox, mirror, Fresnel rings, lens frame, music box, notebook) | Grip: hold to grab, release to let go | not in the demo measured from the palm point (tuning `palmOffset`), grab radius 18 cm from the oriented matchbox and logbook surfaces, otherwise 15 cm to the nearest point of the object (its visible bounds; 0 with the palm inside it; handles such as the lens frame keep a grab point; equally near objects: the nearer centre wins; user 2026-12-12 on the headset: the mirror could not be taken) (user 2026-12-12, was 12 cm from the controller centre); the object in reach gets a highlight and a light tick (0.1, 10 ms) the moment it becomes the one Grip would take; a released oar rests on its oarlock; an object dropped out of reach returns to its place |
+| Grab / release objects (oars, matchbox, mirror, Fresnel rings, lens frame, notebook) | Grip: hold to grab, release to let go | not in the demo measured from the palm point (tuning `palmOffset`), grab radius 18 cm from the oriented matchbox and logbook surfaces, otherwise 15 cm to the nearest point of the object (its visible bounds; 0 with the palm inside it; handles such as the lens frame keep a grab point; equally near objects: the nearer centre wins; user 2026-12-12 on the headset: the mirror could not be taken) (user 2026-12-12, was 12 cm from the controller centre); the object in reach gets a highlight and a light tick (0.1, 10 ms) the moment it becomes the one Grip would take; a released oar rests on its oarlock; an object dropped out of reach returns to its place |
 | Row | move the oars physically while holding Grip on both controllers, the drawn hands on the handles (release = that oar rests, rows nothing); easy rowing: Trigger held = reverse / brake | — | |
-| Fine actions: pull the matchbox tray, pick and strike a match, grip the music box key, turn notebook pages | Trigger | — | |
+| Fine actions: pull the matchbox tray, pick and strike a match, grip the music box key, turn notebook pages | Trigger | — | Grip also takes the key on the shaft side. |
 | Talk to the radio | hold A, release to send | — | From scene 2, even with the radio on its mount. Pausing cancels a recording. Release A and press again after Continue. |
-| Hand visual vs. world | — | — | the hand visual stops at tables, walls and furniture and slides along them; when the tracked hand is more than 3 cm inside, a faint ghost hand shows where it really is (user 2026-12-12, same 30 mm ghost limit as the oars; 07-comfort.md); grabbing still uses the tracked hand |
+| Hand visual vs. world | — | — | The lamp room uses the rowing wrist models, one per side. Hands slide along furniture and follow the contact point on held glass. Grabbing uses the tracked pose. |
 | Look around | turn the head | — | full head tracking |
 | Walk (on foot only) | left stick, head-relative (or heading at the push), one speed 1.4 m/s, back/side 60 % | — | only after stepping ashore (section 4b); unused in the boat |
 | Step ashore / back into the boat | A, while the step tick has been given | — | the step takes A only while a step is possible; otherwise A stays the radio (open question) |
@@ -492,7 +505,8 @@ Haptic amplitudes are on a 0–1 scale.
 | Father speaks | radio light on | short static, then his voice from the radio (3D) | — |
 | Matchbox tray opens | tray slides | wood slide | 0.2, 30 ms |
 | Strike match | brief flame | scrape | 0.3, 40 ms, striking hand |
-| Mirror moving | reflected spot follows the mirror | mirror joint creak | — |
+| Mirror moving | reflected beam and soft spot follow the mirror; spot warms within 50 cm of the wick; gold halo on the wick while held | mirror joint creak | 0.035–0.22 by distance, 35 ms every 0.12 s within 50 cm |
+| Mirror spot dwelling on the wick | progress ring fills around the wick, spot grows hotter | — | — |
 | Mirror spot on the wick | wick catches fire, light falls on the floor | crackle | 0.2, 40 ms |
 | Fresnel ring near the fit / locked | ring settles in its groove | "clack" on lock | 0.15, 20 ms near; 0.6, 50 ms on lock |
 | Lens frame turned / correct direction | beam sweeps with the frame | joint turn | 0.4, 40 ms when correct |
@@ -529,13 +543,13 @@ value, the date and the reason.
 | Oar length / oarlock position | 2.0 m / 0.4 m to each side, 0.3 m toward the bow | starting value |
 | Sweep / lift / reach limits | ±60° / 0–25° / 0.7 m | starting value |
 | Docking distance / speed | ≤ 1.5 m / ≤ 0.8 m/s | starting value |
-| Mirror / ring / lens thresholds | 3 cm / 1.5 cm and 10° / 10° | starting value |
+| Mirror / ring / lens thresholds | 10 cm (2026-12-18, was 3 then 7) / 1.5 cm and 10° / 10° | mirror: playtest 2026-12-18; others starting value |
 | Haptic amplitudes and durations | as in the feedback matrix | starting value |
 | Radio timeout | 4 s | starting value |
 | Jetty → lighthouse 1 distance | 110 m | starting value |
 | Hand visual: palm sphere radius / skin | 4 cm / 4 mm | 2026-12-12, starting value (`HandVisualClamp`, set by `HandVisualBuilder`): the sphere sits on the controller pose (the grab point, `palmOffset` 0), is swept from the visual's last place toward the tracked palm and slides along what it hits; rotation stays the tracked one, so fingers can still dip in up to their length. PENDING [Quest] feel check |
 | Hand visual: what it stops at | layer `HandSurface` only | 2026-12-12: colliders built by `FurnitureColliders` — LampRoom: the visible room mesh `Room_Static` (shelf, display table, lamp pedestal, sills, walls, floor) + boxes for door, repair table top, mirror stand top; WoodHouse: the visible house mesh `WH_House_LOD0` (furniture included), dock, door, floor panel. The layer collides with nothing (walking, boat, rigidbodies unchanged). Boat, oars, grabbable props, the lens frame and every other scene have no hand surface. A free hand on the boat follows the tracked wrist. On an owned oar, one articulated hand takes the visible grip pose without moving the underlying tracked pose. |
-| Hand visual: ghost hand | shown past 30 mm; opacity 0 → 0.35 (rim; fill 25 % of it) over the next 30 mm | 2026-12-12: limit from `07-comfort.md`; the fade keeps it from popping at the limit; only for free hands constrained by a HandSurface, never drawn while gripping an oar; drawn through geometry (no depth test), pale cold white `M_GhostHand` |
+| Hand visual: ghost hand | shown past 30 mm; opacity 0 → 0.35 (rim; fill 25 % of it) over the next 30 mm | 2026-12-12: limit from `07-comfort.md`; the fade keeps it from popping at the limit; only for free hands constrained by a HandSurface, suppressed in the lamp room and while gripping an oar; drawn through geometry (no depth test), pale cold white `M_GhostHand` |
 | Hand visual: jump back to the tracked hand | > 25 cm when the tracked palm is in free space; always > 60 cm | 2026-12-12, starting value: the hand came out on the far side of something thin / the rig moved (recenter, scene change); no interpolation through walls |
 
 ### Phase 1 build values (feat/phase-1)

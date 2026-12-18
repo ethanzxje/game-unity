@@ -141,7 +141,32 @@ namespace MyVrGame.Tests.Art
                 Assert.That(window.y,Is.InRange(1.4f,1.8f),"the real dawn ray crosses at the height of the room glazing");
                 Assert.AreSame(sun,so.FindProperty("sun").objectReferenceValue);
                 Assert.IsFalse(room.Find("ReflectedBeam").gameObject.activeSelf);
-                Assert.AreEqual(.23f, room.Find("ReflectedBeam/Core").GetComponent<Renderer>().sharedMaterial.GetColor("_BaseColor").a, .001f);
+                // 02-gameplay.md §5 step 3 (playtest 2026-12-18 "the light is very hard to see"): shaft alpha 0.40, reflected
+                // beam 5-6 cm wide at alpha 0.5 fading along its length, a soft 15 cm spot, aim halo and dwell ring.
+                var bounce=room.Find("ReflectedBeam/Core").GetComponent<Renderer>().sharedMaterial;
+                Assert.AreEqual(.5f, bounce.GetColor("_BaseColor").a, .001f);
+                Assert.That(bounce.GetFloat("_LengthFade"), Is.InRange(.3f,.8f));
+                Assert.That(room.Find("ReflectedBeam/Core").localScale.x, Is.InRange(.05f,.06f));
+                Assert.AreEqual(.40f, shaft.GetComponent<Renderer>().sharedMaterial.GetColor("_BaseColor").a, .001f);
+                var lightSpot=room.Find("LightSpot");
+                Assert.AreEqual("MyVrGame/SoftSpot", lightSpot.GetComponent<Renderer>().sharedMaterial.shader.name);
+                Assert.AreEqual(.15f, lightSpot.localScale.x, .001f);
+                Assert.IsNull(lightSpot.GetComponent<Collider>());
+                foreach(string marker in new[]{"WickHalo","WickRing"})
+                {
+                    var quad=room.Find(marker);
+                    Assert.IsNotNull(quad, marker);
+                    Assert.IsFalse(quad.gameObject.activeSelf, marker+" shows only while aiming");
+                    Assert.AreEqual("MyVrGame/SoftSpot", quad.GetComponent<Renderer>().sharedMaterial.shader.name);
+                    Assert.IsNull(quad.GetComponent<Collider>());
+                }
+                var view=(MyVrGame.Puzzle.MirrorLightView)so.FindProperty("mirrorLight").objectReferenceValue;
+                Assert.IsNotNull(view, "LampPuzzleController.mirrorLight");
+                var viewSo=new UnityEditor.SerializedObject(view);
+                foreach(string field in new[]{"spot","beam","halo","ring"})
+                    Assert.IsNotNull(viewSo.FindProperty(field).objectReferenceValue, "MirrorLightView."+field);
+                Assert.AreEqual(MyVrGame.Puzzle.GrabMode.Gimbal, mirror.GetComponent<MyVrGame.Puzzle.Grabbable>().Mode, "two-axis mount, not the wrist swivel");
+                Assert.AreEqual(6, room.GetComponentsInChildren<Light>(true).Length, "the mirror task adds no realtime light (6 before 2026-12-18)");
                 Assert.That(room.Find("ReflectedBeam/Core").GetComponent<Renderer>().sharedMaterial.name,Is.EqualTo("M_GalleryDawnBounce"));
                 Assert.AreEqual("MyVrGame/GallerySea",room.Find("Sea").GetComponent<Renderer>().sharedMaterial.shader.name);
                 Assert.IsEmpty(room.Find("GalleryFinish").GetComponentsInChildren<Collider>());

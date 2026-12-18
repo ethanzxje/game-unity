@@ -51,6 +51,7 @@ namespace MyVrGame.Core.Flow
             switch (target)
             {
                 case ChapterState.Puzzle:
+                case ChapterState.Keepsake:
                     jumpTo = ChapterState.RowToLighthouse;
                     signal = ChapterSignal.BoatDocked;
                     return true;

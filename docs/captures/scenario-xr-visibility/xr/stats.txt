@@ -1,4 +1,4 @@
-# capture-xr 2026-12-18 01:30 — runtime 'Meta XR Simulator', scene RowingPool, XR Game view + mono camera
+# capture-xr 2026-12-18 20:53 — runtime 'Meta XR Simulator', scene RowingPool, XR Game view + mono camera
 # render: quality=Mobile rp=Mobile_RPAsset msaa=4 eyeMsaa=1 scale=1 eye=1680x1760
 # drawCalls/batches/tris: render profiler of the XR frame (includes Editor overhead); renderers/frustumTris: eye frustum
 view	drawCalls	batches	tris	renderers	frustumTris
@@ -6,4 +6,4 @@ Start	40	40	116846	24	87131
 V1_Forward	64	64	161946	41	124859
 V2_OverSide	30	30	131394	10	60833
 V4_LowSun	24	24	97794	11	56907
-V5_Shore	20	20	101590	4	45045
+EVAL_ERROR rc=6 {   "success": false,   "command": "command",   "data": null,   "errors": [     {       "code": "EDITOR_CONNECTION_LOST",       "message": "Failed to execute command 'script': the Editor closed the connection before the command finished; it may not have run. The Editor may have run it anyway, for example when the command started a script reload. Check the result before you run it again."     }   ],   "warnings": [] } 

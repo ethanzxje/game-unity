@@ -1,0 +1,7 @@
+# capture-mirror 2026-12-18 20:42 runtime 'Meta XR Simulator'
+1-enter	L1_Lamp	128	128	424944	82	181924
+1-enter	L3_Mirror	119	119	329264	85	170079
+2-hold	L1_Lamp	136	136	425268	83	181926
+2-hold	L3_Mirror	125	125	328048	84	169311
+3-wick	L1_Lamp	137	137	425272	84	181928
+3-wick	L3_Mirror	124	124	328044	83	169309

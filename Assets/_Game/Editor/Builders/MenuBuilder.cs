@@ -382,11 +382,11 @@ namespace MyVrGame.EditorTools.Builders
                 Card("G02", "GRIP", "EITHER HAND", "PICK UP", "Hold to grab. Release to drop."),
                 Card("G03", "TRIGGER", "FREE HAND", "OPEN MATCHBOX", "Pull the tray. Take a match."),
                 Card("G04", "TRIGGER", "MATCH HAND", "STRIKE A MATCH", "Hold and swipe along the strip."),
-                Card("G05", "GRIP", "EITHER HAND", "TILT THE MIRROR", "Aim sunlight at the wick."),
+                Card("G05", "GRIP", "EITHER HAND", "TILT THE MIRROR", "Drag the rim. Aim at the wick.", 3f),
                 Card("G06", "GRIP", "EITHER HAND", "FIT THE LENS RING", "Align with the groove. Release."),
-                Card("G07", "GRIP", "EITHER HAND", "TURN THE LENS", "Face the lens out to sea."),
+                Card("G07", "GRIP", "EITHER HAND", "TURN THE LENS", "Follow the arrow until it locks."),
                 Card("G08", "TRIGGER", "FREE HAND", "READ LOGBOOK", "Tap the left or right page."),
-                Card("G09", "TRIGGER", "FREE HAND", "WIND THE KEY", "Twist one full turn."),
+                Card("G09", "TRIGGER", "EITHER HAND", "WIND THE KEY", "Hold Trigger or Grip. Twist a bit."),
             };
             var set = BuilderUtil.LoadOrCreate<GuideCardSet>(CardSetPath);
             var so = new SerializedObject(set);

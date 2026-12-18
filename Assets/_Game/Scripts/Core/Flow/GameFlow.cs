@@ -26,7 +26,7 @@ namespace MyVrGame.Core.Flow
         [Header("Chapter 1")]
         [Tooltip("Run the Chapter 1 flow from the intro (or from the state of an already open chapter scene).")]
         [SerializeField] private bool runChapter;
-        [Tooltip("Development builds and the Editor only: start the chapter here instead of the intro (Puzzle = straight into the lamp room through the docking transition). Keep None; set only for a test build and reset afterwards.")]
+        [Tooltip("Development builds and the Editor only: start the chapter here instead of the intro (Puzzle = lamp room, Keepsake = ready to wind the key). Keep None; set only for a test build and reset afterwards.")]
         [SerializeField] private ChapterState devStartAt = ChapterState.None;
         [SerializeField] private IntEventChannel chapterStateChanged;
         [Tooltip("Raised when a state's scene change has been applied (while the screen is black), or at once when there is none.")]
@@ -286,6 +286,12 @@ namespace MyVrGame.Core.Flow
             yield return FadeForLoad(t.FadeSeconds);
             yield return SwapContent(t.Scene);
             RaiseApplied(t.To);
+            // Restore the lit room behind the fade, before the puzzle arrival cues can play.
+            if (Debug.isDebugBuild && devStartAt == ChapterState.Keepsake && t.To == ChapterState.Docking)
+            {
+                SimulateChapterState(ChapterState.Keepsake);
+                Debug.Log("GameFlow: music box ready in LampRoom.");
+            }
             yield return fader.FadeTo(0f, t.FadeSeconds);
             busy = false;
             RaiseLoaded(currentScene);

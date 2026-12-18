@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: MyVrGame.UI::MyVrGame.UI.GuideCardDefinition
   id: G09
   chip: TRIGGER
-  hand: FREE HAND
+  hand: EITHER HAND
   title: WIND THE KEY
-  mainLine: Twist one full turn.
+  mainLine: Hold Trigger or Grip. Twist a bit.
   controllerArt: {fileID: 21300000, guid: 939734538fe4e49d295da62ca19449a0, type: 3}
   doneRule: 0
   timeoutSeconds: 0

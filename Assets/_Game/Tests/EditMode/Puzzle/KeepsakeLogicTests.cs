@@ -22,7 +22,7 @@ namespace MyVrGame.Puzzle.Tests
         public void BeforeLight_BoxHiddenAndNotGrabbable()
         {
             Assert.IsFalse(logic.BoxVisible);
-            Assert.IsFalse(logic.BoxGrabbable);
+            Assert.IsFalse(logic.KeyGrabbable);
             logic.Tick(true, 5f);
             CollectionAssert.IsEmpty(cues);
         }
@@ -43,6 +43,24 @@ namespace MyVrGame.Puzzle.Tests
             }
             Assert.Greater(lineAt, 3f, "a few seconds of silence first");
             Assert.That(endAt, Is.InRange(15f, 20f), "02-gameplay.md scene 6: 15–20 s");
+        }
+
+        [Test]
+        public void WindingOnReveal_AdvancesInOrderAndCountsTheFirstTurn()
+        {
+            logic.Cue += cue =>
+            {
+                if (cue == KeepsakeCue.Seen) logic.BeginKeepsake();
+            };
+            logic.LightOn();
+            Assert.IsTrue(logic.KeyGrabbable);
+            logic.TurnKey(0f);
+            CollectionAssert.IsEmpty(cues);
+            logic.TurnKey(120f);
+            Assert.AreEqual(120f, logic.KeyTurnDegrees);
+            logic.TurnKey(240f);
+            CollectionAssert.AreEqual(new[] { KeepsakeCue.LightSequenceFinished, KeepsakeCue.Seen,
+                KeepsakeCue.RememberLine, KeepsakeCue.Opened }, cues);
         }
 
         [Test]
@@ -68,7 +86,7 @@ namespace MyVrGame.Puzzle.Tests
             Assert.AreEqual(1, cues.Count);
             logic.Tick(false, 0.2f);
             Assert.AreEqual(KeepsakeCue.WindItUpLine, cues[1]);
-            Assert.IsTrue(logic.BoxGrabbable);
+            Assert.IsTrue(logic.KeyGrabbable);
         }
 
         [Test]
@@ -84,6 +102,7 @@ namespace MyVrGame.Puzzle.Tests
             }
             Assert.AreEqual(KeepsakeRules.Default.Notches, notches);
             Assert.AreEqual(1, cues.FindAll(c => c == KeepsakeCue.Opened).Count);
+            Assert.IsFalse(logic.KeyGrabbable);
             logic.TurnKey(90f);
             Assert.AreEqual(1, cues.FindAll(c => c == KeepsakeCue.Opened).Count, "opens once");
         }

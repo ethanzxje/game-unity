@@ -1038,7 +1038,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 2af57fabaefeb4f859004705760c1630, type: 3}
     - {fileID: 8300000, guid: 8df00edc62dcd4a1a9aa0a3576990f4e, type: 3}
-    meaning: Hold the box and turn the key one full turn with the trigger.
+    meaning: Hold the key with Grip or Trigger and twist your wrist to wind it one turn.
     status: SHEET
     text:
     - "H\u1ED9p nh\u1EA1c c\u1EA7n l\xEAn d\xE2y. Con xoay ch\xECa m\u1ED9t v\xF2ng

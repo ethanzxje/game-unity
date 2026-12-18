@@ -16,7 +16,7 @@ MonoBehaviour:
   chip: GRIP
   hand: EITHER HAND
   title: TURN THE LENS
-  mainLine: Face the lens out to sea.
+  mainLine: Follow the arrow until it locks.
   controllerArt: {fileID: 21300000, guid: 41454734edec94afe98b94f3bfd4a295, type: 3}
   doneRule: 0
   timeoutSeconds: 0

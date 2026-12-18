@@ -3,6 +3,7 @@ Shader "MyVrGame/SoftRay"
     Properties
     {
         _BaseColor ("Scattering tint and strength", Color) = (1, 0.85, 0.5, 0.3)
+        _LengthFade ("Fade toward the far end (0 = none)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -26,6 +27,7 @@ Shader "MyVrGame/SoftRay"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half _LengthFade;
             CBUFFER_END
 
             struct Attributes
@@ -42,6 +44,7 @@ Shader "MyVrGame/SoftRay"
                 float3 positionWS : TEXCOORD0;
                 half3 normalWS : TEXCOORD1;
                 half along : TEXCOORD2;
+                half3 axisWS : TEXCOORD3;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -53,6 +56,7 @@ Shader "MyVrGame/SoftRay"
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = half3(TransformObjectToWorldNormal(input.normalOS));
+                output.axisWS = half3(TransformObjectToWorldDir(float3(0, 1, 0)));
                 output.along = half(input.uv.y);
                 return output;
             }
@@ -61,9 +65,12 @@ Shader "MyVrGame/SoftRay"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 half3 view = half3(GetWorldSpaceNormalizeViewDir(input.positionWS));
-                half radial = saturate(dot(view, normalize(input.normalWS)));
-                half capsule = smoothstep(0.0h, 0.17h, input.along) * (1.0h - smoothstep(0.78h, 1.0h, input.along));
-                return half4(_BaseColor.rgb, _BaseColor.a * radial * radial * capsule);
+                // Measure across the shaft so looking along the beam does not dim its core.
+                half3 across = view - input.axisWS * dot(view, input.axisWS);
+                half radial = saturate(dot(across, normalize(input.normalWS)) * rsqrt(max(dot(across, across), 0.01h)));
+                half capsule = smoothstep(0.0h, 0.06h, input.along) * (1.0h - smoothstep(0.94h, 1.0h, input.along));
+                half fade = 1.0h - _LengthFade * input.along;
+                return half4(_BaseColor.rgb, _BaseColor.a * radial * radial * (1.0h + 0.55h * pow(radial, 8.0h)) * capsule * fade);
             }
             ENDHLSL
         }
