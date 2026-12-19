@@ -1,4 +1,5 @@
 using MyVrGame.Core.Events;
+using MyVrGame.Environment;
 using UnityEngine;
 
 namespace MyVrGame.Puzzle
@@ -35,11 +36,22 @@ namespace MyVrGame.Puzzle
         [SerializeField] private Color coldSea = new Color32(0x03, 0x21, 0x41, 0xFF);
         [SerializeField] private Color warmSea = new Color32(0xB8, 0x79, 0x36, 0xFF);
         [SerializeField] private float warmSeconds = 4f;
+        [SerializeField] private EnvironmentApplier sky;
+        [SerializeField] private TimeOfDayPreset moonlit;
+        [SerializeField] private Renderer sunShaft;
+        [SerializeField] private Light sunPatch;
         [SerializeField] private AudioSource music;
         [SerializeField] private AudioSource flameBurst;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int NightId = Shader.PropertyToID("_Night");
         private Material seaMaterial;
+        private Material shaftMaterial;
+        private Color shaftColor;
+        private float patchIntensity;
+        // Finish before the final fade of the shortest music-box memory (15 s).
+        private const float NightfallSeconds = 14f;
+        private float nightfallElapsed;
         private bool warm;
         private bool lit;
         private float t;
@@ -51,6 +63,15 @@ namespace MyVrGame.Puzzle
 
         private void Awake()
         {
+            // Prepare both clips behind the room fade, before the beam's first draw.
+            if (music != null && music.clip != null) music.clip.LoadAudioData();
+            if (flameBurst != null && flameBurst.clip != null) flameBurst.clip.LoadAudioData();
+            if (sunShaft != null)
+            {
+                shaftMaterial = sunShaft.material;
+                shaftColor = shaftMaterial.GetColor(BaseColorId);
+            }
+            if (sunPatch != null) patchIntensity = sunPatch.intensity;
             if (sea != null)
             {
                 // Own instance (not a property block): keeps the sea renderer SRP-Batcher compatible.
@@ -134,6 +155,13 @@ namespace MyVrGame.Puzzle
                 return;
             }
             t += Time.deltaTime;
+            if (memory && nightfallElapsed < NightfallSeconds)
+            {
+                nightfallElapsed += Time.deltaTime;
+                float progress = Mathf.SmoothStep(0f, 1f, nightfallElapsed / NightfallSeconds);
+                if (sky != null && moonlit != null) sky.SetBlend(sky.Preset, moonlit, progress);
+                if (seaMaterial != null) seaMaterial.SetFloat(NightId, progress);
+            }
             if (!warm)
             {
                 float w = Warmth;
@@ -167,6 +195,20 @@ namespace MyVrGame.Puzzle
 
         private void Apply(float w)
         {
+            // The mirror's sunlight fades as the beacon takes over.
+            float daylight = Mathf.SmoothStep(1f, 0f, w);
+            if (shaftMaterial != null)
+            {
+                Color color = shaftColor;
+                color.a *= daylight;
+                shaftMaterial.SetColor(BaseColorId, color);
+                sunShaft.enabled = daylight > 0f;
+            }
+            if (sunPatch != null)
+            {
+                sunPatch.intensity = patchIntensity * daylight;
+                sunPatch.enabled = daylight > 0f;
+            }
             if (fill != null)
             {
                 Color baseColor = Color.Lerp(coldFill, warmFill, w);
@@ -181,6 +223,7 @@ namespace MyVrGame.Puzzle
 
         private void OnDestroy()
         {
+            if (shaftMaterial != null) Destroy(shaftMaterial);
             if (seaMaterial != null)
             {
                 Destroy(seaMaterial);

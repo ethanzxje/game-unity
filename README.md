@@ -17,7 +17,7 @@ cuối trong khoảng 6–8 phút, chơi ngồi.
 | Thứ cần có | Ghi chú |
 |---|---|
 | Kính Meta Quest 3 hoặc 3S, pin trên 50 % | Hai tay cầm đã ghép đôi |
-| File `MyVrGame.apk` | File nộp kèm bài, hoặc tự build theo mục 3 (`Builds/android/MyVrGame.apk`) |
+| File `TheSevenLights-AKeepersStory.apk` | File nộp kèm bài, hoặc tự build theo mục 3 (`Builds/android/TheSevenLights-AKeepersStory.apk`) |
 | Máy tính (Windows / macOS / Linux) có `adb` | Cài [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools); kiểm tra bằng `adb version` |
 | Cáp USB-C truyền dữ liệu | Cáp chỉ sạc sẽ không hiện thiết bị |
 | Tài khoản Meta đã bật nhà phát triển | Làm một lần, xem bước 1 |
@@ -46,22 +46,22 @@ cuối trong khoảng 6–8 phút, chơi ngồi.
 ### Bước 3 — Cài APK
 
 ```bash
-adb install -r MyVrGame.apk
+adb install -r TheSevenLights-AKeepersStory.apk
 ```
 
-Chờ đến khi in ra `Success` (file khoảng 180 MB, mất 30–60 giây). `-r` cho phép cài đè lên bản cũ.
+Chờ đến khi in ra `Success` (file khoảng 249 MiB, mất 30–60 giây). `-r` cho phép cài đè lên bản cũ.
 
 > Nếu báo `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (bản cũ ký bằng khóa khác), gỡ bản cũ rồi cài lại:
 >
 > ```bash
 > adb uninstall com.UnityTechnologies.com.unity.template.urpblank
-> adb install MyVrGame.apk
+> adb install TheSevenLights-AKeepersStory.apk
 > ```
 
 ### Bước 4 — Mở game
 
 - **Trong kính:** **Thư viện ứng dụng (Library)** → bộ lọc ở góc trên bên phải → **Nguồn không xác định (Unknown
-  Sources)** → **MyVrGame**.
+  Sources)** → **The Seven Lights: A Keeper's Story**.
 - **Hoặc từ máy tính:**
 
   ```bash
@@ -123,7 +123,7 @@ import toàn bộ asset, mất 10–30 phút tùy máy. Nếu Meta XR hỏi về
    lần chuyển đầu mất vài phút).
 2. Kiểm tra danh sách scene đã bật đủ 6 scene, `Persistent` đứng đầu: `Persistent`, `Intro`, `LampRoom`,
    `Memory360`, `RowingPool`, `Sea1` (đều nằm trong `Assets/_Game/Scenes/`).
-3. Bấm **Build**, lưu ra `Builds/android/MyVrGame.apk` (thư mục `Builds/` không đưa lên git). Hoặc **Build And Run**
+3. Bấm **Build**, lưu ra `Builds/android/TheSevenLights-AKeepersStory.apk` (thư mục `Builds/` không đưa lên git). Hoặc **Build And Run**
    khi kính đang cắm cáp để Unity tự cài và mở game.
 4. Cài lên kính theo mục 1, bước 3–4.
 

@@ -2,10 +2,20 @@ namespace MyVrGame.Core.Settings
 {
     /// <summary>
     /// What a quality tier changes at run time, from 09-performance.md "Quality tiers" (starting points): the eye
-    /// texture's render scale and the LOD bias. MSAA and shadows stay on the shared Mobile asset.
+    /// texture's render scale, fixed foveation and LOD bias. MSAA and shadows stay on the shared Mobile asset.
     /// </summary>
     public static class QualityTierValues
     {
+        public static OVRManager.FoveatedRenderingLevel Foveation(QualityTier tier)
+        {
+            return QualityTierDefaults.Effective(tier) switch
+            {
+                QualityTier.Low => OVRManager.FoveatedRenderingLevel.High,
+                QualityTier.High => OVRManager.FoveatedRenderingLevel.Low,
+                _ => OVRManager.FoveatedRenderingLevel.Medium
+            };
+        }
+
         /// <summary>Render scale: Low 0.8, Medium 1.0, High 1.0 (1.2 only with measured headroom ≥ 20 %).</summary>
         public static float RenderScale(QualityTier tier)
         {

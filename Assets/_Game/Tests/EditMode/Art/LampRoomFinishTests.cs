@@ -108,6 +108,12 @@ namespace MyVrGame.Tests.Art
                 Transform room=glass.transform;
                 for(;room!=null && room.name!="Present";room=room.parent){}
                 Assert.IsNotNull(room);
+                var beam=room.Find("LensYaw/Beam");
+                var spot=beam.Find("BeamLight").GetComponent<Light>();
+                Assert.That(spot.innerSpotAngle,Is.InRange(0.1f,spot.spotAngle*.5f));
+                var scatter=beam.Find("BeamCone").GetComponent<Renderer>().sharedMaterial;
+                Assert.AreEqual("MyVrGame/GalleryBeam",scatter.shader.name);
+                Assert.AreEqual("BeamFade",scatter.GetTexture("_BaseMap").name);
                 int swept = 0;
                 foreach (Grabbable prop in room.GetComponentsInChildren<Grabbable>(true))
                 {
@@ -204,7 +210,8 @@ namespace MyVrGame.Tests.Art
                 Assert.IsNull(new SerializedObject(sourceWater).FindProperty("anchor").objectReferenceValue);
                 Assert.IsNull(new SerializedObject(waterClock).FindProperty("surface").objectReferenceValue);
                 var floats = coast.GetComponentsInChildren<MonoBehaviour>(true);
-                CollectionAssert.AreEquivalent(new[]{"ReferenceBuoy","ReferenceSail"},floats.Select(b=>b.name));
+                Assert.IsNull(coast.Find("ReferenceCoast/ReferenceSail"));
+                CollectionAssert.AreEquivalent(new[]{"ReferenceBuoy"},floats.Select(b=>b.name));
                 foreach(var visual in floats)
                 {
                     Assert.IsInstanceOf<ReferenceCoastFloat>(visual);
@@ -219,7 +226,7 @@ namespace MyVrGame.Tests.Art
                 foreach (string part in new[]{"Jetty","HomeJetty","HomeHouse","HomeAccess","Reef","SeaRocks_A",
                     "SeaRocks_B","SeaRocks_C","Fractured shelves","Sea1SandPocket","Wind-pruned pines",
                     "ReferenceCoast/Conifer headland and open arch","ReferenceCoast/Working fishing hamlet",
-                    "ReferenceCoast/Three coastal horizon layers","ReferenceCoast/ReferenceSail",
+                    "ReferenceCoast/Three coastal horizon layers",
                     "ReferenceCoast/ReferenceBuoy","ReferenceCoast/Keeper headland","ReferenceCoast/Keeper coastal meadow"})
                     Assert.IsNotNull(coast.Find(part)?.GetComponentInChildren<MeshRenderer>(),part);
                 foreach (var r in coast.GetComponentsInChildren<MeshRenderer>())

@@ -428,7 +428,13 @@ namespace MyVrGame.UI.Tests
         public IEnumerator RestartCheckpoint_ReloadsTheRoomAndKeepsSettingsAndLearnedCards()
         {
             GameFlow flow = Object.FindFirstObjectByType<GameFlow>();
+            ScreenFader fader = Object.FindFirstObjectByType<ScreenFader>();
             flow.Signal(ChapterSignal.BoatDocked);
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (flow.IsBusy && flow.CurrentScene != ChapterScenes.LampRoom && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.AreEqual(ChapterScenes.LampRoom, flow.CurrentScene);
+            Assert.AreEqual(1f, fader.Alpha, "The first room frame must render behind the opaque fade.");
             yield return WaitForLoad(flow);
             var before = Object.FindFirstObjectByType<Puzzle.LampPuzzleController>();
             Assert.IsNotNull(before);

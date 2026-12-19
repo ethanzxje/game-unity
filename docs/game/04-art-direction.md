@@ -108,8 +108,9 @@ recordings were not edited, so one existing hint still says evening. See [golden
 From the original seated starting bearing, a working pile hamlet with two moored skiffs and an open,
 wind-bent conifer arch frame the left side. A red-cap ivory tower, tiered limestone, keeper's cottage
 and stepped landing frame the right. The bell buoy has a broad red iron drum with at least 15 cm
-visible above the local waterline. The buoy and distant sail are scenic,
-not usable items, audible guides, or obstructions. The playable route, dock and controls are unchanged.
+visible above the local waterline. The buoy follows the waves and has a collision proxy in Sea1.
+The red-hulled scenic sailboat was removed from the crossing and gallery view on 2026-12-19.
+The separate ship in the ending still turns in response to the lighthouse beam.
 Sea1 uses the original wooden boat and materials, without the prototype painted bow trim or rope.
 The player carries the radio away from the desk. The foredeck stays clear.
 
@@ -204,7 +205,7 @@ Base silhouettes follow the [tern](https://www.allaboutbirds.org/guide/Common_Te
 | Coastal sunset / gallery (archived variant) | shared low sun 12.5°; warm direct light, cool shadows | copper glow at the disk, dusty peach near horizon and slate blue above; no stars/moon disk | original waves, visible shallow depth and wash retained; matching offline sky/harbour/window reflections | Sea1 58–330 m; gallery 75–390 m |
 | Moonlit coast / gallery (archived variant) | 20° cool moon: coast azimuth 135°, west gallery window 270° in tower coordinates | slate/violet over water; subtle stars, one moon disk and cooler matching offline reflections | water keeps shore gradient, bed, foam and wave displacement; small amber dock lamps, main beacon off until the puzzle | Sea1 57–290 m, gallery 75–390 m |
 | Sea1 and LampRoom (current) | 12.5° golden sun, `#FFD28D` at 1.52 | lavender skylight, peach horizon | matching wide ripples and glint, 42% reflection cap | 53–311 m |
-| Light comes on and ending | same sun | same sky | `LampRoomLighting` warms the interior fill. The sea stays blue, moving halfway from `#1D3C4B` toward `#22404F`. | same fog |
+| Music box and ending | The mirror shaft fades as the beacon warms up over 4 s. Daylight remains until the music box opens. | As the tune starts, the gallery fades to deep blue over 14 s and stars emerge. Clouds keep their heading. Night lasts through the ending. | The sea darkens with the sky and the moon glints on the ripples. | 53–311 m to 75–390 m, matching the horizon |
 
 ## Asset specs (Quest 3 — numbers from `09-performance.md`)
 

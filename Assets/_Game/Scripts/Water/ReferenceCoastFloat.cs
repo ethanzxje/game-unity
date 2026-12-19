@@ -23,7 +23,7 @@ namespace MyVrGame.Water
             if (body != null) body.interpolation = RigidbodyInterpolation.Interpolate;
         }
 
-        // The drift period does not divide the 600 s wave clock. Wrapping both teleports the sailboat.
+        // The drift period does not divide the 600 s wave clock. Wrapping both jumps the buoy.
         public static float DriftAt(double seconds) => (float)System.Math.Sin(seconds * .027);
 
         private Pose Sample(double seconds)

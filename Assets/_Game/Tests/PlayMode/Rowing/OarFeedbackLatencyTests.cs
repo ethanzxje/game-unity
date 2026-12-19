@@ -108,6 +108,20 @@ namespace MyVrGame.Rowing.Tests
             Assert.IsTrue(fb.isActiveAndEnabled, "the shipped component runs on its own FixedUpdate");
             AudioSource oneShots = fb.transform.Find("OarOneShots").GetComponent<AudioSource>();
 
+#if UNITY_EDITOR
+            var feedback = new UnityEditor.SerializedObject(fb);
+            var plunks = feedback.FindProperty("plunks");
+            Assert.Greater(plunks.arraySize, 0);
+            for (int i = 0; i < plunks.arraySize; i++)
+            {
+                var clip = (AudioClip)plunks.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.AreEqual(AudioDataLoadState.Loaded, clip.loadState, clip.name);
+            }
+            var drip = (AudioClip)feedback.FindProperty("drip").objectReferenceValue;
+            Assert.AreEqual(AudioDataLoadState.Loaded, drip.loadState, drip.name);
+            Assert.IsFalse(oneShots.isPlaying);
+#endif
+
             // The rig steps the physics inside the real fixed loop; OarFeedback reacts in its own FixedUpdate.
             rig.Begin(RowingStroke.Normal());
             bool wasIn = false;

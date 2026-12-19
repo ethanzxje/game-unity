@@ -287,11 +287,8 @@ namespace MyVrGame.Story.Tests
             Approach("SeaRocks_A_LOD0", 6.4f, -22f, 180f, -90f);
             Approach("SeaRocks_B_LOD0", -5.7f, 26f, 0f, 35f);
             Approach("SeaRocks_C_LOD0", 65.5f, 26f, 180f, -35f);
-            foreach (var name in new[] { "ReferenceBuoy", "ReferenceSail" })
-            {
-                var centre = GameObject.Find("World/ReferenceCoast/" + name).GetComponent<Rigidbody>().position;
-                Approach(name, centre.x, centre.z - 8f, 0f, 0f);
-            }
+            var buoy = GameObject.Find("World/ReferenceCoast/ReferenceBuoy").GetComponent<Rigidbody>().position;
+            Approach("ReferenceBuoy", buoy.x, buoy.z - 8f, 0f, 0f);
             Approach("Jetty", 30f, 30f, 45f, 0f);
 
             // Keep rowing at the real pier, then back out with both blades. No velocity reset here.

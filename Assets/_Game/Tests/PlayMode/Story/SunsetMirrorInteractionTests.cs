@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using MyVrGame.Controls;
+using MyVrGame.Environment;
 using MyVrGame.Puzzle;
 using NUnit.Framework;
 using UnityEditor;
@@ -388,6 +389,53 @@ namespace MyVrGame.Story.Tests
             middle.EndGrab();
             Assert.IsTrue(middle.Returning);
             Assert.IsTrue(At<Grabbable>("rings", 0).CanGrab);
+        }
+
+        [UnityTest]
+        public IEnumerator MusicBoxOpening_FadesTheGalleryAndSeaToStars_WithoutTurningTheClouds()
+        {
+            yield return SceneManager.LoadSceneAsync("LampRoom", LoadSceneMode.Additive);
+            scene = SceneManager.GetSceneByName("LampRoom");
+            var light = Object.FindFirstObjectByType<LampRoomLighting>();
+            var fields = new SerializedObject(light);
+            T Get<T>(string name) where T : Object => (T)fields.FindProperty(name).objectReferenceValue;
+            var sky = Get<EnvironmentApplier>("sky");
+            var sea = Get<Renderer>("sea").sharedMaterial;
+            var patch = Get<Light>("sunPatch");
+            var shaft = Get<Renderer>("sunShaft");
+            var lit = Get<Core.Events.VoidEventChannel>("lightIsLit");
+            var chapter = Get<Core.Events.IntEventChannel>("chapterStateApplied");
+            yield return null;
+            Assert.AreEqual(0f, sky.Current.Stars);
+            Assert.AreEqual(0f, sea.GetFloat("_Night"));
+            Assert.Greater(patch.intensity, 0f);
+            Assert.IsTrue(patch.enabled && shaft.enabled);
+
+            lit.Raise();
+            yield return new WaitForSeconds(4.2f);
+            chapter.Raise((int)Core.Flow.ChapterState.Keepsake);
+            yield return null;
+            Assert.AreEqual(0f, sky.Current.Stars);
+            Assert.AreEqual(0f, sea.GetFloat("_Night"), "Daylight while waiting for the key to turn");
+            Assert.AreEqual(0f, patch.intensity);
+            Assert.IsFalse(patch.enabled);
+            Assert.IsFalse(shaft.enabled);
+            Assert.AreEqual(1f, light.Warmth);
+
+            chapter.Raise((int)Core.Flow.ChapterState.Memory);
+            yield return new WaitForSeconds(7f);
+            Assert.That(sea.GetFloat("_Night"), Is.InRange(.45f, .6f));
+            Assert.That(sky.Current.Stars, Is.InRange(.1f, .4f));
+            Assert.AreEqual(sky.Preset.Values.CloudYaw, sky.Current.CloudYaw);
+
+            yield return new WaitForSeconds(7.2f);
+            chapter.Raise((int)Core.Flow.ChapterState.Ending);
+            yield return null;
+            Assert.AreEqual(1f, sea.GetFloat("_Night"));
+            Assert.IsTrue(sky.Sky.IsKeywordEnabled(EnvironmentWriter.StarsKeyword));
+            Assert.AreEqual(Get<TimeOfDayPreset>("moonlit").Values.SkyTop, sky.Current.SkyTop);
+            Assert.Greater(sky.Current.Stars, .9f);
+            Assert.AreEqual(sky.Preset.Values.CloudYaw, sky.Current.CloudYaw);
         }
 
         [UnityTest]

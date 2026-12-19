@@ -103,6 +103,8 @@ namespace MyVrGame.EditorTools.Build
 
         private static string SafeName(string name)
         {
+            // Keep the full display title in the player, but use a portable download filename.
+            name = name.Replace(":", "-").Replace(" ", "").Replace("'", "");
             foreach (char c in Path.GetInvalidFileNameChars())
             {
                 name = name.Replace(c, '_');

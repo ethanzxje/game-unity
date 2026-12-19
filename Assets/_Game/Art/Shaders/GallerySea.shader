@@ -3,6 +3,7 @@ Shader "MyVrGame/GallerySea"
     Properties
     {
         _BaseColor ("Deep coastal water",Color)=(.114,.235,.294,1)
+        _Night ("Nightfall", Range(0,1)) = 0
         [NoScaleOffset] _Bathymetry ("Sea1 depth and shore",2D)="white"{}
         _BathymetryRect ("Atlas minimum, inverse size, depth",Vector)=(-96,-96,.005208333,26)
         [NoScaleOffset] _RippleA ("Sea1 wide slopes", 2DArray)=""{}
@@ -29,6 +30,7 @@ Shader "MyVrGame/GallerySea"
             float _WaterTime;
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half _Night;
                 float4 _BathymetryRect;
                 float4 _RippleAParams;
             CBUFFER_END
@@ -72,9 +74,12 @@ Shader "MyVrGame/GallerySea"
                 Light sun=GetMainLight();
                 half fleck=half(pow(saturate(dot(n,normalize(v+CoastDirection(sun.direction)))),90)
                     *(.042+.07*keep)*saturate(.57+.25*group+.18*crossGroup));
-                half3 color=lerp(body,env,fresnel)+fleck*sun.color;
+                half3 color=lerp(body,env,fresnel);
                 half foam=half((1.0-smoothstep(.10,.89,shore))*(.27+.12*group)*keep);
                 color=lerp(color,half3(.64h,.74h,.73h),foam);
+                // The baked sky contains daylight. The moving glint already follows the main light.
+                color*=lerp(half3(1,1,1),half3(.065h,.13h,.32h),_Night);
+                color+=fleck*sun.color*(1.0h-foam);
                 return half4(MixFog(Sea1Grade(color),i.fog),1);
             }
             ENDHLSL

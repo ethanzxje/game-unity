@@ -101,24 +101,20 @@ namespace MyVrGame.EditorTools.Builders
             Part(detail,"Ch1RefHorizon","Three coastal horizon layers",Horizon,Sea1Builder.StartYaw,
                 Vector3.one,log,true);
             Part(detail,"Ch1RefBuoy",Sea1RockBuilder.BuoyName,Buoy,25f,Vector3.one,log,true);
-            Part(detail,"Ch1RefSail","ReferenceSail",Route(141f,-6.4f),Sea1Builder.StartYaw+57f,
-                Vector3.one,log,true);
-            InstallFloats(detail,Sea1Builder.InScene<WaterSource>(scene));
+            InstallBuoyMotion(detail,Sea1Builder.InScene<WaterSource>(scene));
             Transform jetty=world.Find("Jetty");
             DressPier(detail,jetty,island.transform);
             MarineWoodFinishBuilder.DressDock(jetty);
             MarineWoodFinishBuilder.DressDock(world.Find("HomeJetty"));
             InstallBoatCollision(world);
             RestoreBoatVisual(scene,log);
-            log.AppendLine("Reference coast: terrain and hamlet frame the original open navigation lane; buoy and sail follow the water with kinematic collision proxies.");
+            log.AppendLine("Reference coast: the buoy and its collision proxy follow the waves.");
         }
 
-        private static void InstallFloats(Transform coast,WaterSource source)
+        private static void InstallBuoyMotion(Transform coast,WaterSource source)
         {
             coast.Find(Sea1RockBuilder.BuoyName).gameObject.AddComponent<ReferenceCoastFloat>()
                 .Configure(source,0f,.73f,coast.right*.16f);
-            coast.Find("ReferenceSail").gameObject.AddComponent<ReferenceCoastFloat>()
-                .Configure(source,-.15f,.24f,coast.TransformDirection(Sea1Builder.RouteDir*6f-Sea1Builder.RouteLeft*3.2f));
         }
 
         private static void InstallGroundcover(Transform detail,Transform arch,Transform keeper,StringBuilder log)
@@ -182,7 +178,7 @@ namespace MyVrGame.EditorTools.Builders
                 water.FindProperty("levelY").floatValue=LampRoomBuilder.SeaY;
                 water.ApplyModifiedPropertiesWithoutUndo();
                 clock.AddComponent<WaterSurfaceApplier>();
-                InstallFloats(windows.Find("World/ReferenceCoast"),source);
+                InstallBuoyMotion(windows.Find("World/ReferenceCoast"),source);
                 var sky=sun.GetComponent<EnvironmentApplier>();
                 BuilderUtil.SetRef(sky,"coastFrame",windows);
                 sky.ApplyNow();
@@ -485,19 +481,16 @@ namespace MyVrGame.EditorTools.Builders
                 surface.sharedMesh = f.sharedMesh;
                 surface.excludeLayers = exclude;
             }
-            foreach (var prop in world.GetComponentsInChildren<ReferenceCoastFloat>())
-            {
-                bool buoy = prop.name == Sea1RockBuilder.BuoyName;
-                if (!prop.TryGetComponent(out CapsuleCollider hull)) hull = prop.gameObject.AddComponent<CapsuleCollider>();
-                hull.direction = buoy ? 1 : 2;
-                hull.center = buoy ? Vector3.up * .35f : new Vector3(0f, .25f, -.16f);
-                hull.radius = buoy ? .64f : .94f;
-                hull.height = buoy ? 1.5f : 6.16f;
-                hull.excludeLayers = exclude;
-                if (!prop.TryGetComponent(out Rigidbody body)) body = prop.gameObject.AddComponent<Rigidbody>();
-                body.isKinematic = true;
-                body.useGravity = false;
-            }
+            var buoy = world.Find("ReferenceCoast/" + Sea1RockBuilder.BuoyName);
+            if (!buoy.TryGetComponent(out CapsuleCollider hull)) hull = buoy.gameObject.AddComponent<CapsuleCollider>();
+            hull.direction = 1;
+            hull.center = Vector3.up * .35f;
+            hull.radius = .64f;
+            hull.height = 1.5f;
+            hull.excludeLayers = exclude;
+            if (!buoy.TryGetComponent(out Rigidbody body)) body = buoy.gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
         }
 
         private static void AddShoreCollision(Transform host)

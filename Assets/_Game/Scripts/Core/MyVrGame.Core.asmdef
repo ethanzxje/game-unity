@@ -1,7 +1,9 @@
 {
     "name": "MyVrGame.Core",
     "rootNamespace": "MyVrGame.Core",
-    "references": [],
+    "references": [
+        "Oculus.VR"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

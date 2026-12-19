@@ -115,6 +115,14 @@ namespace MyVrGame.Core.Settings
         private int appliedTier = -1;
         private bool changingTier;
 
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private void OnApplicationPause(bool paused)
+        {
+            // Quest recreates the OpenXR session and its eye buffers after sleep.
+            if (!paused) appliedTier = -1;
+        }
+#endif
+
         private void Apply()
         {
             AudioListener.volume = current.masterVolume;
@@ -162,6 +170,9 @@ namespace MyVrGame.Core.Settings
                 {
                     UnityEngine.XR.XRSettings.eyeTextureResolutionScale = scale;
                 }
+#if UNITY_ANDROID && !UNITY_EDITOR
+                OVRManager.foveatedRenderingLevel = QualityTierValues.Foveation(current.qualityTier);
+#endif
             }
             appliedTier = (int)current.qualityTier;
         }

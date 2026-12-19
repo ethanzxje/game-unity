@@ -71,6 +71,10 @@ namespace MyVrGame.Core.Flow
 
         private void Awake()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Keep the main-thread slice for asynchronous scene loading small at 72 Hz.
+            Application.backgroundLoadingPriority = ThreadPriority.Low;
+#endif
             onIntro = () => Signal(ChapterSignal.IntroFinished);
             onTutorial = () => Signal(ChapterSignal.TutorialFinished);
             onDocked = () => Signal(ChapterSignal.BoatDocked);
@@ -284,6 +288,38 @@ namespace MyVrGame.Core.Flow
             }
             busy = true;
             yield return FadeForLoad(t.FadeSeconds);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Avoid a clock drop while unloading, before the first full view of the new scene.
+            bool boost = (t.Scene == ChapterScenes.Sea || t.Scene == ChapterScenes.LampRoom) && OVRManager.isHmdPresent;
+            var cpu = OVRManager.suggestedCpuPerfLevel;
+            var gpu = OVRManager.suggestedGpuPerfLevel;
+            try
+            {
+                if (boost)
+                {
+                    OVRManager.suggestedCpuPerfLevel = OVRManager.ProcessorPerformanceLevel.Boost;
+                    OVRManager.suggestedGpuPerfLevel = OVRManager.ProcessorPerformanceLevel.Boost;
+                }
+                yield return RevealChapter(t);
+            }
+            finally
+            {
+                if (boost)
+                {
+                    OVRManager.suggestedCpuPerfLevel = cpu;
+                    OVRManager.suggestedGpuPerfLevel = gpu;
+                }
+            }
+#else
+            yield return RevealChapter(t);
+#endif
+            busy = false;
+            RaiseLoaded(currentScene);
+            Signal(ChapterSignal.SceneReady);
+        }
+
+        private IEnumerator RevealChapter(ChapterTransition t)
+        {
             yield return SwapContent(t.Scene);
             RaiseApplied(t.To);
             // Restore the lit room behind the fade, before the puzzle arrival cues can play.
@@ -292,10 +328,9 @@ namespace MyVrGame.Core.Flow
                 SimulateChapterState(ChapterState.Keepsake);
                 Debug.Log("GameFlow: music box ready in LampRoom.");
             }
+            // Submit the first view behind the opaque fade.
+            yield return null;
             yield return fader.FadeTo(0f, t.FadeSeconds);
-            busy = false;
-            RaiseLoaded(currentScene);
-            Signal(ChapterSignal.SceneReady);
         }
 
         /// <summary>Change to <paramref name="sceneName"/> behind a fade. Ignored (with a warning) while busy.</summary>

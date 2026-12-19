@@ -100,7 +100,9 @@ namespace MyVrGame.EditorTools.Builders
             FitFootContacts(present,additions);
             FitWick(scene,present,iron);
             FitGallerySea(present);
+            FitBeacon(present);
             FitSoftRays(present);
+            WireNightfall(present);
             FitRoomProbe(scene,present,additions,log,rebakeRoom);
             log.AppendLine($"LampRoom gallery: {optics} mesh prism slots, {finishCount} surface slots, timber shelf joinery/contact, warm wick and window water. No pose, input or collider changes.");
         }
@@ -238,6 +240,15 @@ namespace MyVrGame.EditorTools.Builders
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        public static void WireNightfall(Transform present)
+        {
+            var lighting=Sea1Builder.InScene<LampRoomLighting>(present.gameObject.scene);
+            BuilderUtil.SetRef(lighting,"sky",present.Find("Sun").GetComponent<EnvironmentApplier>());
+            BuilderUtil.SetRef(lighting,"moonlit",TimeOfDayBuilder.Load(CoastalNightBuilder.GalleryPreset));
+            BuilderUtil.SetRef(lighting,"sunShaft",present.Find("SunShaft").GetComponent<Renderer>());
+            BuilderUtil.SetRef(lighting,"sunPatch",present.Find("SunPatchLight").GetComponent<Light>());
+        }
+
         private static void FitGallerySea(Transform present)
         {
             var plane=present.Find("Sea");
@@ -260,15 +271,19 @@ namespace MyVrGame.EditorTools.Builders
             serialized.FindProperty("coldSea").colorValue=offshore;
             serialized.FindProperty("warmSea").colorValue=new Color32(34,64,79,255);
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            if(LampRoomBuilder.FindDeep(present,"BeamCone")?.GetComponent<Renderer>() is Renderer outer)
-            {
-                const string path=FinishPath+"/M_GalleryBeam.mat";
-                var beam=AssetDatabase.LoadAssetAtPath<Material>(path);
-                if(beam==null){beam=new Material(outer.sharedMaterial){name="M_GalleryBeam"};AssetDatabase.CreateAsset(beam,path);}
-                beam.SetColor("_BaseColor",new Color(1f,.86f,.57f,.055f));
-                EditorUtility.SetDirty(beam);
-                outer.sharedMaterial=beam;
-            }
+        }
+
+        public static void FitBeacon(Transform present)
+        {
+            var beam=present.Find("LensYaw/Beam");
+            var spot=beam.Find("BeamLight").GetComponent<Light>();
+            spot.innerSpotAngle=spot.spotAngle*.35f;
+            const string shader="MyVrGame/GalleryBeam";
+            var material=Mat("M_GalleryBeam",shader);
+            material.shader=Shader.Find(shader);
+            material.SetTexture("_BaseMap",ChapterAssetsBuilder.Load<Texture2D>(LampRoomBuilder.MaterialsDir+"/BeamFade.asset"));
+            material.SetColor("_BaseColor",new Color(1f,.86f,.57f,.08f));
+            beam.Find("BeamCone").GetComponent<Renderer>().sharedMaterial=material;
         }
 
         /// <summary>Fit and tint the mirror task's rays to the dawn sun (also run by LampRoomBuilder.RefreshMirrorLight).</summary>

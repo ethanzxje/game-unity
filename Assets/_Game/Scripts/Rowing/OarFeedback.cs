@@ -76,7 +76,26 @@ namespace MyVrGame.Rowing
             }
             PrepareDroplets(splash);
             PrepareDroplets(drips);
+            // These short clips otherwise load synchronously on first contact.
+            foreach (AudioClip clip in plunks)
+            {
+                if (clip != null) clip.LoadAudioData();
+            }
+            if (drip != null) drip.LoadAudioData();
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private System.Collections.IEnumerator Start()
+        {
+            // Let the rig settle, then draw the real particle material invisibly during the fade.
+            yield return null;
+            Camera eye = Camera.main;
+            if (eye == null) yield break;
+            Vector3 point = eye.transform.position + eye.transform.forward;
+            if (splash != null) EmitDroplet(splash, point, Vector3.zero, 0.01f, 0.1f, 0f);
+            if (drips != null) EmitDroplet(drips, point, Vector3.zero, 0.01f, 0.1f, 0f);
+        }
+#endif
 
         private void OnDisable()
         {

@@ -576,14 +576,9 @@ namespace MyVrGame.EditorTools.Builders
                 {
                     sky.SetFloat("_CloudSpeed", 0f);
                 }
-                Transform referenceCoast=land.Find("ReferenceCoast");
-                if(referenceCoast!=null)
-                    foreach(string n in new[]{"ReferenceBuoy","ReferenceSail"})
-                    {
-                        var go=referenceCoast.Find(n);
-                        if(go==null)continue;
-                        foreach(Renderer r in go.GetComponentsInChildren<Renderer>())SuppressInProbe(r,suppressed);
-                    }
+                Transform buoy = land.Find("ReferenceCoast/" + Sea1RockBuilder.BuoyName);
+                if (buoy != null)
+                    foreach (Renderer r in buoy.GetComponentsInChildren<Renderer>()) SuppressInProbe(r, suppressed);
                 // All three strips have to validate before replacing any previously good reflection.
                 var skyPng = skyPath == null ? null : RenderHarbourStrip(scene, Vector3.up * 2f,
                     skyPath, resolution, retired, 0, 1000f);

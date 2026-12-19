@@ -51,6 +51,8 @@ Quest GPU capture, including arithmetic, memory traffic and any vertex reprocess
 Use the Mobile Forward path, Vulkan multiview, no extra opaque/depth copy or full-frame grade. The 17 December
 playtest build uses pipeline scale 1.0 and 4× MSAA. The earlier `fix0` capture used 0.8 and 2×.
 The shared Mobile asset supplies MSAA. The Quest rig requests Normal eye buffer sharpening from the compositor. The player sets eye scale to 1.0 by default or 0.8 on manual Low.
+On Quest, SettingsService sets fixed foveation to Medium for Auto/Medium, High for Low and Low for High.
+It reapplies the tier when the XR session resumes. Tracking and the centre resolution stay unchanged.
 Apply quality changes behind a 0.2 s fade each way. Reuse the existing eye buffers when the scale stays the same.
 The boat, sailboat, house and matchbox use one LOD group per independently controlled part. Each renderer has a single owner.
 GPU cost is **PENDING [Quest]**. Measure 2× and 4× at the same eye scale and fixed FFR, then compare scales
@@ -201,7 +203,31 @@ and transient allocations. The Editor process reported 253,273,385 bytes of curr
 
 ## Measurements
 
-PENDING [Quest]. Only add rows here with actual device evidence, using the fields below.
+**2026-12-19 · Quest 3, 72 Hz · scripted diagnostic.** Android Release, Vulkan, 1680 × 1760 per eye,
+4× MSAA configured, Auto, USB power, automatic clocks. Replayed the same rowing and lamp puzzle route
+with the headset on a table. Compare one-second VrApi App samples wholly within each phase, ending
+at least 3 seconds after resume, with SF=1 and Prd>0. The headset slept about every 15 seconds.
+
+| Phase | Before mean / max ms (FFR off) | After mean / max ms (FFR Medium) | After samples | FPS | Stale / Tear |
+|---|---:|---:|---:|---:|---:|
+| Idle boat | 10.39 / 10.49 | 9.18 / 9.24 | 12 | 71–73 | 0 / 0 |
+| Normal strokes | 9.75 / 10.27 | 8.42 / 9.17 | 29 | 71–73 | 0 / 1 |
+| Hard strokes | 8.97 / 9.71 | 7.99 / 8.35 | 15 | 72–73 | 0 / 3 |
+| LampRoom before solving | 10.21 / 10.39 | 8.63 / 8.69 | 20 | 72–73 | 0 / 1 |
+| LampRoom lit | 11.99 / 12.85 | 9.57 / 9.78 | 53 | 72–73 | 0 / 1 |
+
+126/129 samples reached 72 FPS. The three 71 FPS samples ended 3.2–3.4 seconds after resume.
+Outside those windows, the docking load still reported nine stale frames. The light-on event went
+from nine stale frames to zero in this run. Local logs under `Builds/android/quest-72hz-20261219-1005`
+and `Builds/android/quest-perf-20261219-0919`. The per-frame GPU counter returned no data.
+Unplugged continuous play, head turns, per-frame tracing and fixed-view acceptance remain pending.
+
+**Repeat after removing the scenic red sailboat (2026-12-19).** Same protocol. 127/131 one-second
+gameplay samples reached 72 FPS. Four reported 71 FPS within 4.3 seconds of resume. Zero stale frames
+and one Tear in these samples. Eight stale frames during docking, zero at light-on. With the beacon on,
+55 samples averaged 9.50 ms App, maximum 9.57 ms. One of 5,405 Unity frame intervals in uninterrupted
+five-second windows exceeded 20.83 ms (23.76 ms). Local evidence in the `no-red-boat` subdirectory
+of the optimized run. The small difference between runs does not isolate the sailboat's GPU cost.
 
 ## Sea1 measurement plan
 

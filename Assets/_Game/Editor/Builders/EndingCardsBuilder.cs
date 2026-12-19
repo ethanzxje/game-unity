@@ -48,7 +48,7 @@ namespace MyVrGame.EditorTools.Builders
         /// <summary>Team page text (team-sheet README roles).</summary>
         public const string TeamHeading = "A GAME BY THE KERNELS";
         public const string TeamBody =
-            "Lead, game design: Kaitlyn\nStory, script, sound: Ngân\nArt, 3D, 360°: Rose\nDevelopment: Ethan"; // lint-ignore CS032 a team member's own name, not translated
+            "Lead, game design: Kaitlyn\nStory, script, sound: Noora\nArt, 3D, 360°: Rose\nDevelopment: Ethan"; // lint-ignore CS032 a team member's own name, not translated
 
         /// <summary>Sound credits (CC BY 4.0 authors named, 11-open-questions.md "Credits for CC-BY audio").</summary>
         public const string SoundHeading = "SOUNDS (CC BY 4.0, FREESOUND)";

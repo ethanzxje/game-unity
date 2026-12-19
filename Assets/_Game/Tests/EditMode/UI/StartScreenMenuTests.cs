@@ -116,6 +116,10 @@ namespace MyVrGame.UI.Tests
         [Test]
         public void QualityTierValues_FollowTheTierTable()
         {
+            Assert.AreEqual(OVRManager.FoveatedRenderingLevel.High, QualityTierValues.Foveation(QualityTier.Low));
+            Assert.AreEqual(OVRManager.FoveatedRenderingLevel.Medium, QualityTierValues.Foveation(QualityTier.Auto));
+            Assert.AreEqual(OVRManager.FoveatedRenderingLevel.Medium, QualityTierValues.Foveation(QualityTier.Medium));
+            Assert.AreEqual(OVRManager.FoveatedRenderingLevel.Low, QualityTierValues.Foveation(QualityTier.High));
             Assert.AreEqual(0.8f, QualityTierValues.RenderScale(QualityTier.Low), 1e-6f);
             Assert.AreEqual(1f, QualityTierValues.RenderScale(QualityTier.Medium), 1e-6f);
             Assert.AreEqual(1f, QualityTierValues.RenderScale(QualityTier.Auto), 1e-6f);

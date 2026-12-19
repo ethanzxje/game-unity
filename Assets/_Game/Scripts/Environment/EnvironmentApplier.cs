@@ -5,10 +5,7 @@ namespace MyVrGame.Environment
 {
     /// <summary>
     /// The only runtime code that writes the sky, the sun light and the scene's lighting settings (vr-environment rule).
-    /// One per content scene, with that chapter's <see cref="TimeOfDayPreset"/>: the day moves forward only at the
-    /// chapter change behind the fade (04-art-direction.md "Lighting"), so a scene normally applies once. A live blend
-    /// (e.g. dusk into night inside chapter 3) goes through <see cref="SetBlend"/>; it only moves colors and the sun,
-    /// nothing that reallocates.
+    /// One per content scene. Most apply once. The gallery blends into night through <see cref="SetBlend"/>.
     /// RenderSettings belong to the ACTIVE scene: values are written only while this scene is active, and again when it
     /// becomes active (GameFlow activates a content scene after its objects woke up). The sky is drawn with a runtime
     /// copy of the template material, so Play mode never changes the M_Sky asset. 0 B per frame; no work per frame
@@ -195,6 +192,11 @@ namespace MyVrGame.Environment
             }
             Shader.SetGlobalMatrix(WorldToCoast, coastFrame != null ? coastFrame.worldToLocalMatrix : Matrix4x4.zero);
             EnvironmentWriter.WriteRenderSettings(current, sky, sun, reflection);
+            if (blendFrom != null && blendTo != null && blendFrom.Reflection != blendTo.Reflection)
+            {
+                // Exchange the offline cubes at zero strength, without rendering a live probe on Quest.
+                RenderSettings.reflectionIntensity = Mathf.SmoothStep(0f, 1f, Mathf.Abs(2f * blendT - 1f));
+            }
             settingsPending = false;
             return true;
         }
@@ -204,6 +206,12 @@ namespace MyVrGame.Environment
             if (blendFrom != null && blendTo != null)
             {
                 state = EnvironmentState.Lerp(blendFrom.Values, blendTo.Values, blendT);
+                if (coastFrame != null)
+                {
+                    // Keep the gallery's cloud mask in the same world frame and reveal stars as daylight recedes.
+                    state.CloudYaw = blendFrom.Values.CloudYaw;
+                    state.Stars = Mathf.Lerp(blendFrom.Values.Stars, blendTo.Values.Stars, blendT * blendT);
+                }
                 // The cubemaps switch at the middle, like the cloud kind in the blended values.
                 TimeOfDayPreset half = blendT < 0.5f ? blendFrom : blendTo;
                 reflection = half.Reflection;

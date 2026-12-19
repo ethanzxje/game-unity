@@ -20,7 +20,7 @@ version pinned at project setup), URP, OpenXR + Meta XR SDK, Input System, Test 
 
 | Module | Owns | Depends on | Events raised / listened |
 |---|---|---|---|
-| Core | event channels, `ScreenFader`, `GameFlow`, save, settings, pause on focus loss | — | raises `PauseChanged`, `FadeRequested`, `SettingsChanged`; listens `CutFadeRequested` |
+| Core | event channels, `ScreenFader`, `GameFlow`, save, settings, pause on focus loss | Oculus.VR for Quest fixed foveation | raises `PauseChanged`, `FadeRequested`, `SettingsChanged`; listens `CutFadeRequested` |
 | Controls | `InputGateway` (controller poses, grip/trigger, haptics out); `HandSurfaceMath` (plain C#: sweep, skin, slide, ghost rule) + `HandVisualClamp` (rig, LateUpdate after the gateway: shifts the hand visuals out of colliders on layer `HandSurface`, ghost hand past 30 mm; never moves the rig or the tracked pose) | Core | listens `HapticRequested` |
 | Water | `WaveSet` (SO), `WaveSampler` (height, normal, orbital velocity at x, z, t; 2 inverse iterations), `WaterLevel` (per-basin level at x, z — constant in Foundation, driven by sluices in Gameplay), `CurrentField` (velocity at x, z; gradient / ramp limits from `07-comfort.md`), `WaterSurfaceApplier` (pushes WaveSet + levels into the material) | Core | listens `WaterLevelChanged` (Gameplay) |
 | Boat | `HullForces` (plain C#: buoyancy + drag from the hull proxy), `BoatBody` (rigidbody bridge), `BoatLimits` (comfort safety net), `RigFollower` (rig follows boat position + yaw, motion setting) | Core, Water | raises `BoatCollided(impulse)`; listens `SettingsChanged` |
@@ -58,7 +58,7 @@ Only a new journey clears learned cards. Both requests are ignored during anothe
 | `StartScreen` | `StartScreenBuilder` | start screen at sea at sunset, lighthouse ahead; the menu (Start / Settings / Graphics / Quit) opens in start mode | game start and after the credits (GameFlow, fade) |
 | `Intro` | `IntroBuilder` | Fixed first-person viewpoint at the father's desk. `IntroDirector` schedules the three radio presses and voice. `IntroHandsDirector` moves the hands and radio together. `RigFollower` follows the viewpoint with head tracking. | Start or New Journey, 0.5 s fade |
 | `Sea1` | `Sea1Builder` | Rowing water and `BoatRig`, both jetties, the keeper's island, bell, reef, `SeaJourneyDirector` and a radio speaker on the rig. | After the intro or a restart at sea, 0.5 s fade |
-| `LampRoom` | `LampRoomBuilder` | Lamp puzzle, keepsake, radio, story lighting, ship and credits. `LampRoomFinishBuilder` imports Sea1's far scenery in tower coordinates. An unanchored `WaterSource` sets the waterline for the buoy and sail, and `WaterSurfaceApplier` continues the shared clock without generating a wave mesh. | Dock or restart in the room, 0.5 s fade |
+| `LampRoom` | `LampRoomBuilder` | Lamp puzzle, keepsake, radio, story lighting, ship and credits. `LampRoomFinishBuilder` imports Sea1's far scenery in tower coordinates. An unanchored `WaterSource` sets the waterline for the buoy, and `WaterSurfaceApplier` continues the shared clock without generating a wave mesh. | Dock or restart in the room, 0.5 s fade |
 | Memory (state) | `LampRoomBuilder.InstallMemory` | Amber fill, box tune and spatial voice in LampRoom. Memory360 remains archived outside the build. | full turn → `MemoryFinished` |
 
 ## Save data

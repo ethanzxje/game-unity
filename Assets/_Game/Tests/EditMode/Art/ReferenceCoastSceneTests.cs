@@ -265,13 +265,11 @@ namespace MyVrGame.Tests.Art
                     + (coast.Find("Keeper headland").forward * .14f) + Vector3.up,Vector3.down),out RaycastHit tread,2f),
                     "Scenic dock lead must join the real stone sill, not disappear behind the rocky toe");
                 Assert.That(tread.point.y-sill.y,Is.InRange(-.06f,.46f));
-                foreach(string name in new[]{"ReferenceBuoy","ReferenceSail"})
-                {
-                    var accent=coast.Find(name);
-                    Assert.IsNotNull(accent.GetComponent<ReferenceCoastFloat>());
-                    Assert.IsFalse(accent.GetComponent<CapsuleCollider>().isTrigger);
-                    Assert.IsTrue(accent.GetComponent<Rigidbody>().isKinematic);
-                }
+                Assert.IsNull(coast.Find("ReferenceSail"));
+                var buoy=coast.Find("ReferenceBuoy");
+                Assert.IsNotNull(buoy.GetComponent<ReferenceCoastFloat>());
+                Assert.IsFalse(buoy.GetComponent<CapsuleCollider>().isTrigger);
+                Assert.IsTrue(buoy.GetComponent<Rigidbody>().isKinematic);
             }
             finally{if(!already)EditorSceneManager.CloseScene(sc,true);}
         }

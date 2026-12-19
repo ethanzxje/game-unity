@@ -3,7 +3,8 @@
     "rootNamespace": "MyVrGame.Puzzle",
     "references": [
         "MyVrGame.Core",
-        "MyVrGame.Controls"
+        "MyVrGame.Controls",
+        "MyVrGame.Environment"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
